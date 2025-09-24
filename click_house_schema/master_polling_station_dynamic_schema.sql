@@ -1,0 +1,22 @@
+CREATE TABLE master_polling_station_dynamic_local (
+    id UInt32,
+    pc_code UInt32,
+    ac_lot String,
+    week_no UInt32,
+    lot_no UInt32,
+    ac_code UInt32,
+    polling_station_no String,
+    polling_station_name String,
+    gps_lng String,
+    gps_lat String,
+    gps String,
+    polling_station_name_l2 String,
+    polling_station_name_l3 String,
+    polling_station_location String,
+    booth_no UInt32,
+    ps_no_location String,
+    valid_interview UInt32,
+    valid_interview_limit UInt32,
+    gps_qc_required UInt32,
+    booster UInt32
+) ENGINE = MergeTree() ORDER BY id;
