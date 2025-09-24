@@ -19,6 +19,7 @@ import { addRequestId, errorHandler } from '@/utils/response';
 import authRoutes from '@/routes/auth.routes';
 // import userManagementRoutes from '@/routes/user-management.routes';
 import systemRoutes from '@/routes/system.routes';
+import analyticsRoutes from '@/routes/analytics.routes';
 
 /**
  * Create Express app
@@ -89,6 +90,7 @@ const startServer = async (): Promise<void> => {
     // API Routes
     app.use('/api/auth', authRoutes);
     // app.use('/api/users', userManagementRoutes);
+    app.use('/api', analyticsRoutes); // PRIMARY USED IN PMT DASHBOARD
     app.use('/', systemRoutes);
 
     // Swagger Documentation
