@@ -1,0 +1,62 @@
+---
+description: Database operations and patterns
+globs: src/database/*.ts,src/controllers/*.ts,src/resolvers/*.ts
+---
+
+# Database Patterns
+
+## Connection Management
+- Use connection pools from [src/database/mysql.ts](mdc:src/database/mysql.ts) and [src/database/analytics.ts](mdc:src/database/analytics.ts)
+- Never create direct connections in controllers/resolvers
+- Use `testConnection()` functions for health checks
+
+## Query Functions
+```typescript
+// Single result with type assertion
+const user = await executeQueryOne<UserDBResult>(
+  'SELECT * FROM users WHERE id = ?',
+  [userId]
+);
+
+// Multiple results
+const users = await executeQuery<UserDBResult>(
+  'SELECT * FROM users WHERE is_active = ?',
+  [true]
+);
+
+// Insert operations
+const result = await executeInsert(
+  'INSERT INTO users (unique_id, email, password) VALUES (?, ?, ?)',
+  [uniqueId, email, hashedPassword]
+);
+```
+
+## Type Safety
+- Use `UserDBResult` type from [src/types/database.ts](mdc:src/types/database.ts)
+- Use `assertUser()` and `assertInsertResult()` from [src/utils/type-assertions.ts](mdc:src/utils/type-assertions.ts)
+- Always cast database results to proper types
+
+## Database Schema
+### Core Tables
+- `users` - User accounts with unique_id for authentication
+- `roles` - User roles (super_admin, admin, pmt)
+- `features` - System features for frontend
+- `pages` - Frontend pages
+- `api_endpoints` - API endpoint definitions
+
+### Permission Tables
+- `role_feature_permissions` - Feature permissions per role
+- `role_page_permissions` - Page access permissions per role
+- `role_api_permissions` - API endpoint permissions per role
+
+## Best Practices
+- Always use parameterized queries
+- Handle database errors gracefully
+- Use transactions for multi-table operations
+- Log database operations for debugging
+- Use proper indexing (unique_id, email, role_id)
+
+## Analytics Database
+- Separate MySQL database: `fd_convergentview_bh_r2_poll202504`
+- Use [src/database/analytics.ts](mdc:src/database/analytics.ts) for analytics queries
+- Same connection patterns as main database
