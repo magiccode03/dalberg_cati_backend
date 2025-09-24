@@ -1,0 +1,124 @@
+import mysql from 'mysql2/promise';
+import { databaseConfig } from '@/config/environment';
+import { logger } from '@/utils/logger';
+
+/**
+ * Analytics database connection pool configuration
+ */
+const analyticsConfig = {
+  host: databaseConfig.analytics.host,
+  port: databaseConfig.analytics.port,
+  user: databaseConfig.analytics.username,
+  password: databaseConfig.analytics.password,
+  database: databaseConfig.analytics.database,
+  ssl: databaseConfig.analytics.ssl ? { rejectUnauthorized: false } : undefined,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
+  charset: 'utf8mb4',
+  timezone: 'Z',
+};
+
+/**
+ * Analytics database connection pool
+ */
+export const analyticsPool = mysql.createPool(analyticsConfig);
+
+/**
+ * Test analytics database connection
+ */
+export const testAnalyticsConnection = async (): Promise<boolean> => {
+  try {
+    const connection = await analyticsPool.getConnection();
+    await connection.ping();
+    connection.release();
+    logger.info('Analytics database connection established successfully');
+    return true;
+  } catch (error) {
+    logger.error('Failed to connect to analytics database:', { error });
+    return false;
+  }
+};
+
+/**
+ * Execute a query and return results
+ */
+export const executeAnalyticsQuery = async <T = unknown>(
+  query: string,
+  params: unknown[] = []
+): Promise<T[]> => {
+  try {
+    const [results] = await analyticsPool.execute(query, params);
+    return results as T[];
+  } catch (error) {
+    logger.error('Analytics query execution failed:', { query, params, error });
+    throw error;
+  }
+};
+
+/**
+ * Execute a query and return the first result
+ */
+export const executeAnalyticsQueryOne = async <T = unknown>(
+  query: string,
+  params: unknown[] = []
+): Promise<T | null> => {
+  try {
+    const results = await executeAnalyticsQuery<T>(query, params);
+    return results.length > 0 ? results[0] : null;
+  } catch (error) {
+    logger.error('Analytics query one execution failed:', { query, params, error });
+    throw error;
+  }
+};
+
+/**
+ * Execute an insert query and return the insert ID and affected rows
+ */
+export const executeAnalyticsInsert = async (
+  query: string,
+  params: unknown[] = []
+): Promise<{ insertId: number; affectedRows: number }> => {
+  try {
+    const [result] = await analyticsPool.execute(query, params) as any;
+    return {
+      insertId: result.insertId,
+      affectedRows: result.affectedRows
+    };
+  } catch (error) {
+    logger.error('Analytics insert execution failed:', { query, params, error });
+    throw error;
+  }
+};
+
+/**
+ * Execute a transaction
+ */
+export const executeAnalyticsTransaction = async <T>(
+  callback: (connection: mysql.PoolConnection) => Promise<T>
+): Promise<T> => {
+  const connection = await analyticsPool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const result = await callback(connection);
+    await connection.commit();
+    return result;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
+
+/**
+ * Close analytics database connection pool
+ */
+export const closeAnalyticsConnection = async (): Promise<void> => {
+  try {
+    await analyticsPool.end();
+    logger.info('Analytics database connection pool closed');
+  } catch (error) {
+    logger.error('Failed to close analytics database connection pool:', { error });
+  }
+};

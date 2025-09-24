@@ -1,0 +1,185 @@
+import express from 'express';
+import cors from 'cors';
+import swaggerUi from 'swagger-ui-express';
+import { ApolloServer } from '@apollo/server';
+import { expressMiddleware } from '@apollo/server/express4';
+import { ApolloServerPluginDrainHttpServer } from '@apollo/server/plugin/drainHttpServer';
+import { createServer } from 'http';
+import { makeExecutableSchema } from '@graphql-tools/schema';
+import { typeDefs } from '@/schemas/graphql';
+import { resolvers } from '@/resolvers/index';
+import { createGraphQLContext } from '@/middleware/auth';
+import { initializeDatabases, closeDatabases } from '@/database';
+import { env, corsConfig } from '@/config/environment';
+import { swaggerSpec, swaggerUiOptions } from '@/config/swagger';
+import { logger } from '@/utils/logger';
+import { addRequestId, errorHandler } from '@/utils/response';
+
+// Import routes
+import authRoutes from '@/routes/auth.routes';
+// import userManagementRoutes from '@/routes/user-management.routes';
+import systemRoutes from '@/routes/system.routes';
+
+/**
+ * Create Express app
+ */
+const app = express();
+
+/**
+ * Create HTTP server
+ */
+const httpServer = createServer(app);
+
+/**
+ * Create GraphQL schema
+ */
+const schema = makeExecutableSchema({
+  typeDefs,
+  resolvers,
+});
+
+/**
+ * Create Apollo Server
+ */
+const server = new ApolloServer({
+  schema,
+  plugins: [
+    ApolloServerPluginDrainHttpServer({ httpServer }),
+  ],
+  formatError: (formattedError, error) => {
+    logger.error('GraphQL Error', { formattedError, error });
+    return {
+      message: formattedError.message,
+      code: formattedError.extensions?.code,
+      path: formattedError.path || [],
+    };
+  },
+});
+
+/**
+ * Start server
+ */
+const startServer = async (): Promise<void> => {
+  try {
+    // Initialize databases
+    const dbConnected = await initializeDatabases();
+    if (!dbConnected) {
+      logger.warn('Some database connections failed, but continuing...');
+    }
+
+    // Start Apollo Server
+    await server.start();
+
+    // Global middleware
+    app.use(addRequestId); // Add request ID to all requests
+    app.use(cors(corsConfig));
+    app.use(express.json({ limit: '10mb' }));
+    app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+    // Apply GraphQL middleware
+    app.use(
+      '/graphql',
+      expressMiddleware(server, {
+        context: async ({ req, res }) => {
+          return createGraphQLContext(req, res);
+        },
+      })
+    );
+
+    // API Routes
+    app.use('/api/auth', authRoutes);
+    // app.use('/api/users', userManagementRoutes);
+    app.use('/', systemRoutes);
+
+    // Swagger Documentation
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
+    
+    // Serve Swagger JSON
+    app.get('/api-docs.json', (_req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.send(swaggerSpec);
+    });
+
+    // Health check endpoint
+    app.get('/health', async (_req, res) => {
+      try {
+        const { healthCheckDatabases } = await import('@/database');
+        const dbHealth = await healthCheckDatabases();
+        
+        res.json({
+          status: 'healthy',
+          timestamp: new Date().toISOString(),
+          databases: dbHealth,
+          uptime: process.uptime(),
+          version: process.env.npm_package_version || '1.0.0',
+        });
+      } catch (error) {
+        logger.error('Health check failed', { error });
+        res.status(500).json({
+          status: 'unhealthy',
+          timestamp: new Date().toISOString(),
+          error: 'Health check failed',
+        });
+      }
+    });
+
+    // Error handling middleware (must be last)
+    app.use(errorHandler);
+
+    // Start HTTP server
+    httpServer.listen(env.PORT, env.HOST, () => {
+      logger.info(`Server running on http://${env.HOST}:${env.PORT}`);
+      logger.info(`GraphQL endpoint: http://${env.HOST}:${env.PORT}/graphql`);
+      logger.info(`API Documentation: http://${env.HOST}:${env.PORT}/api-docs`);
+      logger.info(`Health check: http://${env.HOST}:${env.PORT}/health`);
+    });
+  } catch (error) {
+    logger.error('Failed to start server', { error });
+    process.exit(1);
+  }
+};
+
+/**
+ * Graceful shutdown
+ */
+const gracefulShutdown = async (): Promise<void> => {
+  try {
+    logger.info('Shutting down server...');
+    
+    // Close HTTP server
+    httpServer.close(() => {
+      logger.info('HTTP server closed');
+    });
+
+    // Close databases
+    await closeDatabases();
+
+    // Stop Apollo Server
+    await server.stop();
+
+    logger.info('Server shutdown complete');
+    process.exit(0);
+  } catch (error) {
+    logger.error('Error during shutdown', { error });
+    process.exit(1);
+  }
+};
+
+// Handle shutdown signals
+process.on('SIGTERM', gracefulShutdown);
+process.on('SIGINT', gracefulShutdown);
+
+// Handle uncaught exceptions
+process.on('uncaughtException', (error) => {
+  logger.error('Uncaught Exception', { error });
+  process.exit(1);
+});
+
+// Handle unhandled promise rejections
+process.on('unhandledRejection', (reason, promise) => {
+  logger.error('Unhandled Rejection', { reason, promise });
+  process.exit(1);
+});
+
+// Start the server
+startServer();
