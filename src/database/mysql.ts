@@ -94,6 +94,42 @@ export const executeInsert = async (
 };
 
 /**
+ * Execute an update query
+ */
+export const executeUpdate = async (
+  query: string,
+  params: unknown[] = []
+): Promise<{ affectedRows: number }> => {
+  try {
+    const [result] = await mysqlPool.execute(query, params) as any;
+    return {
+      affectedRows: result.affectedRows
+    };
+  } catch (error) {
+    logger.error('MySQL update execution failed:', { query, params, error });
+    throw error;
+  }
+};
+
+/**
+ * Execute a delete query
+ */
+export const executeDelete = async (
+  query: string,
+  params: unknown[] = []
+): Promise<{ affectedRows: number }> => {
+  try {
+    const [result] = await mysqlPool.execute(query, params) as any;
+    return {
+      affectedRows: result.affectedRows
+    };
+  } catch (error) {
+    logger.error('MySQL delete execution failed:', { query, params, error });
+    throw error;
+  }
+};
+
+/**
  * Execute a transaction
  */
 export const executeTransaction = async <T>(

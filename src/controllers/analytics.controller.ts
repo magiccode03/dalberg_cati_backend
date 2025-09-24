@@ -106,7 +106,7 @@ export const getDashboardOverview = async (req: AuthenticatedRequest, res: Respo
       totalSample: overview.total_sample_to_be_achieved
     });
 
-    return ResponseHelper.success(res, 'Dashboard overview retrieved successfully', overview);
+    return ResponseHelper.success(res, overview, 'Dashboard overview retrieved successfully');
   } catch (error) {
     logger.error('Error fetching dashboard overview:', { error, userId: req.user?.id });
     next(error);
@@ -180,7 +180,7 @@ export const getStatusBreakdown = async (req: AuthenticatedRequest, res: Respons
 
     logger.info('Status breakdown retrieved successfully', { userId: req.user?.id });
 
-    return ResponseHelper.success(res, 'Status breakdown retrieved successfully', statusBreakdown);
+    return ResponseHelper.success(res, statusBreakdown, 'Status breakdown retrieved successfully');
   } catch (error) {
     logger.error('Error fetching status breakdown:', { error, userId: req.user?.id });
     next(error);
@@ -266,7 +266,7 @@ export const getACProgress = async (req: AuthenticatedRequest, res: Response, ne
 
     logger.info('AC progress retrieved successfully', { userId: req.user?.id });
 
-    return ResponseHelper.success(res, 'AC progress retrieved successfully', acProgress);
+    return ResponseHelper.success(res, acProgress, 'AC progress retrieved successfully');
   } catch (error) {
     logger.error('Error fetching AC progress:', { error, userId: req.user?.id });
     next(error);
@@ -349,7 +349,7 @@ export const getPollingStationsProgress = async (req: AuthenticatedRequest, res:
 
     logger.info('Polling stations progress retrieved successfully', { userId: req.user?.id });
 
-    return ResponseHelper.success(res, 'Polling stations progress retrieved successfully', pollingStations);
+    return ResponseHelper.success(res, pollingStations, 'Polling stations progress retrieved successfully');
   } catch (error) {
     logger.error('Error fetching polling stations progress:', { error, userId: req.user?.id });
     next(error);
@@ -405,7 +405,7 @@ export const getSurveyDates = async (req: AuthenticatedRequest, res: Response, n
 
     logger.info('Survey dates retrieved successfully', { userId: req.user?.id });
 
-    return ResponseHelper.success(res, 'Survey dates retrieved successfully', surveyDates);
+    return ResponseHelper.success(res, surveyDates, 'Survey dates retrieved successfully');
   } catch (error) {
     logger.error('Error fetching survey dates:', { error, userId: req.user?.id });
     next(error);
@@ -465,7 +465,7 @@ export const getSampleStatistics = async (req: AuthenticatedRequest, res: Respon
 
     logger.info('Sample statistics retrieved successfully', { userId: req.user?.id });
 
-    return ResponseHelper.success(res, 'Sample statistics retrieved successfully', sampleStatistics);
+    return ResponseHelper.success(res, sampleStatistics, 'Sample statistics retrieved successfully');
   } catch (error) {
     logger.error('Error fetching sample statistics:', { error, userId: req.user?.id });
     next(error);
