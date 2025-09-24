@@ -17,7 +17,8 @@ import { addRequestId, errorHandler } from '@/utils/response';
 
 // Import routes
 import authRoutes from '@/routes/auth.routes';
-// import userManagementRoutes from '@/routes/user-management.routes';
+import roleManagementRoutes from '@/routes/role-management.routes';
+import userManagementRoutes from '@/routes/user-management.routes';
 import systemRoutes from '@/routes/system.routes';
 import analyticsRoutes from '@/routes/analytics.routes';
 
@@ -89,7 +90,8 @@ const startServer = async (): Promise<void> => {
 
     // API Routes
     app.use('/api/auth', authRoutes);
-    // app.use('/api/users', userManagementRoutes);
+    app.use('/api/roles', roleManagementRoutes);
+    app.use('/api/users', userManagementRoutes);
     app.use('/api', analyticsRoutes); // PRIMARY USED IN PMT DASHBOARD
     app.use('/', systemRoutes);
 

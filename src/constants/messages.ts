@@ -97,6 +97,9 @@ export const MESSAGES = {
       PROFILE_NOT_FOUND: 'User profile not found',
       PHONE_INVALID: 'Invalid phone number format',
       AVATAR_UPLOAD_FAILED: 'Failed to upload avatar',
+      EMAIL_EXISTS: 'User with this email already exists',
+      UNIQUE_ID_EXISTS: 'User with this unique ID already exists',
+      NO_UPDATES: 'No updates provided',
     },
 
     // Validation Messages
@@ -107,6 +110,7 @@ export const MESSAGES = {
       PHONE_INVALID_FORMAT: 'Phone number must be in valid format',
       AVATAR_SIZE_LIMIT: 'Avatar file size must be less than 5MB',
       AVATAR_TYPE_INVALID: 'Avatar must be a valid image file (JPEG, PNG, GIF)',
+      VALIDATION_ERROR: 'Validation error',
     },
   },
 
@@ -132,11 +136,13 @@ export const MESSAGES = {
       ALREADY_EXISTS: 'Role with this name already exists',
       INSUFFICIENT_PERMISSIONS: 'Insufficient permissions to manage roles',
       CANNOT_DELETE_IN_USE: 'Cannot delete role that is assigned to users',
+      CANNOT_DELETE_WITH_USERS: 'Cannot delete role that is assigned to users',
       CANNOT_MODIFY_SUPER_ADMIN: 'Cannot modify Super Admin role',
       INVALID_LEVEL: 'Invalid role level',
       LEVEL_TOO_HIGH: 'Cannot assign role with higher level than your own',
       FEATURE_NOT_FOUND: 'Feature not found',
       FEATURE_ALREADY_ASSIGNED: 'Feature is already assigned to this role',
+      NO_UPDATES: 'No updates provided',
     },
 
     // Validation Messages
@@ -148,6 +154,7 @@ export const MESSAGES = {
       LEVEL_REQUIRED: 'Role level is required',
       LEVEL_INVALID: 'Role level must be between 1 and 3',
       DESCRIPTION_TOO_LONG: 'Description cannot exceed 500 characters',
+      VALIDATION_ERROR: 'Validation error',
     },
   },
 
