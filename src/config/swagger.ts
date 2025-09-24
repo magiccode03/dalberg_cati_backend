@@ -594,6 +594,198 @@ const swaggerOptions: swaggerJsdoc.Options = {
             default: 'desc',
           },
         },
+        CreateRoleInput: {
+          type: 'object',
+          required: ['name', 'displayName', 'level'],
+          properties: {
+            name: {
+              type: 'string',
+              example: 'data_analyst',
+              description: 'Unique role name (lowercase, no spaces)',
+              minLength: 1,
+              maxLength: 50,
+            },
+            displayName: {
+              type: 'string',
+              example: 'Data Analyst',
+              description: 'Human-readable role name',
+              minLength: 1,
+              maxLength: 100,
+            },
+            description: {
+              type: 'string',
+              example: 'Role for data analysis and reporting',
+              description: 'Role description',
+              maxLength: 500,
+            },
+            level: {
+              type: 'integer',
+              example: 2,
+              description: 'Role hierarchy level (1=PMT, 2=Admin, 3=Super Admin)',
+              minimum: 1,
+              maximum: 10,
+            },
+            isActive: {
+              type: 'boolean',
+              example: true,
+              description: 'Whether the role is active',
+              default: true,
+            },
+          },
+        },
+        UpdateRoleInput: {
+          type: 'object',
+          properties: {
+            name: {
+              type: 'string',
+              example: 'senior_data_analyst',
+              description: 'Unique role name (lowercase, no spaces)',
+              minLength: 1,
+              maxLength: 50,
+            },
+            displayName: {
+              type: 'string',
+              example: 'Senior Data Analyst',
+              description: 'Human-readable role name',
+              minLength: 1,
+              maxLength: 100,
+            },
+            description: {
+              type: 'string',
+              example: 'Updated role for senior data analysis',
+              description: 'Role description',
+              maxLength: 500,
+            },
+            level: {
+              type: 'integer',
+              example: 3,
+              description: 'Role hierarchy level (1=PMT, 2=Admin, 3=Super Admin)',
+              minimum: 1,
+              maximum: 10,
+            },
+            isActive: {
+              type: 'boolean',
+              example: true,
+              description: 'Whether the role is active',
+            },
+          },
+        },
+        CreateUserInput: {
+          type: 'object',
+          required: ['uniqueId', 'email', 'password', 'firstName', 'lastName', 'roleId'],
+          properties: {
+            uniqueId: {
+              type: 'string',
+              example: 'USER001',
+              description: 'Unique alphanumeric ID for the user',
+              minLength: 1,
+              maxLength: 50,
+            },
+            email: {
+              type: 'string',
+              format: 'email',
+              example: 'john.doe@example.com',
+              description: 'User email address',
+            },
+            password: {
+              type: 'string',
+              example: 'SecurePassword123!',
+              description: 'User password (minimum 8 characters)',
+              minLength: 8,
+            },
+            firstName: {
+              type: 'string',
+              example: 'John',
+              description: 'User first name',
+              minLength: 1,
+              maxLength: 100,
+            },
+            lastName: {
+              type: 'string',
+              example: 'Doe',
+              description: 'User last name',
+              minLength: 1,
+              maxLength: 100,
+            },
+            portalSlug: {
+              type: 'string',
+              example: 'john-doe',
+              description: 'URL-friendly user identifier (auto-generated if not provided)',
+            },
+            roleId: {
+              type: 'integer',
+              example: 2,
+              description: 'Role ID for the user',
+              minimum: 1,
+            },
+          },
+        },
+        UpdateUserInput: {
+          type: 'object',
+          properties: {
+            email: {
+              type: 'string',
+              format: 'email',
+              example: 'john.smith@example.com',
+              description: 'User email address',
+            },
+            firstName: {
+              type: 'string',
+              example: 'John',
+              description: 'User first name',
+              minLength: 1,
+              maxLength: 100,
+            },
+            lastName: {
+              type: 'string',
+              example: 'Smith',
+              description: 'User last name',
+              minLength: 1,
+              maxLength: 100,
+            },
+            portalSlug: {
+              type: 'string',
+              example: 'john-smith',
+              description: 'URL-friendly user identifier',
+            },
+            roleId: {
+              type: 'integer',
+              example: 3,
+              description: 'Role ID for the user',
+              minimum: 1,
+            },
+            isActive: {
+              type: 'boolean',
+              example: true,
+              description: 'Whether the user account is active',
+            },
+          },
+        },
+        Pagination: {
+          type: 'object',
+          properties: {
+            page: {
+              type: 'integer',
+              example: 1,
+              description: 'Current page number',
+            },
+            limit: {
+              type: 'integer',
+              example: 10,
+              description: 'Number of items per page',
+            },
+            total: {
+              type: 'integer',
+              example: 100,
+              description: 'Total number of items',
+            },
+            totalPages: {
+              type: 'integer',
+              example: 10,
+              description: 'Total number of pages',
+            },
+          },
+        },
       },
     },
     security: [
