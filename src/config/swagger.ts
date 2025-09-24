@@ -339,6 +339,206 @@ const swaggerOptions: swaggerJsdoc.Options = {
             },
           },
         },
+        DashboardOverview: {
+          type: 'object',
+          description: 'Dashboard overview statistics (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            survey_start_date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-04-05',
+              description: 'Survey start date',
+            },
+            survey_end_date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-09-24',
+              description: 'Survey end date',
+            },
+            total_no_of_days: {
+              type: 'integer',
+              example: 172,
+              description: 'Total number of days in survey period',
+            },
+            total_sample_to_be_achieved: {
+              type: 'integer',
+              example: 12000,
+              description: 'Total sample size target',
+            },
+            total_interviews_conducted: {
+              type: 'integer',
+              example: 105772,
+              description: 'Total interviews conducted',
+            },
+            total_valid_interviews: {
+              type: 'integer',
+              example: 50025,
+              description: 'Total valid interviews',
+            },
+            balance_sample_to_be_achieved: {
+              type: 'integer',
+              example: -38025,
+              description: 'Remaining sample to be achieved',
+            },
+            interviewers_on_field: {
+              type: 'integer',
+              example: 657,
+              description: 'Number of active interviewers',
+            },
+            total_rejections: {
+              type: 'integer',
+              example: 55747,
+              description: 'Total rejected interviews',
+            },
+          },
+        },
+        StatusBreakdown: {
+          type: 'object',
+          description: 'Interview status breakdown (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            gps_check_pending: {
+              type: 'integer',
+              example: 0,
+              description: 'Interviews pending GPS check',
+            },
+            under_qc: {
+              type: 'integer',
+              example: 0,
+              description: 'Interviews under quality control',
+            },
+            due_to_auto_checks: {
+              type: 'integer',
+              example: 6020,
+              description: 'Rejections due to auto checks (short interviews + repeated numbers)',
+            },
+            due_to_tbc: {
+              type: 'integer',
+              example: 0,
+              description: 'Rejections due to TBC',
+            },
+            due_to_gps_checks: {
+              type: 'integer',
+              example: 0,
+              description: 'Rejections due to GPS checks',
+            },
+            interviews_without_phone: {
+              type: 'integer',
+              example: 0,
+              description: 'Interviews without phone numbers',
+            },
+          },
+        },
+        ACProgress: {
+          type: 'object',
+          description: 'Assembly Constituency progress (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            acs_yet_to_start: {
+              type: 'integer',
+              example: 9,
+              description: 'ACs yet to start',
+            },
+            acs_in_progress: {
+              type: 'integer',
+              example: 178,
+              description: 'ACs in progress',
+            },
+            acs_completed: {
+              type: 'integer',
+              example: 56,
+              description: 'ACs completed',
+            },
+            min_sample_per_ac: {
+              type: 'integer',
+              example: 10,
+              description: 'Minimum sample per AC to consider as started',
+            },
+            ac_sample: {
+              type: 'integer',
+              example: 150,
+              description: 'Target sample per AC to consider as completed',
+            },
+          },
+        },
+        PollingStations: {
+          type: 'object',
+          description: 'Polling stations progress (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            total_polling_stations_sampled: {
+              type: 'integer',
+              example: 520,
+              description: 'Total polling stations sampled',
+            },
+            polling_stations_yet_to_start: {
+              type: 'integer',
+              example: -4154,
+              description: 'Polling stations yet to start',
+            },
+            polling_stations_in_progress: {
+              type: 'integer',
+              example: 3806,
+              description: 'Polling stations in progress',
+            },
+            polling_stations_completed: {
+              type: 'integer',
+              example: 4674,
+              description: 'Polling stations completed',
+            },
+            ps_sample: {
+              type: 'integer',
+              example: 15,
+              description: 'Target sample per polling station',
+            },
+          },
+        },
+        SurveyDates: {
+          type: 'object',
+          description: 'Survey dates information (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            survey_start_date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-04-05',
+              description: 'Survey start date',
+            },
+            survey_end_date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-09-24',
+              description: 'Survey end date',
+            },
+            total_no_of_days: {
+              type: 'integer',
+              example: 172,
+              description: 'Total number of days in survey period',
+            },
+          },
+        },
+        SampleStatistics: {
+          type: 'object',
+          description: 'Sample statistics (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            total_sample_to_be_achieved: {
+              type: 'integer',
+              example: 12000,
+              description: 'Total sample size target',
+            },
+            total_interviews_conducted: {
+              type: 'integer',
+              example: 105772,
+              description: 'Total interviews conducted',
+            },
+            total_valid_interviews: {
+              type: 'integer',
+              example: 50025,
+              description: 'Total valid interviews',
+            },
+            balance_sample_to_be_achieved: {
+              type: 'integer',
+              example: -38025,
+              description: 'Remaining sample to be achieved',
+            },
+          },
+        },
       },
       parameters: {
         PageParam: {
@@ -441,6 +641,10 @@ const swaggerOptions: swaggerJsdoc.Options = {
       {
         name: 'System',
         description: 'System health and monitoring',
+      },
+      {
+        name: 'Analytics',
+        description: 'Dashboard analytics and survey data (PRIMARY USED IN PMT DASHBOARD)',
       },
     ],
   },
