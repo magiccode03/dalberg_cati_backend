@@ -59,4 +59,80 @@ router.get('/dashboard/survey-dates', requireAuthMiddleware, analyticsController
  */
 router.get('/dashboard/sample-statistics', requireAuthMiddleware, analyticsController.getSampleStatistics);
 
+// ==================== DEMOGRAPHIC ROUTES ====================
+
+/**
+ * @swagger
+ * tags:
+ *   name: Demographic Analytics
+ *   description: Demographic data analysis endpoints (PRIMARY USED IN PMT DASHBOARD)
+ */
+
+/**
+ * GET /api/progress/demographic/genderwise
+ * Get gender-wise demographic data and quotas
+ * PRIMARY USED IN PMT DASHBOARD - Gender distribution analysis
+ */
+router.get('/progress/demographic/genderwise', requireAuthMiddleware, analyticsController.getGenderWiseDemographic);
+
+/**
+ * GET /api/progress/demographic/agewise
+ * Get age-wise demographic data and quotas
+ * PRIMARY USED IN PMT DASHBOARD - Age group distribution analysis
+ */
+router.get('/progress/demographic/agewise', requireAuthMiddleware, analyticsController.getAgeWiseDemographic);
+
+/**
+ * GET /api/progress/demographic/religionwise
+ * Get religion-wise demographic data
+ * PRIMARY USED IN PMT DASHBOARD - Religious distribution analysis
+ */
+router.get('/progress/demographic/religionwise', requireAuthMiddleware, analyticsController.getReligionWiseDemographic);
+
+/**
+ * GET /api/progress/demographic/socialcategorywise
+ * Get social category-wise demographic data (SC/ST/OBC)
+ * PRIMARY USED IN PMT DASHBOARD - Social category distribution analysis
+ */
+router.get('/progress/demographic/socialcategorywise', requireAuthMiddleware, analyticsController.getSocialCategoryWiseDemographic);
+
+/**
+ * GET /api/progress/demographic/castewise
+ * Get caste-wise demographic data
+ * PRIMARY USED IN PMT DASHBOARD - Caste distribution analysis
+ */
+router.get('/progress/demographic/castewise', requireAuthMiddleware, analyticsController.getCasteWiseDemographic);
+
+// ==================== PROGRESS REPORT ROUTES ====================
+
+/**
+ * @swagger
+ * tags:
+ *   name: Progress Reports
+ *   description: Progress report endpoints (PRIMARY USED IN PMT DASHBOARD)
+ */
+
+/**
+ * GET /api/progress
+ * Get progress report data with filters
+ * PRIMARY USED IN PMT DASHBOARD - Comprehensive progress tracking
+ */
+router.get('/progress', requireAuthMiddleware, analyticsController.getProgressReport);
+
+/**
+ * GET /api/ac-list
+ * Get AC list for dropdown selection
+ * PRIMARY USED IN PMT DASHBOARD - AC code filter dropdown
+ */
+router.get('/ac-list', requireAuthMiddleware, analyticsController.getACListForDropdown);
+
+// ==================== TEST ROUTES (NO AUTH REQUIRED) ====================
+
+/**
+ * GET /api/test/demographic
+ * Test demographic queries without authentication
+ * For testing database connection and query functionality
+ */
+router.get('/test/demographic', analyticsController.testDemographicQueries);
+
 export default router;
