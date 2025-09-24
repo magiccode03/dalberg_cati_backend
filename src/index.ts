@@ -90,7 +90,7 @@ const startServer = async (): Promise<void> => {
     // API Routes
     app.use('/api/auth', authRoutes);
     // app.use('/api/users', userManagementRoutes);
-    app.use('/api', analyticsRoutes); // PRIMARY USED IN PMT DASHBOARD
+    app.use('/api', analyticsRoutes); // PRIMARY USED IN PMT DASHBOARD - Analytics and QC Reports
     app.use('/', systemRoutes);
 
     // Swagger Documentation
