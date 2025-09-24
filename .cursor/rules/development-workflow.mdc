@@ -1,0 +1,72 @@
+---
+description: Development workflow and best practices
+---
+
+# Development Workflow
+
+## Getting Started
+1. **Environment Setup**: Copy [.env.example](mdc:.env.example) to `.env` and configure
+2. **Database Setup**: Run table creation and seeding scripts
+3. **Install Dependencies**: `npm install`
+4. **Start Development**: `npm run dev`
+
+## Available Scripts
+- `npm run dev` - Start development server with hot reload
+- `npm run build` - Build TypeScript to JavaScript
+- `npm start` - Start production server
+- `npm run clean` - Clean build directory
+- `npm run lint` - Run ESLint
+
+## Database Management
+### Table Creation
+```bash
+node create-tables.js
+```
+
+### Data Seeding
+```bash
+node seed-data.js
+```
+
+### User Creation
+```bash
+node create-user.js
+```
+
+## Environment Configuration
+Configure in [src/config/environment.ts](mdc:src/config/environment.ts):
+- MySQL connection settings
+- Analytics database settings
+- JWT configuration
+- Server port and environment
+
+## API Documentation
+- **Swagger UI**: http://localhost:4001/api-docs
+- **OpenAPI JSON**: http://localhost:4001/api-docs.json
+- **GraphQL Playground**: http://localhost:4001/graphql
+
+## Default Credentials
+- **Super Admin**: `SUPER001` / `SuperAdmin123!`
+- **Test User**: `USER001` / `SecurePassword123!`
+
+## Code Organization
+- **Controllers**: REST API endpoints in `src/controllers/`
+- **Routes**: Route definitions in `src/routes/`
+- **Resolvers**: GraphQL resolvers in `src/resolvers/`
+- **Schemas**: GraphQL schemas and Zod validation in `src/schemas/`
+- **Middleware**: Authentication and other middleware in `src/middleware/`
+- **Utils**: Helper functions in `src/utils/`
+- **Types**: TypeScript type definitions in `src/types/`
+
+## Testing
+- Use provided curl examples in documentation
+- Test authentication flow with Super Admin credentials
+- Verify database connections and health checks
+- Test both GraphQL and REST endpoints
+
+## Security Considerations
+- Change default Super Admin password
+- Use HTTPS in production
+- Implement proper token storage
+- Validate all inputs
+- Use parameterized database queries

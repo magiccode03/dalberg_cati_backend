@@ -1,0 +1,147 @@
+---
+description: GraphQL schema and resolver patterns
+globs: src/schemas/*.ts,src/resolvers/*.ts
+---
+
+# GraphQL Patterns
+
+## Schema Definition
+Define types in [src/schemas/graphql.ts](mdc:src/schemas/graphql.ts):
+
+### User Type
+```graphql
+type User {
+  id: ID!
+  uniqueId: String!
+  email: String!
+  firstName: String!
+  lastName: String!
+  portalSlug: String
+  role: Role
+  isActive: Boolean!
+  lastLoginAt: String
+  createdAt: String!
+  updatedAt: String!
+}
+```
+
+### Authentication Types
+```graphql
+input LoginInput {
+  uniqueId: String!
+  password: String!
+}
+
+input UserInput {
+  uniqueId: String!
+  email: String!
+  password: String!
+  firstName: String!
+  lastName: String!
+  roleId: Int!
+  portalSlug: String!
+}
+
+type AuthPayload {
+  token: String!
+  refreshToken: String!
+  user: User!
+}
+```
+
+## Resolver Patterns
+Implement resolvers in [src/resolvers/auth.ts](mdc:src/resolvers/auth.ts):
+
+### Authentication Resolvers
+```typescript
+const loginUser = async (parent: any, { input }: { input: LoginInput }, context: GraphQLContext) => {
+  // Validate input
+  const { uniqueId, password } = loginSchema.parse(input);
+  
+  // Database query
+  const userResult = await executeQueryOne<UserDBResult>(
+    `SELECT u.*, r.name as role_name, r.display_name as role_display_name, r.level as role_level
+     FROM users u
+     LEFT JOIN roles r ON u.role_id = r.id
+     WHERE u.unique_id = ? AND u.is_active = true`,
+    [uniqueId]
+  );
+
+  if (!userResult) {
+    throw new InvalidCredentialsError(MessageHelper.AUTH.LOGIN_FAILED);
+  }
+
+  // Return AuthPayload
+  return {
+    token: generateToken({ userId: user.id, uniqueId: user.unique_id, email: user.email, role: user.role_name }),
+    refreshToken: generateRefreshToken({ userId: user.id, uniqueId: user.unique_id, email: user.email }),
+    user: {
+      id: user.id,
+      uniqueId: user.unique_id,
+      email: user.email,
+      firstName: user.first_name,
+      lastName: user.last_name,
+      role: {
+        id: user.role_id,
+        name: user.role_name,
+        displayName: user.role_display_name,
+        level: user.role_level,
+      }
+    }
+  };
+};
+```
+
+### Context Usage
+```typescript
+const me = (parent: any, args: any, context: GraphQLContext) => {
+  if (!context.user) {
+    throw new AuthenticationError(MessageHelper.AUTH.UNAUTHENTICATED);
+  }
+  
+  return {
+    id: context.user.id,
+    uniqueId: context.user.unique_id,
+    email: context.user.email,
+    firstName: context.user.first_name,
+    lastName: context.user.last_name,
+    role: context.user.role
+  };
+};
+```
+
+## Error Handling
+Use GraphQL error classes from [src/utils/graphql-errors.ts](mdc:src/utils/graphql-errors.ts):
+
+```typescript
+// Authentication errors
+throw new AuthenticationError('Authentication required');
+
+// Authorization errors  
+throw new AuthorizationError('Insufficient permissions');
+
+// Input validation errors
+throw new UserInputError('Invalid input data', { field: 'email' });
+
+// Not found errors
+throw new NotFoundError('User not found');
+
+// Conflict errors
+throw new ConflictError('User already exists');
+```
+
+## Schema Validation
+Use Zod schemas from [src/schemas/auth.ts](mdc:src/schemas/auth.ts):
+
+```typescript
+import { loginSchema, registerSchema } from '@/schemas/auth';
+
+// Validate input
+const { uniqueId, password } = loginSchema.parse(input);
+```
+
+## Type Safety
+- Use `GraphQLContext` interface for context typing
+- Use `UserDBResult` for database results
+- Use proper type assertions with `assertUser()`
+- Return properly typed GraphQL responses

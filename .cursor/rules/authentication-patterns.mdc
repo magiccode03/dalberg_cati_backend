@@ -1,0 +1,65 @@
+---
+description: Authentication and authorization patterns
+globs: src/controllers/*.ts,src/routes/*.ts,src/middleware/*.ts,src/resolvers/*.ts
+---
+
+# Authentication & Authorization Patterns
+
+## Authentication Flow
+Users authenticate using a **unique alphanumeric ID** (not email) created by Super Admin.
+
+## Key Files
+- [src/controllers/auth.controller.ts](mdc:src/controllers/auth.controller.ts) - REST authentication endpoints
+- [src/routes/auth.routes.ts](mdc:src/routes/auth.routes.ts) - Authentication routes
+- [src/middleware/auth.ts](mdc:src/middleware/auth.ts) - JWT middleware
+- [src/utils/jwt.ts](mdc:src/utils/jwt.ts) - Token utilities
+
+## User Roles
+1. **Super Admin** (level 3) - Full system access, can register users
+2. **Admin** (level 2) - Administrative access
+3. **PMT** (level 1) - Project Management Team access
+
+## Authentication Patterns
+
+### REST API Authentication
+```typescript
+// Use requireAuthMiddleware for protected routes
+router.post('/register', requireAuthMiddleware, authController.registerUser);
+
+// Check user role in controller
+if (!req.user || req.user.role_name !== 'super_admin') {
+  throw new AuthenticationError(MessageHelper.AUTH.UNAUTHORIZED_REGISTER);
+}
+```
+
+### GraphQL Authentication
+```typescript
+// Use context.user in resolvers
+const me = (parent: any, args: any, context: GraphQLContext) => {
+  if (!context.user) {
+    throw new AuthenticationError('Authentication required');
+  }
+  return context.user;
+};
+```
+
+### Token Management
+- Access tokens expire in 15 minutes
+- Refresh tokens expire in 7 days
+- Use `generateToken()` and `generateRefreshToken()` from [src/utils/jwt.ts](mdc:src/utils/jwt.ts)
+- Store tokens securely (httpOnly cookies recommended for production)
+
+## Database Schema
+Users table includes:
+- `unique_id` - Alphanumeric identifier for login
+- `email` - User email address
+- `role_id` - Foreign key to roles table
+- `is_active` - Account status
+- `created_by` - User who created this account
+
+## Security Considerations
+- Always validate JWT tokens
+- Check user permissions before operations
+- Use parameterized queries
+- Log authentication events
+- Handle token expiration gracefully

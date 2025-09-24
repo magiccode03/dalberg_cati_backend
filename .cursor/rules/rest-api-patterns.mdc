@@ -1,0 +1,171 @@
+---
+description: REST API endpoint patterns and conventions
+globs: src/controllers/*.ts,src/routes/*.ts
+---
+
+# REST API Patterns
+
+## Route Structure
+Define routes in `src/routes/` and controllers in `src/controllers/`:
+
+### Authentication Routes
+[src/routes/auth.routes.ts](mdc:src/routes/auth.routes.ts):
+```typescript
+router.post('/login', authController.login);
+router.post('/register', requireAuthMiddleware, authController.registerUser);
+router.post('/refresh', authController.refreshToken);
+router.post('/logout', requireAuthMiddleware, authController.logout);
+router.get('/me', requireAuthMiddleware, authController.me);
+```
+
+## Controller Patterns
+Implement controllers in `src/controllers/`:
+
+### Authentication Controller
+[src/controllers/auth.controller.ts](mdc:src/controllers/auth.controller.ts):
+```typescript
+export const login = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    // Validate input
+    const { uniqueId, password } = loginSchema.parse(req.body);
+
+    // Database query
+    const userResult = await executeQueryOne<UserDBResult>(
+      `SELECT u.*, r.name as role_name, r.display_name as role_display_name, r.level as role_level
+       FROM users u
+       LEFT JOIN roles r ON u.role_id = r.id
+       WHERE u.unique_id = ? AND u.is_active = true`,
+      [uniqueId]
+    );
+
+    if (!userResult) {
+      throw new InvalidCredentialsError(MessageHelper.AUTH.LOGIN_FAILED);
+    }
+
+    const user = assertUser(userResult);
+
+    // Password validation
+    const isPasswordValid = await bcrypt.compare(password, user.password || '');
+    if (!isPasswordValid) {
+      throw new InvalidCredentialsError(MessageHelper.AUTH.LOGIN_FAILED);
+    }
+
+    // Generate tokens
+    const token = generateToken({ userId: user.id, uniqueId: user.unique_id, email: user.email, role: user.role_name });
+    const refreshToken = generateRefreshToken({ userId: user.id, uniqueId: user.unique_id, email: user.email });
+
+    // Update last login
+    await executeQuery('UPDATE users SET last_login_at = NOW() WHERE id = ?', [user.id]);
+
+    // Return response
+    return ResponseHelper.success(res, MessageHelper.AUTH.LOGIN_SUCCESS, {
+      token,
+      refreshToken,
+      user: {
+        id: user.id,
+        uniqueId: user.unique_id,
+        email: user.email,
+        firstName: user.first_name,
+        lastName: user.last_name,
+        role: {
+          id: user.role_id,
+          name: user.role_name,
+          displayName: user.role_display_name,
+          level: user.role_level,
+        }
+      }
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return ResponseHelper.validationError(res, MessageHelper.AUTH.VALIDATION_ERROR, error.errors);
+    }
+    next(error);
+  }
+};
+```
+
+## Swagger Documentation
+Use JSDoc comments for Swagger documentation:
+
+```typescript
+/**
+ * @swagger
+ * /api/auth/login:
+ *   post:
+ *     summary: Authenticate user and get JWT tokens
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - uniqueId
+ *               - password
+ *             properties:
+ *               uniqueId:
+ *                 type: string
+ *                 description: User's unique alphanumeric ID
+ *                 example: "SUPER001"
+ *               password:
+ *                 type: string
+ *                 description: User's password
+ *                 example: "SuperAdmin123!"
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AuthPayload'
+ *       400:
+ *         description: Invalid credentials
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+```
+
+## Middleware Usage
+Use authentication middleware for protected routes:
+
+```typescript
+import { requireAuthMiddleware } from '@/middleware/auth';
+
+// Protected route
+router.post('/register', requireAuthMiddleware, authController.registerUser);
+
+// In controller, access user from req.user
+if (!req.user || req.user.role_name !== 'super_admin') {
+  throw new AuthenticationError(MessageHelper.AUTH.UNAUTHORIZED_REGISTER);
+}
+```
+
+## Error Handling
+Use try-catch blocks and proper error responses:
+
+```typescript
+try {
+  // Controller logic
+} catch (error) {
+  if (error instanceof z.ZodError) {
+    return ResponseHelper.validationError(res, MessageHelper.AUTH.VALIDATION_ERROR, error.errors);
+  }
+  next(error); // Pass to global error handler
+}
+```
+
+## Response Format
+All REST endpoints return consistent JSON responses:
+
+```typescript
+{
+  "success": boolean,
+  "data"?: any,
+  "message": string,
+  "timestamp": string,
+  "requestId"?: string
+}
+```

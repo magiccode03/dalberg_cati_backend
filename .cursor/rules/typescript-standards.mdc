@@ -1,0 +1,45 @@
+---
+globs: *.ts,*.tsx
+description: TypeScript coding standards and best practices
+---
+
+# TypeScript Standards
+
+## Code Style
+- Always use semicolons
+- Use double quotes for strings
+- Use 2 spaces for indentation
+- Use trailing commas in objects and arrays
+- Use const assertions where appropriate
+
+## Type Safety
+- Always define explicit return types for functions
+- Use proper type assertions with `assertUser()` and `assertInsertResult()` from [src/utils/type-assertions.ts](mdc:src/utils/type-assertions.ts)
+- Import types from [src/types/index.ts](mdc:src/types/index.ts) and [src/types/database.ts](mdc:src/types/database.ts)
+- Use `UserDBResult` type for database user queries
+- Use `InsertResult` type for database insert operations
+
+## Error Handling
+- Use custom error classes from [src/utils/errors.ts](mdc:src/utils/errors.ts)
+- Use GraphQL error classes from [src/utils/graphql-errors.ts](mdc:src/utils/graphql-errors.ts)
+- Always handle database errors gracefully
+- Use proper HTTP status codes
+
+## Database Operations
+- Use connection pool from [src/database/mysql.ts](mdc:src/database/mysql.ts)
+- Use `executeQueryOne<T>()` for single results
+- Use `executeQuery<T>()` for multiple results
+- Use `executeInsert()` for insert operations
+- Always use parameterized queries to prevent SQL injection
+
+## Authentication
+- Use JWT utilities from [src/utils/jwt.ts](mdc:src/utils/jwt.ts)
+- Check user authentication in middleware from [src/middleware/auth.ts](mdc:src/middleware/auth.ts)
+- Use `AuthenticatedRequest` interface for request typing
+- Validate user roles and permissions
+
+## API Responses
+- Use `ResponseHelper` from [src/utils/response.ts](mdc:src/utils/response.ts)
+- Use message constants from [src/constants/messages.ts](mdc:src/constants/messages.ts)
+- Always return consistent response format
+- Include proper error messages and status codes

@@ -1,0 +1,107 @@
+---
+description: API response formatting and error handling standards
+globs: src/controllers/*.ts,src/resolvers/*.ts,src/utils/*.ts
+---
+
+# API Response Standards
+
+## Response Formatting
+Use `ResponseHelper` from [src/utils/response.ts](mdc:src/utils/response.ts) for consistent API responses.
+
+### Success Responses
+```typescript
+// Standard success response
+return ResponseHelper.success(res, MessageHelper.USER.PROFILE_RETRIEVED, userData);
+
+// Created resource response
+return ResponseHelper.created(res, MessageHelper.USER.CREATE_SUCCESS, newUser);
+
+// Success without data
+return ResponseHelper.success(res, MessageHelper.AUTH.LOGOUT_SUCCESS);
+```
+
+### Error Responses
+```typescript
+// Validation errors
+return ResponseHelper.validationError(res, MessageHelper.AUTH.VALIDATION_ERROR, validationErrors);
+
+// Bad request
+return ResponseHelper.badRequest(res, MessageHelper.USER.INVALID_INPUT);
+
+// Unauthorized
+return ResponseHelper.unauthorized(res, MessageHelper.AUTH.UNAUTHENTICATED);
+
+// Forbidden
+return ResponseHelper.forbidden(res, MessageHelper.AUTH.INSUFFICIENT_PERMISSIONS);
+
+// Not found
+return ResponseHelper.notFound(res, MessageHelper.USER.NOT_FOUND);
+
+// Conflict
+return ResponseHelper.conflict(res, MessageHelper.AUTH.USER_ALREADY_EXISTS);
+```
+
+## Message Management
+Use centralized messages from [src/constants/messages.ts](mdc:src/constants/messages.ts):
+
+```typescript
+// Authentication messages
+MessageHelper.AUTH.LOGIN_SUCCESS
+MessageHelper.AUTH.LOGIN_FAILED
+MessageHelper.AUTH.UNAUTHORIZED_REGISTER
+
+// User management messages
+MessageHelper.USER.CREATE_SUCCESS
+MessageHelper.USER.NOT_FOUND
+MessageHelper.USER.PROFILE_RETRIEVED
+
+// System messages
+MessageHelper.SYSTEM.HEALTH_CHECK_SUCCESS
+```
+
+## Error Handling
+Use custom error classes from [src/utils/errors.ts](mdc:src/utils/errors.ts):
+
+```typescript
+// Authentication errors
+throw new AuthenticationError(MessageHelper.AUTH.UNAUTHENTICATED);
+throw new InvalidCredentialsError(MessageHelper.AUTH.LOGIN_FAILED);
+
+// User errors
+throw new UserNotFoundError(MessageHelper.USER.NOT_FOUND);
+throw new UserAlreadyExistsError(MessageHelper.AUTH.USER_ALREADY_EXISTS);
+
+// Validation errors
+throw new ValidationError(MessageHelper.AUTH.VALIDATION_ERROR);
+```
+
+## Response Structure
+All responses follow this format:
+```typescript
+{
+  "success": boolean,
+  "data"?: any,
+  "message": string,
+  "timestamp": string,
+  "requestId"?: string
+}
+```
+
+## GraphQL Error Handling
+Use GraphQL error classes from [src/utils/graphql-errors.ts](mdc:src/utils/graphql-errors.ts):
+
+```typescript
+throw new AuthenticationError('Authentication required');
+throw new AuthorizationError('Insufficient permissions');
+throw new UserInputError('Invalid input data');
+throw new NotFoundError('Resource not found');
+```
+
+## Logging
+Use logger from [src/utils/logger.ts](mdc:src/utils/logger.ts):
+
+```typescript
+logger.info('User logged in successfully', { userId: user.id, uniqueId: user.unique_id });
+logger.error('Database connection failed', { error });
+logger.warn('Token verification failed', { error: error.message });
+```

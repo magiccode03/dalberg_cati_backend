@@ -1,0 +1,58 @@
+---
+alwaysApply: true
+description: Project structure and architecture guidelines
+---
+
+# ConvergentView Portal Backend - Project Structure
+
+## Core Architecture
+This is a Node.js/TypeScript GraphQL API with REST endpoints for data analytics and user management.
+
+### Main Entry Points
+- [src/index.ts](mdc:src/index.ts) - Main application entry point with Apollo Server and Express
+- [package.json](mdc:package.json) - Dependencies and scripts configuration
+- [tsconfig.json](mdc:tsconfig.json) - TypeScript configuration with path aliases
+
+### Database Configuration
+- [src/database/mysql.ts](mdc:src/database/mysql.ts) - MySQL connection pool and query utilities
+- [src/database/analytics.ts](mdc:src/database/analytics.ts) - Analytics MySQL database connection
+- [src/database/index.ts](mdc:src/database/index.ts) - Database initialization and health checks
+
+### Authentication System
+- [src/controllers/auth.controller.ts](mdc:src/controllers/auth.controller.ts) - REST API authentication endpoints
+- [src/routes/auth.routes.ts](mdc:src/routes/auth.routes.ts) - Authentication route definitions
+- [src/middleware/auth.ts](mdc:src/middleware/auth.ts) - JWT authentication middleware
+- [src/utils/jwt.ts](mdc:src/utils/jwt.ts) - JWT token generation and validation
+
+### GraphQL Implementation
+- [src/schemas/graphql.ts](mdc:src/schemas/graphql.ts) - GraphQL type definitions and schema
+- [src/resolvers/auth.ts](mdc:src/resolvers/auth.ts) - GraphQL authentication resolvers
+- [src/resolvers/index.ts](mdc:src/resolvers/index.ts) - Resolver exports
+
+### Configuration & Environment
+- [src/config/environment.ts](mdc:src/config/environment.ts) - Environment variables with Zod validation
+- [src/config/swagger.ts](mdc:src/config/swagger.ts) - Swagger/OpenAPI documentation configuration
+- [.env.example](mdc:.env.example) - Environment variables template
+
+### Database Schema
+- [database/init/01_create_tables.sql](mdc:database/init/01_create_tables.sql) - MySQL table creation scripts
+- [database/init/02_seed_data.sql](mdc:database/init/02_seed_data.sql) - Initial data seeding
+- [database/init/03_create_super_admin.sql](mdc:database/init/03_create_super_admin.sql) - Super Admin user creation
+
+### Utilities & Helpers
+- [src/utils/response.ts](mdc:src/utils/response.ts) - Standardized API response helpers
+- [src/utils/errors.ts](mdc:src/utils/errors.ts) - Custom error classes
+- [src/utils/logger.ts](mdc:src/utils/logger.ts) - Application logging utility
+- [src/constants/messages.ts](mdc:src/constants/messages.ts) - Centralized message constants
+
+### Type Definitions
+- [src/types/index.ts](mdc:src/types/index.ts) - General type definitions and interfaces
+- [src/types/database.ts](mdc:src/types/database.ts) - Database result type definitions
+
+## Key Patterns
+- Use path aliases (@/ for src directory)
+- JWT-based authentication with refresh tokens
+- MySQL for relational data, separate analytics database
+- GraphQL + REST API hybrid approach
+- Centralized error handling and response formatting
+- Environment-based configuration with validation
