@@ -136,4 +136,11 @@ router.get('/dashboard/interview-detail/audio-files', requireAuthMiddleware, ana
  */
 router.get('/dashboard/interview-detail/gps-data', requireAuthMiddleware, analyticsController.getInterviewGPSData);
 
+/**
+ * GET /api/dashboard/master-polling-station
+ * Get Master Polling Station data with filtering
+ * PRIMARY USED IN PMT DASHBOARD - Master polling station data with GPS coordinates
+ */
+router.get('/dashboard/master-polling-station', requireAuthMiddleware, analyticsController.getMasterPollingStationData);
+
 export default router;
