@@ -539,6 +539,204 @@ const swaggerOptions: swaggerJsdoc.Options = {
             },
           },
         },
+        QCFailReport: {
+          type: 'object',
+          description: 'QC Fail Report data (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            qc_fail_report: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  row_label: {
+                    type: 'string',
+                    example: 'Survey Conversation can be heard',
+                    description: 'Audio QC status label',
+                  },
+                  audio1_status: {
+                    type: 'integer',
+                    example: 1,
+                    description: 'Audio QC status code',
+                  },
+                  completed_interviews: {
+                    type: 'integer',
+                    example: 63012,
+                    description: 'Total completed interviews',
+                  },
+                  passed: {
+                    type: 'integer',
+                    example: 52600,
+                    description: 'Passed interviews',
+                  },
+                  rejected: {
+                    type: 'integer',
+                    example: 10412,
+                    description: 'Rejected interviews',
+                  },
+                  rejection_breakdown: {
+                    type: 'object',
+                    description: 'Breakdown of rejections by level',
+                    properties: {
+                      rejection_level_1: { type: 'integer', example: 0 },
+                      rejection_level_2: { type: 'integer', example: 3498 },
+                      rejection_level_3: { type: 'integer', example: 586 },
+                      rejection_level_4: { type: 'integer', example: 3201 },
+                      rejection_level_5: { type: 'integer', example: 1093 },
+                      rejection_level_6: { type: 'integer', example: 1280 },
+                      rejection_level_7: { type: 'integer', example: 754 },
+                    },
+                  },
+                  no_audio: {
+                    type: 'integer',
+                    example: 0,
+                    description: 'No audio rejected interviews',
+                  },
+                },
+              },
+            },
+            grand_total: {
+              type: 'object',
+              description: 'Grand total statistics',
+              properties: {
+                completed_interviews: { type: 'integer', example: 90653 },
+                passed: { type: 'integer', example: 53097 },
+                rejected: { type: 'integer', example: 37556 },
+                rejection_breakdown: {
+                  type: 'object',
+                  properties: {
+                    rejection_level_1: { type: 'integer', example: 24789 },
+                    rejection_level_2: { type: 'integer', example: 5381 },
+                    rejection_level_3: { type: 'integer', example: 641 },
+                    rejection_level_4: { type: 'integer', example: 3390 },
+                    rejection_level_5: { type: 'integer', example: 1183 },
+                    rejection_level_6: { type: 'integer', example: 1340 },
+                    rejection_level_7: { type: 'integer', example: 763 },
+                  },
+                },
+                no_audio: { type: 'integer', example: 1602 },
+              },
+            },
+          },
+        },
+        ReQCFailReport: {
+          type: 'object',
+          description: 'Re-QC Fail Report data (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            reqc_fail_report: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  row_label: {
+                    type: 'string',
+                    example: 'Survey conversation can be heard',
+                    description: 'Re-QC audio status label',
+                  },
+                  qc_recheck_audio_value: {
+                    type: 'integer',
+                    example: 1,
+                    description: 'Re-QC audio status code',
+                  },
+                  completed_interviews: {
+                    type: 'integer',
+                    example: 18168,
+                    description: 'Total completed Re-QC interviews',
+                  },
+                  passed: {
+                    type: 'integer',
+                    example: 16657,
+                    description: 'Passed Re-QC interviews',
+                  },
+                  rejected: {
+                    type: 'integer',
+                    example: 1511,
+                    description: 'Rejected Re-QC interviews',
+                  },
+                  rejection_breakdown: {
+                    type: 'object',
+                    description: 'Breakdown of Re-QC rejections by level',
+                    properties: {
+                      rejection_level_1: { type: 'integer', example: 0 },
+                      rejection_level_2: { type: 'integer', example: 282 },
+                      rejection_level_3: { type: 'integer', example: 43 },
+                      rejection_level_4: { type: 'integer', example: 372 },
+                      rejection_level_5: { type: 'integer', example: 174 },
+                      rejection_level_6: { type: 'integer', example: 130 },
+                      rejection_level_7: { type: 'integer', example: 77 },
+                      rejection_level_8: { type: 'integer', example: 432 },
+                    },
+                  },
+                  no_audio: {
+                    type: 'integer',
+                    example: 0,
+                    description: 'No audio rejected Re-QC interviews',
+                  },
+                },
+              },
+            },
+            grand_total: {
+              type: 'object',
+              description: 'Grand total Re-QC statistics',
+              properties: {
+                completed_interviews: { type: 'integer', example: 19140 },
+                passed: { type: 'integer', example: 16676 },
+                rejected: { type: 'integer', example: 2464 },
+                rejection_breakdown: {
+                  type: 'object',
+                  properties: {
+                    rejection_level_1: { type: 'integer', example: 833 },
+                    rejection_level_2: { type: 'integer', example: 374 },
+                    rejection_level_3: { type: 'integer', example: 45 },
+                    rejection_level_4: { type: 'integer', example: 381 },
+                    rejection_level_5: { type: 'integer', example: 185 },
+                    rejection_level_6: { type: 'integer', example: 135 },
+                    rejection_level_7: { type: 'integer', example: 78 },
+                    rejection_level_8: { type: 'integer', example: 432 },
+                  },
+                },
+                no_audio: { type: 'integer', example: 4 },
+              },
+            },
+          },
+        },
+        CombinedQCReport: {
+          type: 'object',
+          description: 'Combined QC and Re-QC Fail Report data (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            qc_fail_report: {
+              $ref: '#/components/schemas/QCFailReport',
+            },
+            reqc_fail_report: {
+              $ref: '#/components/schemas/ReQCFailReport',
+            },
+            summary: {
+              type: 'object',
+              description: 'Summary statistics',
+              properties: {
+                total_qc_interviews: {
+                  type: 'integer',
+                  example: 90653,
+                  description: 'Total QC interviews',
+                },
+                total_reqc_interviews: {
+                  type: 'integer',
+                  example: 19140,
+                  description: 'Total Re-QC interviews',
+                },
+                overall_pass_rate: {
+                  type: 'number',
+                  example: 58.6,
+                  description: 'Overall pass rate percentage',
+                },
+                overall_reject_rate: {
+                  type: 'number',
+                  example: 41.4,
+                  description: 'Overall reject rate percentage',
+                },
+              },
+            },
+          },
+        },
       },
       parameters: {
         PageParam: {
@@ -837,6 +1035,10 @@ const swaggerOptions: swaggerJsdoc.Options = {
       {
         name: 'Analytics',
         description: 'Dashboard analytics and survey data (PRIMARY USED IN PMT DASHBOARD)',
+      },
+      {
+        name: 'QC Fail Report',
+        description: 'Quality Control failure statistics and reporting (PRIMARY USED IN PMT DASHBOARD)',
       },
     ],
   },

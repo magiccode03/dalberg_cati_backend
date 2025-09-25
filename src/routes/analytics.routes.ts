@@ -59,7 +59,6 @@ router.get('/dashboard/survey-dates', requireAuthMiddleware, analyticsController
  */
 router.get('/dashboard/sample-statistics', requireAuthMiddleware, analyticsController.getSampleStatistics);
 
-<<<<<<< HEAD
 // ==================== DEMOGRAPHIC ROUTES ====================
 
 /**
@@ -148,7 +147,6 @@ router.get('/demographicpc/religionwise', requireAuthMiddleware, analyticsContro
  */
 router.get('/demographicpc/socialcategorywise', requireAuthMiddleware, analyticsController.getPCSocialCategoryWiseDemographic);
 
-
 // ==================== PROGRESS REPORT ROUTES ====================
 
 /**
@@ -181,6 +179,8 @@ router.get('/ac-list', requireAuthMiddleware, analyticsController.getACListForDr
  */
 router.get('/test/demographic', analyticsController.testDemographicQueries);
 
+// ==================== BROADCAST ROUTES ====================
+
 /**
  * GET /api/broadcast/logdetail
  * Get broadcast log details for today
@@ -194,6 +194,8 @@ router.get('/broadcast/logdetail', requireAuthMiddleware, analyticsController.ge
  * PRIMARY USED IN PMT DASHBOARD - Broadcast log monitoring and tracking
  */
 router.get('/broadcast/index', requireAuthMiddleware, analyticsController.getBroadcastIndex);
+
+// ==================== MASTER DATA ROUTES ====================
 
 /**
  * GET /api/master-ac
@@ -229,5 +231,91 @@ router.get('/setting', requireAuthMiddleware, analyticsController.getProjectSett
  * PRIMARY USED IN PMT DASHBOARD - Instance configuration management
  */
 router.get('/setting/instance', requireAuthMiddleware, analyticsController.getInstanceSetting);
+
+// ==================== QC AND GPS ROUTES ====================
+
+/**
+ * GET /api/dashboard/qc-fail-report
+ * Get QC Fail Report statistics
+ * PRIMARY USED IN PMT DASHBOARD - Quality Control failure analysis
+ */
+router.get('/dashboard/qc-fail-report', requireAuthMiddleware, analyticsController.getQCFailReport);
+
+/**
+ * GET /api/dashboard/reqc-fail-report
+ * Get Re-QC Fail Report statistics
+ * PRIMARY USED IN PMT DASHBOARD - Re-Quality Control failure analysis
+ */
+router.get('/dashboard/reqc-fail-report', requireAuthMiddleware, analyticsController.getReQCFailReport);
+
+/**
+ * GET /api/dashboard/combined-qc-report
+ * Get combined QC and Re-QC Fail Report statistics
+ * PRIMARY USED IN PMT DASHBOARD - Combined Quality Control analysis
+ */
+router.get('/dashboard/combined-qc-report', requireAuthMiddleware, analyticsController.getCombinedQCReport);
+
+/**
+ * GET /api/dashboard/gps-map
+ * Get GPS Map data for visualization
+ * PRIMARY USED IN PMT DASHBOARD - GPS coordinates and interview data for map visualization
+ */
+router.get('/dashboard/gps-map', requireAuthMiddleware, analyticsController.getGPSMapData);
+
+/**
+ * GET /api/dashboard/gps-map/interview-detail
+ * Get detailed interview information for GPS map
+ * PRIMARY USED IN PMT DASHBOARD - Interview details by server ID
+ */
+router.get('/dashboard/gps-map/interview-detail', requireAuthMiddleware, analyticsController.getInterviewDetail);
+
+/**
+ * GET /api/dashboard/gps-map/polling-stations
+ * Get polling station data for GPS map
+ * PRIMARY USED IN PMT DASHBOARD - Polling station locations and details
+ */
+router.get('/dashboard/gps-map/polling-stations', requireAuthMiddleware, analyticsController.getPollingStationData);
+
+/**
+ * GET /api/dashboard/gps-map/filter-options
+ * Get filter options for GPS map interface
+ * PRIMARY USED IN PMT DASHBOARD - Available filter options for GPS map
+ */
+router.get('/dashboard/gps-map/filter-options', requireAuthMiddleware, analyticsController.getFilterOptions);
+
+/**
+ * GET /api/dashboard/interview-detail
+ * Get interview detail data with filtering
+ * PRIMARY USED IN PMT DASHBOARD - Interview data with comprehensive filtering
+ */
+router.get('/dashboard/interview-detail', requireAuthMiddleware, analyticsController.getInterviewDetailData);
+
+/**
+ * GET /api/dashboard/interview-detail/filter-options
+ * Get filter options for interview detail interface
+ * PRIMARY USED IN PMT DASHBOARD - Available filter options for interview detail
+ */
+router.get('/dashboard/interview-detail/filter-options', requireAuthMiddleware, analyticsController.getInterviewFilterOptions);
+
+/**
+ * GET /api/dashboard/interview-detail/audio-files
+ * Get audio files for a specific interview
+ * PRIMARY USED IN PMT DASHBOARD - Audio files for interview playback
+ */
+router.get('/dashboard/interview-detail/audio-files', requireAuthMiddleware, analyticsController.getInterviewAudioFiles);
+
+/**
+ * GET /api/dashboard/interview-detail/gps-data
+ * Get GPS data for a specific interview
+ * PRIMARY USED IN PMT DASHBOARD - GPS data for interview mapping
+ */
+router.get('/dashboard/interview-detail/gps-data', requireAuthMiddleware, analyticsController.getInterviewGPSData);
+
+/**
+ * GET /api/dashboard/master-polling-station
+ * Get Master Polling Station data with filtering
+ * PRIMARY USED IN PMT DASHBOARD - Master polling station data with GPS coordinates
+ */
+router.get('/dashboard/master-polling-station', requireAuthMiddleware, analyticsController.getMasterPollingStationData);
 
 export default router;
