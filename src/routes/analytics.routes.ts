@@ -59,7 +59,7 @@ router.get('/dashboard/survey-dates', requireAuthMiddleware, analyticsController
  */
 router.get('/dashboard/sample-statistics', requireAuthMiddleware, analyticsController.getSampleStatistics);
 
-// ==================== DEMOGRAPHIC ROUTES ====================
+// ====== DEMOGRAPHIC ROUTES ======
 
 /**
  * @swagger
@@ -103,7 +103,7 @@ router.get('/progress/demographic/socialcategorywise', requireAuthMiddleware, an
  */
 router.get('/progress/demographic/castewise', requireAuthMiddleware, analyticsController.getCasteWiseDemographic);
 
-// ==================== PC DEMOGRAPHIC ROUTES ====================
+// ====== PC DEMOGRAPHIC ROUTES ======
 
 /**
  * @swagger
@@ -126,28 +126,10 @@ router.get('/demographicpc/genderwise', requireAuthMiddleware, analyticsControll
  */
 router.get('/demographicpc/agewise', requireAuthMiddleware, analyticsController.getPCAgeWiseDemographic);
 
-/**
- * GET /api/demographicpc/localitywise
- * Get PC-level locality-wise demographic data
- * PRIMARY USED IN PMT DASHBOARD - PC urban/rural distribution analysis
- */
-router.get('/demographicpc/localitywise', requireAuthMiddleware, analyticsController.getPCLocalityWiseDemographic);
 
-/**
- * GET /api/demographicpc/religionwise
- * Get PC-level religion-wise demographic data
- * PRIMARY USED IN PMT DASHBOARD - PC religious distribution analysis
- */
-router.get('/demographicpc/religionwise', requireAuthMiddleware, analyticsController.getPCReligionWiseDemographic);
 
-/**
- * GET /api/demographicpc/socialcategorywise
- * Get PC-level social category-wise demographic data
- * PRIMARY USED IN PMT DASHBOARD - PC social category distribution analysis
- */
-router.get('/demographicpc/socialcategorywise', requireAuthMiddleware, analyticsController.getPCSocialCategoryWiseDemographic);
 
-// ==================== PROGRESS REPORT ROUTES ====================
+// ====== PROGRESS REPORT ROUTES ======
 
 /**
  * @swagger
@@ -170,7 +152,7 @@ router.get('/progress', requireAuthMiddleware, analyticsController.getProgressRe
  */
 router.get('/ac-list', requireAuthMiddleware, analyticsController.getACListForDropdown);
 
-// ==================== TEST ROUTES (NO AUTH REQUIRED) ====================
+// ====== TEST ROUTES (NO AUTH REQUIRED) ======
 
 /**
  * GET /api/test/demographic
@@ -179,7 +161,7 @@ router.get('/ac-list', requireAuthMiddleware, analyticsController.getACListForDr
  */
 router.get('/test/demographic', analyticsController.testDemographicQueries);
 
-// ==================== BROADCAST ROUTES ====================
+// ====== BROADCAST ROUTES ======
 
 /**
  * GET /api/broadcast/logdetail
@@ -188,21 +170,9 @@ router.get('/test/demographic', analyticsController.testDemographicQueries);
  */
 router.get('/broadcast/logdetail', requireAuthMiddleware, analyticsController.getBroadcastLogDetail);
 
-/**
- * GET /api/broadcast/index
- * Get broadcast logs for today with optional filters
- * PRIMARY USED IN PMT DASHBOARD - Broadcast log monitoring and tracking
- */
-router.get('/broadcast/index', requireAuthMiddleware, analyticsController.getBroadcastIndex);
 
-// ==================== MASTER DATA ROUTES ====================
+// ====== MASTER DATA ROUTES ======
 
-/**
- * GET /api/master-ac
- * Get AC (Assembly Constituency) list with optional filters
- * PRIMARY USED IN PMT DASHBOARD - AC list management and tracking
- */
-router.get('/master-ac', requireAuthMiddleware, analyticsController.getACList);
 
 /**
  * GET /api/master-agency
@@ -211,28 +181,10 @@ router.get('/master-ac', requireAuthMiddleware, analyticsController.getACList);
  */
 router.get('/master-agency', requireAuthMiddleware, analyticsController.getAgencyList);
 
-/**
- * GET /api/interview-statistics
- * Get interview statistics for dashboard cards
- * PRIMARY USED IN PMT DASHBOARD - Dashboard statistics overview
- */
-router.get('/interview-statistics', requireAuthMiddleware, analyticsController.getInterviewStatistics);
 
-/**
- * GET /api/setting
- * Get project settings
- * PRIMARY USED IN PMT DASHBOARD - Project configuration management
- */
-router.get('/setting', requireAuthMiddleware, analyticsController.getProjectSetting);
 
-/**
- * GET /api/setting/instance
- * Get instance settings
- * PRIMARY USED IN PMT DASHBOARD - Instance configuration management
- */
-router.get('/setting/instance', requireAuthMiddleware, analyticsController.getInstanceSetting);
 
-// ==================== QC AND GPS ROUTES ====================
+// ====== QC AND GPS ROUTES ======
 
 /**
  * GET /api/dashboard/qc-fail-report
@@ -317,5 +269,75 @@ router.get('/dashboard/interview-detail/gps-data', requireAuthMiddleware, analyt
  * PRIMARY USED IN PMT DASHBOARD - Master polling station data with GPS coordinates
  */
 router.get('/dashboard/master-polling-station', requireAuthMiddleware, analyticsController.getMasterPollingStationData);
+/**
+ * GET /api/setting/sample
+ * Get sample size settings
+ * PRIMARY USED IN PMT DASHBOARD - Sample size configuration management
+ */
+router.get('/setting/sample', requireAuthMiddleware, analyticsController.getSampleSizeSetting);
+
+/**
+ * GET /api/setting/dates
+ * Get survey dates settings
+ * PRIMARY USED IN PMT DASHBOARD - Survey dates configuration management
+ */
+router.get('/setting/dates', analyticsController.getSurveyDatesSetting);
+
+/**
+ * GET /api/setting/theme
+ * Get project themes settings
+ * PRIMARY USED IN PMT DASHBOARD - Project themes configuration management
+ */
+router.get('/setting/theme', analyticsController.getProjectThemeSetting);
+
+/**
+ * GET /api/setting/questiontype
+ * Get question type for SPSS file settings
+ * PRIMARY USED IN PMT DASHBOARD - Question type configuration management
+ */
+router.get('/setting/questiontype', analyticsController.getQuestionTypeSetting);
+
+/**
+ * GET /api/progress/default/rejectreport
+ * Get reject report data
+ * PRIMARY USED IN PMT DASHBOARD - Reject report data for quality control
+ */
+router.get('/progress/default/rejectreport', analyticsController.getRejectReport);
+
+/**
+ * GET /api/reportdays
+ * Get report days options
+ * PRIMARY USED IN PMT DASHBOARD - Report days filter options
+ */
+router.get('/reportdays', analyticsController.getReportDays);
+
+/**
+ * GET /api/reportlevel
+ * Get report level options
+ * PRIMARY USED IN PMT DASHBOARD - Report level filter options
+ */
+router.get('/reportlevel', analyticsController.getReportLevel);
+
+/**
+ * GET /api/qualityreportstatuslist
+ * Get quality report status list options
+ * PRIMARY USED IN PMT DASHBOARD - Quality report status filter options
+ */
+router.get('/qualityreportstatuslist', analyticsController.getQualityReportStatusList);
+
+/**
+ * GET /api/interviewerslist
+ * Get interviewers list
+ * PRIMARY USED IN PMT DASHBOARD - Interviewers filter options
+ */
+router.get('/interviewerslist', analyticsController.getInterviewersList);
+
+
+/**
+ * GET /api/supervisorlist
+ * Get supervisors list
+ * PRIMARY USED IN PMT DASHBOARD - Supervisors filter options
+ */
+router.get('/supervisorlist', analyticsController.getSupervisorList);
 
 export default router;
