@@ -2990,7 +2990,12 @@ export const getInterviewStatistics = async (req: AuthenticatedRequest, res: Res
     `;
 
     // Execute query using the analytics database
-    const result = await executeAnalyticsQuery(query, []);
+    const result = await executeAnalyticsQuery<{
+      total_interview: number;
+      valid_interview: number;
+      reject_interview: number;
+      under_qc_interview: number;
+    }>(query, []);
     const statistics = result[0];
 
     // Format numbers with comma separators (matching Yii2 numberformat function)
