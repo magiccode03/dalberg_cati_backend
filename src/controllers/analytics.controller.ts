@@ -2404,3 +2404,920 @@ export const testDemographicQueries = async (req: AuthenticatedRequest, res: Res
     next(error);
   }
 };
+
+// ==================== BROADCAST ENDPOINTS ====================
+
+/**
+ * @swagger
+ * /api/broadcast/logdetail:
+ *   get:
+ *     summary: Get broadcast log details for today (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Broadcast log details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                       voice_broadcast_announcement_id:
+ *                         type: integer
+ *                       broadcast_log_id:
+ *                         type: integer
+ *                       server_id:
+ *                         type: string
+ *                       api_plan_id:
+ *                         type: integer
+ *                       api_announcement_id:
+ *                         type: integer
+ *                       api_contact_number:
+ *                         type: string
+ *                       api_unique_id:
+ *                         type: string
+ *                       api_system_api_uniqueid:
+ *                         type: string
+ *                       api_status:
+ *                         type: string
+ *                       api_desc:
+ *                         type: string
+ *                       call_status:
+ *                         type: string
+ *                       call_report:
+ *                         type: string
+ *                       call_duration:
+ *                         type: string
+ *                       call_time_start:
+ *                         type: string
+ *                       call_time_connect:
+ *                         type: string
+ *                       call_time_end:
+ *                         type: string
+ *                       call_dtmf:
+ *                         type: string
+ *                       call_currentRetryCount:
+ *                         type: integer
+ *                       call_ivrExecuteFlow:
+ *                         type: string
+ *                       api_fetch_response:
+ *                         type: string
+ *                       log_date:
+ *                         type: string
+ *                         format: date
+ *                       created_at:
+ *                         type: string
+ *                         format: date-time
+ *                       created_by:
+ *                         type: string
+ *                       updated_at:
+ *                         type: string
+ *                         format: date-time
+ *                       updated_by:
+ *                         type: string
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const getBroadcastLogDetail = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching broadcast log details', { 
+      userId: req.user?.id 
+    });
+
+    // SQL query to get broadcast log details for today
+    const query = `
+      SELECT *
+      FROM broadcast_log_detail
+      WHERE log_date = CURDATE()
+      ORDER BY created_at DESC
+    `;
+
+    // Execute query using the analytics database
+    const broadcastLogDetails = await executeAnalyticsQuery(query, []);
+
+    logger.info('Broadcast log details retrieved successfully', { 
+      userId: req.user?.id, 
+      count: broadcastLogDetails.length 
+    });
+
+    return ResponseHelper.success(res, broadcastLogDetails as any, 'Broadcast log details retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching broadcast log details:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/broadcast/index:
+ *   get:
+ *     summary: Get broadcast logs for today (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: broadcastlogsearch-broadcast_title
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Filter by broadcast title (optional)
+ *       - in: query
+ *         name: broadcastlogsearch-id
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Filter by broadcast ID (optional)
+ *       - in: query
+ *         name: BroadcastLogSearch[broadcast_date]
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by broadcast date (optional)
+ *     responses:
+ *       200:
+ *         description: Broadcast logs retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                       voice_broadcast_announcement_id:
+ *                         type: integer
+ *                       broadcast_title:
+ *                         type: string
+ *                       api_plan_id:
+ *                         type: integer
+ *                       api_announcement_id:
+ *                         type: integer
+ *                       api_caller_id:
+ *                         type: string
+ *                       api_status:
+ *                         type: string
+ *                       api_code:
+ *                         type: string
+ *                       api_desc:
+ *                         type: string
+ *                       response_fetched:
+ *                         type: string
+ *                       response_result:
+ *                         type: string
+ *                       broadcast_date:
+ *                         type: string
+ *                         format: date
+ *                       created_at:
+ *                         type: string
+ *                         format: date-time
+ *                       created_by:
+ *                         type: string
+ *                       updated_at:
+ *                         type: string
+ *                         format: date-time
+ *                       updated_by:
+ *                         type: string
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const getBroadcastIndex = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const { 'broadcastlogsearch-broadcast_title': broadcastTitle, 'broadcastlogsearch-id': broadcastId, 'BroadcastLogSearch[broadcast_date]': broadcastDate } = req.query;
+
+    logger.info('Fetching broadcast logs', { 
+      userId: req.user?.id, 
+      broadcastTitle, 
+      broadcastId, 
+      broadcastDate 
+    });
+
+    // Build the query with optional filters
+    let query = 'SELECT * FROM broadcast_log WHERE 1=1';
+    const params: any[] = [];
+
+    // Add date filter - default to today if no date specified
+    if (broadcastDate) {
+      query += ' AND broadcast_date = ?';
+      params.push(broadcastDate);
+    } else {
+      query += ' AND broadcast_date = CURDATE()';
+    }
+
+    // Add optional filters
+    if (broadcastTitle) {
+      query += ' AND broadcast_title LIKE ?';
+      params.push(`%${broadcastTitle}%`);
+    }
+
+    if (broadcastId) {
+      query += ' AND id = ?';
+      params.push(broadcastId);
+    }
+
+    // Add ordering
+    query += ' ORDER BY created_at DESC';
+
+    // Execute query using the analytics database
+    const broadcastLogs = await executeAnalyticsQuery(query, params);
+
+    logger.info('Broadcast logs retrieved successfully', { 
+      userId: req.user?.id, 
+      count: broadcastLogs.length 
+    });
+
+    return ResponseHelper.success(res, broadcastLogs as any, 'Broadcast logs retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching broadcast logs:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/master-ac:
+ *   get:
+ *     summary: Get AC (Assembly Constituency) list (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: agency_id
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Filter by agency ID (optional)
+ *       - in: query
+ *         name: ac_code
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Filter by AC code (optional)
+ *     responses:
+ *       200:
+ *         description: AC list retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       ac_code:
+ *                         type: string
+ *                         description: Assembly Constituency code
+ *                       ac_name:
+ *                         type: string
+ *                         description: Assembly Constituency name
+ *                       agency_id:
+ *                         type: string
+ *                         description: Agency ID
+ *                       agency_name:
+ *                         type: string
+ *                         description: Agency name
+ *                       sampleachived:
+ *                         type: number
+ *                         description: Total interviews conducted (sum of nonweight)
+ *                       valid_underqc_achived:
+ *                         type: number
+ *                         description: Valid interviews under QC (status IN 10,30,40,50,60,70,80)
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const getACList = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const { agency_id, ac_code } = req.query;
+
+    logger.info('Fetching AC list', { 
+      userId: req.user?.id, 
+      agency_id, 
+      ac_code 
+    });
+
+    // Build the query with specific fields and calculated values from interview table
+    let query = `
+      SELECT 
+        ma.ac_code,
+        ma.ac_name,
+        ma.agency_id,
+        a.agency_name,
+        CAST(COALESCE(SUM(i.nonweight), 0) AS UNSIGNED) as sampleachived,
+        CAST(COALESCE(SUM(CASE WHEN i.status IN (10, 30, 40, 50, 60, 70, 80) THEN i.nonweight ELSE 0 END), 0) AS UNSIGNED) as valid_underqc_achived
+      FROM master_ac ma
+      LEFT JOIN agency a ON ma.agency_id = a.id
+      LEFT JOIN interview i ON ma.ac_code = i.ac_code
+      WHERE ma.ac_code != 0
+    `;
+    const params: any[] = [];
+
+    // Add optional filters
+    if (agency_id) {
+      query += ' AND ma.agency_id = ?';
+      params.push(agency_id);
+    }
+
+    if (ac_code) {
+      query += ' AND ma.ac_code = ?';
+      params.push(ac_code);
+    }
+
+    // Add grouping and ordering
+    query += ' GROUP BY ma.ac_code, ma.ac_name, ma.agency_id, a.agency_name ORDER BY ma.ac_code ASC';
+
+    // Execute query using the analytics database
+    const acList = await executeAnalyticsQuery(query, params);
+
+    logger.info('AC list retrieved successfully', { 
+      userId: req.user?.id, 
+      count: acList.length 
+    });
+
+    return ResponseHelper.success(res, acList as any, 'AC list retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching AC list:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/master-agency:
+ *   get:
+ *     summary: Get Agency list (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Agency list retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         description: Agency ID
+ *                       agency_name:
+ *                         type: string
+ *                         description: Agency name
+ *                       user_id:
+ *                         type: integer
+ *                         description: User ID
+ *                       username:
+ *                         type: string
+ *                         description: Username
+ *                       qa_id:
+ *                         type: integer
+ *                         description: QA ID
+ *                       status:
+ *                         type: integer
+ *                         description: Status (1=Active, 0=Inactive)
+ *                       show_second_level_column:
+ *                         type: integer
+ *                         description: Show second level column flag
+ *                       data_send_for_reqc:
+ *                         type: integer
+ *                         description: Data send for Re-QC flag
+ *                       qc_agency_id:
+ *                         type: integer
+ *                         description: QC Agency ID
+ *                       created_at:
+ *                         type: string
+ *                         format: date-time
+ *                         description: Created timestamp
+ *                       created_by:
+ *                         type: string
+ *                         description: Created by user
+ *                       updated_at:
+ *                         type: string
+ *                         format: date-time
+ *                         description: Updated timestamp
+ *                       updated_by:
+ *                         type: string
+ *                         description: Updated by user
+ *                       account:
+ *                         type: integer
+ *                         description: Total AC count
+ *                       totalinterview:
+ *                         type: integer
+ *                         description: Total interviews conducted
+ *                       totalinterviewvalid:
+ *                         type: integer
+ *                         description: Valid interviews count
+ *                       totalinterviewreject:
+ *                         type: integer
+ *                         description: Rejected interviews count
+ *                       totalinterviewunderqc:
+ *                         type: integer
+ *                         description: Under QC interviews count
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const getAgencyList = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching agency list', { 
+      userId: req.user?.id 
+    });
+
+    // Build the query with calculated values from related tables
+    let query = `
+      SELECT 
+        a.id,
+        a.agency_name,
+        a.user_id,
+        a.username,
+        a.qa_id,
+        a.status,
+        a.show_second_level_column,
+        a.data_send_for_reqc,
+        a.qc_agency_id,
+        a.created_at,
+        a.created_by,
+        a.updated_at,
+        a.updated_by,
+        CAST(COALESCE(COUNT(DISTINCT ma.ac_code), 0) AS UNSIGNED) as account,
+        CAST(COALESCE(COUNT(i.server_id), 0) AS UNSIGNED) as totalinterview,
+        CAST(COALESCE(SUM(CASE WHEN i.status = 10 THEN 1 ELSE 0 END), 0) AS UNSIGNED) as totalinterviewvalid,
+        CAST(COALESCE(SUM(CASE WHEN i.status IN (20, 25) THEN 1 ELSE 0 END), 0) AS UNSIGNED) as totalinterviewreject,
+        CAST(COALESCE(SUM(CASE WHEN i.status IN (30, 40, 50, 60, 70, 80) THEN 1 ELSE 0 END), 0) AS UNSIGNED) as totalinterviewunderqc
+      FROM agency a
+      LEFT JOIN master_ac ma ON a.id = ma.agency_id
+      LEFT JOIN interview i ON a.id = i.agency_id
+      GROUP BY a.id, a.agency_name, a.user_id, a.username, a.qa_id, a.status, 
+               a.show_second_level_column, a.data_send_for_reqc, a.qc_agency_id, 
+               a.created_at, a.created_by, a.updated_at, a.updated_by
+      ORDER BY a.id ASC
+    `;
+
+    // Execute query using the analytics database
+    const agencyList = await executeAnalyticsQuery(query, []);
+
+    logger.info('Agency list retrieved successfully', { 
+      userId: req.user?.id, 
+      count: agencyList.length 
+    });
+
+    return ResponseHelper.success(res, agencyList as any, 'Agency list retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching agency list:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/interview-statistics:
+ *   get:
+ *     summary: Get interview statistics on Agency List Page for dashboard (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Interview statistics retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     total_interview:
+ *                       type: integer
+ *                       description: Total interviews count
+ *                     total_interview_formatted:
+ *                       type: string
+ *                       description: Total interviews count with number formatting
+ *                     valid_interview:
+ *                       type: integer
+ *                       description: Valid interviews count
+ *                     valid_interview_formatted:
+ *                       type: string
+ *                       description: Valid interviews count with number formatting
+ *                     reject_interview:
+ *                       type: integer
+ *                       description: Rejected interviews count
+ *                     reject_interview_formatted:
+ *                       type: string
+ *                       description: Rejected interviews count with number formatting
+ *                     under_qc_interview:
+ *                       type: integer
+ *                       description: Under QC interviews count
+ *                     under_qc_interview_formatted:
+ *                       type: string
+ *                       description: Under QC interviews count with number formatting
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const getInterviewStatistics = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching interview statistics', { 
+      userId: req.user?.id 
+    });
+
+    // Build the query to get all interview statistics
+    let query = `
+      SELECT 
+        CAST(COALESCE(COUNT(server_id), 0) AS UNSIGNED) as total_interview,
+        CAST(COALESCE(SUM(CASE WHEN status = 10 THEN 1 ELSE 0 END), 0) AS UNSIGNED) as valid_interview,
+        CAST(COALESCE(SUM(CASE WHEN status IN (20, 25) THEN 1 ELSE 0 END), 0) AS UNSIGNED) as reject_interview,
+        CAST(COALESCE(SUM(CASE WHEN status IN (30, 40, 50, 60, 70, 80) THEN 1 ELSE 0 END), 0) AS UNSIGNED) as under_qc_interview
+      FROM interview
+    `;
+
+    // Execute query using the analytics database
+    const result = await executeAnalyticsQuery(query, []);
+    const statistics = result[0];
+
+    // Format numbers with comma separators (matching Yii2 numberformat function)
+    const formatNumber = (num: number): string => {
+      if (!num) return '0';
+      const numStr = num.toString();
+      const len = numStr.length;
+      let formatted = '';
+      const reversed = numStr.split('').reverse().join('');
+      
+      for (let i = 0; i < len; i++) {
+        if ((i === 3 || (i > 3 && (i - 1) % 2 === 0)) && i !== len) {
+          formatted += ',';
+        }
+        formatted += reversed[i];
+      }
+      
+      return formatted.split('').reverse().join('');
+    };
+
+    const response = {
+      total_interview: statistics.total_interview,
+      total_interview_formatted: formatNumber(statistics.total_interview),
+      valid_interview: statistics.valid_interview,
+      valid_interview_formatted: formatNumber(statistics.valid_interview),
+      reject_interview: statistics.reject_interview,
+      reject_interview_formatted: formatNumber(statistics.reject_interview),
+      under_qc_interview: statistics.under_qc_interview,
+      under_qc_interview_formatted: formatNumber(statistics.under_qc_interview)
+    };
+
+    logger.info('Interview statistics retrieved successfully', { 
+      userId: req.user?.id, 
+      statistics: response
+    });
+
+    return ResponseHelper.success(res, response, 'Interview statistics retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching interview statistics:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/setting:
+ *   get:
+ *     summary: Get project settings (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Project settings retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         description: Setting ID
+ *                       form_id:
+ *                         type: integer
+ *                         description: Form ID
+ *                       audio_qc_form_id:
+ *                         type: integer
+ *                         description: Audio QC Form ID
+ *                       project_name:
+ *                         type: string
+ *                         description: Project name
+ *                       qc_theme:
+ *                         type: string
+ *                         description: QC theme
+ *                       client_theme:
+ *                         type: string
+ *                         description: Client theme
+ *                       pmt_theme:
+ *                         type: string
+ *                         description: PMT theme
+ *                       quality_theme:
+ *                         type: string
+ *                         description: Quality theme
+ *                       total_sample:
+ *                         type: integer
+ *                         description: Total sample size
+ *                       ac_sample:
+ *                         type: integer
+ *                         description: AC sample size
+ *                       pollingstation_sample:
+ *                         type: integer
+ *                         description: Polling station sample size
+ *                       pollingstation_overdraft_limit:
+ *                         type: integer
+ *                         description: Polling station overdraft limit
+ *                       enumerator_sample:
+ *                         type: integer
+ *                         description: Enumerator sample size
+ *                       survey_start_date:
+ *                         type: string
+ *                         format: date
+ *                         description: Survey start date
+ *                       survey_end_date:
+ *                         type: string
+ *                         format: date
+ *                         description: Survey end date
+ *                       pm_ids:
+ *                         type: string
+ *                         description: PM IDs (comma-separated)
+ *                       instance_loi:
+ *                         type: integer
+ *                         description: Instance LOI
+ *                       instance_audio1:
+ *                         type: integer
+ *                         description: Instance audio 1
+ *                       instance_audio2:
+ *                         type: integer
+ *                         description: Instance audio 2
+ *                       instance_audio3:
+ *                         type: integer
+ *                         description: Instance audio 3
+ *                       quality_check_type:
+ *                         type: string
+ *                         description: Quality check type
+ *                       crontab_id:
+ *                         type: integer
+ *                         description: Crontab ID
+ *                       overachive_gender_male:
+ *                         type: integer
+ *                         description: Overachieve gender male
+ *                       overachive_gender_female:
+ *                         type: integer
+ *                         description: Overachieve gender female
+ *                       overachive_age_18_24:
+ *                         type: integer
+ *                         description: Overachieve age 18-24
+ *                       overachive_age_25_34:
+ *                         type: integer
+ *                         description: Overachieve age 25-34
+ *                       overachive_age_35_50:
+ *                         type: integer
+ *                         description: Overachieve age 35-50
+ *                       overachive_age_50_above:
+ *                         type: integer
+ *                         description: Overachieve age 50+
+ *                       female_quota:
+ *                         type: integer
+ *                         description: Female quota
+ *                       ps_cricle_radius:
+ *                         type: integer
+ *                         description: PS circle radius
+ *                       voice_broadcast_announcement_id:
+ *                         type: integer
+ *                         description: Voice broadcast announcement ID
+ *                       audio_re_qc_form_id:
+ *                         type: integer
+ *                         description: Audio Re-QC form ID
+ *                       updated_at:
+ *                         type: string
+ *                         format: date-time
+ *                         description: Updated timestamp
+ *                       updated_by:
+ *                         type: string
+ *                         description: Updated by user
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const getProjectSetting = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching project settings', { 
+      userId: req.user?.id 
+    });
+
+    // Build the query to get all project settings
+    let query = `
+      SELECT 
+        id,
+        form_id,
+        audio_qc_form_id,
+        project_name,
+        qc_theme,
+        client_theme,
+        pmt_theme,
+        quality_theme,
+        total_sample,
+        ac_sample,
+        pollingstation_sample,
+        pollingstation_overdraft_limit,
+        enumerator_sample,
+        survey_start_date,
+        survey_end_date,
+        pm_ids,
+        instance_loi,
+        instance_audio1,
+        instance_audio2,
+        instance_audio3,
+        quality_check_type,
+        crontab_id,
+        overachive_gender_male,
+        overachive_gender_female,
+        overachive_age_18_24,
+        overachive_age_25_34,
+        overachive_age_35_50,
+        overachive_age_50_above,
+        female_quota,
+        ps_cricle_radius,
+        voice_broadcast_announcement_id,
+        audio_re_qc_form_id,
+        updated_at,
+        updated_by
+      FROM survey_setting
+      ORDER BY updated_at DESC
+    `;
+
+    // Execute query using the analytics database
+    const settings = await executeAnalyticsQuery(query, []);
+
+    // Process pm_ids to convert from string to array if needed
+    const processedSettings = settings.map((setting: any) => {
+      if (setting.pm_ids && typeof setting.pm_ids === 'string') {
+        // Convert comma-separated string to array
+        setting.pm_ids = setting.pm_ids.split(',').map((id: string) => parseInt(id.trim())).filter((id: number) => !isNaN(id));
+      }
+      return setting;
+    });
+
+    logger.info('Project settings retrieved successfully', { 
+      userId: req.user?.id, 
+      count: processedSettings.length 
+    });
+
+    return ResponseHelper.success(res, processedSettings as any, 'Project settings retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching project settings:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/setting/instance:
+ *   get:
+ *     summary: Get instance settings (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Instance settings retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         description: Setting ID
+ *                       instance_loi:
+ *                         type: integer
+ *                         description: Instance LOI (Length of Interview)
+ *                       instance_audio1:
+ *                         type: integer
+ *                         description: Instance audio 1
+ *                       instance_audio2:
+ *                         type: integer
+ *                         description: Instance audio 2
+ *                       instance_audio3:
+ *                         type: integer
+ *                         description: Instance audio 3
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const getInstanceSetting = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching instance settings', { 
+      userId: req.user?.id 
+    });
+
+    // Build the query to get only instance-related fields
+    let query = `
+      SELECT 
+        id,
+        instance_loi,
+        instance_audio1,
+        instance_audio2,
+        instance_audio3
+      FROM survey_setting
+      ORDER BY updated_at DESC
+    `;
+
+    // Execute query using the analytics database
+    const instanceSettings = await executeAnalyticsQuery(query, []);
+
+    logger.info('Instance settings retrieved successfully', { 
+      userId: req.user?.id, 
+      count: instanceSettings.length 
+    });
+
+    return ResponseHelper.success(res, instanceSettings as any, 'Instance settings retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching instance settings:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
