@@ -229,15 +229,27 @@ export class ResponseHelper {
    */
   static validationError(
     res: Response,
-    error?: string,
+    message: string,
+    errors?: any[] | string,
     requestId?: string
   ): void {
-    this.error(
-      res,
-      error || MessageHelper.getGeneralError('VALIDATION_ERROR'),
-      422,
+    const response: ApiResponse = {
+      success: false,
+      error: message,
+      message: 'Validation failed',
+      timestamp: new Date().toISOString(),
       requestId
-    );
+    };
+
+    if (errors) {
+      if (Array.isArray(errors)) {
+        response.error = JSON.stringify(errors);
+      } else {
+        response.error = errors;
+      }
+    }
+
+    res.status(422).json(response);
   }
 
   /**

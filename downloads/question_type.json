@@ -1,0 +1,50 @@
+{
+  "form_name": "Survey Form 2024",
+  "gp_sec_a": "GP Section A",
+  "spd_sec_a_iden": "SPD Section A Identification",
+  "state_name": "Bihar",
+  "pc_name": "Patna Sahib",
+  "pc_code": "PC001",
+  "ac_name": "Patna West",
+  "ac_code": "AC001",
+  "zone_code": "Z001",
+  "zone_name": "Zone 1",
+  "district_code": "D001",
+  "district_name": "Patna",
+  "mla_name": "Sample MLA Name",
+  "survey_data": [
+    {
+      "respondent_id": "R001",
+      "age": 35,
+      "gender": "Male",
+      "education": "Graduate",
+      "occupation": "Business"
+    },
+    {
+      "respondent_id": "R002", 
+      "age": 28,
+      "gender": "Female",
+      "education": "Post Graduate",
+      "occupation": "Teacher"
+    }
+  ],
+  "question_types": {
+    "form_name": "string",
+    "gp_sec_a": "string",
+    "spd_sec_a_iden": "string",
+    "state_name": "string",
+    "pc_name": "string",
+    "pc_code": "string",
+    "ac_name": "string",
+    "ac_code": "string",
+    "zone_code": "string",
+    "zone_name": "string",
+    "district_code": "string",
+    "district_name": "string",
+    "mla_name": "string",
+    "age": "number",
+    "gender": "string",
+    "education": "string",
+    "occupation": "string"
+  }
+}

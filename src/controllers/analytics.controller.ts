@@ -1,46 +1,25 @@
-import { Response, NextFunction } from 'express';
-import { AuthenticatedRequest } from '@/types';
-import { ResponseHelper } from '@/utils/response';
-import { MessageHelper } from '@/constants/messages';
-import { logger } from '@/utils/logger';
-import { executeAnalyticsQueryOne, executeAnalyticsQuery } from '@/database/analytics';
-import { AppError } from '@/utils/errors';
-
 /**
- * Analytics Controller
- * PRIMARY USED IN PMT DASHBOARD - Project Management Team analytics and survey data
- * Provides comprehensive survey statistics and progress tracking for all roles
+ * Analytics Controller - Main Export File
+ * PRIMARY USED IN PMT DASHBOARD - Centralized exports for all analytics functionality
+ * 
+ * This file serves as the main entry point for all analytics controllers.
+ * Individual controllers are organized by functionality in separate files.
  */
 
-/**
- * @swagger
- * tags:
- *   name: PMT Analytics
- *   description: PMT Dashboard analytics and survey data (PRIMARY USED IN PMT DASHBOARD)
- */
+// Re-export all functions from individual controllers
+export * from './analytics/index';
 
 /**
- * @swagger
- * /api/dashboard/overview:
- *   get:
- *     summary: Get Dashboard overview statistics (PRIMARY USED IN PMT DASHBOARD)
- *     tags: [Analytics]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Dashboard overview retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/DashboardOverview'
- *       500:
- *         description: Server error
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
+ * Note: This file maintains backward compatibility while organizing code into logical modules:
+ * 
+ * - dashboard.controller.ts: Dashboard overview, status breakdown, AC progress, polling stations, survey dates, sample statistics
+ * - qc.controller.ts: QC Fail Report, Re-QC Fail Report, Combined QC Report
+ * - gps.controller.ts: GPS Map data, interview details, polling station data, filter options
+ * - settings.controller.ts: Sample settings, survey dates, themes, question types, reports, lists
+ * - demographic.controller.ts: (TODO) Demographic analytics by gender, age, religion, social category, caste
+ * - reports.controller.ts: (TODO) Progress reports, reject reports, interview statistics
  */
+<<<<<<< HEAD
 export const getDashboardOverview = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
     logger.info('Fetching dashboard overview', { userId: req.user?.id });
@@ -2540,3 +2519,5 @@ function getMarkerColor(status: number): string {
     return 'blue'; // Other statuses
   }
 }
+=======
+>>>>>>> a8944e6f77cd0ef89b3d8cdee276a276f85b99d2
