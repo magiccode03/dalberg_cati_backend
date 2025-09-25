@@ -103,6 +103,51 @@ router.get('/progress/demographic/socialcategorywise', requireAuthMiddleware, an
  */
 router.get('/progress/demographic/castewise', requireAuthMiddleware, analyticsController.getCasteWiseDemographic);
 
+// ==================== PC DEMOGRAPHIC ROUTES ====================
+
+/**
+ * @swagger
+ * tags:
+ *   name: PC Demographic Analytics
+ *   description: PC-level demographic data analysis endpoints (PRIMARY USED IN PMT DASHBOARD)
+ */
+
+/**
+ * GET /api/demographic/genderwise
+ * Get PC-level gender-wise demographic data
+ * PRIMARY USED IN PMT DASHBOARD - PC gender distribution analysis
+ */
+router.get('/demographic/genderwise', requireAuthMiddleware, analyticsController.getPCGenderWiseDemographic);
+
+/**
+ * GET /api/demographic/agewise
+ * Get PC-level age-wise demographic data
+ * PRIMARY USED IN PMT DASHBOARD - PC age group distribution analysis
+ */
+router.get('/demographic/agewise', requireAuthMiddleware, analyticsController.getPCAgeWiseDemographic);
+
+/**
+ * GET /api/demographic/localitywise
+ * Get PC-level locality-wise demographic data
+ * PRIMARY USED IN PMT DASHBOARD - PC urban/rural distribution analysis
+ */
+router.get('/demographic/localitywise', requireAuthMiddleware, analyticsController.getPCLocalityWiseDemographic);
+
+/**
+ * GET /api/demographic/religionwise
+ * Get PC-level religion-wise demographic data
+ * PRIMARY USED IN PMT DASHBOARD - PC religious distribution analysis
+ */
+router.get('/demographic/religionwise', requireAuthMiddleware, analyticsController.getPCReligionWiseDemographic);
+
+/**
+ * GET /api/demographic/socialcategorywise
+ * Get PC-level social category-wise demographic data
+ * PRIMARY USED IN PMT DASHBOARD - PC social category distribution analysis
+ */
+router.get('/demographic/socialcategorywise', requireAuthMiddleware, analyticsController.getPCSocialCategoryWiseDemographic);
+
+
 // ==================== PROGRESS REPORT ROUTES ====================
 
 /**
