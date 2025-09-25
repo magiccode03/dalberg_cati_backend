@@ -1,0 +1,241 @@
+/**
+ * Authentication Service
+ * Business logic layer for authentication operations
+ */
+
+import { BaseService } from './base.service';
+import { JWTService } from './jwt.service';
+import { UserRepository } from '@/repositories/user.repository';
+import { 
+  IAuthService, 
+  ILoginCredentials, 
+  ILoginResponse, 
+  IRegisterUserData, 
+  IUserWithRole 
+} from '@/interfaces/auth.interfaces';
+import { AppError } from '@/utils/errors';
+
+export class AuthService extends BaseService implements IAuthService {
+  private jwtService: JWTService;
+  private userRepository: UserRepository;
+
+  constructor(jwtService?: JWTService, userRepository?: UserRepository) {
+    super();
+    this.jwtService = jwtService || new JWTService();
+    this.userRepository = userRepository || new UserRepository();
+  }
+
+  /**
+   * Authenticate user and generate tokens
+   */
+  async login(credentials: ILoginCredentials): Promise<ILoginResponse> {
+    try {
+      this.logInfo('Attempting user login', { uniqueId: credentials.uniqueId });
+
+      // Find user by unique ID
+      const user = await this.userRepository.findByUniqueId(credentials.uniqueId);
+      if (!user) {
+        throw new AppError('Invalid credentials', 401);
+      }
+
+      // Verify password
+      const bcrypt = require('bcrypt');
+      const isValidPassword = await bcrypt.compare(credentials.password, user.password);
+      
+      if (!isValidPassword) {
+        throw new AppError('Invalid credentials', 401);
+      }
+
+      // Update last login
+      await this.userRepository.updateLastLogin(user.id);
+
+      // Generate tokens
+      const tokenPayload = {
+        userId: user.id,
+        uniqueId: user.uniqueId,
+        email: user.email,
+        role: user.role?.name
+      };
+
+      const token = this.jwtService.generateToken(tokenPayload);
+      const refreshToken = this.jwtService.generateRefreshToken({
+        userId: user.id,
+        uniqueId: user.uniqueId,
+        email: user.email
+      });
+
+      // Remove password from response
+      const { password, ...userWithoutPassword } = user;
+
+      this.logInfo('User logged in successfully', { 
+        userId: user.id, 
+        uniqueId: user.uniqueId,
+        role: user.role?.name
+      });
+
+      return {
+        token,
+        refreshToken,
+        user: userWithoutPassword
+      };
+    } catch (error) {
+      this.handleServiceError(error, 'Login failed', { uniqueId: credentials.uniqueId });
+    }
+  }
+
+  /**
+   * Register new user
+   */
+  async registerUser(userData: IRegisterUserData, createdBy: number): Promise<ILoginResponse> {
+    try {
+      this.logInfo('Attempting user registration', { 
+        email: userData.email,
+        uniqueId: userData.uniqueId,
+        createdBy
+      });
+
+      // Check if unique ID already exists
+      const existingUserByUniqueId = await this.userRepository.findByUniqueId(userData.uniqueId);
+      if (existingUserByUniqueId) {
+        throw new AppError('User with this unique ID already exists', 409);
+      }
+
+      // Check if email already exists
+      const existingUserByEmail = await this.userRepository.findByEmail(userData.email);
+      if (existingUserByEmail) {
+        throw new AppError('User with this email already exists', 409);
+      }
+
+      // Create user
+      const newUser = await this.userRepository.create(userData, createdBy);
+
+      // Generate tokens for the new user
+      const tokenPayload = {
+        userId: newUser.id,
+        uniqueId: newUser.uniqueId,
+        email: newUser.email,
+        role: newUser.role?.name
+      };
+
+      const token = this.jwtService.generateToken(tokenPayload);
+      const refreshToken = this.jwtService.generateRefreshToken({
+        userId: newUser.id,
+        uniqueId: newUser.uniqueId,
+        email: newUser.email
+      });
+
+      // Remove password from response
+      const { password, ...userWithoutPassword } = newUser;
+
+      this.logInfo('User registered successfully', { 
+        newUserId: newUser.id,
+        email: newUser.email,
+        uniqueId: newUser.uniqueId,
+        createdBy
+      });
+
+      return {
+        token,
+        refreshToken,
+        user: userWithoutPassword
+      };
+    } catch (error) {
+      this.handleServiceError(error, 'User registration failed', { 
+        email: userData.email,
+        uniqueId: userData.uniqueId,
+        createdBy
+      });
+    }
+  }
+
+  /**
+   * Refresh authentication token
+   */
+  async refreshToken(refreshToken: string): Promise<ILoginResponse> {
+    try {
+      this.logInfo('Attempting token refresh');
+
+      // Verify refresh token
+      const decoded = this.jwtService.verifyRefreshToken(refreshToken);
+      
+      // Get user
+      const user = await this.userRepository.findById(decoded.userId);
+      if (!user || !user.isActive) {
+        throw new AppError('Invalid refresh token', 401);
+      }
+
+      // Generate new tokens
+      const tokenPayload = {
+        userId: user.id,
+        uniqueId: user.uniqueId,
+        email: user.email,
+        role: user.role?.name
+      };
+
+      const newToken = this.jwtService.generateToken(tokenPayload);
+      const newRefreshToken = this.jwtService.generateRefreshToken({
+        userId: user.id,
+        uniqueId: user.uniqueId,
+        email: user.email
+      });
+
+      // Remove password from response
+      const { password, ...userWithoutPassword } = user;
+
+      this.logInfo('Token refreshed successfully', { 
+        userId: user.id, 
+        uniqueId: user.uniqueId 
+      });
+
+      return {
+        token: newToken,
+        refreshToken: newRefreshToken,
+        user: userWithoutPassword
+      };
+    } catch (error) {
+      this.handleServiceError(error, 'Token refresh failed');
+    }
+  }
+
+  /**
+   * Logout user
+   */
+  async logout(userId: number): Promise<void> {
+    try {
+      this.logInfo('User logout', { userId });
+
+      // TODO: Implement token blacklisting or remove refresh token from database
+      // For now, we'll just log the logout event
+
+      this.logInfo('User logged out successfully', { userId });
+    } catch (error) {
+      this.handleServiceError(error, 'Logout failed', { userId });
+    }
+  }
+
+  /**
+   * Get current user profile
+   */
+  async getCurrentUser(userId: number): Promise<IUserWithRole> {
+    try {
+      this.logInfo('Getting current user profile', { userId });
+
+      const user = await this.userRepository.findById(userId);
+      if (!user) {
+        throw new AppError('User not found', 404);
+      }
+
+      // Remove password from response
+      const { password, ...userWithoutPassword } = user;
+
+      this.logInfo('Current user profile retrieved', { 
+        userId: user.id,
+        uniqueId: user.uniqueId
+      });
+
+      return userWithoutPassword;
+    } catch (error) {
+      this.handleServiceError(error, 'Get current user failed', { userId });
+    }
+  }
+}
