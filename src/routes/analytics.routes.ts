@@ -59,6 +59,7 @@ router.get('/dashboard/survey-dates', requireAuthMiddleware, analyticsController
  */
 router.get('/dashboard/sample-statistics', requireAuthMiddleware, analyticsController.getSampleStatistics);
 
+<<<<<<< HEAD
 // ==================== DEMOGRAPHIC ROUTES ====================
 
 /**
@@ -179,5 +180,54 @@ router.get('/ac-list', requireAuthMiddleware, analyticsController.getACListForDr
  * For testing database connection and query functionality
  */
 router.get('/test/demographic', analyticsController.testDemographicQueries);
+
+/**
+ * GET /api/broadcast/logdetail
+ * Get broadcast log details for today
+ * PRIMARY USED IN PMT DASHBOARD - Broadcast log detail monitoring and tracking
+ */
+router.get('/broadcast/logdetail', requireAuthMiddleware, analyticsController.getBroadcastLogDetail);
+
+/**
+ * GET /api/broadcast/index
+ * Get broadcast logs for today with optional filters
+ * PRIMARY USED IN PMT DASHBOARD - Broadcast log monitoring and tracking
+ */
+router.get('/broadcast/index', requireAuthMiddleware, analyticsController.getBroadcastIndex);
+
+/**
+ * GET /api/master-ac
+ * Get AC (Assembly Constituency) list with optional filters
+ * PRIMARY USED IN PMT DASHBOARD - AC list management and tracking
+ */
+router.get('/master-ac', requireAuthMiddleware, analyticsController.getACList);
+
+/**
+ * GET /api/master-agency
+ * Get Agency list with calculated statistics
+ * PRIMARY USED IN PMT DASHBOARD - Agency management and tracking
+ */
+router.get('/master-agency', requireAuthMiddleware, analyticsController.getAgencyList);
+
+/**
+ * GET /api/interview-statistics
+ * Get interview statistics for dashboard cards
+ * PRIMARY USED IN PMT DASHBOARD - Dashboard statistics overview
+ */
+router.get('/interview-statistics', requireAuthMiddleware, analyticsController.getInterviewStatistics);
+
+/**
+ * GET /api/setting
+ * Get project settings
+ * PRIMARY USED IN PMT DASHBOARD - Project configuration management
+ */
+router.get('/setting', requireAuthMiddleware, analyticsController.getProjectSetting);
+
+/**
+ * GET /api/setting/instance
+ * Get instance settings
+ * PRIMARY USED IN PMT DASHBOARD - Instance configuration management
+ */
+router.get('/setting/instance', requireAuthMiddleware, analyticsController.getInstanceSetting);
 
 export default router;
