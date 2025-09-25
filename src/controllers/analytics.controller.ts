@@ -1910,52 +1910,52 @@ export const getInterviewDetailData = async (req: AuthenticatedRequest, res: Res
 
     // Add filters if provided
     if (agency_id) {
-      whereConditions.push('agency_id = ?');
+      whereConditions.push('i.agency_id = ?');
       queryParams.push(agency_id);
     }
 
     if (server_id) {
-      whereConditions.push('server_id = ?');
+      whereConditions.push('i.server_id = ?');
       queryParams.push(parseInt(server_id as string));
     }
 
     if (interview_date) {
-      whereConditions.push('interview_date LIKE ?');
+      whereConditions.push('i.interview_date LIKE ?');
       queryParams.push(`%${interview_date}%`);
     }
 
     if (ac_code) {
-      whereConditions.push('ac_code = ?');
+      whereConditions.push('i.ac_code = ?');
       queryParams.push(parseInt(ac_code as string));
     }
 
     if (ps_code) {
-      whereConditions.push('ps_code = ?');
+      whereConditions.push('i.ps_code = ?');
       queryParams.push(ps_code as string);
     }
 
     if (interviewer_id) {
-      whereConditions.push('interviewer_id = ?');
+      whereConditions.push('i.interviewer_id = ?');
       queryParams.push(interviewer_id);
     }
 
     if (device_id) {
-      whereConditions.push('device_id LIKE ?');
+      whereConditions.push('i.device_id LIKE ?');
       queryParams.push(`%${device_id}%`);
     }
 
     if (status) {
-      whereConditions.push('status = ?');
+      whereConditions.push('i.status = ?');
       queryParams.push(parseInt(status as string));
     }
 
     if (audio_qc_status) {
-      whereConditions.push('audio_qc_status = ?');
+      whereConditions.push('i.audio_qc_status = ?');
       queryParams.push(parseInt(audio_qc_status as string));
     }
 
     if (mobile_no) {
-      whereConditions.push('mobile_no LIKE ?');
+      whereConditions.push('i.mobile_no LIKE ?');
       queryParams.push(`%${mobile_no}%`);
     }
 
