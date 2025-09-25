@@ -2061,7 +2061,7 @@ export const getPCReligionWiseDemographic = async (req: AuthenticatedRequest, re
         hindu,
         muslim,
         christian,
-        (sikh + buddhist + jain + religion_others + religion_not_stated) as others,
+        (sikh + buddhist + religion_others) as others,
         (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND religion = 1 AND status IN (10,30,40,50,60,70,80)) as hindu_sample,
         (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND religion = 2 AND status IN (10,30,40,50,60,70,80)) as muslim_sample,
         (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND religion = 3 AND status IN (10,30,40,50,60,70,80)) as christian_sample,
@@ -2201,11 +2201,9 @@ export const getPCSocialCategoryWiseDemographic = async (req: AuthenticatedReque
         sc,
         st,
         general,
-        obc,
         (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND social_category BETWEEN 1 AND 100 AND status IN (10,30,40,50,60,70,80)) as sc_sample,
         (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND social_category BETWEEN 101 AND 200 AND status IN (10,30,40,50,60,70,80)) as st_sample,
         (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND social_category BETWEEN 201 AND 300 AND status IN (10,30,40,50,60,70,80)) as general_sample,
-        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND social_category BETWEEN 301 AND 400 AND status IN (10,30,40,50,60,70,80)) as obc_sample,
         (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND status IN (10,30,40,50,60,70,80)) as sample_achieved
       FROM master_pc as record_table
       WHERE pc_code != 0
@@ -2218,11 +2216,9 @@ export const getPCSocialCategoryWiseDemographic = async (req: AuthenticatedReque
       sc: number;
       st: number;
       general: number;
-      obc: number;
       sc_sample: number;
       st_sample: number;
       general_sample: number;
-      obc_sample: number;
       sample_achieved: number;
     }>(query);
 
@@ -2246,12 +2242,6 @@ export const getPCSocialCategoryWiseDemographic = async (req: AuthenticatedReque
       total_general_difference: results.reduce((sum, row) => {
         const general_percentage = (row.general_sample * 100) / row.sample_achieved;
         return sum + (row.general - general_percentage);
-      }, 0),
-      total_obc_population: results.reduce((sum, row) => sum + row.obc, 0),
-      total_obc_sample: results.reduce((sum, row) => sum + row.obc_sample, 0),
-      total_obc_difference: results.reduce((sum, row) => {
-        const obc_percentage = (row.obc_sample * 100) / row.sample_achieved;
-        return sum + (row.obc - obc_percentage);
       }, 0)
     };
 
@@ -2259,7 +2249,6 @@ export const getPCSocialCategoryWiseDemographic = async (req: AuthenticatedReque
       const sc_percentage = (row.sc_sample * 100) / row.sample_achieved;
       const st_percentage = (row.st_sample * 100) / row.sample_achieved;
       const general_percentage = (row.general_sample * 100) / row.sample_achieved;
-      const obc_percentage = (row.obc_sample * 100) / row.sample_achieved;
       
       return {
         pc_name: row.pc_name,
@@ -2280,11 +2269,6 @@ export const getPCSocialCategoryWiseDemographic = async (req: AuthenticatedReque
             population: row.general,
             sample: row.general_sample,
             difference: row.general - general_percentage
-          },
-          obc: {
-            population: row.obc,
-            sample: row.obc_sample,
-            difference: row.obc - obc_percentage
           }
         }
       };
