@@ -108,4 +108,75 @@ router.get('/setting', requireAuthMiddleware, analyticsController.getProjectSett
  */
 router.get('/setting/instance', requireAuthMiddleware, analyticsController.getInstanceSetting);
 
+/**
+ * GET /api/setting/sample
+ * Get sample size settings
+ * PRIMARY USED IN PMT DASHBOARD - Sample size configuration management
+ */
+router.get('/setting/sample', requireAuthMiddleware, analyticsController.getSampleSizeSetting);
+
+/**
+ * GET /api/setting/dates
+ * Get survey dates settings
+ * PRIMARY USED IN PMT DASHBOARD - Survey dates configuration management
+ */
+router.get('/setting/dates', analyticsController.getSurveyDatesSetting);
+
+/**
+ * GET /api/setting/theme
+ * Get project themes settings
+ * PRIMARY USED IN PMT DASHBOARD - Project themes configuration management
+ */
+router.get('/setting/theme', analyticsController.getProjectThemeSetting);
+
+/**
+ * GET /api/setting/questiontype
+ * Get question type for SPSS file settings
+ * PRIMARY USED IN PMT DASHBOARD - Question type configuration management
+ */
+router.get('/setting/questiontype', analyticsController.getQuestionTypeSetting);
+
+/**
+ * GET /api/progress/default/rejectreport
+ * Get reject report data
+ * PRIMARY USED IN PMT DASHBOARD - Reject report data for quality control
+ */
+router.get('/progress/default/rejectreport', analyticsController.getRejectReport);
+
+/**
+ * GET /api/reportdays
+ * Get report days options
+ * PRIMARY USED IN PMT DASHBOARD - Report days filter options
+ */
+router.get('/reportdays', analyticsController.getReportDays);
+
+/**
+ * GET /api/reportlevel
+ * Get report level options
+ * PRIMARY USED IN PMT DASHBOARD - Report level filter options
+ */
+router.get('/reportlevel', analyticsController.getReportLevel);
+
+/**
+ * GET /api/qualityreportstatuslist
+ * Get quality report status list options
+ * PRIMARY USED IN PMT DASHBOARD - Quality report status filter options
+ */
+router.get('/qualityreportstatuslist', analyticsController.getQualityReportStatusList);
+
+/**
+ * GET /api/interviewerslist
+ * Get interviewers list
+ * PRIMARY USED IN PMT DASHBOARD - Interviewers filter options
+ */
+router.get('/interviewerslist', analyticsController.getInterviewersList);
+
+
+/**
+ * GET /api/supervisorlist
+ * Get supervisors list
+ * PRIMARY USED IN PMT DASHBOARD - Supervisors filter options
+ */
+router.get('/supervisorlist', analyticsController.getSupervisorList);
+
 export default router;
