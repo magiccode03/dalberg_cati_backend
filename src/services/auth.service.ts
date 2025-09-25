@@ -39,6 +39,11 @@ export class AuthService extends BaseService implements IAuthService {
       }
 
       // Verify password
+      if (!user.password) {
+        this.logError('Login failed: User password not found', { uniqueId: credentials.uniqueId });
+        throw new AppError('Invalid credentials', 401);
+      }
+
       const bcrypt = require('bcrypt');
       const isValidPassword = await bcrypt.compare(credentials.password, user.password);
       
