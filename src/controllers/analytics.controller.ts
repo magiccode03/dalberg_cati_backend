@@ -1710,7 +1710,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
 
 /**
  * @swagger
- * /api/demographic/genderwise:
+ * /api/demographicpc/genderwise:
  *   get:
  *     summary: Get PC-level gender-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
  *     tags: [PC Demographic Analytics]
@@ -1805,7 +1805,7 @@ export const getPCGenderWiseDemographic = async (req: AuthenticatedRequest, res:
 
 /**
  * @swagger
- * /api/demographic/agewise:
+ * /api/demographicpc/agewise:
  *   get:
  *     summary: Get PC-level age-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
  *     tags: [PC Demographic Analytics]
@@ -1926,7 +1926,7 @@ export const getPCAgeWiseDemographic = async (req: AuthenticatedRequest, res: Re
 
 /**
  * @swagger
- * /api/demographic/localitywise:
+ * /api/demographicpc/localitywise:
  *   get:
  *     summary: Get PC-level locality-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
  *     tags: [PC Demographic Analytics]
@@ -2034,7 +2034,7 @@ export const getPCLocalityWiseDemographic = async (req: AuthenticatedRequest, re
 
 /**
  * @swagger
- * /api/demographic/religionwise:
+ * /api/demographicpc/religionwise:
  *   get:
  *     summary: Get PC-level religion-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
  *     tags: [PC Demographic Analytics]
@@ -2174,7 +2174,7 @@ export const getPCReligionWiseDemographic = async (req: AuthenticatedRequest, re
 
 /**
  * @swagger
- * /api/demographic/socialcategorywise:
+ * /api/demographicpc/socialcategorywise:
  *   get:
  *     summary: Get PC-level social category-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
  *     tags: [PC Demographic Analytics]

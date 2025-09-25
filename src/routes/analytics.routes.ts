@@ -113,39 +113,39 @@ router.get('/progress/demographic/castewise', requireAuthMiddleware, analyticsCo
  */
 
 /**
- * GET /api/demographic/genderwise
+ * GET /api/demographicpc/genderwise
  * Get PC-level gender-wise demographic data
  * PRIMARY USED IN PMT DASHBOARD - PC gender distribution analysis
  */
-router.get('/demographic/genderwise', requireAuthMiddleware, analyticsController.getPCGenderWiseDemographic);
+router.get('/demographicpc/genderwise', requireAuthMiddleware, analyticsController.getPCGenderWiseDemographic);
 
 /**
- * GET /api/demographic/agewise
+ * GET /api/demographicpc/agewise
  * Get PC-level age-wise demographic data
  * PRIMARY USED IN PMT DASHBOARD - PC age group distribution analysis
  */
-router.get('/demographic/agewise', requireAuthMiddleware, analyticsController.getPCAgeWiseDemographic);
+router.get('/demographicpc/agewise', requireAuthMiddleware, analyticsController.getPCAgeWiseDemographic);
 
 /**
- * GET /api/demographic/localitywise
+ * GET /api/demographicpc/localitywise
  * Get PC-level locality-wise demographic data
  * PRIMARY USED IN PMT DASHBOARD - PC urban/rural distribution analysis
  */
-router.get('/demographic/localitywise', requireAuthMiddleware, analyticsController.getPCLocalityWiseDemographic);
+router.get('/demographicpc/localitywise', requireAuthMiddleware, analyticsController.getPCLocalityWiseDemographic);
 
 /**
- * GET /api/demographic/religionwise
+ * GET /api/demographicpc/religionwise
  * Get PC-level religion-wise demographic data
  * PRIMARY USED IN PMT DASHBOARD - PC religious distribution analysis
  */
-router.get('/demographic/religionwise', requireAuthMiddleware, analyticsController.getPCReligionWiseDemographic);
+router.get('/demographicpc/religionwise', requireAuthMiddleware, analyticsController.getPCReligionWiseDemographic);
 
 /**
- * GET /api/demographic/socialcategorywise
+ * GET /api/demographicpc/socialcategorywise
  * Get PC-level social category-wise demographic data
  * PRIMARY USED IN PMT DASHBOARD - PC social category distribution analysis
  */
-router.get('/demographic/socialcategorywise', requireAuthMiddleware, analyticsController.getPCSocialCategoryWiseDemographic);
+router.get('/demographicpc/socialcategorywise', requireAuthMiddleware, analyticsController.getPCSocialCategoryWiseDemographic);
 
 
 // ==================== PROGRESS REPORT ROUTES ====================
