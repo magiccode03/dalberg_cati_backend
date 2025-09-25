@@ -1959,12 +1959,11 @@ export const getInterviewDetailData = async (req: AuthenticatedRequest, res: Res
       queryParams.push(`%${mobile_no}%`);
     }
 
-    // Simple test - get one record without any filters
+    // Ultra-simple test first
     try {
-      const testQuery = `SELECT server_id, interview_date, ac_code, ps_code, interviewer_id, device_id, status, audio_qc_status, mobile_no, respondent_name, gender FROM interview LIMIT 1`;
-      logger.info('Testing simple query');
+      const testQuery = `SELECT server_id, interview_date, ac_code, ps_code, interviewer_id, device_id, status, audio_qc_status, mobile_no, respondent_name, gender FROM interview LIMIT 3`;
       const testResult = await executeAnalyticsQuery<any>(testQuery, []);
-      logger.info('Simple query successful', { count: testResult.length });
+      logger.info('Simple test query successful', { count: testResult.length });
       
       if (testResult.length > 0) {
         const interview = testResult[0];
@@ -1997,7 +1996,7 @@ export const getInterviewDetailData = async (req: AuthenticatedRequest, res: Res
         return ResponseHelper.success(res, responseData, 'Interview detail data retrieved successfully');
       }
     } catch (queryError) {
-      logger.error('Simple query failed', { error: queryError });
+      logger.error('Simple test query failed', { error: queryError });
       return ResponseHelper.error(res, `Database query failed: ${queryError.message}`, 500);
     }
   } catch (error) {
