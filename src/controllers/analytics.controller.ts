@@ -1139,32 +1139,22 @@ export const getCasteWiseDemographic = async (req: AuthenticatedRequest, res: Re
 
 /**
  * Helper function to build date filter based on report_days parameter
+ * Uses interview_date field as specified in the API documentation
  */
 const buildDateFilter = (reportDays: string): string => {
-  const now = new Date();
-  const today = now.toISOString().split('T')[0];
-  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const dayBeforeYesterday = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const last3Days = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const last15Days = new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
-
   switch (reportDays) {
     case 'today':
-      return `DATE(created_at) = '${today}'`;
+      return `interview_date = CURDATE()`;
     case 'yesterday':
-      return `DATE(created_at) = '${yesterday}'`;
-    case 'day before yesterday':
-      return `DATE(created_at) = '${dayBeforeYesterday}'`;
-    case 'last 3 days':
-      return `DATE(created_at) >= '${last3Days}'`;
-    case 'last 7 days':
-      return `DATE(created_at) >= '${last7Days}'`;
-    case 'last 15 days':
-      return `DATE(created_at) >= '${last15Days}'`;
+      return `interview_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)`;
+    case 'l3':
+      return `interview_date >= DATE_SUB(CURDATE(), INTERVAL 3 DAY)`;
+    case 'l7':
+      return `interview_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)`;
+    case 'l15':
+      return `interview_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY)`;
     case 'currentmonth':
-      return `DATE(created_at) >= '${currentMonthStart}'`;
+      return `interview_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')`;
     case 'custom':
       return '1=1'; // Custom date handling would need additional parameters
     case 'all':
@@ -1187,7 +1177,7 @@ const buildDateFilter = (reportDays: string): string => {
  *         required: true
  *         schema:
  *           type: string
- *           enum: [all, today, yesterday, day before yesterday, last 3 days, last 7 days, last 15 days, currentmonth, custom]
+ *           enum: [all, today, yesterday, l3, l7, l15, currentmonth, custom]
  *       - in: query
  *         name: type
  *         required: true
@@ -1199,12 +1189,12 @@ const buildDateFilter = (reportDays: string): string => {
  *         required: true
  *         schema:
  *           type: string
- *           enum: [ac, pc, polingstations, interviewer]
+ *           enum: [ac, pc, polingstation, interviewer]
  *       - in: query
  *         name: ac_code
  *         schema:
  *           type: string
- *         description: Required for polingstations and interviewer levels
+ *         description: Required for polingstation and interviewer levels
  *     responses:
  *       200:
  *         description: Progress report retrieved successfully
@@ -1223,6 +1213,9 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
   try {
     const { report_days, type, level, ac_code } = req.query;
     
+    // Type assertion to fix TypeScript inference
+    const levelType = level as 'ac' | 'pc' | 'polingstation' | 'interviewer';
+    
     logger.info('Fetching progress report', { 
       userId: req.user?.id, 
       report_days, 
@@ -1237,8 +1230,8 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
     }
 
     // Validate ac_code for specific levels
-    if ((level === 'polingstations' || level === 'interviewer') && !ac_code) {
-      return ResponseHelper.error(res, 'ac_code is required for polingstations and interviewer levels', 400);
+    if ((levelType === 'polingstation' || levelType === 'interviewer') && !ac_code) {
+      return ResponseHelper.error(res, 'ac_code is required for polingstation and interviewer levels', 400);
     }
 
     const dateFilter = buildDateFilter(report_days as string);
@@ -1247,31 +1240,38 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
     let results: any[];
 
     // Build query based on level and type
-    if (level === 'ac') {
+    if (levelType === 'ac') {
       if (type === 'progress') {
         query = `
           SELECT 
             ac_code, 
             ac_name,
+            district_name,
             pc_name,
             sc,
             muslim,
-            300 as target_sample,
+            COALESCE((SELECT ac_sample FROM survey_setting WHERE id = 1), 300) as target_sample,
             (SELECT count(DISTINCT(interviewer_id)) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code) as interviewer,
             (SELECT count(DISTINCT(concat(ac_code, ps_code))) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code) as pscovered,
             (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code) as total_interview,
-            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status IN (20, 25)) as invalid,
-            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 20) as reject_auto,
-            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status IN (10, 30, 40, 50, 60, 70, 80)) as valid,
-            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 25) as reject,
-            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status IN (30)) as interview_gps_pending,
-            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status IN (60, 70)) as under_qc,
-            (SELECT ROUND((count(CASE WHEN gender = 2 AND status IN (10, 30, 40, 50, 60, 70, 80) THEN 1 END) * 100.0 / count(server_id)), 1) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code) as female_per,
-            (SELECT ROUND((count(CASE WHEN (mobile_no = '' OR mobile_no IS NULL) AND status IN (10, 30, 40, 50, 60, 70, 80) THEN 1 END) * 100.0 / count(server_id)), 1) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code) as without_phone_per,
-            (SELECT ROUND((count(CASE WHEN social_category BETWEEN 1 AND 1000 AND status IN (10, 30, 40, 50, 60, 70, 80) THEN 1 END) * 100.0 / count(server_id)), 1) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code) as sc_category_per,
-            (SELECT ROUND((count(CASE WHEN religion = 2 AND status IN (10, 30, 40, 50, 60, 70, 80) THEN 1 END) * 100.0 / count(server_id)), 1) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code) as muslim_category_per,
-            (SELECT ROUND((count(CASE WHEN age BETWEEN 18 AND 24 AND status IN (10, 30, 40, 50, 60, 70, 80) THEN 1 END) * 100.0 / count(server_id)), 1) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code) as age_18_24_per,
-            (SELECT ROUND((count(CASE WHEN age >= 51 AND status IN (10, 30, 40, 50, 60, 70, 80) THEN 1 END) * 100.0 / count(server_id)), 1) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code) as age_50_above_per
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 25) as invalid,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 30) as interview_gps_pending,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 40) as interview_gps_completed,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 50) as interview_in_qc,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 70) as interview_in_reqc,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 80) as interview_in_reqc_complete,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 60) as interview_in_qc_complete,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 10) as valid,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 20) as reject,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 20 and status_reason_reject IN (26,27)) as interview_gps_reject,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status = 20 and status_reason_reject IN (21,22,50,24)) as reject_auto,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and gender = 2 and status IN (10,50,30,40,60,70,80)) as interview_female,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status IN (10,50,30,40,60,70,80)) as valid_with_qc,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status IN (10,50,30,40,60,70,80) and (mobile_no='' OR mobile_no IS NULL)) as without_phone,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status IN (10,50,30,40,60,70,80) and social_category BETWEEN 1 AND 100) as sc_category,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status IN (10,50,30,40,60,70,80) and social_category BETWEEN 101 AND 200) as muslim_category,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status IN (10,50,30,40,60,70,80) and age between 18 and 24) as age_18_24,
+            (SELECT count(server_id) FROM interview WHERE ${dateFilter} and ac_code = record_table.ac_code and status IN (10,50,30,40,60,70,80) and age >=50) as age_50_above
           FROM master_ac as record_table
           WHERE ac_code != 0
           ORDER BY ac_code
@@ -1307,7 +1307,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
           ORDER BY ac_code
         `;
       }
-    } else if (level === 'pc') {
+    } else if (levelType === 'pc') {
       if (type === 'progress') {
         query = `
           SELECT 
@@ -1357,7 +1357,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
           ORDER BY pc_code
         `;
       }
-    } else if (level === 'polingstations') {
+    } else if (levelType === 'polingstation') {
       if (type === 'progress') {
         query = `
           SELECT 
@@ -1410,7 +1410,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
           ORDER BY ps_code
         `;
       }
-    } else if (level === 'interviewer') {
+    } else if (levelType === 'interviewer') {
       if (type === 'progress') {
         query = `
           SELECT 
@@ -1476,13 +1476,21 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
     let responseData: any;
     
     if (type === 'progress') {
-      // Add calculated fields for progress report
-      const constituencies = results.map((row, index) => {
-        const count_after_termination_and_rejection = row.total_interview - (row.invalid + row.reject_auto);
-        const failed = row.reject - row.reject_auto;
-        const interview_gps_reject = 0; // This would need to be calculated based on GPS rejection status codes
-        
-        if (level === 'ac') {
+      // For progress reports, return data array directly
+      responseData = results.map((row, index) => {
+        if (levelType === 'ac') {
+          // Calculate derived fields
+          const count_after_termination_and_rejection = row.total_interview - (row.invalid + row.reject_auto);
+          const failed = row.reject - row.reject_auto;
+          const under_qc = row.interview_in_qc + row.interview_in_qc_complete + row.interview_in_reqc + row.interview_in_reqc_complete;
+          const total_with_qc = row.interview_gps_pending + row.interview_gps_completed + row.valid + row.interview_in_qc + row.interview_in_reqc + row.interview_in_reqc_complete + row.interview_in_qc_complete;
+          const female_per = total_with_qc > 0 ? Math.round((row.interview_female * 100 / total_with_qc) * 10) / 10 : 0;
+          const without_phone_per = row.total_interview > 0 ? Math.round((row.without_phone * 100 / row.total_interview) * 10) / 10 : 0;
+          const sc_category_per = row.valid_with_qc > 0 ? Math.round((row.sc_category * 100 / row.valid_with_qc) * 10) / 10 : 0;
+          const muslim_category_per = row.valid_with_qc > 0 ? Math.round((row.muslim_category * 100 / row.valid_with_qc) * 10) / 10 : 0;
+          const age_18_24_per = row.valid_with_qc > 0 ? Math.round((row.age_18_24 * 100 / row.valid_with_qc) * 10) / 10 : 0;
+          const age_50_above_per = row.valid_with_qc > 0 ? Math.round((row.age_50_above * 100 / row.valid_with_qc) * 10) / 10 : 0;
+          
           return {
             ac_code: row.ac_code.toString(),
             ac_name: row.ac_name,
@@ -1495,20 +1503,20 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
             reject_auto: row.reject_auto,
             count_after_termination_and_rejection,
             interview_gps_pending: row.interview_gps_pending || 0,
-            interview_gps_reject,
+            interview_gps_reject: row.interview_gps_reject || 0,
             valid: row.valid,
             failed,
-            under_qc: row.under_qc || 0,
-            female_per: row.female_per,
-            without_phone_per: row.without_phone_per,
+            under_qc,
+            female_per,
+            without_phone_per,
             sc: row.sc,
-            sc_category_per: row.sc_category_per,
+            sc_category_per,
             muslim: row.muslim,
-            muslim_category_per: row.muslim_category_per,
-            age_18_24_per: row.age_18_24_per,
-            age_50_above_per: row.age_50_above_per
+            muslim_category_per,
+            age_18_24_per,
+            age_50_above_per
           };
-        } else if (level === 'pc') {
+        } else if (levelType === 'pc') {
           return {
             sr_no: index + 1,
             pc_code: row.pc_code.toString(),
@@ -1519,10 +1527,10 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
             total_interview: row.total_interview,
             invalid: row.invalid,
             reject_auto: row.reject_auto,
-            counts_after_invalid_and_auto_reject: count_after_termination_and_rejection,
+            counts_after_invalid_and_auto_reject: row.counts_after_invalid_and_auto_reject,
             valid: row.valid,
             reject: row.reject,
-            under_qc: row.under_qc || 0,
+            under_qc: row.under_qc,
             female_per: row.female_per,
             without_phone_per: row.without_phone_per,
             sc_category_per: row.sc_category_per,
@@ -1530,22 +1538,22 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
             age_18_24_per: row.age_18_24_per,
             age_50_above_per: row.age_50_above_per
           };
-        } else if (level === 'polingstations') {
+        } else if (levelType === 'polingstation') {
           return {
             sr_no: index + 1,
-            polling_station_name: `${row.ps_code}. ${row.ps_name} (${row.ac_code}_${row.ps_code})`,
-            polling_station_no: `${row.ac_code}_${row.ps_code}`,
-            ac_name: `${row.ac_name} (${row.ac_code})`,
+            polling_station_name: row.polling_station_name,
+            polling_station_no: row.polling_station_no,
+            ac_name: row.ac_name,
             ac_code: row.ac_code.toString(),
             target_sample: row.target_sample,
             interviewer: row.interviewer,
             total_interview: row.total_interview,
             invalid: row.invalid,
             reject_auto: row.reject_auto,
-            counts_after_invalid_and_auto_reject: count_after_termination_and_rejection,
+            counts_after_invalid_and_auto_reject: row.counts_after_invalid_and_auto_reject,
             valid: row.valid,
             reject: row.reject,
-            under_qc: row.under_qc || 0,
+            under_qc: row.under_qc,
             female_per: row.female_per,
             without_phone_per: row.without_phone_per,
             sc_category_per: row.sc_category_per,
@@ -1553,7 +1561,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
             age_18_24_per: row.age_18_24_per,
             age_50_above_per: row.age_50_above_per
           };
-        } else if (level === 'interviewer') {
+        } else if (levelType === 'interviewer') {
           return {
             sr_no: index + 1,
             interviewer_id: row.interviewer_id.toString(),
@@ -1562,10 +1570,10 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
             total_interview: row.total_interview,
             invalid: row.invalid,
             reject_auto: row.reject_auto,
-            counts_after_invalid_and_auto_reject: count_after_termination_and_rejection,
+            counts_after_invalid_and_auto_reject: row.counts_after_invalid_and_auto_reject,
             valid: row.valid,
             reject: row.reject,
-            under_qc: row.under_qc || 0,
+            under_qc: row.under_qc,
             female_per: row.female_per,
             no_of_day: row.no_of_day,
             without_audio: row.without_audio,
@@ -1581,8 +1589,6 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
           };
         }
       });
-      
-      responseData = constituencies;
     } else {
       // Quality report response
       const audioQCOptions_auto = {
@@ -1595,7 +1601,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
       };
       
       const data = results.map((row, index) => {
-        if (level === 'ac') {
+        if (levelType === 'ac') {
           return {
             ac_code: row.ac_code.toString(),
             ac_name: row.ac_name,
@@ -1620,7 +1626,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
             reject_qc_audio_5: row.reject_qc_audio_5,
             reject_rta: row.reject_rta
           };
-        } else if (level === 'pc') {
+        } else if (levelType === 'pc') {
           return {
             sr_no: index + 1,
             pc_code: row.pc_code.toString(),
@@ -1639,7 +1645,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
             reject_qc_audio: row.reject_qc_audio,
             reject_rta: row.reject_rta
           };
-        } else if (level === 'polingstations') {
+        } else if (levelType === 'polingstation') {
           return {
             sr_no: index + 1,
             polling_station_name: `${row.ps_code}. ${row.ps_name} (${row.ac_code}_${row.ps_code})`,
@@ -1660,7 +1666,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
             reject_qc_audio: row.reject_qc_audio,
             reject_rta: row.reject_rta
           };
-        } else if (level === 'interviewer') {
+        } else if (levelType === 'interviewer') {
           return {
             sr_no: index + 1,
             interviewer_id: row.interviewer_id.toString(),
@@ -1699,7 +1705,12 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
       reportLevel: level
     });
 
-    return ResponseHelper.success(res, responseData, 'Progress report retrieved successfully');
+    // Return data array directly for progress reports, wrapped object for quality reports
+    if (type === 'progress') {
+      return res.json(responseData);
+    } else {
+      return ResponseHelper.success(res, responseData, 'Progress report retrieved successfully');
+    }
   } catch (error) {
     logger.error('Error fetching progress report:', { error, userId: req.user?.id });
     next(error);
