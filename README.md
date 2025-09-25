@@ -95,7 +95,37 @@ chmod +x scripts/seed-database.sh
 # Method 4: Manual MySQL commands
 mysql -u root -p convergentview_portal < database/init/02_seed_data.sql
 mysql -u root -p convergentview_portal < database/init/03_create_super_admin.sql
+mysql -u root -p convergentview_portal < database/init/04_seed_roles.sql
 ```
+
+### 5.1. Seed Additional Roles (Optional)
+
+After the initial setup, you can seed additional roles using the provided scripts:
+
+```bash
+# Method 1: Using Node.js script (Cross-platform)
+node scripts/seed-roles.js
+
+# Method 2: Using bash script (Linux/Mac)
+./scripts/seed-roles.sh
+
+# Method 3: Using PowerShell script (Windows)
+.\scripts\seed-roles.ps1
+
+# Method 4: Manual MySQL command
+mysql -u root -p convergentview_portal < database/init/04_seed_roles.sql
+```
+
+**Available Roles:**
+- **Admin** (Level 3) - Administrative access
+- **PMT** (Level 2) - Project Management Team
+- **Data Quality** (Level 2) - Data quality management
+- **QC Manager** (Level 2) - Quality Control management
+- **Quality Assurance** (Level 2) - Quality assurance processes
+- **Start QC** (Level 1) - Quality control initiation
+- **Interview Log** (Level 1) - Interview logging and tracking
+- **Dashboard** (Level 1) - Dashboard access and viewing
+- **Analysis** (Level 1) - Data analysis and reporting
 
 ### 6. Development Mode
 
