@@ -1706,6 +1706,613 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
   }
 };
 
+// ==================== PC DEMOGRAPHIC ENDPOINTS ====================
+
+/**
+ * @swagger
+ * /api/demographic/genderwise:
+ *   get:
+ *     summary: Get PC-level gender-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [PC Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Gender-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PCGenderWiseDemographic'
+ *       500:
+ *         description: Server error
+ */
+export const getPCGenderWiseDemographic = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching PC gender-wise demographic data', { userId: req.user?.id });
+
+    const query = `
+      SELECT 
+        pc_code,
+        pc_name,
+        male_min_sample,
+        female_min_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND gender = 1 AND status IN (10,30,40,50,60,70,80)) as male_covered,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND gender = 2 AND status IN (10,30,40,50,60,70,80)) as female_covered,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND status IN (10,30,40,50,60,70,80)) as sample_achieved
+      FROM master_pc as record_table
+      WHERE pc_code != 0
+      ORDER BY pc_code
+    `;
+
+    const results = await executeAnalyticsQuery<{
+      pc_code: number;
+      pc_name: string;
+      male_min_sample: number;
+      female_min_sample: number;
+      male_covered: number;
+      female_covered: number;
+      sample_achieved: number;
+    }>(query);
+
+    // Calculate summary totals
+    const summary = {
+      total_sample_achieved: results.reduce((sum, row) => sum + row.sample_achieved, 0),
+      total_male_quota: results.reduce((sum, row) => sum + row.male_min_sample, 0),
+      total_male_covered: results.reduce((sum, row) => sum + row.male_covered, 0),
+      total_male_balance: results.reduce((sum, row) => sum + (row.male_min_sample - row.male_covered), 0),
+      total_female_quota: results.reduce((sum, row) => sum + row.female_min_sample, 0),
+      total_female_covered: results.reduce((sum, row) => sum + row.female_covered, 0),
+      total_female_balance: results.reduce((sum, row) => sum + (row.female_min_sample - row.female_covered), 0)
+    };
+
+    const constituencies = results.map(row => ({
+      pc_name: row.pc_name,
+      pc_code: row.pc_code,
+      sample_achieved: row.sample_achieved,
+      male: {
+        quota: row.male_min_sample,
+        covered: row.male_covered,
+        balance: row.male_min_sample - row.male_covered
+      },
+      female: {
+        quota: row.female_min_sample,
+        covered: row.female_covered,
+        balance: row.female_min_sample - row.female_covered
+      }
+    }));
+
+    const responseData = {
+      constituencies,
+      summary,
+      metadata: {
+        generated_at: new Date().toISOString(),
+        total_constituencies: results.length,
+        report_type: "genderwise"
+      }
+    };
+
+    logger.info('PC gender-wise demographic data retrieved successfully', { 
+      userId: req.user?.id,
+      totalConstituencies: results.length
+    });
+
+    return ResponseHelper.success(res, responseData, 'PC gender-wise demographic data retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching PC gender-wise demographic data:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/demographic/agewise:
+ *   get:
+ *     summary: Get PC-level age-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [PC Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Age-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PCAgeWiseDemographic'
+ *       500:
+ *         description: Server error
+ */
+export const getPCAgeWiseDemographic = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching PC age-wise demographic data', { userId: req.user?.id });
+
+    const query = `
+      SELECT 
+        pc_code,
+        pc_name,
+        age_18_24_min_sample,
+        age_25_34_min_sample,
+        age_35_50_min_sample,
+        age_50_above_min_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND age BETWEEN 18 AND 24 AND status IN (10,30,40,50,60,70,80)) as age_18_24_covered,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND age BETWEEN 25 AND 34 AND status IN (10,30,40,50,60,70,80)) as age_25_34_covered,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND age BETWEEN 35 AND 50 AND status IN (10,30,40,50,60,70,80)) as age_35_50_covered,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND age >= 51 AND status IN (10,30,40,50,60,70,80)) as age_50_above_covered,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND status IN (10,30,40,50,60,70,80)) as sample_achieved
+      FROM master_pc as record_table
+      WHERE pc_code != 0
+      ORDER BY pc_code
+    `;
+
+    const results = await executeAnalyticsQuery<{
+      pc_code: number;
+      pc_name: string;
+      age_18_24_min_sample: number;
+      age_25_34_min_sample: number;
+      age_35_50_min_sample: number;
+      age_50_above_min_sample: number;
+      age_18_24_covered: number;
+      age_25_34_covered: number;
+      age_35_50_covered: number;
+      age_50_above_covered: number;
+      sample_achieved: number;
+    }>(query);
+
+    // Calculate summary totals
+    const summary = {
+      total_sample_achieved: results.reduce((sum, row) => sum + row.sample_achieved, 0),
+      total_18_24_min_sample: results.reduce((sum, row) => sum + row.age_18_24_min_sample, 0),
+      total_18_24_achieved_sample: results.reduce((sum, row) => sum + row.age_18_24_covered, 0),
+      total_18_24_balance: results.reduce((sum, row) => sum + (row.age_18_24_min_sample - row.age_18_24_covered), 0),
+      total_25_34_min_sample: results.reduce((sum, row) => sum + row.age_25_34_min_sample, 0),
+      total_25_34_achieved_sample: results.reduce((sum, row) => sum + row.age_25_34_covered, 0),
+      total_25_34_balance: results.reduce((sum, row) => sum + (row.age_25_34_min_sample - row.age_25_34_covered), 0),
+      total_35_50_min_sample: results.reduce((sum, row) => sum + row.age_35_50_min_sample, 0),
+      total_35_50_achieved_sample: results.reduce((sum, row) => sum + row.age_35_50_covered, 0),
+      total_35_50_balance: results.reduce((sum, row) => sum + (row.age_35_50_min_sample - row.age_35_50_covered), 0),
+      total_50_above_min_sample: results.reduce((sum, row) => sum + row.age_50_above_min_sample, 0),
+      total_50_above_achieved_sample: results.reduce((sum, row) => sum + row.age_50_above_covered, 0),
+      total_50_above_balance: results.reduce((sum, row) => sum + (row.age_50_above_min_sample - row.age_50_above_covered), 0)
+    };
+
+    const constituencies = results.map(row => ({
+      pc_name: row.pc_name,
+      pc_code: row.pc_code,
+      sample_achieved: row.sample_achieved,
+      age_groups: {
+        "18_24": {
+          min_sample: row.age_18_24_min_sample,
+          achieved_sample: row.age_18_24_covered,
+          balance: row.age_18_24_min_sample - row.age_18_24_covered
+        },
+        "25_34": {
+          min_sample: row.age_25_34_min_sample,
+          achieved_sample: row.age_25_34_covered,
+          balance: row.age_25_34_min_sample - row.age_25_34_covered
+        },
+        "35_50": {
+          min_sample: row.age_35_50_min_sample,
+          achieved_sample: row.age_35_50_covered,
+          balance: row.age_35_50_min_sample - row.age_35_50_covered
+        },
+        "50_above": {
+          min_sample: row.age_50_above_min_sample,
+          achieved_sample: row.age_50_above_covered,
+          balance: row.age_50_above_min_sample - row.age_50_above_covered
+        }
+      }
+    }));
+
+    const responseData = {
+      constituencies,
+      summary,
+      metadata: {
+        generated_at: new Date().toISOString(),
+        total_constituencies: results.length,
+        report_type: "agewise"
+      }
+    };
+
+    logger.info('PC age-wise demographic data retrieved successfully', { 
+      userId: req.user?.id,
+      totalConstituencies: results.length
+    });
+
+    return ResponseHelper.success(res, responseData, 'PC age-wise demographic data retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching PC age-wise demographic data:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/demographic/localitywise:
+ *   get:
+ *     summary: Get PC-level locality-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [PC Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Locality-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PCLocalityWiseDemographic'
+ *       500:
+ *         description: Server error
+ */
+export const getPCLocalityWiseDemographic = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching PC locality-wise demographic data', { userId: req.user?.id });
+
+    const query = `
+      SELECT 
+        pc_code,
+        pc_name,
+        urban,
+        rural,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND locality_type = 1 AND status IN (10,30,40,50,60,70,80)) as urban_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND locality_type = 2 AND status IN (10,30,40,50,60,70,80)) as rural_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND status IN (10,30,40,50,60,70,80)) as sample_achieved
+      FROM master_pc as record_table
+      WHERE pc_code != 0
+      ORDER BY pc_code
+    `;
+
+    const results = await executeAnalyticsQuery<{
+      pc_code: number;
+      pc_name: string;
+      urban: number;
+      rural: number;
+      urban_sample: number;
+      rural_sample: number;
+      sample_achieved: number;
+    }>(query);
+
+    // Calculate summary totals
+    const summary = {
+      total_sample_achieved: results.reduce((sum, row) => sum + row.sample_achieved, 0),
+      total_urban_population: results.reduce((sum, row) => sum + row.urban, 0),
+      total_urban_sample: results.reduce((sum, row) => sum + row.urban_sample, 0),
+      total_urban_difference: results.reduce((sum, row) => {
+        const urban_percentage = (row.urban_sample * 100) / row.sample_achieved;
+        return sum + (row.urban - urban_percentage);
+      }, 0),
+      total_rural_population: results.reduce((sum, row) => sum + row.rural, 0),
+      total_rural_sample: results.reduce((sum, row) => sum + row.rural_sample, 0),
+      total_rural_difference: results.reduce((sum, row) => {
+        const rural_percentage = (row.rural_sample * 100) / row.sample_achieved;
+        return sum + (row.rural - rural_percentage);
+      }, 0)
+    };
+
+    const constituencies = results.map(row => {
+      const urban_percentage = (row.urban_sample * 100) / row.sample_achieved;
+      const rural_percentage = (row.rural_sample * 100) / row.sample_achieved;
+      
+      return {
+        pc_name: row.pc_name,
+        pc_code: row.pc_code,
+        sample_achieved: row.sample_achieved,
+        locality: {
+          urban: {
+            population: row.urban,
+            sample: row.urban_sample,
+            difference: row.urban - urban_percentage
+          },
+          rural: {
+            population: row.rural,
+            sample: row.rural_sample,
+            difference: row.rural - rural_percentage
+          }
+        }
+      };
+    });
+
+    const responseData = {
+      constituencies,
+      summary,
+      metadata: {
+        generated_at: new Date().toISOString(),
+        total_constituencies: results.length,
+        report_type: "localitywise"
+      }
+    };
+
+    logger.info('PC locality-wise demographic data retrieved successfully', { 
+      userId: req.user?.id,
+      totalConstituencies: results.length
+    });
+
+    return ResponseHelper.success(res, responseData, 'PC locality-wise demographic data retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching PC locality-wise demographic data:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/demographic/religionwise:
+ *   get:
+ *     summary: Get PC-level religion-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [PC Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Religion-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PCReligionWiseDemographic'
+ *       500:
+ *         description: Server error
+ */
+export const getPCReligionWiseDemographic = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching PC religion-wise demographic data', { userId: req.user?.id });
+
+    const query = `
+      SELECT 
+        pc_code,
+        pc_name,
+        hindu,
+        muslim,
+        christian,
+        (sikh + buddhist + jain + religion_others + religion_not_stated) as others,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND religion = 1 AND status IN (10,30,40,50,60,70,80)) as hindu_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND religion = 2 AND status IN (10,30,40,50,60,70,80)) as muslim_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND religion = 3 AND status IN (10,30,40,50,60,70,80)) as christian_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND religion >= 4 AND status IN (10,30,40,50,60,70,80)) as others_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND status IN (10,30,40,50,60,70,80)) as sample_achieved
+      FROM master_pc as record_table
+      WHERE pc_code != 0
+      ORDER BY pc_code
+    `;
+
+    const results = await executeAnalyticsQuery<{
+      pc_code: number;
+      pc_name: string;
+      hindu: number;
+      muslim: number;
+      christian: number;
+      others: number;
+      hindu_sample: number;
+      muslim_sample: number;
+      christian_sample: number;
+      others_sample: number;
+      sample_achieved: number;
+    }>(query);
+
+    // Calculate summary totals
+    const summary = {
+      total_sample_achieved: results.reduce((sum, row) => sum + row.sample_achieved, 0),
+      total_hindu_population: results.reduce((sum, row) => sum + row.hindu, 0),
+      total_hindu_sample: results.reduce((sum, row) => sum + row.hindu_sample, 0),
+      total_hindu_difference: results.reduce((sum, row) => {
+        const hindu_percentage = (row.hindu_sample * 100) / row.sample_achieved;
+        return sum + (row.hindu - hindu_percentage);
+      }, 0),
+      total_muslim_population: results.reduce((sum, row) => sum + row.muslim, 0),
+      total_muslim_sample: results.reduce((sum, row) => sum + row.muslim_sample, 0),
+      total_muslim_difference: results.reduce((sum, row) => {
+        const muslim_percentage = (row.muslim_sample * 100) / row.sample_achieved;
+        return sum + (row.muslim - muslim_percentage);
+      }, 0),
+      total_christian_population: results.reduce((sum, row) => sum + row.christian, 0),
+      total_christian_sample: results.reduce((sum, row) => sum + row.christian_sample, 0),
+      total_christian_difference: results.reduce((sum, row) => {
+        const christian_percentage = (row.christian_sample * 100) / row.sample_achieved;
+        return sum + (row.christian - christian_percentage);
+      }, 0),
+      total_others_population: results.reduce((sum, row) => sum + row.others, 0),
+      total_others_sample: results.reduce((sum, row) => sum + row.others_sample, 0),
+      total_others_difference: results.reduce((sum, row) => {
+        const others_percentage = (row.others_sample * 100) / row.sample_achieved;
+        return sum + (row.others - others_percentage);
+      }, 0)
+    };
+
+    const constituencies = results.map(row => {
+      const hindu_percentage = (row.hindu_sample * 100) / row.sample_achieved;
+      const muslim_percentage = (row.muslim_sample * 100) / row.sample_achieved;
+      const christian_percentage = (row.christian_sample * 100) / row.sample_achieved;
+      const others_percentage = (row.others_sample * 100) / row.sample_achieved;
+      
+      return {
+        pc_name: row.pc_name,
+        pc_code: row.pc_code,
+        sample_achieved: row.sample_achieved,
+        religion: {
+          hindu: {
+            population: row.hindu,
+            sample: row.hindu_sample,
+            difference: row.hindu - hindu_percentage
+          },
+          muslim: {
+            population: row.muslim,
+            sample: row.muslim_sample,
+            difference: row.muslim - muslim_percentage
+          },
+          christian: {
+            population: row.christian,
+            sample: row.christian_sample,
+            difference: row.christian - christian_percentage
+          },
+          others: {
+            population: row.others,
+            sample: row.others_sample,
+            difference: row.others - others_percentage
+          }
+        }
+      };
+    });
+
+    const responseData = {
+      constituencies,
+      summary,
+      metadata: {
+        generated_at: new Date().toISOString(),
+        total_constituencies: results.length,
+        report_type: "religionwise"
+      }
+    };
+
+    logger.info('PC religion-wise demographic data retrieved successfully', { 
+      userId: req.user?.id,
+      totalConstituencies: results.length
+    });
+
+    return ResponseHelper.success(res, responseData, 'PC religion-wise demographic data retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching PC religion-wise demographic data:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/demographic/socialcategorywise:
+ *   get:
+ *     summary: Get PC-level social category-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [PC Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Social category-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PCSocialCategoryWiseDemographic'
+ *       500:
+ *         description: Server error
+ */
+export const getPCSocialCategoryWiseDemographic = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching PC social category-wise demographic data', { userId: req.user?.id });
+
+    const query = `
+      SELECT 
+        pc_code,
+        pc_name,
+        sc,
+        st,
+        general,
+        obc,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND social_category BETWEEN 1 AND 100 AND status IN (10,30,40,50,60,70,80)) as sc_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND social_category BETWEEN 101 AND 200 AND status IN (10,30,40,50,60,70,80)) as st_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND social_category BETWEEN 201 AND 300 AND status IN (10,30,40,50,60,70,80)) as general_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND social_category BETWEEN 301 AND 400 AND status IN (10,30,40,50,60,70,80)) as obc_sample,
+        (SELECT count(server_id) FROM interview WHERE pc_code = record_table.pc_code AND status IN (10,30,40,50,60,70,80)) as sample_achieved
+      FROM master_pc as record_table
+      WHERE pc_code != 0
+      ORDER BY pc_code
+    `;
+
+    const results = await executeAnalyticsQuery<{
+      pc_code: number;
+      pc_name: string;
+      sc: number;
+      st: number;
+      general: number;
+      obc: number;
+      sc_sample: number;
+      st_sample: number;
+      general_sample: number;
+      obc_sample: number;
+      sample_achieved: number;
+    }>(query);
+
+    // Calculate summary totals
+    const summary = {
+      total_sample_achieved: results.reduce((sum, row) => sum + row.sample_achieved, 0),
+      total_sc_population: results.reduce((sum, row) => sum + row.sc, 0),
+      total_sc_sample: results.reduce((sum, row) => sum + row.sc_sample, 0),
+      total_sc_difference: results.reduce((sum, row) => {
+        const sc_percentage = (row.sc_sample * 100) / row.sample_achieved;
+        return sum + (row.sc - sc_percentage);
+      }, 0),
+      total_st_population: results.reduce((sum, row) => sum + row.st, 0),
+      total_st_sample: results.reduce((sum, row) => sum + row.st_sample, 0),
+      total_st_difference: results.reduce((sum, row) => {
+        const st_percentage = (row.st_sample * 100) / row.sample_achieved;
+        return sum + (row.st - st_percentage);
+      }, 0),
+      total_general_population: results.reduce((sum, row) => sum + row.general, 0),
+      total_general_sample: results.reduce((sum, row) => sum + row.general_sample, 0),
+      total_general_difference: results.reduce((sum, row) => {
+        const general_percentage = (row.general_sample * 100) / row.sample_achieved;
+        return sum + (row.general - general_percentage);
+      }, 0),
+      total_obc_population: results.reduce((sum, row) => sum + row.obc, 0),
+      total_obc_sample: results.reduce((sum, row) => sum + row.obc_sample, 0),
+      total_obc_difference: results.reduce((sum, row) => {
+        const obc_percentage = (row.obc_sample * 100) / row.sample_achieved;
+        return sum + (row.obc - obc_percentage);
+      }, 0)
+    };
+
+    const constituencies = results.map(row => {
+      const sc_percentage = (row.sc_sample * 100) / row.sample_achieved;
+      const st_percentage = (row.st_sample * 100) / row.sample_achieved;
+      const general_percentage = (row.general_sample * 100) / row.sample_achieved;
+      const obc_percentage = (row.obc_sample * 100) / row.sample_achieved;
+      
+      return {
+        pc_name: row.pc_name,
+        pc_code: row.pc_code,
+        sample_achieved: row.sample_achieved,
+        social_category: {
+          sc: {
+            population: row.sc,
+            sample: row.sc_sample,
+            difference: row.sc - sc_percentage
+          },
+          st: {
+            population: row.st,
+            sample: row.st_sample,
+            difference: row.st - st_percentage
+          },
+          general: {
+            population: row.general,
+            sample: row.general_sample,
+            difference: row.general - general_percentage
+          },
+          obc: {
+            population: row.obc,
+            sample: row.obc_sample,
+            difference: row.obc - obc_percentage
+          }
+        }
+      };
+    });
+
+    const responseData = {
+      constituencies,
+      summary,
+      metadata: {
+        generated_at: new Date().toISOString(),
+        total_constituencies: results.length,
+        report_type: "socialcategorywise"
+      }
+    };
+
+    logger.info('PC social category-wise demographic data retrieved successfully', { 
+      userId: req.user?.id,
+      totalConstituencies: results.length
+    });
+
+    return ResponseHelper.success(res, responseData, 'PC social category-wise demographic data retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching PC social category-wise demographic data:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+
 // ==================== AC LIST ENDPOINT ====================
 
 /**
