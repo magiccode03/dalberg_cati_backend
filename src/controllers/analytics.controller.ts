@@ -106,7 +106,7 @@ export const getDashboardOverview = async (req: AuthenticatedRequest, res: Respo
       totalSample: overview.total_sample_to_be_achieved
     });
 
-    return ResponseHelper.success(res, 'Dashboard overview retrieved successfully', overview);
+    return ResponseHelper.success(res, overview, 'Dashboard overview retrieved successfully');
   } catch (error) {
     logger.error('Error fetching dashboard overview:', { error, userId: req.user?.id });
     next(error);
@@ -180,7 +180,7 @@ export const getStatusBreakdown = async (req: AuthenticatedRequest, res: Respons
 
     logger.info('Status breakdown retrieved successfully', { userId: req.user?.id });
 
-    return ResponseHelper.success(res, 'Status breakdown retrieved successfully', statusBreakdown);
+    return ResponseHelper.success(res, statusBreakdown, 'Status breakdown retrieved successfully');
   } catch (error) {
     logger.error('Error fetching status breakdown:', { error, userId: req.user?.id });
     next(error);
@@ -266,7 +266,7 @@ export const getACProgress = async (req: AuthenticatedRequest, res: Response, ne
 
     logger.info('AC progress retrieved successfully', { userId: req.user?.id });
 
-    return ResponseHelper.success(res, 'AC progress retrieved successfully', acProgress);
+    return ResponseHelper.success(res, acProgress, 'AC progress retrieved successfully');
   } catch (error) {
     logger.error('Error fetching AC progress:', { error, userId: req.user?.id });
     next(error);
@@ -349,7 +349,7 @@ export const getPollingStationsProgress = async (req: AuthenticatedRequest, res:
 
     logger.info('Polling stations progress retrieved successfully', { userId: req.user?.id });
 
-    return ResponseHelper.success(res, 'Polling stations progress retrieved successfully', pollingStations);
+    return ResponseHelper.success(res, pollingStations, 'Polling stations progress retrieved successfully');
   } catch (error) {
     logger.error('Error fetching polling stations progress:', { error, userId: req.user?.id });
     next(error);
@@ -405,7 +405,7 @@ export const getSurveyDates = async (req: AuthenticatedRequest, res: Response, n
 
     logger.info('Survey dates retrieved successfully', { userId: req.user?.id });
 
-    return ResponseHelper.success(res, 'Survey dates retrieved successfully', surveyDates);
+    return ResponseHelper.success(res, surveyDates, 'Survey dates retrieved successfully');
   } catch (error) {
     logger.error('Error fetching survey dates:', { error, userId: req.user?.id });
     next(error);
@@ -465,7 +465,7 @@ export const getSampleStatistics = async (req: AuthenticatedRequest, res: Respon
 
     logger.info('Sample statistics retrieved successfully', { userId: req.user?.id });
 
-    return ResponseHelper.success(res, 'Sample statistics retrieved successfully', sampleStatistics);
+    return ResponseHelper.success(res, sampleStatistics, 'Sample statistics retrieved successfully');
   } catch (error) {
     logger.error('Error fetching sample statistics:', { error, userId: req.user?.id });
     next(error);
@@ -2002,6 +2002,201 @@ export const getInterviewDetailData = async (req: AuthenticatedRequest, res: Res
   } catch (error) {
     logger.error('Interview detail data error', { error, userId: req.user?.id });
     return ResponseHelper.error(res, 'Failed to fetch interview detail data', 500);
+  }
+};
+
+/**
+ * @swagger
+ * /api/dashboard/master-polling-station:
+ *   get:
+ *     summary: Get Master Polling Station Data
+ *     description: Retrieve master polling station data with filtering and pagination
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency ID
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: string
+ *         description: Filter by Assembly Constituency code
+ *       - in: query
+ *         name: polling_station_name
+ *         schema:
+ *           type: string
+ *         description: Search by polling station name
+ *       - in: query
+ *         name: polling_station_code
+ *         schema:
+ *           type: string
+ *         description: Search by polling station number
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *         description: Number of records per page
+ *     responses:
+ *       200:
+ *         description: Master polling station data retrieved successfully
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+export const getMasterPollingStationData = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { 
+      agency_id, 
+      ac_code, 
+      polling_station_name, 
+      polling_station_code,
+      page = '1', 
+      limit = '50' 
+    } = req.query;
+
+    logger.info('Master Polling Station data request', { 
+      agency_id, 
+      ac_code, 
+      polling_station_name, 
+      polling_station_code,
+      page, 
+      limit,
+      userId: req.user?.id 
+    });
+
+    // Build WHERE conditions for filtering
+    const whereConditions: string[] = [];
+    const queryParams: any[] = [];
+
+    if (ac_code) {
+      whereConditions.push('mps.ac_code = ?');
+      queryParams.push(ac_code as string);
+    }
+
+    if (polling_station_name) {
+      whereConditions.push('mps.polling_station_name LIKE ?');
+      queryParams.push(`%${polling_station_name}%`);
+    }
+
+    if (polling_station_code) {
+      whereConditions.push('mps.polling_station_no LIKE ?');
+      queryParams.push(`%${polling_station_code}%`);
+    }
+
+    const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+    const offset = (parseInt(page as string) - 1) * parseInt(limit as string);
+
+    // Fetch real data from master_polling_station table - simplified query
+    const mainQuery = `SELECT 
+      mps.id,
+      mps.pc_code,
+      mps.ac_code,
+      mps.polling_station_no,
+      mps.polling_station_name,
+      mps.polling_station_name_l2,
+      mps.gps_lng,
+      mps.gps_lat,
+      mps.gps,
+      mps.booth_no,
+      mps.valid_interview,
+      mps.valid_interview_limit,
+      mps.gps_qc_required,
+      mps.audio_qc_user_id,
+      ma.ac_name
+    FROM master_polling_station mps
+    LEFT JOIN master_ac ma ON mps.ac_code = ma.ac_code
+    ${whereClause}
+    ORDER BY mps.ac_code ASC, mps.polling_station_no ASC
+    LIMIT ${parseInt(limit as string)} OFFSET ${offset}`;
+
+    const mainParams = [...queryParams];
+    
+    logger.info('Master polling station query debug', { 
+      query: mainQuery, 
+      params: mainParams, 
+      whereClause,
+      queryParamsLength: queryParams.length,
+      limitValue: parseInt(limit as string),
+      offsetValue: offset
+    });
+    
+    logger.info('Master polling station query', { 
+      query: mainQuery, 
+      params: mainParams, 
+      whereClause 
+    });
+    
+    const pollingStationData = await executeAnalyticsQuery<any>(mainQuery, mainParams);
+    logger.info('Master polling station query successful', { count: pollingStationData.length });
+
+    // Get total count for pagination
+    const countQuery = `SELECT COUNT(*) as count 
+     FROM master_polling_station mps
+     LEFT JOIN master_ac ma ON mps.ac_code = ma.ac_code
+     ${whereClause}`;
+
+    const totalCountResult = await executeAnalyticsQueryOne<{ count: number }>(countQuery, queryParams);
+    const totalCount = totalCountResult?.count || 0;
+    const totalPages = Math.ceil(totalCount / parseInt(limit as string));
+
+    // Format GPS coordinates
+    const formatGPS = (gps: string): string => {
+      if (!gps) return '';
+      // If GPS is in "lat,lng" format, return as is
+      if (gps.includes(',')) return gps;
+      // If GPS is in "lng,lat" format, convert to "lat,lng"
+      const coords = gps.split(',');
+      if (coords.length === 2) {
+        return `${coords[1]},${coords[0]}`;
+      }
+      return gps;
+    };
+
+    const responseData = {
+      polling_stations: pollingStationData.map((station, index) => ({
+        serial_number: index + 1,
+        id: station.id,
+        pc_code: station.pc_code || 0,
+        ac_code: station.ac_code,
+        ac_name: station.ac_name || `AC ${station.ac_code}`,
+        polling_station_no: station.polling_station_no,
+        polling_station_name: station.polling_station_name,
+        polling_station_name_l2: station.polling_station_name_l2 || '',
+        gps_lng: station.gps_lng || '',
+        gps_lat: station.gps_lat || '',
+        gps: station.gps || '',
+        booth_no: station.booth_no || 0,
+        valid_interview: station.valid_interview || 0,
+        valid_interview_limit: station.valid_interview_limit || 0,
+        gps_qc_required: station.gps_qc_required || 0,
+        audio_qc_user_id: station.audio_qc_user_id || 0
+      })),
+      pagination: {
+        current_page: parseInt(page as string),
+        per_page: parseInt(limit as string),
+        total_records: totalCount,
+        total_pages: totalPages,
+        has_next_page: parseInt(page as string) < totalPages,
+        has_prev_page: parseInt(page as string) > 1
+      }
+    };
+
+    return ResponseHelper.success(res, responseData, 'Master polling station data retrieved successfully');
+  } catch (error) {
+    logger.error('Master polling station data error', { error, userId: req.user?.id });
+    return ResponseHelper.error(res, 'Failed to fetch master polling station data', 500);
   }
 };
 
