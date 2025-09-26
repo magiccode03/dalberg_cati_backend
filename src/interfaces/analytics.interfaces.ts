@@ -261,6 +261,8 @@ export interface IGPSSearchFilters {
 export interface IProgressReportFilters {
   report_level?: string;
   report_days?: string;
+  type?: string;
+  level?: string;
   ac_code?: number;
   interviewer_id?: string;
   ps_code?: number;
