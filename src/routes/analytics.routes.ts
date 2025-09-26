@@ -54,6 +54,12 @@ import {
   getPCAgeWiseDemographic,
   testDemographicQueries
 } from '@/controllers/analytics/demographic.controller';
+import {
+  getProgressReport,
+  getRejectReport,
+  getACListForDropdown,
+  getAgencyList
+} from '@/controllers/analytics/reports.controller';
 
 const router = Router();
 
@@ -296,10 +302,7 @@ router.get('/demographic/castewise',
 router.get('/reports/progress', 
   requireAuthMiddleware,
   validateQuery(ProgressReportDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Reports controller with new architecture
-    res.status(501).json({ message: 'Reports routes not yet refactored' });
-  })
+  asyncHandler(getProgressReport)
 );
 
 /**
@@ -310,10 +313,7 @@ router.get('/reports/progress',
 router.get('/reports/reject', 
   requireAuthMiddleware,
   validateQuery(RejectReportDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Reports controller with new architecture
-    res.status(501).json({ message: 'Reports routes not yet refactored' });
-  })
+  asyncHandler(getRejectReport)
 );
 
 /**
@@ -440,10 +440,7 @@ router.get('/demographicpc/agewise',
 router.get('/ac-list', 
   requireAuthMiddleware,
   validateQuery(ACListForDropdownDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Reports controller with new architecture
-    res.status(501).json({ message: 'Reports routes not yet refactored' });
-  })
+  asyncHandler(getACListForDropdown)
 );
 
 /**
@@ -475,10 +472,7 @@ router.get('/broadcast/logdetail',
 router.get('/master-agency', 
   requireAuthMiddleware,
   validateQuery(AgencyListDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Reports controller with new architecture
-    res.status(501).json({ message: 'Reports routes not yet refactored' });
-  })
+  asyncHandler(getAgencyList)
 );
 
 /**
