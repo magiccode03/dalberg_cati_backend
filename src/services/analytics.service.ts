@@ -661,4 +661,32 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
       
     }
   }
+
+
+  // Utility Methods for Reports
+  async getACListForDropdown(agencyId: number = 1): Promise<any> {
+    try {
+      this.logInfo('AnalyticsService: Getting AC list for dropdown', { agencyId });
+      const acList = await this.analyticsRepository.getACListForDropdown(agencyId);
+      this.logInfo('AnalyticsService: AC list retrieved successfully', { 
+        count: Object.keys(acList).length 
+      });
+      return acList;
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting AC list for dropdown:');
+    }
+  }
+
+  async getAgencyList(): Promise<any> {
+    try {
+      this.logInfo('AnalyticsService: Getting agency list');
+      const agencyList = await this.analyticsRepository.getAgencyList();
+      this.logInfo('AnalyticsService: Agency list retrieved successfully', { 
+        count: Object.keys(agencyList).length 
+      });
+      return agencyList;
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting agency list:');
+    }
+  }
 }
