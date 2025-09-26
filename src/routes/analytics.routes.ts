@@ -54,6 +54,715 @@ const router = Router();
  *   description: Dashboard analytics and survey data (PRIMARY USED IN PMT DASHBOARD)
  */
 
+/**
+ * @swagger
+ * /api/dashboard/overview:
+ *   get:
+ *     summary: Get dashboard overview statistics
+ *     description: Retrieve comprehensive dashboard overview data including survey dates, sample statistics, and interview counts
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/PageParam'
+ *       - $ref: '#/components/parameters/LimitParam'
+ *     responses:
+ *       200:
+ *         description: Dashboard overview data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/DashboardOverview'
+ *                 message:
+ *                   type: string
+ *                   example: 'Dashboard overview retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/dashboard/status-breakdown:
+ *   get:
+ *     summary: Get interview status breakdown
+ *     description: Retrieve detailed breakdown of interview statuses including GPS checks, QC status, and rejections
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Status breakdown data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/StatusBreakdown'
+ *                 message:
+ *                   type: string
+ *                   example: 'Status breakdown retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/dashboard/ac-progress:
+ *   get:
+ *     summary: Get Assembly Constituency progress
+ *     description: Retrieve progress statistics for Assembly Constituencies including completed, in-progress, and pending ACs
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: minSamplePerAC
+ *         in: query
+ *         description: Minimum sample per AC to consider as started
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 10
+ *       - name: acSample
+ *         in: query
+ *         description: Target sample per AC to consider as completed
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 150
+ *     responses:
+ *       200:
+ *         description: AC progress data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/ACProgress'
+ *                 message:
+ *                   type: string
+ *                   example: 'AC progress retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/dashboard/polling-stations:
+ *   get:
+ *     summary: Get polling stations progress
+ *     description: Retrieve progress statistics for polling stations including completed, in-progress, and pending stations
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: psSample
+ *         in: query
+ *         description: Target sample per polling station
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 15
+ *     responses:
+ *       200:
+ *         description: Polling stations progress data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/PollingStations'
+ *                 message:
+ *                   type: string
+ *                   example: 'Polling stations progress retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/dashboard/survey-dates:
+ *   get:
+ *     summary: Get survey dates information
+ *     description: Retrieve survey start and end dates with total days calculation
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Survey dates data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/SurveyDates'
+ *                 message:
+ *                   type: string
+ *                   example: 'Survey dates retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/dashboard/sample-statistics:
+ *   get:
+ *     summary: Get sample statistics
+ *     description: Retrieve comprehensive sample statistics including total sample, achieved sample, and remaining sample
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Sample statistics data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/SampleStatistics'
+ *                 message:
+ *                   type: string
+ *                   example: 'Sample statistics retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/qc/fail-report:
+ *   get:
+ *     summary: Get QC fail report
+ *     description: Retrieve Quality Control failure report with detailed breakdown by rejection levels
+ *     tags: [QC Fail Report]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: agencyId
+ *         in: query
+ *         description: Agency ID for filtering
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       200:
+ *         description: QC fail report data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/QCFailReport'
+ *                 message:
+ *                   type: string
+ *                   example: 'QC fail report retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/qc/re-qc-fail-report:
+ *   get:
+ *     summary: Get Re-QC fail report
+ *     description: Retrieve Re-Quality Control failure report with detailed breakdown by rejection levels
+ *     tags: [QC Fail Report]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: agencyId
+ *         in: query
+ *         description: Agency ID for filtering
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       200:
+ *         description: Re-QC fail report data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/ReQCFailReport'
+ *                 message:
+ *                   type: string
+ *                   example: 'Re-QC fail report retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/qc/combined-report:
+ *   get:
+ *     summary: Get combined QC and Re-QC report
+ *     description: Retrieve combined Quality Control and Re-QC failure report with summary statistics
+ *     tags: [QC Fail Report]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: agencyId
+ *         in: query
+ *         description: Agency ID for filtering
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       200:
+ *         description: Combined QC report data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/CombinedQCReport'
+ *                 message:
+ *                   type: string
+ *                   example: 'Combined QC report retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/gps/map-data:
+ *   get:
+ *     summary: Get GPS map data
+ *     description: Retrieve GPS coordinates and interview data for map visualization
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: state
+ *         in: query
+ *         description: Filter by state
+ *         required: false
+ *         schema:
+ *           type: string
+ *       - name: district
+ *         in: query
+ *         description: Filter by district
+ *         required: false
+ *         schema:
+ *           type: string
+ *       - name: constituency
+ *         in: query
+ *         description: Filter by constituency
+ *         required: false
+ *         schema:
+ *           type: string
+ *       - name: pollingStation
+ *         in: query
+ *         description: Filter by polling station
+ *         required: false
+ *         schema:
+ *           type: string
+ *       - name: status
+ *         in: query
+ *         description: Filter by interview status
+ *         required: false
+ *         schema:
+ *           type: integer
+ *       - name: dateFrom
+ *         in: query
+ *         description: Filter from date (YYYY-MM-DD)
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *       - name: dateTo
+ *         in: query
+ *         description: Filter to date (YYYY-MM-DD)
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *       - $ref: '#/components/parameters/PageParam'
+ *       - $ref: '#/components/parameters/LimitParam'
+ *     responses:
+ *       200:
+ *         description: GPS map data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     total_count:
+ *                       type: integer
+ *                       example: 1000
+ *                     filtered_count:
+ *                       type: integer
+ *                       example: 500
+ *                     data:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: integer
+ *                           latitude:
+ *                             type: number
+ *                           longitude:
+ *                             type: number
+ *                           status:
+ *                             type: string
+ *                 message:
+ *                   type: string
+ *                   example: 'GPS map data retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/demographic/gender-wise:
+ *   get:
+ *     summary: Get gender-wise demographic data
+ *     description: Retrieve demographic statistics broken down by gender
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: agencyId
+ *         in: query
+ *         description: Agency ID for filtering
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       200:
+ *         description: Gender-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     male:
+ *                       type: integer
+ *                       example: 25000
+ *                     female:
+ *                       type: integer
+ *                       example: 25025
+ *                     other:
+ *                       type: integer
+ *                       example: 0
+ *                     total:
+ *                       type: integer
+ *                       example: 50025
+ *                 message:
+ *                   type: string
+ *                   example: 'Gender-wise demographic data retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/demographic/age-wise:
+ *   get:
+ *     summary: Get age-wise demographic data
+ *     description: Retrieve demographic statistics broken down by age groups
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: agencyId
+ *         in: query
+ *         description: Agency ID for filtering
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *     responses:
+ *       200:
+ *         description: Age-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       age_group:
+ *                         type: string
+ *                         example: '18-25'
+ *                       count:
+ *                         type: integer
+ *                         example: 15000
+ *                       percentage:
+ *                         type: number
+ *                         example: 30.0
+ *                 message:
+ *                   type: string
+ *                   example: 'Age-wise demographic data retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
+/**
+ * @swagger
+ * /api/reports/progress:
+ *   get:
+ *     summary: Get progress report
+ *     description: Retrieve comprehensive progress report with various metrics
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: agencyId
+ *         in: query
+ *         description: Agency ID for filtering
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - name: dateFrom
+ *         in: query
+ *         description: Filter from date (YYYY-MM-DD)
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *       - name: dateTo
+ *         in: query
+ *         description: Filter to date (YYYY-MM-DD)
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *     responses:
+ *       200:
+ *         description: Progress report data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     total_interviews:
+ *                       type: integer
+ *                       example: 105772
+ *                     valid_interviews:
+ *                       type: integer
+ *                       example: 50025
+ *                     rejected_interviews:
+ *                       type: integer
+ *                       example: 55747
+ *                     completion_percentage:
+ *                       type: number
+ *                       example: 47.3
+ *                 message:
+ *                   type: string
+ *                   example: 'Progress report retrieved successfully'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
 // Apply sanitization middleware to all routes
 router.use(sanitizeInput);
 

@@ -15,12 +15,8 @@ const swaggerOptions: swaggerJsdoc.Options = {
         
         ## Features
         - User Management with Role-based Access Control
-        - Feature Management for Frontend
-        - Page Management for Frontend Navigation
-        - API Access Management with Rate Limiting
         - Survey Data Analytics with ClickHouse
         - Real-time Analytics and Reporting
-        - File Upload and Management
         - Dashboard Management
         
         ## Authentication
@@ -182,106 +178,6 @@ const swaggerOptions: swaggerJsdoc.Options = {
             isActive: {
               type: 'boolean',
               example: true,
-            },
-          },
-        },
-        Feature: {
-          type: 'object',
-          properties: {
-            id: {
-              type: 'integer',
-              example: 1,
-            },
-            name: {
-              type: 'string',
-              example: 'user_view',
-            },
-            displayName: {
-              type: 'string',
-              example: 'View Users',
-            },
-            description: {
-              type: 'string',
-              example: 'View user accounts and profiles',
-            },
-            category: {
-              type: 'string',
-              example: 'user_management',
-            },
-            module: {
-              type: 'string',
-              example: 'frontend',
-            },
-            isActive: {
-              type: 'boolean',
-              example: true,
-            },
-          },
-        },
-        Page: {
-          type: 'object',
-          properties: {
-            id: {
-              type: 'integer',
-              example: 1,
-            },
-            name: {
-              type: 'string',
-              example: 'dashboard',
-            },
-            displayName: {
-              type: 'string',
-              example: 'Dashboard',
-            },
-            description: {
-              type: 'string',
-              example: 'Main dashboard page',
-            },
-            route: {
-              type: 'string',
-              example: '/dashboard',
-            },
-            component: {
-              type: 'string',
-              example: 'Dashboard',
-            },
-            isActive: {
-              type: 'boolean',
-              example: true,
-            },
-          },
-        },
-        ApiEndpoint: {
-          type: 'object',
-          properties: {
-            id: {
-              type: 'integer',
-              example: 1,
-            },
-            name: {
-              type: 'string',
-              example: 'user_list',
-            },
-            displayName: {
-              type: 'string',
-              example: 'List Users',
-            },
-            method: {
-              type: 'string',
-              enum: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-              example: 'GET',
-            },
-            path: {
-              type: 'string',
-              example: '/api/users',
-            },
-            category: {
-              type: 'string',
-              example: 'user_management',
-            },
-            rateLimitPerMinute: {
-              type: 'integer',
-              example: 100,
             },
           },
         },
@@ -1003,30 +899,6 @@ const swaggerOptions: swaggerJsdoc.Options = {
       {
         name: 'Role Management',
         description: 'Manage roles and role-based permissions',
-      },
-      {
-        name: 'Feature Management',
-        description: 'Manage system features and permissions',
-      },
-      {
-        name: 'Page Management',
-        description: 'Manage frontend pages and navigation',
-      },
-      {
-        name: 'API Management',
-        description: 'Manage API endpoints and access control',
-      },
-      {
-        name: 'Survey Analytics',
-        description: 'Survey data analytics and reporting',
-      },
-      {
-        name: 'File Management',
-        description: 'File upload and management operations',
-      },
-      {
-        name: 'Dashboard',
-        description: 'Dashboard and widget management',
       },
       {
         name: 'System',
