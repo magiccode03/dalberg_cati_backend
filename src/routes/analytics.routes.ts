@@ -38,12 +38,26 @@ import {
   InterviewersListDto,
   SupervisorListDto,
   BroadcastLogDetailDto,
+  BroadcastLogDto,
   ACListForDropdownDto,
   AgencyListDto
 } from '@/dto/analytics.dto';
 
 // Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
+import {
+  getSampleSizeSetting,
+  getSurveyDatesSetting,
+  getProjectThemeSetting,
+  getQuestionTypeSetting,
+  getReportDays,
+  getReportLevel,
+  getQualityReportStatusList,
+  getInterviewersList,
+  getSupervisorList,
+  getBroadcastLogDetail,
+  getBroadcastLog
+} from '@/controllers/analytics/settings.controller';
 import { 
   getGenderWiseDemographic,
   getAgeWiseDemographic,
@@ -1160,17 +1174,24 @@ router.get('/ac-list',
 router.get('/test/demographic', asyncHandler(testDemographicQueries));
 
 /**
+ * GET /api/broadcast/log
+ * Get broadcast log for today
+ * PRIMARY USED IN PMT DASHBOARD - Broadcast log monitoring and tracking
+ */
+router.get('/broadcast/log', 
+  requireAuthMiddleware,
+  asyncHandler(getBroadcastLog)
+);
+
+
+/**
  * GET /api/broadcast/logdetail
  * Get broadcast log details for today
  * PRIMARY USED IN PMT DASHBOARD - Broadcast log detail monitoring and tracking
  */
 router.get('/broadcast/logdetail', 
   requireAuthMiddleware,
-  validateQuery(BroadcastLogDetailDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getBroadcastLogDetail)
 );
 
 /**
@@ -1317,11 +1338,7 @@ router.get('/dashboard/master-polling-station',
  */
 router.get('/setting/sample', 
   requireAuthMiddleware,
-  validateQuery(SampleSizeSettingDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getSampleSizeSetting)
 );
 
 /**
@@ -1330,11 +1347,7 @@ router.get('/setting/sample',
  * PRIMARY USED IN PMT DASHBOARD - Survey dates configuration management
  */
 router.get('/setting/dates', 
-  validateQuery(SurveyDatesSettingDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getSurveyDatesSetting)
 );
 
 /**
@@ -1343,11 +1356,7 @@ router.get('/setting/dates',
  * PRIMARY USED IN PMT DASHBOARD - Project themes configuration management
  */
 router.get('/setting/theme', 
-  validateQuery(ProjectThemeSettingDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getProjectThemeSetting)
 );
 
 /**
@@ -1356,11 +1365,7 @@ router.get('/setting/theme',
  * PRIMARY USED IN PMT DASHBOARD - Question type configuration management
  */
 router.get('/setting/questiontype', 
-  validateQuery(QuestionTypeSettingDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getQuestionTypeSetting)
 );
 
 /**
@@ -1382,11 +1387,7 @@ router.get('/progress/default/rejectreport',
  * PRIMARY USED IN PMT DASHBOARD - Report days filter options
  */
 router.get('/reportdays', 
-  validateQuery(ReportDaysDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getReportDays)
 );
 
 /**
@@ -1395,11 +1396,7 @@ router.get('/reportdays',
  * PRIMARY USED IN PMT DASHBOARD - Report level filter options
  */
 router.get('/reportlevel', 
-  validateQuery(ReportLevelDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getReportLevel)
 );
 
 /**
@@ -1408,11 +1405,7 @@ router.get('/reportlevel',
  * PRIMARY USED IN PMT DASHBOARD - Quality report status filter options
  */
 router.get('/qualityreportstatuslist', 
-  validateQuery(QualityReportStatusListDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getQualityReportStatusList)
 );
 
 /**
@@ -1421,11 +1414,7 @@ router.get('/qualityreportstatuslist',
  * PRIMARY USED IN PMT DASHBOARD - Interviewers filter options
  */
 router.get('/interviewerslist', 
-  validateQuery(InterviewersListDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getInterviewersList)
 );
 
 /**
@@ -1434,11 +1423,7 @@ router.get('/interviewerslist',
  * PRIMARY USED IN PMT DASHBOARD - Supervisors filter options
  */
 router.get('/supervisorlist', 
-  validateQuery(SupervisorListDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getSupervisorList)
 );
 
 export default router;

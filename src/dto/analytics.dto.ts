@@ -222,6 +222,10 @@ export class BroadcastLogDetailDto {
   // No query parameters needed for broadcast log detail
 }
 
+export class BroadcastLogDto {
+  // No query parameters needed for broadcast log detail
+}
+
 // Response DTOs
 export class SuccessResponseDto<T> {
   success: boolean = true;
