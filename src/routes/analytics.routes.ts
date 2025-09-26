@@ -42,8 +42,18 @@ import {
   AgencyListDto
 } from '@/dto/analytics.dto';
 
-// Import the dashboard controller
+// Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
+import { 
+  getGenderWiseDemographic,
+  getAgeWiseDemographic,
+  getReligionWiseDemographic,
+  getSocialCategoryWiseDemographic,
+  getCasteWiseDemographic,
+  getPCGenderWiseDemographic,
+  getPCAgeWiseDemographic,
+  testDemographicQueries
+} from '@/controllers/analytics/demographic.controller';
 
 const router = Router();
 
@@ -218,31 +228,58 @@ router.get('/gps/interview-detail/:server_id',
  */
 
 /**
- * GET /api/demographic/gender-wise
+ * GET /api/demographic/genderwise
  * Get gender-wise demographic analysis
  * PRIMARY USED IN PMT DASHBOARD - Gender demographics
  */
-router.get('/demographic/gender-wise', 
+router.get('/demographic/genderwise', 
   requireAuthMiddleware,
   validateQuery(GenderWiseDemographicDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Demographic controller with new architecture
-    res.status(501).json({ message: 'Demographic routes not yet refactored' });
-  })
+  asyncHandler(getGenderWiseDemographic)
 );
 
 /**
- * GET /api/demographic/age-wise
+ * GET /api/demographic/agewise
  * Get age-wise demographic analysis
  * PRIMARY USED IN PMT DASHBOARD - Age demographics
  */
-router.get('/demographic/age-wise', 
+router.get('/demographic/agewise', 
   requireAuthMiddleware,
   validateQuery(AgeWiseDemographicDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Demographic controller with new architecture
-    res.status(501).json({ message: 'Demographic routes not yet refactored' });
-  })
+  asyncHandler(getAgeWiseDemographic)
+);
+
+/**
+ * GET /api/demographic/religionwise
+ * Get religion-wise demographic analysis
+ * PRIMARY USED IN PMT DASHBOARD - Religion demographics
+ */
+router.get('/demographic/religionwise', 
+  requireAuthMiddleware,
+  validateQuery(ReligionWiseDemographicDto),
+  asyncHandler(getReligionWiseDemographic)
+);
+
+/**
+ * GET /api/demographic/socialcategorywise
+ * Get social category-wise demographic analysis
+ * PRIMARY USED IN PMT DASHBOARD - Social category demographics
+ */
+router.get('/demographic/socialcategorywise', 
+  requireAuthMiddleware,
+  validateQuery(SocialCategoryWiseDemographicDto),
+  asyncHandler(getSocialCategoryWiseDemographic)
+);
+
+/**
+ * GET /api/demographic/castewise
+ * Get caste-wise demographic analysis
+ * PRIMARY USED IN PMT DASHBOARD - Caste demographics
+ */
+router.get('/demographic/castewise', 
+  requireAuthMiddleware,
+  validateQuery(CasteWiseDemographicDto),
+  asyncHandler(getCasteWiseDemographic)
 );
 
 /**
@@ -382,10 +419,7 @@ router.get('/progress/demographic/castewise',
  */
 router.get('/demographicpc/genderwise', 
   requireAuthMiddleware,
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Demographic controller with new architecture
-    res.status(501).json({ message: 'Demographic routes not yet refactored' });
-  })
+  asyncHandler(getPCGenderWiseDemographic)
 );
 
 /**
@@ -395,10 +429,7 @@ router.get('/demographicpc/genderwise',
  */
 router.get('/demographicpc/agewise', 
   requireAuthMiddleware,
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Demographic controller with new architecture
-    res.status(501).json({ message: 'Demographic routes not yet refactored' });
-  })
+  asyncHandler(getPCAgeWiseDemographic)
 );
 
 /**
@@ -420,10 +451,7 @@ router.get('/ac-list',
  * Test demographic queries without authentication
  * For testing database connection and query functionality
  */
-router.get('/test/demographic', asyncHandler(async (req, res, next) => {
-  // TODO: Implement test functionality
-  res.status(501).json({ message: 'Test routes not yet refactored' });
-}));
+router.get('/test/demographic', asyncHandler(testDemographicQueries));
 
 /**
  * GET /api/broadcast/logdetail
