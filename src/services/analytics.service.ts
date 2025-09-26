@@ -300,52 +300,293 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  // Placeholder implementations for other methods
   async getAgeWiseDemographic(): Promise<any> {
     try {
       this.logInfo('AnalyticsService: Getting age-wise demographic');
-      const ageWiseDemographic = await this.analyticsRepository.getAgeWiseDemographic();
-      this.logInfo('AnalyticsService: Age-wise demographic retrieved successfully');
-      return ageWiseDemographic;
+      
+      const rawData = await this.analyticsRepository.getAgeWiseDemographic();
+      
+      // Business logic: Format constituencies data with proper structure
+      const constituencies = rawData.constituencies.map((row: any) => ({
+        ac_code: row.ac_code,
+        ac_name: row.ac_name,
+        sample_achieved: row.sample_achieved,
+        age_groups: {
+          '18_24': {
+            quota: row.age_18_24_min_sample,
+            covered: row.age_18_24_covered,
+            balance: row.age_18_24_min_sample - row.age_18_24_covered
+          },
+          '25_34': {
+            quota: row.age_25_34_min_sample,
+            covered: row.age_25_34_covered,
+            balance: row.age_25_34_min_sample - row.age_25_34_covered
+          },
+          '35_50': {
+            quota: row.age_35_50_min_sample,
+            covered: row.age_35_50_covered,
+            balance: row.age_35_50_min_sample - row.age_35_50_covered
+          },
+          '50_above': {
+            quota: row.age_50_above_min_sample,
+            covered: row.age_50_above_covered,
+            balance: row.age_50_above_min_sample - row.age_50_above_covered
+          }
+        }
+      }));
+
+      const response = {
+        summary: rawData.summary,
+        constituencies
+      };
+
+      this.logInfo('AnalyticsService: Age-wise demographic retrieved successfully', {
+        totalConstituencies: constituencies.length,
+        totalSample: rawData.summary.total_sample_achieved
+      });
+
+      return response;
     } catch (error) {
       this.handleServiceError(error, 'Error getting age-wise demographic:');
-      
     }
   }
 
   async getReligionWiseDemographic(): Promise<any> {
     try {
       this.logInfo('AnalyticsService: Getting religion-wise demographic');
-      const religionWiseDemographic = await this.analyticsRepository.getReligionWiseDemographic();
-      this.logInfo('AnalyticsService: Religion-wise demographic retrieved successfully');
-      return religionWiseDemographic;
+      
+      const rawData = await this.analyticsRepository.getReligionWiseDemographic();
+      
+      // Business logic: Format constituencies data with proper structure
+      const constituencies = rawData.constituencies.map((row: any) => {
+        const totalConstituencySample = row.hindu_sample + row.muslim_sample + row.christian_sample + row.others_sample;
+        const totalConstituencyPopulation = row.hindu + row.muslim + row.christian + row.others;
+
+        return {
+          ac_code: row.ac_code,
+          ac_name: row.ac_name,
+          sample_achieved: row.sample_achieved,
+          hindu: {
+            population: totalConstituencyPopulation > 0 ? (row.hindu / totalConstituencyPopulation) * 100 : 0,
+            sample_percentage: totalConstituencySample > 0 ? (row.hindu_sample / totalConstituencySample) * 100 : 0,
+            difference: 0
+          },
+          muslim: {
+            population: totalConstituencyPopulation > 0 ? (row.muslim / totalConstituencyPopulation) * 100 : 0,
+            sample_percentage: totalConstituencySample > 0 ? (row.muslim_sample / totalConstituencySample) * 100 : 0,
+            difference: 0
+          },
+          christian: {
+            population: totalConstituencyPopulation > 0 ? (row.christian / totalConstituencyPopulation) * 100 : 0,
+            sample_percentage: totalConstituencySample > 0 ? (row.christian_sample / totalConstituencySample) * 100 : 0,
+            difference: 0
+          },
+          others: {
+            population: totalConstituencyPopulation > 0 ? (row.others / totalConstituencyPopulation) * 100 : 0,
+            sample_percentage: totalConstituencySample > 0 ? (row.others_sample / totalConstituencySample) * 100 : 0,
+            difference: 0
+          }
+        };
+      });
+
+      // Business logic: Calculate differences for constituencies
+      constituencies.forEach((constituency: any) => {
+        constituency.hindu.difference = constituency.hindu.population - constituency.hindu.sample_percentage;
+        constituency.muslim.difference = constituency.muslim.population - constituency.muslim.sample_percentage;
+        constituency.christian.difference = constituency.christian.population - constituency.christian.sample_percentage;
+        constituency.others.difference = constituency.others.population - constituency.others.sample_percentage;
+      });
+
+      const response = {
+        summary: rawData.summary,
+        constituencies
+      };
+
+      this.logInfo('AnalyticsService: Religion-wise demographic retrieved successfully', {
+        totalConstituencies: constituencies.length,
+        totalSample: rawData.summary.total_sample_achieved
+      });
+
+      return response;
     } catch (error) {
       this.handleServiceError(error, 'Error getting religion-wise demographic:');
-      
     }
   }
 
   async getSocialCategoryWiseDemographic(): Promise<any> {
     try {
       this.logInfo('AnalyticsService: Getting social category-wise demographic');
-      const socialCategoryWiseDemographic = await this.analyticsRepository.getSocialCategoryWiseDemographic();
-      this.logInfo('AnalyticsService: Social category-wise demographic retrieved successfully');
-      return socialCategoryWiseDemographic;
+      
+      const rawData = await this.analyticsRepository.getSocialCategoryWiseDemographic();
+      
+      // Business logic: Format constituencies data with proper structure
+      const constituencies = rawData.constituencies.map((row: any) => {
+        const totalConstituencySample = row.sc_sample + row.st_sample + row.general_obc_sample;
+        const totalConstituencyPopulation = row.sc + row.st + row.general_obc;
+
+        return {
+          ac_code: row.ac_code,
+          ac_name: row.ac_name,
+          sample_achieved: row.sample_achieved,
+          social_categories: {
+            sc: {
+              population: totalConstituencyPopulation > 0 ? (row.sc / totalConstituencyPopulation) * 100 : 0,
+              sample_percentage: totalConstituencySample > 0 ? (row.sc_sample / totalConstituencySample) * 100 : 0,
+              difference: 0
+            },
+            st: {
+              population: totalConstituencyPopulation > 0 ? (row.st / totalConstituencyPopulation) * 100 : 0,
+              sample_percentage: totalConstituencySample > 0 ? (row.st_sample / totalConstituencySample) * 100 : 0,
+              difference: 0
+            },
+            general_obc: {
+              population: totalConstituencyPopulation > 0 ? (row.general_obc / totalConstituencyPopulation) * 100 : 0,
+              sample_percentage: totalConstituencySample > 0 ? (row.general_obc_sample / totalConstituencySample) * 100 : 0,
+              difference: 0
+            }
+          }
+        };
+      });
+
+      // Business logic: Calculate differences for constituencies
+      constituencies.forEach((constituency: any) => {
+        constituency.social_categories.sc.difference = constituency.social_categories.sc.population - constituency.social_categories.sc.sample_percentage;
+        constituency.social_categories.st.difference = constituency.social_categories.st.population - constituency.social_categories.st.sample_percentage;
+        constituency.social_categories.general_obc.difference = constituency.social_categories.general_obc.population - constituency.social_categories.general_obc.sample_percentage;
+      });
+
+      const response = {
+        summary: rawData.summary,
+        constituencies
+      };
+
+      this.logInfo('AnalyticsService: Social category-wise demographic retrieved successfully', {
+        totalConstituencies: constituencies.length,
+        totalSample: rawData.summary.total_sample_achieved
+      });
+
+      return response;
     } catch (error) {
       this.handleServiceError(error, 'Error getting social category-wise demographic:');
-      
     }
   }
 
   async getCasteWiseDemographic(): Promise<any> {
     try {
       this.logInfo('AnalyticsService: Getting caste-wise demographic');
-      const casteWiseDemographic = await this.analyticsRepository.getCasteWiseDemographic();
-      this.logInfo('AnalyticsService: Caste-wise demographic retrieved successfully');
-      return casteWiseDemographic;
+      
+      const rawData = await this.analyticsRepository.getCasteWiseDemographic();
+      
+      // Business logic: Data is already properly formatted in repository
+      const response = {
+        summary: rawData.summary,
+        constituencies: rawData.constituencies
+      };
+
+      this.logInfo('AnalyticsService: Caste-wise demographic retrieved successfully', {
+        totalConstituencies: rawData.constituencies.length,
+        totalSample: rawData.summary.total_sample_achieved,
+        totalCastes: rawData.summary.total_castes
+      });
+
+      return response;
     } catch (error) {
       this.handleServiceError(error, 'Error getting caste-wise demographic:');
+    }
+  }
+
+  // PC Level Demographic Methods
+  async getPCGenderWiseDemographic(): Promise<any> {
+    try {
+      this.logInfo('AnalyticsService: Getting PC gender-wise demographic');
       
+      const rawData = await this.analyticsRepository.getPCGenderWiseDemographic();
+      
+      // Business logic: Format PC data with proper structure
+      const constituencies = rawData.constituencies.map((row: any) => ({
+        pc_code: row.pc_code,
+        pc_name: row.pc_name,
+        total_sample: row.total_sample,
+        gender_distribution: {
+          male: {
+            sample: row.male_sample,
+            percentage: row.total_sample > 0 ? (row.male_sample / row.total_sample) * 100 : 0
+          },
+          female: {
+            sample: row.female_sample,
+            percentage: row.total_sample > 0 ? (row.female_sample / row.total_sample) * 100 : 0
+          }
+        }
+      }));
+
+      const response = {
+        summary: rawData.summary,
+        constituencies
+      };
+
+      this.logInfo('AnalyticsService: PC gender-wise demographic retrieved successfully', {
+        totalConstituencies: constituencies.length,
+        totalSample: rawData.summary.total_sample
+      });
+
+      return response;
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting PC gender-wise demographic:');
+    }
+  }
+
+  async getPCAgeWiseDemographic(): Promise<any> {
+    try {
+      this.logInfo('AnalyticsService: Getting PC age-wise demographic');
+      
+      const rawData = await this.analyticsRepository.getPCAgeWiseDemographic();
+      
+      // Business logic: Format PC data with proper structure
+      const constituencies = rawData.constituencies.map((row: any) => ({
+        pc_code: row.pc_code,
+        pc_name: row.pc_name,
+        total_sample: row.total_sample,
+        age_groups: {
+          '18_24': {
+            sample: row.age_18_24,
+            percentage: row.total_sample > 0 ? (row.age_18_24 / row.total_sample) * 100 : 0
+          },
+          '25_34': {
+            sample: row.age_25_34,
+            percentage: row.total_sample > 0 ? (row.age_25_34 / row.total_sample) * 100 : 0
+          },
+          '35_44': {
+            sample: row.age_35_44,
+            percentage: row.total_sample > 0 ? (row.age_35_44 / row.total_sample) * 100 : 0
+          },
+          '45_54': {
+            sample: row.age_45_54,
+            percentage: row.total_sample > 0 ? (row.age_45_54 / row.total_sample) * 100 : 0
+          },
+          '55_64': {
+            sample: row.age_55_64,
+            percentage: row.total_sample > 0 ? (row.age_55_64 / row.total_sample) * 100 : 0
+          },
+          '65_plus': {
+            sample: row.age_65_plus,
+            percentage: row.total_sample > 0 ? (row.age_65_plus / row.total_sample) * 100 : 0
+          }
+        }
+      }));
+
+      const response = {
+        summary: rawData.summary,
+        constituencies
+      };
+
+      this.logInfo('AnalyticsService: PC age-wise demographic retrieved successfully', {
+        totalConstituencies: constituencies.length,
+        totalSample: rawData.summary.total_sample
+      });
+
+      return response;
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting PC age-wise demographic:');
     }
   }
 
@@ -418,6 +659,34 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     } catch (error) {
       this.handleServiceError(error, 'Error getting question type setting:');
       
+    }
+  }
+
+
+  // Utility Methods for Reports
+  async getACListForDropdown(agencyId: number = 1): Promise<any> {
+    try {
+      this.logInfo('AnalyticsService: Getting AC list for dropdown', { agencyId });
+      const acList = await this.analyticsRepository.getACListForDropdown(agencyId);
+      this.logInfo('AnalyticsService: AC list retrieved successfully', { 
+        count: Object.keys(acList).length 
+      });
+      return acList;
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting AC list for dropdown:');
+    }
+  }
+
+  async getAgencyList(): Promise<any> {
+    try {
+      this.logInfo('AnalyticsService: Getting agency list');
+      const agencyList = await this.analyticsRepository.getAgencyList();
+      this.logInfo('AnalyticsService: Agency list retrieved successfully', { 
+        count: Object.keys(agencyList).length 
+      });
+      return agencyList;
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting agency list:');
     }
   }
 }
