@@ -175,45 +175,6 @@ export class InterviewerQualityReportDto extends ProgressReportDto {
 }
 
 // Reject Report DTOs
-export class RejectReportDto {
-  @IsOptional()
-  @IsString()
-  @IsIn(['all', 'today', 'yesterday', 'day before yesterday', 'last 3 days', 'last 7 days', 'last 15 days', 'currentmonth', 'custom'])
-  report_days?: string;
-
-  @IsOptional()
-  @Transform(({ value }) => parseInt(value))
-  @IsNumber()
-  @Min(1)
-  @Max(1000)
-  ac_code?: number;
-
-  @IsOptional()
-  @IsString()
-  interviewer_id?: string;
-
-  @IsOptional()
-  @Transform(({ value }) => parseInt(value))
-  @IsNumber()
-  @Min(1)
-  @Max(100)
-  status_reason_reject?: number;
-}
-
-// AC List DTOs
-export class ACListForDropdownDto {
-  @IsOptional()
-  @Transform(({ value }) => parseInt(value))
-  @IsNumber()
-  @Min(1)
-  @Max(10)
-  agency_id?: number = 1;
-}
-
-// Agency List DTOs
-export class AgencyListDto {
-  // No query parameters needed for agency list
-}
 
 // Response DTOs
 export class SuccessResponseDto<T> {
