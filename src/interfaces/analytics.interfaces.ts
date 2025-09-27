@@ -264,8 +264,6 @@ export interface IProgressReportFilters {
   type?: string;
   level?: string;
   ac_code?: number;
-  interviewer_id?: string;
-  ps_code?: number;
 }
 
 export interface IRejectReportFilters {

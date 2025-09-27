@@ -907,126 +907,52 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  // PC Level Demographic Methods
-  async getPCGenderWiseDemographic(): Promise<any> {
-    try {
-      const query = `
-        SELECT 
-          pc_code,
-          pc_name,
-          COUNT(CASE WHEN gender = 1 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as male_sample,
-          COUNT(CASE WHEN gender = 2 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as female_sample,
-          COUNT(CASE WHEN status IN (10,30,40,50,60,70,80) THEN 1 END) as total_sample
-        FROM master_pc mp
-        LEFT JOIN interview i ON mp.pc_code = i.pc_code
-        WHERE pc_code != 0
-        GROUP BY pc_code, pc_name
-        ORDER BY pc_code
-      `;
-
-      const results = await executeAnalyticsQuery<any>(query);
-
-      // Calculate summary totals
-      const summary = results.reduce((acc, row) => {
-        acc.total_male += row.male_sample;
-        acc.total_female += row.female_sample;
-        acc.total_sample += row.total_sample;
-        return acc;
-      }, {
-        total_male: 0,
-        total_female: 0,
-        total_sample: 0
-      });
-
-      return {
-        summary,
-        constituencies: results
-      };
-    } catch (error) {
-      this.logError('getPCGenderWiseDemographic', error);
-      throw error;
-    }
-  }
-
-  async getPCAgeWiseDemographic(): Promise<any> {
-    try {
-      const query = `
-        SELECT 
-          pc_code,
-          pc_name,
-          COUNT(CASE WHEN age BETWEEN 18 AND 24 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_18_24,
-          COUNT(CASE WHEN age BETWEEN 25 AND 34 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_25_34,
-          COUNT(CASE WHEN age BETWEEN 35 AND 44 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_35_44,
-          COUNT(CASE WHEN age BETWEEN 45 AND 54 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_45_54,
-          COUNT(CASE WHEN age BETWEEN 55 AND 64 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_55_64,
-          COUNT(CASE WHEN age >= 65 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_65_plus,
-          COUNT(CASE WHEN status IN (10,30,40,50,60,70,80) THEN 1 END) as total_sample
-        FROM master_pc mp
-        LEFT JOIN interview i ON mp.pc_code = i.pc_code
-        WHERE pc_code != 0
-        GROUP BY pc_code, pc_name
-        ORDER BY pc_code
-      `;
-
-      const results = await executeAnalyticsQuery<any>(query);
-
-      // Calculate summary totals
-      const summary = results.reduce((acc, row) => {
-        acc.total_18_24 += row.age_18_24;
-        acc.total_25_34 += row.age_25_34;
-        acc.total_35_44 += row.age_35_44;
-        acc.total_45_54 += row.age_45_54;
-        acc.total_55_64 += row.age_55_64;
-        acc.total_65_plus += row.age_65_plus;
-        acc.total_sample += row.total_sample;
-        return acc;
-      }, {
-        total_18_24: 0,
-        total_25_34: 0,
-        total_35_44: 0,
-        total_45_54: 0,
-        total_55_64: 0,
-        total_65_plus: 0,
-        total_sample: 0
-      });
-
-      return {
-        summary,
-        constituencies: results
-      };
-    } catch (error) {
-      this.logError('getPCAgeWiseDemographic', error);
-      throw error;
-    }
-  }
 
   async getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport> {
     try {
-      const { report_level = 'ac', report_days, ac_code, interviewer_id, ps_code } = filters;
+      const { report_level = 'ac', report_days, ac_code } = filters;
 
       // Build WHERE conditions
       let whereConditions: string[] = [];
       let queryParams: any[] = [];
 
-      // Add report days filter
-      if (report_days) {
-        whereConditions.push('report_days = ?');
-        queryParams.push(report_days);
+      // Add date filter based on report_days
+      if (report_days && report_days !== 'all') {
+        let dateCondition = '';
+        switch (report_days) {
+          case 'today':
+            dateCondition = 'DATE(i.interview_date) = CURDATE()';
+            break;
+          case 'yesterday':
+            dateCondition = 'DATE(i.interview_date) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)';
+            break;
+          case 'day before yesterday':
+            dateCondition = 'DATE(i.interview_date) = DATE_SUB(CURDATE(), INTERVAL 2 DAY)';
+            break;
+          case 'last 3 days':
+            dateCondition = 'i.interview_date >= DATE_SUB(CURDATE(), INTERVAL 3 DAY)';
+            break;
+          case 'last 7 days':
+            dateCondition = 'i.interview_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)';
+            break;
+          case 'last 15 days':
+            dateCondition = 'i.interview_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY)';
+            break;
+          case 'currentmonth':
+            dateCondition = 'YEAR(i.interview_date) = YEAR(CURDATE()) AND MONTH(i.interview_date) = MONTH(CURDATE())';
+            break;
+          default:
+            // For 'all' or any other value, don't add date filter
+            break;
+        }
+        if (dateCondition) {
+          whereConditions.push(dateCondition);
+        }
       }
 
       if (ac_code) {
         whereConditions.push('i.ac_code = ?');
         queryParams.push(ac_code);
-      }
-
-      if (interviewer_id) {
-        whereConditions.push('i.interviewer_id = ?');
-        queryParams.push(interviewer_id);
-      }
-
-      if (ps_code) {
-        whereConditions.push('i.ps_code = ?');
-        queryParams.push(ps_code);
       }
 
       const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
@@ -1118,9 +1044,7 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
         report_level,
         filters: {
           report_days,
-          ac_code,
-          interviewer_id,
-          ps_code
+          ac_code
         },
         data: results,
         summary,

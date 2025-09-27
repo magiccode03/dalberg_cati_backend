@@ -50,8 +50,6 @@ import {
   getReligionWiseDemographic,
   getSocialCategoryWiseDemographic,
   getCasteWiseDemographic,
-  getPCGenderWiseDemographic,
-  getPCAgeWiseDemographic,
   testDemographicQueries
 } from '@/controllers/analytics/demographic.controller';
 import {
@@ -583,27 +581,51 @@ const router = Router();
  *               $ref: '#/components/schemas/Error'
  */
 
+
+
 /**
  * @swagger
- * /api/demographic/gender-wise:
+ * /api/progress-report:
  *   get:
- *     summary: Get gender-wise demographic data
- *     description: Retrieve demographic statistics broken down by gender
- *     tags: [Analytics]
+ *     summary: Get progress report (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve comprehensive progress reports with detailed analytics for AC, PC, polling stations, and interviewer levels
+ *     tags: [Progress Reports]
  *     security:
  *       - bearerAuth: []
  *     parameters:
- *       - name: agencyId
- *         in: query
- *         description: Agency ID for filtering
- *         required: false
+ *       - in: query
+ *         name: report_days
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [all, today, yesterday, day before yesterday, last 3 days, last 7 days, last 15 days, currentmonth, custom]
+ *         description: Report period for data filtering
+ *         example: "all"
+ *       - in: query
+ *         name: type
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [progress, quality]
+ *         description: Type of report - progress shows completion metrics, quality shows pass/fail analysis
+ *         example: "progress"
+ *       - in: query
+ *         name: level
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [ac, pc, polingstation, interviewer]
+ *         description: Report level - AC (Assembly Constituency), PC (Parliamentary Constituency), polling station, or interviewer
+ *         example: "ac"
+ *       - in: query
+ *         name: ac_code
  *         schema:
  *           type: integer
- *           minimum: 1
- *           default: 1
+ *         description: AC code (required for polingstation and interviewer levels)
+ *         example: 1
  *     responses:
  *       200:
- *         description: Gender-wise demographic data retrieved successfully
+ *         description: Progress report retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -615,156 +637,98 @@ const router = Router();
  *                 data:
  *                   type: object
  *                   properties:
- *                     male:
- *                       type: integer
- *                       example: 25000
- *                     female:
- *                       type: integer
- *                       example: 25025
- *                     other:
- *                       type: integer
- *                       example: 0
- *                     total:
- *                       type: integer
- *                       example: 50025
- *                 message:
- *                   type: string
- *                   example: 'Gender-wise demographic data retrieved successfully'
- *       401:
- *         description: Unauthorized - Invalid or missing token
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       500:
- *         description: Internal server error
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- */
-
-/**
- * @swagger
- * /api/demographic/age-wise:
- *   get:
- *     summary: Get age-wise demographic data
- *     description: Retrieve demographic statistics broken down by age groups
- *     tags: [Analytics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - name: agencyId
- *         in: query
- *         description: Agency ID for filtering
- *         required: false
- *         schema:
- *           type: integer
- *           minimum: 1
- *           default: 1
- *     responses:
- *       200:
- *         description: Age-wise demographic data retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: array
- *                   items:
- *                     type: object
- *                     properties:
- *                       age_group:
- *                         type: string
- *                         example: '18-25'
- *                       count:
- *                         type: integer
- *                         example: 15000
- *                       percentage:
- *                         type: number
- *                         example: 30.0
- *                 message:
- *                   type: string
- *                   example: 'Age-wise demographic data retrieved successfully'
- *       401:
- *         description: Unauthorized - Invalid or missing token
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       500:
- *         description: Internal server error
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- */
-
-/**
- * @swagger
- * /api/reports/progress:
- *   get:
- *     summary: Get progress report
- *     description: Retrieve comprehensive progress report with various metrics
- *     tags: [Analytics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - name: agencyId
- *         in: query
- *         description: Agency ID for filtering
- *         required: false
- *         schema:
- *           type: integer
- *           minimum: 1
- *           default: 1
- *       - name: dateFrom
- *         in: query
- *         description: Filter from date (YYYY-MM-DD)
- *         required: false
- *         schema:
- *           type: string
- *           format: date
- *       - name: dateTo
- *         in: query
- *         description: Filter to date (YYYY-MM-DD)
- *         required: false
- *         schema:
- *           type: string
- *           format: date
- *     responses:
- *       200:
- *         description: Progress report data retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: object
- *                   properties:
- *                     total_interviews:
- *                       type: integer
- *                       example: 105772
- *                     valid_interviews:
- *                       type: integer
- *                       example: 50025
- *                     rejected_interviews:
- *                       type: integer
- *                       example: 55747
- *                     completion_percentage:
+ *                     report_level:
+ *                       type: string
+ *                       example: "ac"
+ *                     filters:
+ *                       type: object
+ *                       properties:
+ *                         report_days:
+ *                           type: string
+ *                         type:
+ *                           type: string
+ *                         level:
+ *                           type: string
+ *                         ac_code:
+ *                           type: integer
+ *                     data:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           sr_no:
+ *                             type: number
+ *                           ac_code:
+ *                             type: string
+ *                           ac_name:
+ *                             type: string
+ *                           district_name:
+ *                             type: string
+ *                           pc_name:
+ *                             type: string
+ *                           target_sample:
+ *                             type: number
+ *                           interviewer:
+ *                             type: number
+ *                           pscovered:
+ *                             type: number
+ *                           total_interview:
+ *                             type: number
+ *                           invalid:
+ *                             type: number
+ *                           reject_auto:
+ *                             type: number
+ *                           count_after_termination_and_rejection:
+ *                             type: number
+ *                           interview_gps_pending:
+ *                             type: number
+ *                           interview_gps_reject:
+ *                             type: number
+ *                           valid:
+ *                             type: number
+ *                           failed:
+ *                             type: number
+ *                           under_qc:
+ *                             type: number
+ *                           female_per:
+ *                             type: number
+ *                           without_phone_per:
+ *                             type: number
+ *                           sc:
+ *                             type: number
+ *                           sc_category_per:
+ *                             type: number
+ *                           muslim:
+ *                             type: number
+ *                           muslim_category_per:
+ *                             type: number
+ *                           age_18_24_per:
+ *                             type: number
+ *                           age_50_above_per:
+ *                             type: number
+ *                     summary:
+ *                       type: object
+ *                       properties:
+ *                         total_target_sample:
+ *                           type: number
+ *                         total_interviews:
+ *                           type: number
+ *                         total_valid:
+ *                           type: number
+ *                         total_invalid:
+ *                           type: number
+ *                     total_records:
  *                       type: number
- *                       example: 47.3
+ *                       example: 243
  *                 message:
  *                   type: string
- *                   example: 'Progress report retrieved successfully'
+ *                   example: "Progress report retrieved successfully"
+ *       400:
+ *         description: Bad request - Invalid parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  *       401:
  *         description: Unauthorized - Invalid or missing token
  *         content:
@@ -943,57 +907,172 @@ router.get('/gps/interview-detail/:server_id',
  */
 
 /**
- * GET /api/demographic/genderwise
- * Get gender-wise demographic analysis
- * PRIMARY USED IN PMT DASHBOARD - Gender demographics
+ * @swagger
+ * /api/demographic/genderwise:
+ *   get:
+ *     summary: Get gender-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve demographic statistics broken down by gender for all Assembly Constituencies
+ *     tags: [Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Gender-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/GenderWiseDemographic'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/demographic/genderwise', 
   requireAuthMiddleware,
-  validateQuery(GenderWiseDemographicDto),
   asyncHandler(getGenderWiseDemographic)
 );
 
 /**
- * GET /api/demographic/agewise
- * Get age-wise demographic analysis
- * PRIMARY USED IN PMT DASHBOARD - Age demographics
+ * @swagger
+ * /api/demographic/agewise:
+ *   get:
+ *     summary: Get age-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve demographic statistics broken down by age groups for all Assembly Constituencies
+ *     tags: [Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Age-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AgeWiseDemographic'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/demographic/agewise', 
   requireAuthMiddleware,
-  validateQuery(AgeWiseDemographicDto),
   asyncHandler(getAgeWiseDemographic)
 );
 
 /**
- * GET /api/demographic/religionwise
- * Get religion-wise demographic analysis
- * PRIMARY USED IN PMT DASHBOARD - Religion demographics
+ * @swagger
+ * /api/demographic/religionwise:
+ *   get:
+ *     summary: Get religion-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve demographic statistics broken down by religion for all Assembly Constituencies
+ *     tags: [Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Religion-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ReligionWiseDemographic'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/demographic/religionwise', 
   requireAuthMiddleware,
-  validateQuery(ReligionWiseDemographicDto),
   asyncHandler(getReligionWiseDemographic)
 );
 
 /**
- * GET /api/demographic/socialcategorywise
- * Get social category-wise demographic analysis
- * PRIMARY USED IN PMT DASHBOARD - Social category demographics
+ * @swagger
+ * /api/demographic/socialcategorywise:
+ *   get:
+ *     summary: Get social category-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve demographic statistics broken down by social category (SC/ST/General) for all Assembly Constituencies
+ *     tags: [Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Social category-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SocialCategoryWiseDemographic'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/demographic/socialcategorywise', 
   requireAuthMiddleware,
-  validateQuery(SocialCategoryWiseDemographicDto),
   asyncHandler(getSocialCategoryWiseDemographic)
 );
 
 /**
- * GET /api/demographic/castewise
- * Get caste-wise demographic analysis
- * PRIMARY USED IN PMT DASHBOARD - Caste demographics
+ * @swagger
+ * /api/demographic/castewise:
+ *   get:
+ *     summary: Get caste-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve demographic statistics broken down by caste for all Assembly Constituencies
+ *     tags: [Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Caste-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/CasteWiseDemographic'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/demographic/castewise', 
   requireAuthMiddleware,
-  validateQuery(CasteWiseDemographicDto),
   asyncHandler(getCasteWiseDemographic)
 );
 
@@ -1004,22 +1083,22 @@ router.get('/demographic/castewise',
  */
 
 /**
- * GET /api/reports/progress
+ * GET /api/progress-report
  * Get progress report with filtering options
  * PRIMARY USED IN PMT DASHBOARD - Progress tracking
  */
-router.get('/reports/progress', 
+router.get('/progress-report', 
   requireAuthMiddleware,
   validateQuery(ProgressReportDto),
   asyncHandler(getProgressReport)
 );
 
 /**
- * GET /api/reports/reject
+ * GET /api/reject-report
  * Get reject report with detailed analysis
  * PRIMARY USED IN PMT DASHBOARD - Rejection analysis
  */
-router.get('/reports/reject', 
+router.get('/reject-report', 
   requireAuthMiddleware,
   validateQuery(RejectReportDto),
   asyncHandler(getRejectReport)
@@ -1086,7 +1165,6 @@ router.get('/settings/project-theme',
  */
 router.get('/progress/demographic/religionwise', 
   requireAuthMiddleware,
-  validateQuery(ReligionWiseDemographicDto),
   asyncHandler(async (req, res, next) => {
     // TODO: Implement Demographic controller with new architecture
     res.status(501).json({ message: 'Demographic routes not yet refactored' });
@@ -1100,7 +1178,6 @@ router.get('/progress/demographic/religionwise',
  */
 router.get('/progress/demographic/socialcategorywise', 
   requireAuthMiddleware,
-  validateQuery(SocialCategoryWiseDemographicDto),
   asyncHandler(async (req, res, next) => {
     // TODO: Implement Demographic controller with new architecture
     res.status(501).json({ message: 'Demographic routes not yet refactored' });
@@ -1114,32 +1191,12 @@ router.get('/progress/demographic/socialcategorywise',
  */
 router.get('/progress/demographic/castewise', 
   requireAuthMiddleware,
-  validateQuery(CasteWiseDemographicDto),
   asyncHandler(async (req, res, next) => {
     // TODO: Implement Demographic controller with new architecture
     res.status(501).json({ message: 'Demographic routes not yet refactored' });
   })
 );
 
-/**
- * GET /api/demographicpc/genderwise
- * Get PC-level gender-wise demographic data
- * PRIMARY USED IN PMT DASHBOARD - PC gender distribution analysis
- */
-router.get('/demographicpc/genderwise', 
-  requireAuthMiddleware,
-  asyncHandler(getPCGenderWiseDemographic)
-);
-
-/**
- * GET /api/demographicpc/agewise
- * Get PC-level age-wise demographic data
- * PRIMARY USED IN PMT DASHBOARD - PC age group distribution analysis
- */
-router.get('/demographicpc/agewise', 
-  requireAuthMiddleware,
-  asyncHandler(getPCAgeWiseDemographic)
-);
 
 /**
  * GET /api/ac-list
@@ -1153,9 +1210,47 @@ router.get('/ac-list',
 );
 
 /**
- * GET /api/test/demographic
- * Test demographic queries without authentication
- * For testing database connection and query functionality
+ * @swagger
+ * /api/test/demographic:
+ *   get:
+ *     summary: Test demographic queries (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Test endpoint to verify demographic queries and database connection without authentication
+ *     tags: [Test]
+ *     responses:
+ *       200:
+ *         description: Demographic test queries executed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Demographic test queries executed successfully"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     total_interviews:
+ *                       type: object
+ *                     gender_distribution:
+ *                       type: object
+ *                     age_distribution:
+ *                       type: object
+ *                     religion_distribution:
+ *                       type: object
+ *                     social_category_distribution:
+ *                       type: object
+ *                     caste_distribution:
+ *                       type: object
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/test/demographic', asyncHandler(testDemographicQueries));
 
