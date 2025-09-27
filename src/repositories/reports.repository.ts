@@ -23,14 +23,47 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       // Build base WHERE conditions
       const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end, agency_id);
       
-      // Get AC sample size from survey_setting table
-      const acSample = await this.getACSampleFromSettings();
+      // Get sample sizes from survey_setting table
+      const { acSample, pcSample, pollingStationSample, enumeratorSample } = await this.getSampleSizesFromSettings();
 
-      if (level === 'ac') {
-        return await this.getACLevelProgressReport(baseConditions, acSample, ac_code);
-      } else {
-        // For other levels, use simplified queries for now
-        return await this.getSimplifiedProgressReport(filters, baseConditions);
+      // Route to appropriate report method based on level and type
+      switch (level) {
+        case 'ac':
+          if (type === 'quality') {
+            return await this.getACLevelQualityReport(baseConditions, acSample, ac_code);
+          } else {
+            return await this.getACLevelProgressReport(baseConditions, acSample, ac_code);
+          }
+        
+        case 'pc':
+          if (type === 'quality') {
+            return await this.getPCLevelQualityReport(baseConditions, pcSample);
+          } else {
+            return await this.getPCLevelProgressReport(baseConditions, pcSample);
+          }
+        
+        case 'polingstation':
+          if (!ac_code) {
+            throw new Error('ac_code is required for polling station level reports');
+          }
+          if (type === 'quality') {
+            return await this.getPollingStationLevelQualityReport(baseConditions, pollingStationSample, ac_code);
+          } else {
+            return await this.getPollingStationLevelProgressReport(baseConditions, pollingStationSample, ac_code);
+          }
+        
+        case 'interviewer':
+          if (!ac_code) {
+            throw new Error('ac_code is required for interviewer level reports');
+          }
+          if (type === 'quality') {
+            return await this.getInterviewerLevelQualityReport(baseConditions, enumeratorSample, ac_code);
+          } else {
+            return await this.getInterviewerLevelProgressReport(baseConditions, enumeratorSample, ac_code);
+          }
+        
+        default:
+          throw new Error(`Invalid report level: ${level}`);
       }
     } catch (error) {
       this.logError('getProgressReport', error);
@@ -93,10 +126,18 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     return date.toISOString().split('T')[0];
   }
 
-  private async getACSampleFromSettings(): Promise<number> {
+  private async getSampleSizesFromSettings(): Promise<{
+    acSample: number;
+    pcSample: number;
+    pollingStationSample: number;
+    enumeratorSample: number;
+  }> {
     try {
       const query = `
-        SELECT ac_sample 
+        SELECT 
+          ac_sample,
+          pollingstation_sample,
+          enumerator_sample
         FROM survey_setting 
         WHERE id = 1
         LIMIT 1
@@ -104,16 +145,32 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       
       const result = await executeAnalyticsQuery(query);
       
-      if (result && result.length > 0 && (result[0] as any).ac_sample) {
-        return (result[0] as any).ac_sample;
+      if (result && result.length > 0) {
+        const settings = result[0] as any;
+        return {
+          acSample: settings.ac_sample || 100,
+          pcSample: settings.ac_sample || 100, // PC uses same as AC
+          pollingStationSample: settings.pollingstation_sample || 50,
+          enumeratorSample: settings.enumerator_sample || 20
+        };
       }
       
-      // Fallback to default value if not found
-      return 100;
+      // Fallback to default values if not found
+      return {
+        acSample: 100,
+        pcSample: 100,
+        pollingStationSample: 50,
+        enumeratorSample: 20
+      };
     } catch (error) {
-      this.logError('getACSampleFromSettings', error);
-      // Fallback to default value on error
-      return 100;
+      this.logError('getSampleSizesFromSettings', error);
+      // Fallback to default values on error
+      return {
+        acSample: 100,
+        pcSample: 100,
+        pollingStationSample: 50,
+        enumeratorSample: 20
+      };
     }
   }
 
@@ -227,6 +284,103 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
+  private async getPCLevelProgressReport(baseConditions: string, pcSample: number): Promise<IProgressReport> {
+    const query = `
+      SELECT 
+        record_table.pc_code,
+        record_table.pc_name,
+        ${pcSample} as target_sample,
+        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code ) as interviewer,
+        (SELECT count( DISTINCT( concat( i2.district_code, i2.ac_code, i2.ps_code ) ) ) as pscovered FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code ) as pscovered,
+        @total_interview := ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code ) as total_interview, 
+        (SELECT count(i2.server_id) as invalid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 0) as invalid,
+        @interview_gps_pending := ( SELECT count(i2.server_id) as interview_gps_pending FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 30 ) as interview_gps_pending,
+        @interview_gps_completed := ( SELECT count(i2.server_id) as interview_gps_completed FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 50 ) as interview_gps_completed,
+        @interviews_in_qc := ( SELECT count(i2.server_id) as interview_in_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status= 40) as interview_in_qc,
+        @interviews_in_qc_complete := ( SELECT count(i2.server_id) as interview_in_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status= 60) as interview_in_qc_complete,
+        @interviews_in_reqc := ( SELECT count(i2.server_id) as interview_in_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status= 70) as interview_in_reqc,
+        @interviews_in_reqc_complete := ( SELECT count(i2.server_id) as interview_in_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status= 80) as interview_in_reqc_complete,
+        @valid_interviews := ( SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.status = 10) ) as valid, 
+        (SELECT count(i2.server_id) as reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 20 ) as reject, 
+        (SELECT count(i2.server_id) as interview_gps_reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 20 and (i2.status_reason_reject IN (26,27))) as interview_gps_reject,
+        (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24))) as reject_auto,
+        (SELECT count(i2.server_id) as reject_without_system FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 20 and (i2.status_reason_reject NOT IN (21,22,50,24,26,27))) as reject_without_system,
+        
+        -- QC Level tracking
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.pc_code = record_table.pc_code And ( i2.tele_qc IN (1,2) OR i2.audio_qc IN (1,2))) as sent_for_1st_level,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.pc_code = record_table.pc_code And ( i2.tele_qc IN (1,2) OR i2.audio_qc IN (1,2)) AND i2.qc_scenario_color = 'green') as sent_for_1st_level_passed,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.pc_code = record_table.pc_code And ( i2.tele_qc NOT IN (1,2) AND i2.audio_qc NOT IN (1,2)) AND i2.qc_scenario_color = 'green') as '1st_level_passed_without_checking',
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.pc_code = record_table.pc_code And ( i2.tele_qc IN (1,2) OR i2.audio_qc IN (1,2)) AND i2.qc_scenario_color = 'red') as sent_for_1st_level_failed,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.pc_code = record_table.pc_code And ( i2.tele_qc IN (1,2) OR i2.audio_qc IN (1,2)) AND i2.qc_scenario_color = 'blue') as sent_for_1st_level_pending,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.pc_code = record_table.pc_code And ( i2.qc_recheck_tele IN (1,2) OR i2.qc_recheck_audio IN (1,2))) as sent_for_2nd_level,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.pc_code = record_table.pc_code And ( i2.qc_recheck_tele IN (1,2) OR i2.qc_recheck_audio IN (1,2)) AND i2.outcome_color = 'green') as sent_for_2nd_level_passed,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.pc_code = record_table.pc_code And ( i2.qc_recheck_tele IN (1,2) OR i2.qc_recheck_audio IN (1,2)) AND i2.outcome_color = 'red') as sent_for_2nd_level_failed,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.pc_code = record_table.pc_code And ( i2.qc_recheck_tele IN (1,2) OR i2.qc_recheck_audio IN (1,2)) AND i2.outcome_color = 'blue') as sent_for_2nd_level_pending,
+        
+        -- Color coding
+        @red_interviews := ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.outcome_color = 'red') ) as red, 
+        @blue_interviews := ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.outcome_color = 'blue') ) as blue, 
+        @amber_interviews := ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.outcome_color = 'amber') ) as amber, 
+        @green_interviews := ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.outcome_color = 'green') ) as green, 
+        
+        -- Demographic calculations
+        @male := ( SELECT count(i2.server_id) as interview_male FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.gender = 1 and i2.status IN (10,40,30,50,60,70,80)) as interview_male,
+        @female := ( SELECT count(i2.server_id) as interview_female FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.gender = 2 and i2.status IN (10,40,30,50,60,70,80)) as interview_female,
+        (@male * 100) / ((@interview_gps_pending+@interview_gps_completed+@valid_interviews+@interviews_in_qc+@interviews_in_reqc+@interviews_in_reqc_complete+@interviews_in_qc_complete)) as male_per, 
+        (@female * 100) / ((@interview_gps_pending+@interview_gps_completed+@valid_interviews+@interviews_in_qc+@interviews_in_reqc+@interviews_in_reqc_complete+@interviews_in_qc_complete)) as female_per,
+        @valid_interviews_with_qc := ( SELECT count(i2.server_id) as valid_with_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80)) as valid_with_qc, 
+        @without_phone := ( SELECT count(i2.server_id) as without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) as without_phone, 
+        ((@without_phone * 100) / @total_interview) as without_phone_per,
+        @sc_category := ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category IN (1)) as sc_category, 
+        ((@sc_category * 100) / @valid_interviews_with_qc) as sc_category_per,
+        @muslim_category := ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category IN (6)) as muslim_category, 
+        ((@muslim_category * 100) / @valid_interviews_with_qc) as muslim_category_per,
+        @age_18_24 := ( SELECT count(i2.server_id) as age_18_24 FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.age between 18 and 24) as age_18_24, 
+        ((@age_18_24 * 100) / @valid_interviews_with_qc) as age_18_24_per,
+        @age_50_above := ( SELECT count(i2.server_id) as age_50_above FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.age >=50) as age_50_above, 
+        ((@age_50_above * 100) / @valid_interviews_with_qc) as age_50_above_per
+      FROM ( 
+        SELECT 
+          i.pc_code, 
+          mp.pc_name
+        FROM interview i
+        LEFT JOIN master_pc mp ON i.pc_code = mp.pc_code
+        WHERE ${baseConditions} AND i.pc_code != 0 AND i.pc_code IN (SELECT pc_code FROM interview WHERE ${baseConditions})
+        GROUP BY i.pc_code, mp.pc_name
+        ORDER BY i.pc_code ASC 
+      ) record_table
+      LEFT JOIN master_pc mp ON record_table.pc_code = mp.pc_code
+      GROUP BY record_table.pc_code, record_table.pc_name
+      ORDER BY record_table.pc_code
+    `;
+
+    const results = await executeAnalyticsQuery(query);
+
+    // Calculate percentages and additional metrics
+    const processedResults = results.map((row: any) => {
+      const totalValid = (row.interview_gps_pending || 0) + (row.interview_gps_completed || 0) + (row.valid || 0) + (row.interview_in_qc || 0) + (row.interview_in_reqc || 0) + (row.interview_in_reqc_complete || 0) + (row.interview_in_qc_complete || 0);
+      
+      return {
+        ...row,
+        male_per: totalValid > 0 ? ((row.interview_male || 0) * 100) / totalValid : 0,
+        female_per: totalValid > 0 ? ((row.interview_female || 0) * 100) / totalValid : 0,
+        without_phone_per: (row.total_interview || 0) > 0 ? ((row.without_phone || 0) * 100) / (row.total_interview || 1) : 0,
+        sc_category_per: (row.valid_with_qc || 0) > 0 ? ((row.sc_category || 0) * 100) / (row.valid_with_qc || 1) : 0,
+        muslim_category_per: (row.valid_with_qc || 0) > 0 ? ((row.muslim_category || 0) * 100) / (row.valid_with_qc || 1) : 0,
+        age_18_24_per: (row.valid_with_qc || 0) > 0 ? ((row.age_18_24 || 0) * 100) / (row.valid_with_qc || 1) : 0,
+        age_50_above_per: (row.valid_with_qc || 0) > 0 ? ((row.age_50_above || 0) * 100) / (row.valid_with_qc || 1) : 0
+      };
+    });
+
+    // Get summary data
+    const summary = await this.getProgressReportSummary(baseConditions, pcSample);
+
+    return {
+      summary,
+      data: processedResults
+    };
+  }
+
   private async getProgressReportSummary(baseConditions: string, acSample: number): Promise<any> {
     const summaryQuery = `
       SELECT 
@@ -327,76 +481,270 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getSimplifiedProgressReport(filters: IProgressReportFilters, baseConditions: string): Promise<IProgressReport> {
-    // Simplified implementation for non-AC levels
-    const { report_level = 'ac', level } = filters;
+  // Quality Report Methods
+  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IProgressReport> {
+    const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
-    let query = '';
-    let results: any[] = [];
+    const query = `
+      SELECT 
+        record_table.ac_code,
+        record_table.ac_name,
+        record_table.district_name,
+        record_table.pc_name,
+        ${acSample} as target_sample,
+        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) as interviewer,
+        ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) as total_interview, 
+        ( SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.status = 10) ) as valid, 
+        (SELECT count(i2.server_id) as valid_without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) as valid_without_phone, 
+        ((SELECT count(i2.server_id) as valid_without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) * 100) / (SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.status = 10) ) as valid_without_phone_per,
+        (SELECT count(i2.server_id) as assign_to_audioqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.audio_qc IN (1,2))) as assign_to_audioqc,
+        ( SELECT count(i2.server_id) as interview_in_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 40) as interview_in_qc,
+        ( SELECT count(i2.server_id) as interview_in_qc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 60) as interview_in_qc_complete,
+        ( SELECT count(i2.server_id) as interview_in_reqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 70) as interview_in_reqc,
+        ( SELECT count(i2.server_id) as interview_in_reqc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 80) as interview_in_reqc_complete,
+        (SELECT count(i2.server_id) as reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 ) as reject, 
+        (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24))) as reject_auto,
+        (SELECT count(i2.server_id) as reject_short FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=21) as reject_short, 
+        (SELECT count(i2.server_id) as reject_duplicatephone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=22) as reject_duplicatephone, 
+        (SELECT count(i2.server_id) as reject_qc_audio FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36))) as reject_qc_audio,
+        (SELECT count(i2.server_id) as reject_rta FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=39) as reject_rta
+      FROM ( 
+        SELECT 
+          i.ac_code, 
+          ma.ac_name,
+          ma.district_name,
+          ma.pc_name
+        FROM interview i
+        LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
+        WHERE ${baseConditions} AND i.ac_code != 0 AND i.ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})
+        ${acFilter}
+        GROUP BY i.ac_code, ma.ac_name, ma.district_name, ma.pc_name
+        ORDER BY i.ac_code ASC 
+      ) record_table
+      LEFT JOIN master_ac ma ON record_table.ac_code = ma.ac_code
+      GROUP BY record_table.ac_code, record_table.ac_name, record_table.district_name, record_table.pc_name
+      ORDER BY record_table.ac_code
+    `;
 
-    switch (level) {
-      case 'interviewer':
-        query = `
-          SELECT 
-            i.interviewer_id,
-            COUNT(*) as total_interviews,
-            COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid_interviews,
-            COUNT(CASE WHEN i.status IN (20, 25) THEN 1 END) as rejected_interviews,
-            COUNT(CASE WHEN i.status IN (30, 40, 50, 60, 70, 80) THEN 1 END) as pending_interviews,
-            COUNT(DISTINCT i.ps_code) as total_polling_stations,
-            MIN(i.interview_date) as first_interview_date,
-            MAX(i.interview_date) as last_interview_date
-          FROM interview i
-          WHERE ${baseConditions}
-          GROUP BY i.interviewer_id
-          ORDER BY total_interviews DESC
-        `;
-        break;
-
-      case 'polingstation':
-        query = `
-          SELECT 
-            i.ps_code,
-            mps.polling_station_name,
-            i.ac_code,
-            ma.ac_name,
-            COUNT(*) as total_interviews,
-            COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid_interviews,
-            COUNT(CASE WHEN i.status IN (20, 25) THEN 1 END) as rejected_interviews,
-            COUNT(CASE WHEN i.status IN (30, 40, 50, 60, 70, 80) THEN 1 END) as pending_interviews,
-            COUNT(DISTINCT i.interviewer_id) as total_interviewers
-          FROM interview i
-          LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
-          LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-          WHERE ${baseConditions}
-          GROUP BY i.ps_code, mps.polling_station_name, i.ac_code, ma.ac_name
-          ORDER BY i.ac_code, i.ps_code
-        `;
-        break;
-
-      default:
-        throw new Error('Invalid report level');
-    }
-
-    results = await executeAnalyticsQuery(query);
-
-    // Calculate summary statistics
-    const summary = results.reduce((acc, row) => {
-      acc.total_interviews += row.total_interviews || 0;
-      acc.valid_interviews += row.valid_interviews || 0;
-      acc.rejected_interviews += row.rejected_interviews || 0;
-      acc.pending_interviews += row.pending_interviews || 0;
-      return acc;
-    }, {
-      total_interviews: 0,
-      valid_interviews: 0,
-      rejected_interviews: 0,
-      pending_interviews: 0
-    });
+    const results = await executeAnalyticsQuery(query);
+    const summary = await this.getProgressReportSummary(baseConditions, acSample);
 
     return {
-      summary: summary as any,
-      data: results
+      summary,
+      data: results as any as any
+    };
+  }
+
+  private async getPCLevelQualityReport(baseConditions: string, pcSample: number): Promise<IProgressReport> {
+    const query = `
+      SELECT 
+        record_table.pc_code,
+        record_table.pc_name,
+        ${pcSample} as target_sample,
+        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code ) as interviewer,
+        ( SELECT count(i2.server_id) as total_interview FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code ) as total_interview, 
+        ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.outcome_color = 'blue') ) as blue, 
+        ( SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.qc_scenario_color = 'green') ) as qc_valid, 
+        ( SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.status = 10) ) as valid, 
+        ( SELECT count(i2.server_id) as interview_gps_pending FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 30 ) as interview_gps_pending,
+        ( SELECT count(i2.server_id) as interview_gps_completed FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 50 ) as interview_gps_completed,
+        ( SELECT count(i2.server_id) as valid_without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) as valid_without_phone, 
+        ((SELECT count(i2.server_id) as valid_without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) * 100) / (SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.status = 10) ) as valid_without_phone_per,
+        (SELECT count(i2.server_id) as assign_to_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.tele_qc IN (1,2) OR i2.audio_qc IN (1,2))) as assign_to_qc,
+        (SELECT count(i2.server_id) as assign_to_teleqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.tele_qc IN (1,2))) as assign_to_teleqc,
+        (SELECT count(i2.server_id) as assign_to_audioqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.audio_qc IN (1,2))) as assign_to_audioqc,
+        ( SELECT count(i2.server_id) as interview_in_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status= 40) as interview_in_qc,
+        ( SELECT count(i2.server_id) as interview_in_qc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status= 60) as interview_in_qc_complete,
+        ( SELECT count(i2.server_id) as interview_in_reqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status= 70) as interview_in_reqc,
+        ( SELECT count(i2.server_id) as interview_in_reqc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status= 80) as interview_in_reqc_complete,
+        (SELECT count(i2.server_id) as qc_reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.qc_scenario_color = 'red' ) as qc_reject, 
+        (SELECT count(i2.server_id) as reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 20 ) as reject, 
+        (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24))) as reject_auto,
+        (SELECT count(i2.server_id) as reject_short FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 20 and i2.status_reason_reject=21) as reject_short, 
+        (SELECT count(i2.server_id) as reject_gps_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 20 and i2.status_reason_reject=50) as reject_gps_auto, 
+        (SELECT count(i2.server_id) as reject_duplicatephone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 20 and i2.status_reason_reject=22) as reject_duplicatephone, 
+        (SELECT count(i2.server_id) as reject_rta FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 20 and i2.status_reason_reject=39) as reject_rta,
+        (SELECT count(i2.server_id) as reject_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.status= 20 and i2.status_reason_reject IN (31,32,33,34,35,61,62))) as reject_qc,
+        (SELECT count(i2.server_id) as reject_qc_audio FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36))) as reject_qc_audio,
+        (SELECT count(i2.server_id) as reject_qc_gps FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and ((i2.status= 20) and (i2.status_reason_reject=26 OR i2.status_reason_reject=27))) as reject_qc_gps            
+      FROM ( 
+        SELECT 
+          i.pc_code, 
+          mp.pc_name
+        FROM interview i
+        LEFT JOIN master_pc mp ON i.pc_code = mp.pc_code
+        WHERE ${baseConditions} AND i.pc_code != 0 AND i.pc_code IN (SELECT pc_code FROM interview WHERE ${baseConditions})
+        GROUP BY i.pc_code, mp.pc_name
+        ORDER BY i.pc_code ASC 
+      ) record_table
+      LEFT JOIN master_pc mp ON record_table.pc_code = mp.pc_code
+      GROUP BY record_table.pc_code, record_table.pc_name
+      ORDER BY record_table.pc_code
+    `;
+
+    const results = await executeAnalyticsQuery(query);
+    const summary = await this.getProgressReportSummary(baseConditions, pcSample);
+
+    return {
+      summary,
+      data: results as any as any
+    };
+  }
+
+  private async getPollingStationLevelProgressReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IProgressReport> {
+    const query = `
+      SELECT 
+        i.ps_code as polling_station_no,
+        mps.polling_station_name,
+        i.ac_code,
+        ma.ac_name,
+        ${pollingStationSample} as target_sample,
+        COUNT(DISTINCT i.interviewer_id) as interviewer,
+        COUNT(*) as total_interview,
+        COUNT(CASE WHEN i.status = 0 THEN 1 END) as invalid,
+        COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject IN (21,22,50,24) THEN 1 END) as reject_auto,
+        COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid,
+        COUNT(CASE WHEN i.status = 20 THEN 1 END) as reject,
+        COUNT(CASE WHEN i.status = 40 THEN 1 END) as interview_in_qc,
+        COUNT(CASE WHEN i.status = 60 THEN 1 END) as interview_in_qc_complete,
+        COUNT(CASE WHEN i.status = 70 THEN 1 END) as interview_in_reqc,
+        COUNT(CASE WHEN i.status = 80 THEN 1 END) as interview_in_reqc_complete,
+        (COUNT(CASE WHEN i.gender = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as female_per,
+        (COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as without_phone_per,
+        (COUNT(CASE WHEN i.social_category = 1 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as sc_category_per,
+        (COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as muslim_category_per,
+        (COUNT(CASE WHEN i.age BETWEEN 18 AND 24 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_18_24_per,
+        (COUNT(CASE WHEN i.age >= 50 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_50_above_per
+      FROM interview i
+      LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
+      LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
+      WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      GROUP BY i.ps_code, mps.polling_station_name, i.ac_code, ma.ac_name
+      ORDER BY i.ps_code
+    `;
+
+    const results = await executeAnalyticsQuery(query);
+    const summary = await this.getProgressReportSummary(baseConditions, pollingStationSample);
+
+    return {
+      summary,
+      data: results as any
+    };
+  }
+
+  private async getPollingStationLevelQualityReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IProgressReport> {
+    const query = `
+      SELECT 
+        i.ps_code as polling_station_no,
+        mps.polling_station_name,
+        i.ac_code,
+        ma.ac_name,
+        ${pollingStationSample} as target_sample,
+        COUNT(DISTINCT i.interviewer_id) as interviewer,
+        COUNT(*) as total_interview,
+        COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid,
+        (COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status = 10 THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status = 10 THEN 1 END), 0) as valid_without_phone_per,
+        COUNT(CASE WHEN i.audio_qc IN (1,2) THEN 1 END) as assign_to_audioqc,
+        COUNT(CASE WHEN i.status = 40 THEN 1 END) as interview_in_qc,
+        COUNT(CASE WHEN i.status = 60 THEN 1 END) as interview_in_qc_complete,
+        COUNT(CASE WHEN i.status = 70 THEN 1 END) as interview_in_reqc,
+        COUNT(CASE WHEN i.status = 80 THEN 1 END) as interview_in_reqc_complete,
+        COUNT(CASE WHEN i.status = 20 THEN 1 END) as reject,
+        COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject IN (21,22,50,24) THEN 1 END) as reject_auto,
+        COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 21 THEN 1 END) as reject_short,
+        COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 22 THEN 1 END) as reject_duplicatephone,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) THEN 1 END) as reject_qc_audio,
+        COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 39 THEN 1 END) as reject_rta
+      FROM interview i
+      LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
+      LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
+      WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      GROUP BY i.ps_code, mps.polling_station_name, i.ac_code, ma.ac_name
+      ORDER BY i.ps_code
+    `;
+
+    const results = await executeAnalyticsQuery(query);
+    const summary = await this.getProgressReportSummary(baseConditions, pollingStationSample);
+
+    return {
+      summary,
+      data: results as any
+    };
+  }
+
+  private async getInterviewerLevelProgressReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IProgressReport> {
+    const query = `
+      SELECT 
+        i.interviewer_id,
+        ${enumeratorSample} as target_sample,
+        COUNT(DISTINCT i.ac_code) as no_of_ac,
+        COUNT(DISTINCT CONCAT(i.ac_code, i.ps_code)) as pscovered,
+        COUNT(*) as total_interview,
+        COUNT(CASE WHEN i.status = 0 THEN 1 END) as invalid,
+        COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject IN (21,22,50,24) THEN 1 END) as reject_auto,
+        COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid,
+        COUNT(CASE WHEN i.status = 20 THEN 1 END) as reject,
+        COUNT(CASE WHEN i.status = 40 THEN 1 END) as interview_in_qc,
+        COUNT(CASE WHEN i.status = 60 THEN 1 END) as interview_in_qc_complete,
+        COUNT(CASE WHEN i.status = 70 THEN 1 END) as interview_in_reqc,
+        COUNT(CASE WHEN i.status = 80 THEN 1 END) as interview_in_reqc_complete,
+        (COUNT(CASE WHEN i.gender = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as female_per,
+        COUNT(DISTINCT i.interview_date) as no_of_day,
+        COUNT(CASE WHEN (i.audio = '' OR i.audio IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) as without_audio,
+        COUNT(*) / NULLIF(COUNT(DISTINCT i.interview_date), 0) as average_per_day,
+        MIN(COUNT(*)) OVER() as min_achivement,
+        MAX(COUNT(*)) OVER() as max_achivement,
+        (COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as without_phone_per,
+        (COUNT(CASE WHEN i.social_category = 1 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as sc_category_per,
+        (COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as muslim_category_per,
+        (COUNT(CASE WHEN i.age BETWEEN 18 AND 24 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_18_24_per,
+        (COUNT(CASE WHEN i.age >= 50 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_50_above_per
+      FROM interview i
+      WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      GROUP BY i.interviewer_id
+      ORDER BY total_interview DESC
+    `;
+
+    const results = await executeAnalyticsQuery(query);
+    const summary = await this.getProgressReportSummary(baseConditions, enumeratorSample);
+
+    return {
+      summary,
+      data: results as any
+    };
+  }
+
+  private async getInterviewerLevelQualityReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IProgressReport> {
+    const query = `
+      SELECT 
+        i.interviewer_id,
+        COUNT(*) as total_interview,
+        COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid,
+        (COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status = 10 THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status = 10 THEN 1 END), 0) as valid_without_phone_per,
+        COUNT(CASE WHEN i.audio_qc IN (1,2) THEN 1 END) as assign_to_audioqc,
+        COUNT(CASE WHEN i.status = 40 THEN 1 END) as interview_in_qc,
+        COUNT(CASE WHEN i.status = 60 THEN 1 END) as interview_in_qc_complete,
+        COUNT(CASE WHEN i.status = 70 THEN 1 END) as interview_in_reqc,
+        COUNT(CASE WHEN i.status = 80 THEN 1 END) as interview_in_reqc_complete,
+        COUNT(CASE WHEN i.status = 20 THEN 1 END) as reject,
+        COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject IN (21,22,50,24) THEN 1 END) as reject_auto,
+        COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 21 THEN 1 END) as reject_short,
+        COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 22 THEN 1 END) as reject_duplicatephone,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) THEN 1 END) as reject_qc_audio,
+        COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 39 THEN 1 END) as reject_rta,
+        (COUNT(CASE WHEN i.status = 20 THEN 1 END) * 100.0) / NULLIF(COUNT(*), 0) as rejection_per
+      FROM interview i
+      WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      GROUP BY i.interviewer_id
+      ORDER BY total_interview DESC
+    `;
+
+    const results = await executeAnalyticsQuery(query);
+    const summary = await this.getProgressReportSummary(baseConditions, enumeratorSample);
+
+    return {
+      summary,
+      data: results as any
     };
   }
 

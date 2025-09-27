@@ -11,8 +11,25 @@ const reportsService = new ReportsService();
  * @swagger
  * /api/progress-report:
  *   get:
- *     summary: Get progress report (PRIMARY USED IN PMT DASHBOARD)
- *     description: Retrieve comprehensive progress reports with detailed analytics for AC, PC, polling stations, and interviewer levels
+ *     summary: Get comprehensive progress/quality reports (PRIMARY USED IN PMT DASHBOARD)
+ *     description: |
+ *       Retrieve comprehensive progress and quality reports with detailed analytics for multiple levels:
+ *       
+ *       **AC Level Reports:**
+ *       - Progress: Completion metrics, demographic analysis, achievement tracking
+ *       - Quality: QC metrics, audio tracking, rejection analysis
+ *       
+ *       **PC Level Reports:**
+ *       - Progress: Parliamentary constituency level metrics
+ *       - Quality: PC-level quality control analysis
+ *       
+ *       **Polling Station Level Reports:**
+ *       - Progress: Polling station specific metrics (requires ac_code)
+ *       - Quality: PS-level quality control analysis (requires ac_code)
+ *       
+ *       **Interviewer Level Reports:**
+ *       - Progress: Interviewer performance metrics (requires ac_code)
+ *       - Quality: Interviewer quality analysis (requires ac_code)
  *     tags: [Progress Reports]
  *     security:
  *       - bearerAuth: []
@@ -234,7 +251,7 @@ const reportsService = new ReportsService();
 export const getProgressReport = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
     logger.info('Fetching progress report', { 
-      userId: req.user?.id,
+      userId: req.user?.id, 
       query: req.query 
     });
 
@@ -485,7 +502,7 @@ export const getRejectReport = async (req: AuthenticatedRequest, res: Response, 
 export const getACListForDropdown = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
     logger.info('Fetching AC list for dropdown', { 
-      userId: req.user?.id,
+      userId: req.user?.id, 
       agencyId: req.query.agency_id
     });
 
