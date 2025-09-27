@@ -58,6 +58,122 @@ export class ProgressReportDto {
   ac_code?: number;
 }
 
+// PC Level Progress Report DTO
+export class PCProgressReportDto extends ProgressReportDto {
+  @IsOptional()
+  @IsString()
+  @IsIn(['progress', 'quality'])
+  type?: string = 'progress';
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['pc'])
+  level?: string = 'pc';
+}
+
+// Polling Station Level Progress Report DTO
+export class PollingStationProgressReportDto extends ProgressReportDto {
+  @IsOptional()
+  @IsString()
+  @IsIn(['progress', 'quality'])
+  type?: string = 'progress';
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['polingstation'])
+  level?: string = 'polingstation';
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  @Min(1)
+  @Max(1000)
+  declare ac_code?: number; // Required for polling station level
+}
+
+// Interviewer Level Progress Report DTO
+export class InterviewerProgressReportDto extends ProgressReportDto {
+  @IsOptional()
+  @IsString()
+  @IsIn(['progress', 'quality'])
+  type?: string = 'progress';
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['interviewer'])
+  level?: string = 'interviewer';
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  @Min(1)
+  @Max(1000)
+  declare ac_code?: number; // Required for interviewer level
+}
+
+// Quality Report DTOs
+export class ACQualityReportDto extends ProgressReportDto {
+  @IsOptional()
+  @IsString()
+  @IsIn(['quality'])
+  type?: string = 'quality';
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['ac'])
+  level?: string = 'ac';
+}
+
+export class PCQualityReportDto extends ProgressReportDto {
+  @IsOptional()
+  @IsString()
+  @IsIn(['quality'])
+  type?: string = 'quality';
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['pc'])
+  level?: string = 'pc';
+}
+
+export class PollingStationQualityReportDto extends ProgressReportDto {
+  @IsOptional()
+  @IsString()
+  @IsIn(['quality'])
+  type?: string = 'quality';
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['polingstation'])
+  level?: string = 'polingstation';
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  @Min(1)
+  @Max(1000)
+  declare ac_code?: number; // Required for polling station level
+}
+
+export class InterviewerQualityReportDto extends ProgressReportDto {
+  @IsOptional()
+  @IsString()
+  @IsIn(['quality'])
+  type?: string = 'quality';
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['interviewer'])
+  level?: string = 'interviewer';
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  @Min(1)
+  @Max(1000)
+  declare ac_code?: number; // Required for interviewer level
+}
+
 // Reject Report DTOs
 export class RejectReportDto {
   @IsOptional()
