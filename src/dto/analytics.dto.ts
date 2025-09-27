@@ -149,21 +149,35 @@ export class CasteWiseDemographicDto {
   // No query parameters needed for caste-wise demographic
 }
 
-export class PCGenderWiseDemographicDto {
-  // No query parameters needed for PC gender-wise demographic
-}
-
-export class PCAgeWiseDemographicDto {
-  // No query parameters needed for PC age-wise demographic
-}
 
 // Reports DTOs
 export class ProgressReportDto {
+  @IsOptional()
+  @IsString()
+  @IsIn(['ac', 'pc', 'polingstation', 'interviewer'])
   report_level?: string = 'ac';
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['all', 'today', 'yesterday', 'day before yesterday', 'last 3 days', 'last 7 days', 'last 15 days', 'currentmonth', 'custom'])
   report_days?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['progress', 'quality'])
+  type?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['ac', 'pc', 'polingstation', 'interviewer'])
+  level?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  @Min(1)
+  @Max(1000)
   ac_code?: number;
-  interviewer_id?: string;
-  ps_code?: number;
 }
 
 export class RejectReportDto {
