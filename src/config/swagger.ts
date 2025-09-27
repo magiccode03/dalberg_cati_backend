@@ -633,6 +633,250 @@ const swaggerOptions: swaggerJsdoc.Options = {
             },
           },
         },
+        SampleSizeSettings: {
+          type: 'object',
+          description: 'Sample size settings (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            id: {
+              type: 'integer',
+              example: 1,
+              description: 'Setting ID',
+            },
+            total_sample: {
+              type: 'integer',
+              example: 12000,
+              description: 'Total sample size',
+            },
+            ac_sample: {
+              type: 'integer',
+              example: 150,
+              description: 'AC sample size',
+            },
+            pollingstation_sample: {
+              type: 'integer',
+              example: 15,
+              description: 'Polling station sample size',
+            },
+            pollingstation_overdraft_limit: {
+              type: 'integer',
+              example: 5,
+              description: 'Polling station overdraft limit',
+            },
+            enumerator_sample: {
+              type: 'integer',
+              example: 20,
+              description: 'Enumerator sample size',
+            },
+            female_quota: {
+              type: 'integer',
+              example: 50,
+              description: 'Female quota percentage',
+            },
+            ps_cricle_radius: {
+              type: 'integer',
+              example: 100,
+              description: 'PS circle radius in meters',
+            },
+          },
+        },
+        SurveyDatesSettings: {
+          type: 'object',
+          description: 'Survey dates settings (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            id: {
+              type: 'integer',
+              example: 1,
+              description: 'Setting ID',
+            },
+            survey_start_date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-04-05',
+              description: 'Survey start date',
+            },
+            survey_end_date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-09-24',
+              description: 'Survey end date',
+            },
+          },
+        },
+        ProjectThemeSettings: {
+          type: 'object',
+          description: 'Project themes settings (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            id: {
+              type: 'integer',
+              example: 1,
+              description: 'Setting ID',
+            },
+            qc_theme: {
+              type: 'string',
+              example: 'Quality Control Theme',
+              description: 'QC theme',
+            },
+            client_theme: {
+              type: 'string',
+              example: 'Client Theme',
+              description: 'Client theme',
+            },
+            pmt_theme: {
+              type: 'string',
+              example: 'PMT Theme',
+              description: 'PMT theme',
+            },
+            quality_theme: {
+              type: 'string',
+              example: 'Quality Theme',
+              description: 'Quality theme',
+            },
+          },
+        },
+        QuestionTypeSettings: {
+          type: 'object',
+          description: 'Question type settings for SPSS file (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            id: {
+              type: 'integer',
+              example: 1,
+              description: 'Setting ID',
+            },
+            json_data: {
+              type: 'string',
+              example: '{"form_name": "Survey Form 2024", "question_types": {...}}',
+              description: 'Question type JSON data for SPSS file',
+            },
+          },
+        },
+        ReportDaysOptions: {
+          type: 'object',
+          description: 'Report days options (PRIMARY USED IN PMT DASHBOARD)',
+          additionalProperties: {
+            type: 'string',
+          },
+          example: {
+            'all': 'All',
+            'today': 'Today',
+            'yesterday': 'Yesterday',
+            'dby': 'Day Before Yesterday',
+            'l3': 'Last 3 Days',
+            'l7': 'Last 7 Days',
+            'l15': 'Last 15 Days',
+            'currentmonth': 'Current Month',
+            'custom': 'Custom Date',
+          },
+        },
+        ReportLevelOptions: {
+          type: 'object',
+          description: 'Report level options (PRIMARY USED IN PMT DASHBOARD)',
+          additionalProperties: {
+            type: 'string',
+          },
+          example: {
+            '0': 'All',
+            'ac': 'Ac Level',
+            'interviewer': 'Interviewer Level',
+            'polingstation': 'Poling Station Level',
+          },
+        },
+        QualityReportStatusListOptions: {
+          type: 'object',
+          description: 'Quality report status list options (PRIMARY USED IN PMT DASHBOARD)',
+          additionalProperties: {
+            type: 'string',
+          },
+          example: {
+            'autorejectstatus': 'System Fail',
+            'shortinterviewstatus': 'System Fail : Short Interview',
+            'duplicatemobilenumberstatus': 'System Fail: Duplicate Mobile Number',
+            'noaudionomobilestatus': 'System Fail: No Auido',
+            'gpsrejectedstatus': 'GPS Check Fail',
+            'autorejectedstatus': 'Audio QC Fail',
+            'rtastatus': 'N+W+RTA Rejected (Manually)',
+          },
+        },
+        InterviewersList: {
+          type: 'object',
+          description: 'Interviewers list (PRIMARY USED IN PMT DASHBOARD)',
+          additionalProperties: {
+            type: 'string',
+          },
+          example: {
+            'INT001': 'INT001',
+            'INT002': 'INT002',
+            'INT003': 'INT003',
+          },
+        },
+        SupervisorsList: {
+          type: 'object',
+          description: 'Supervisors list (PRIMARY USED IN PMT DASHBOARD)',
+          additionalProperties: {
+            type: 'string',
+          },
+          example: {
+            'SUP001': 'SUP001',
+            'SUP002': 'SUP002',
+            'SUP003': 'SUP003',
+          },
+        },
+        BroadcastLogDetail: {
+          type: 'object',
+          description: 'Broadcast log details (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            broadcast_logs: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: {
+                    type: 'integer',
+                    example: 1,
+                    description: 'Log ID',
+                  },
+                  broadcast_id: {
+                    type: 'string',
+                    example: 'BC001',
+                    description: 'Broadcast ID',
+                  },
+                  message: {
+                    type: 'string',
+                    example: 'Survey reminder message',
+                    description: 'Broadcast message',
+                  },
+                  sent_at: {
+                    type: 'string',
+                    format: 'date-time',
+                    example: '2025-01-25T10:30:00Z',
+                    description: 'Message sent timestamp',
+                  },
+                  status: {
+                    type: 'string',
+                    example: 'sent',
+                    description: 'Message status',
+                  },
+                  created_at: {
+                    type: 'string',
+                    format: 'date-time',
+                    example: '2025-01-25T10:30:00Z',
+                    description: 'Log creation timestamp',
+                  },
+                },
+              },
+            },
+            total_logs: {
+              type: 'integer',
+              example: 150,
+              description: 'Total number of broadcast logs',
+            },
+            date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-01-25',
+              description: 'Date of the logs',
+            },
+          },
+        },
       },
       parameters: {
         PageParam: {
@@ -912,11 +1156,16 @@ const swaggerOptions: swaggerJsdoc.Options = {
         name: 'QC Fail Report',
         description: 'Quality Control failure statistics and reporting (PRIMARY USED IN PMT DASHBOARD)',
       },
+      {
+        name: 'Settings',
+        description: 'System settings, configuration, and utility endpoints (PRIMARY USED IN PMT DASHBOARD)',
+      },
     ],
   },
   apis: [
     './src/routes/*.ts',
     './src/controllers/*.ts',
+    './src/controllers/**/*.ts',
     './src/index.ts',
   ],
 };
