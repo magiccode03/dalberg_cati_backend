@@ -183,42 +183,7 @@ export interface IProjectThemeSetting {
   quality_theme: string;
 }
 
-// Reports Interfaces
-export interface IProgressReportRow {
-  ac_code?: number;
-  ac_name?: string;
-  interviewer_id?: string;
-  ps_code?: number;
-  polling_station_name?: string;
-  total_interviews: number;
-  valid_interviews: number;
-  rejected_interviews: number;
-  pending_interviews: number;
-  total_interviewers?: number;
-  total_polling_stations?: number;
-  first_interview_date?: string;
-  last_interview_date?: string;
-}
-
-export interface IProgressReportSummary {
-  total_interviews: number;
-  valid_interviews: number;
-  rejected_interviews: number;
-  pending_interviews: number;
-}
-
-export interface IProgressReport {
-  report_level: string;
-  filters: {
-    report_days?: string;
-    ac_code?: number;
-    interviewer_id?: string;
-    ps_code?: number;
-  };
-  data: IProgressReportRow[];
-  summary: IProgressReportSummary;
-  total_records: number;
-}
+// Reports Interfaces are now in separate reports.interfaces.ts file
 
 // Service Interfaces
 export interface IAnalyticsService {
@@ -238,8 +203,7 @@ export interface IAnalyticsService {
   getReligionWiseDemographic(): Promise<any>;
   getSocialCategoryWiseDemographic(): Promise<any>;
   getCasteWiseDemographic(): Promise<any>;
-  getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport>;
-  getRejectReport(filters: IRejectReportFilters): Promise<any>;
+  // Reports methods are now in separate reports service
   getSampleSizeSetting(): Promise<ISampleSizeSetting[]>;
   getSurveyDatesSetting(): Promise<ISurveyDatesSetting[]>;
   getProjectThemeSetting(): Promise<IProjectThemeSetting[]>;
@@ -258,20 +222,7 @@ export interface IGPSSearchFilters {
   limit?: number;
 }
 
-export interface IProgressReportFilters {
-  report_level?: string;
-  report_days?: string;
-  type?: string;
-  level?: string;
-  ac_code?: number;
-}
-
-export interface IRejectReportFilters {
-  report_days?: string;
-  ac_code?: number;
-  interviewer_id?: string;
-  status_reason_reject?: number;
-}
+// Reports filter interfaces are now in separate reports.interfaces.ts file
 
 // Repository Interfaces
 export interface IAnalyticsRepository {
@@ -290,8 +241,7 @@ export interface IAnalyticsRepository {
   getReligionWiseDemographic(): Promise<any>;
   getSocialCategoryWiseDemographic(): Promise<any>;
   getCasteWiseDemographic(): Promise<any>;
-  getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport>;
-  getRejectReport(filters: IRejectReportFilters): Promise<any>;
+  // Reports methods are now in separate reports service
   getSampleSizeSetting(): Promise<ISampleSizeSetting[]>;
   getSurveyDatesSetting(): Promise<ISurveyDatesSetting[]>;
   getProjectThemeSetting(): Promise<IProjectThemeSetting[]>;

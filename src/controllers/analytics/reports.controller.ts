@@ -2,10 +2,10 @@ import { Request, Response, NextFunction } from 'express';
 import { AuthenticatedRequest } from '@/types';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
-import { AnalyticsService } from '@/services/analytics.service';
-import { IProgressReportFilters, IRejectReportFilters } from '@/interfaces/analytics.interfaces';
+import { ReportsService } from '@/services/reports.service';
+import { IProgressReportFilters, IRejectReportFilters } from '@/interfaces/reports.interfaces';
 
-const analyticsService = new AnalyticsService();
+const reportsService = new ReportsService();
 
 /**
  * @swagger
@@ -180,7 +180,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
       ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined
     };
 
-    const response = await analyticsService.getProgressReport(filters);
+    const response = await reportsService.getProgressReport(filters);
 
     logger.info('Progress report retrieved successfully', { 
       userId: req.user?.id,
@@ -337,7 +337,7 @@ export const getRejectReport = async (req: AuthenticatedRequest, res: Response, 
       status_reason_reject: req.query.status_reason_reject ? parseInt(req.query.status_reason_reject as string) : undefined
     };
 
-    const response = await analyticsService.getRejectReport(filters);
+    const response = await reportsService.getRejectReport(filters);
 
     logger.info('Reject report retrieved successfully', { 
       userId: req.user?.id,
@@ -418,7 +418,7 @@ export const getACListForDropdown = async (req: AuthenticatedRequest, res: Respo
     });
 
     const agencyId = parseInt(req.query.agency_id as string) || 1;
-    const response = await analyticsService.getACListForDropdown(agencyId);
+    const response = await reportsService.getACListForDropdown(agencyId);
 
     logger.info('AC list retrieved successfully', { 
       userId: req.user?.id,
@@ -488,7 +488,7 @@ export const getAgencyList = async (req: AuthenticatedRequest, res: Response, ne
   try {
     logger.info('Fetching agency list', { userId: req.user?.id });
 
-    const response = await analyticsService.getAgencyList();
+    const response = await reportsService.getAgencyList();
 
     logger.info('Agency list retrieved successfully', { 
       userId: req.user?.id,
