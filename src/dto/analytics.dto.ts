@@ -3,6 +3,7 @@
  * PRIMARY USED IN PMT DASHBOARD - Request/Response validation and transformation
  */
 
+import 'reflect-metadata';
 import { IsOptional, IsNumber, IsString, IsIn, Min, Max } from 'class-validator';
 import { Transform } from 'class-transformer';
 

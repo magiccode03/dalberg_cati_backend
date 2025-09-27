@@ -877,6 +877,395 @@ const swaggerOptions: swaggerJsdoc.Options = {
             },
           },
         },
+        MasterPollingStationDynamicResponse: {
+          type: 'object',
+          description: 'Master Polling Station Dynamic response (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            id: {
+              type: 'integer',
+              example: 1,
+              description: 'Record ID',
+            },
+            pc_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Parliamentary Constituency code',
+            },
+            ac_lot: {
+              type: 'string',
+              example: 'AC001-LOT01',
+              description: 'AC lot identifier',
+            },
+            week_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Week number',
+            },
+            lot_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Lot number',
+            },
+            ac_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Assembly Constituency code',
+            },
+            polling_station_no: {
+              type: 'string',
+              example: 'PS001',
+              description: 'Polling station number',
+            },
+            polling_station_name: {
+              type: 'string',
+              example: 'Central School',
+              description: 'Polling station name',
+            },
+            gps_lng: {
+              type: 'number',
+              example: 77.2090,
+              description: 'GPS longitude',
+            },
+            gps_lat: {
+              type: 'number',
+              example: 28.6139,
+              description: 'GPS latitude',
+            },
+            gps: {
+              type: 'string',
+              example: '28.6139,77.2090',
+              description: 'GPS coordinates',
+            },
+            polling_station_name_l2: {
+              type: 'string',
+              example: 'Main Campus',
+              description: 'Polling station name L2',
+            },
+            polling_station_name_l3: {
+              type: 'string',
+              example: 'Building A',
+              description: 'Polling station name L3',
+            },
+            polling_station_location: {
+              type: 'string',
+              example: 'Near Metro Station',
+              description: 'Polling station location',
+            },
+            booth_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Booth number',
+            },
+            ps_no_location: {
+              type: 'string',
+              example: 'PS001-LOC001',
+              description: 'PS number location',
+            },
+            valid_interview: {
+              type: 'integer',
+              example: 10,
+              description: 'Valid interview count',
+            },
+            valid_interview_limit: {
+              type: 'integer',
+              example: 15,
+              description: 'Valid interview limit',
+            },
+            gps_qc_required: {
+              type: 'boolean',
+              example: true,
+              description: 'GPS QC required flag',
+            },
+            booster: {
+              type: 'boolean',
+              example: false,
+              description: 'Booster flag',
+            },
+            created_at: {
+              type: 'string',
+              format: 'date-time',
+              example: '2025-01-25T10:30:00Z',
+              description: 'Creation timestamp',
+            },
+            updated_at: {
+              type: 'string',
+              format: 'date-time',
+              example: '2025-01-25T10:30:00Z',
+              description: 'Last update timestamp',
+            },
+            polling_station_full_name: {
+              type: 'string',
+              example: 'Central School (Main Campus)',
+              description: 'Computed full name',
+            },
+            ps_name_and_code: {
+              type: 'string',
+              example: 'Central School (PS001)',
+              description: 'Computed name and code',
+            },
+          },
+        },
+        CreateMasterPollingStationDynamic: {
+          type: 'object',
+          description: 'Create Master Polling Station Dynamic request',
+          properties: {
+            pc_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Parliamentary Constituency code',
+            },
+            ac_lot: {
+              type: 'string',
+              example: 'AC001-LOT01',
+              description: 'AC lot identifier',
+            },
+            week_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Week number',
+            },
+            lot_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Lot number',
+            },
+            ac_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Assembly Constituency code',
+            },
+            polling_station_no: {
+              type: 'string',
+              example: 'PS001',
+              description: 'Polling station number',
+            },
+            polling_station_name: {
+              type: 'string',
+              example: 'Central School',
+              description: 'Polling station name',
+            },
+            gps_lng: {
+              type: 'number',
+              example: 77.2090,
+              description: 'GPS longitude',
+            },
+            gps_lat: {
+              type: 'number',
+              example: 28.6139,
+              description: 'GPS latitude',
+            },
+            gps: {
+              type: 'string',
+              example: '28.6139,77.2090',
+              description: 'GPS coordinates',
+            },
+            polling_station_name_l2: {
+              type: 'string',
+              example: 'Main Campus',
+              description: 'Polling station name L2',
+            },
+            polling_station_name_l3: {
+              type: 'string',
+              example: 'Building A',
+              description: 'Polling station name L3',
+            },
+            polling_station_location: {
+              type: 'string',
+              example: 'Near Metro Station',
+              description: 'Polling station location',
+            },
+            booth_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Booth number',
+            },
+            ps_no_location: {
+              type: 'string',
+              example: 'PS001-LOC001',
+              description: 'PS number location',
+            },
+            valid_interview: {
+              type: 'integer',
+              example: 10,
+              description: 'Valid interview count',
+            },
+            valid_interview_limit: {
+              type: 'integer',
+              example: 15,
+              description: 'Valid interview limit',
+            },
+            gps_qc_required: {
+              type: 'boolean',
+              example: true,
+              description: 'GPS QC required flag',
+            },
+            booster: {
+              type: 'boolean',
+              example: false,
+              description: 'Booster flag',
+            },
+          },
+        },
+        UpdateMasterPollingStationDynamic: {
+          type: 'object',
+          description: 'Update Master Polling Station Dynamic request',
+          properties: {
+            pc_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Parliamentary Constituency code',
+            },
+            ac_lot: {
+              type: 'string',
+              example: 'AC001-LOT01',
+              description: 'AC lot identifier',
+            },
+            week_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Week number',
+            },
+            lot_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Lot number',
+            },
+            ac_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Assembly Constituency code',
+            },
+            polling_station_no: {
+              type: 'string',
+              example: 'PS001',
+              description: 'Polling station number',
+            },
+            polling_station_name: {
+              type: 'string',
+              example: 'Central School',
+              description: 'Polling station name',
+            },
+            gps_lng: {
+              type: 'number',
+              example: 77.2090,
+              description: 'GPS longitude',
+            },
+            gps_lat: {
+              type: 'number',
+              example: 28.6139,
+              description: 'GPS latitude',
+            },
+            gps: {
+              type: 'string',
+              example: '28.6139,77.2090',
+              description: 'GPS coordinates',
+            },
+            polling_station_name_l2: {
+              type: 'string',
+              example: 'Main Campus',
+              description: 'Polling station name L2',
+            },
+            polling_station_name_l3: {
+              type: 'string',
+              example: 'Building A',
+              description: 'Polling station name L3',
+            },
+            polling_station_location: {
+              type: 'string',
+              example: 'Near Metro Station',
+              description: 'Polling station location',
+            },
+            booth_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Booth number',
+            },
+            ps_no_location: {
+              type: 'string',
+              example: 'PS001-LOC001',
+              description: 'PS number location',
+            },
+            valid_interview: {
+              type: 'integer',
+              example: 10,
+              description: 'Valid interview count',
+            },
+            valid_interview_limit: {
+              type: 'integer',
+              example: 15,
+              description: 'Valid interview limit',
+            },
+            gps_qc_required: {
+              type: 'boolean',
+              example: true,
+              description: 'GPS QC required flag',
+            },
+            booster: {
+              type: 'boolean',
+              example: false,
+              description: 'Booster flag',
+            },
+          },
+        },
+        BulkUpdateMasterPollingStationDynamic: {
+          type: 'object',
+          description: 'Bulk update Master Polling Station Dynamic request',
+          required: ['ids', 'updateData'],
+          properties: {
+            ids: {
+              type: 'array',
+              items: {
+                type: 'integer',
+                minimum: 1,
+              },
+              example: [1, 2, 3, 4, 5],
+              description: 'Array of record IDs to update',
+            },
+            updateData: {
+              $ref: '#/components/schemas/UpdateMasterPollingStationDynamic',
+            },
+          },
+        },
+        BulkDeleteMasterPollingStationDynamic: {
+          type: 'object',
+          description: 'Bulk delete Master Polling Station Dynamic request',
+          required: ['ids'],
+          properties: {
+            ids: {
+              type: 'array',
+              items: {
+                type: 'integer',
+                minimum: 1,
+              },
+              example: [1, 2, 3, 4, 5],
+              description: 'Array of record IDs to delete',
+            },
+          },
+        },
+        UploadPSList: {
+          type: 'object',
+          description: 'Upload PS list request',
+          required: ['file_path'],
+          properties: {
+            file_path: {
+              type: 'string',
+              example: '/uploads/polling_stations.csv',
+              description: 'Path to the uploaded file',
+            },
+            skip_duplicates: {
+              type: 'boolean',
+              example: true,
+              description: 'Skip duplicate records',
+              default: true,
+            },
+            validate_gps: {
+              type: 'boolean',
+              example: true,
+              description: 'Validate GPS coordinates',
+              default: true,
+            },
+          },
+        },
       },
       parameters: {
         PageParam: {
@@ -1159,6 +1548,10 @@ const swaggerOptions: swaggerJsdoc.Options = {
       {
         name: 'Settings',
         description: 'System settings, configuration, and utility endpoints (PRIMARY USED IN PMT DASHBOARD)',
+      },
+      {
+        name: 'Polling Station Dynamic',
+        description: 'Master Polling Station Dynamic management (PRIMARY USED IN PMT DASHBOARD)',
       },
     ],
   },
