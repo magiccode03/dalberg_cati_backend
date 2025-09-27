@@ -40,10 +40,7 @@ import {
 
 // Import reports DTOs from separate reports.dto.ts file
 import {
-  ProgressReportDto,
-  RejectReportDto,
-  ACListForDropdownDto,
-  AgencyListDto
+  ProgressReportDto
 } from '@/dto/reports.dto';
 
 // Import the controllers
@@ -57,10 +54,7 @@ import {
   testDemographicQueries
 } from '@/controllers/analytics/demographic.controller';
 import {
-  getProgressReport,
-  getRejectReport,
-  getACListForDropdown,
-  getAgencyList
+  getProgressReport
 } from '@/controllers/analytics/reports.controller';
 
 const router = Router();
@@ -1097,16 +1091,6 @@ router.get('/progress-report',
   asyncHandler(getProgressReport)
 );
 
-/**
- * GET /api/reject-report
- * Get reject report with detailed analysis
- * PRIMARY USED IN PMT DASHBOARD - Rejection analysis
- */
-router.get('/reject-report', 
-  requireAuthMiddleware,
-  validateQuery(RejectReportDto),
-  asyncHandler(getRejectReport)
-);
 
 /**
  * ========================================
@@ -1202,16 +1186,6 @@ router.get('/progress/demographic/castewise',
 );
 
 
-/**
- * GET /api/ac-list
- * Get AC list for dropdown selection
- * PRIMARY USED IN PMT DASHBOARD - AC code filter dropdown
- */
-router.get('/ac-list', 
-  requireAuthMiddleware,
-  validateQuery(ACListForDropdownDto),
-  asyncHandler(getACListForDropdown)
-);
 
 /**
  * @swagger
@@ -1273,16 +1247,6 @@ router.get('/broadcast/logdetail',
   })
 );
 
-/**
- * GET /api/master-agency
- * Get Agency list with calculated statistics
- * PRIMARY USED IN PMT DASHBOARD - Agency management and tracking
- */
-router.get('/master-agency', 
-  requireAuthMiddleware,
-  validateQuery(AgencyListDto),
-  asyncHandler(getAgencyList)
-);
 
 /**
  * GET /api/dashboard/gps-map
@@ -1463,18 +1427,6 @@ router.get('/setting/questiontype',
   })
 );
 
-/**
- * GET /api/progress/default/rejectreport
- * Get reject report data (Legacy route)
- * PRIMARY USED IN PMT DASHBOARD - Reject report data for quality control
- */
-router.get('/progress/default/rejectreport', 
-  validateQuery(RejectReportDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Reports controller with new architecture
-    res.status(501).json({ message: 'Reports routes not yet refactored' });
-  })
-);
 
 /**
  * GET /api/reportdays
