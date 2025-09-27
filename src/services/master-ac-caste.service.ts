@@ -1,0 +1,26 @@
+/**
+ * Master AC Caste Service
+ * Business logic for Master AC Caste management
+ */
+
+import { IMasterACCasteService, IMasterACCasteRepository, IMasterACCasteList, IMasterACCaste, IMasterACCasteFilter, IMasterACCasteSearch } from '@/interfaces/master-ac-caste.interfaces';
+
+export class MasterACCasteService implements IMasterACCasteService {
+  constructor(private masterACCasteRepository: IMasterACCasteRepository) {}
+
+  async getMasterACCasteList(searchParams: IMasterACCasteSearch): Promise<IMasterACCasteList> {
+    return await this.masterACCasteRepository.getMasterACCasteList(searchParams);
+  }
+
+  async getMasterACCasteById(id: number): Promise<IMasterACCaste | null> {
+    return await this.masterACCasteRepository.getMasterACCasteById(id);
+  }
+
+  async getMasterACCasteFilters(): Promise<IMasterACCasteFilter> {
+    return await this.masterACCasteRepository.getMasterACCasteFilters();
+  }
+
+  async getMasterACCasteByACCode(ac_code: number): Promise<IMasterACCaste[]> {
+    return await this.masterACCasteRepository.getMasterACCasteByACCode(ac_code);
+  }
+}

@@ -99,7 +99,7 @@ export const getGPSMapData = async (req: AuthenticatedRequest, res: Response, ne
     });
 
     // Build WHERE conditions
-    let whereConditions = ['agency_id = ?'];
+    let whereConditions = ['i.agency_id = ?'];
     let queryParams: any[] = [agency_id];
 
     if (interview_date) {
@@ -248,12 +248,6 @@ export const getInterviewDetail = async (req: AuthenticatedRequest, res: Respons
           i.gps_lat,
           i.gps_lng,
           i.status,
-          i.audio1,
-          i.audio2,
-          i.audio3,
-          i.audio4,
-          i.audio5,
-          i.audio1_status,
           i.audio_qc_status,
           i.qc_recheck_status_audio,
           i.ac_code,
@@ -286,12 +280,6 @@ export const getInterviewDetail = async (req: AuthenticatedRequest, res: Respons
           i.gps_lat,
           i.gps_lng,
           i.status,
-          i.audio1,
-          i.audio2,
-          i.audio3,
-          i.audio4,
-          i.audio5,
-          i.audio1_status,
           i.audio_qc_status,
           i.qc_recheck_status_audio,
           i.ac_code,
@@ -521,7 +509,7 @@ export const getFilterOptions = async (req: AuthenticatedRequest, res: Response,
     });
 
     // Build WHERE conditions
-    let whereConditions = ['agency_id = ?'];
+    let whereConditions = ['i.agency_id = ?'];
     let queryParams: any[] = [agency_id];
 
     if (ac_code) {
@@ -533,21 +521,21 @@ export const getFilterOptions = async (req: AuthenticatedRequest, res: Response,
 
     // Get AC codes
     const acCodes = await executeAnalyticsQuery<any>(
-      `SELECT DISTINCT ac_code, ma.ac_name 
+      `SELECT DISTINCT i.ac_code, ma.ac_name 
        FROM interview i
        LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-       WHERE ${whereClause} AND ac_code IS NOT NULL
-       ORDER BY ac_code`,
+       WHERE ${whereClause} AND i.ac_code IS NOT NULL
+       ORDER BY i.ac_code`,
       queryParams
     );
 
     // Get PS codes
     const psCodes = await executeAnalyticsQuery<any>(
-      `SELECT DISTINCT ps_code, mps.polling_station_name 
+      `SELECT DISTINCT i.ps_code, mps.polling_station_name 
        FROM interview i
        LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
-       WHERE ${whereClause} AND ps_code IS NOT NULL
-       ORDER BY ps_code`,
+       WHERE ${whereClause} AND i.ps_code IS NOT NULL
+       ORDER BY i.ps_code`,
       queryParams
     );
 
@@ -788,21 +776,21 @@ export const getInterviewFilterOptions = async (req: AuthenticatedRequest, res: 
 
     // Get AC codes
     const acCodes = await executeAnalyticsQuery<any>(
-      `SELECT DISTINCT ac_code, ma.ac_name 
+      `SELECT DISTINCT i.ac_code, ma.ac_name 
        FROM interview i
        LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-       WHERE ${whereClause} AND ac_code IS NOT NULL
-       ORDER BY ac_code`,
+       WHERE ${whereClause} AND i.ac_code IS NOT NULL
+       ORDER BY i.ac_code`,
       queryParams
     );
 
     // Get PS codes
     const psCodes = await executeAnalyticsQuery<any>(
-      `SELECT DISTINCT ps_code, mps.polling_station_name 
+      `SELECT DISTINCT i.ps_code, mps.polling_station_name 
        FROM interview i
        LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
-       WHERE ${whereClause} AND ps_code IS NOT NULL
-       ORDER BY ps_code`,
+       WHERE ${whereClause} AND i.ps_code IS NOT NULL
+       ORDER BY i.ps_code`,
       queryParams
     );
 
@@ -897,12 +885,6 @@ export const getInterviewAudioFiles = async (req: AuthenticatedRequest, res: Res
     const query = `
       SELECT 
         server_id,
-        audio1,
-        audio2,
-        audio3,
-        audio4,
-        audio5,
-        audio1_status,
         audio_qc_status,
         qc_recheck_status_audio
       FROM interview
@@ -918,13 +900,7 @@ export const getInterviewAudioFiles = async (req: AuthenticatedRequest, res: Res
     // Format audio file information
     const audioFilesData = {
       server_id: audioFiles.server_id,
-      audio_files: [
-        { file: 'audio1', path: audioFiles.audio1, status: audioFiles.audio1_status },
-        { file: 'audio2', path: audioFiles.audio2, status: null },
-        { file: 'audio3', path: audioFiles.audio3, status: null },
-        { file: 'audio4', path: audioFiles.audio4, status: null },
-        { file: 'audio5', path: audioFiles.audio5, status: null }
-      ].filter(audio => audio.path && audio.path !== ''),
+      audio_files: [], // Audio files not available in current database schema
       qc_status: audioFiles.audio_qc_status,
       qc_recheck_status: audioFiles.qc_recheck_status_audio
     };
