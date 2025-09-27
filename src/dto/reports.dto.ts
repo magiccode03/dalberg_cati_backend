@@ -15,7 +15,7 @@ export class ProgressReportDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['all', 'today', 'yesterday', 'day before yesterday', 'last 3 days', 'last 7 days', 'last 15 days', 'currentmonth', 'custom'])
+  @IsIn(['all', 'today', 'yesterday', 'dby', 'l3', 'l7', 'l15', 'currentmonth', 'custom'])
   report_days?: string;
 
   @IsOptional()
@@ -27,6 +27,28 @@ export class ProgressReportDto {
   @IsString()
   @IsIn(['ac', 'pc', 'polingstation', 'interviewer'])
   level?: string;
+
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value ? new Date(value).toISOString().split('T')[0] : undefined)
+  custom_date?: string;
+
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value ? new Date(value).toISOString().split('T')[0] : undefined)
+  custom_date_end?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (Array.isArray(value)) {
+      return value.map(v => parseInt(v));
+    }
+    return value ? parseInt(value) : undefined;
+  })
+  @IsNumber({}, { each: true })
+  @Min(1, { each: true })
+  @Max(10, { each: true })
+  agency_id?: number | number[];
 
   @IsOptional()
   @Transform(({ value }) => parseInt(value))

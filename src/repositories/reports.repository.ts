@@ -1,6 +1,7 @@
 /**
  * Reports Repository
  * PRIMARY USED IN PMT DASHBOARD - Data access layer for reports functionality
+ * Based on comprehensive API documentation from ac_progress_api.md
  */
 
 import { 
@@ -17,14 +18,398 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
   
   async getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport> {
     try {
-      const { report_level = 'ac', report_days, ac_code } = filters;
+      const { report_level = 'ac', report_days, type = 'progress', level = 'ac', custom_date, custom_date_end, agency_id, ac_code } = filters;
 
-      // Build WHERE conditions
-      let whereConditions: string[] = [];
+      // Build base WHERE conditions
+      const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end, agency_id);
+      
+      // Get AC sample size from survey_setting table
+      const acSample = await this.getACSampleFromSettings();
+
+      if (level === 'ac') {
+        return await this.getACLevelProgressReport(baseConditions, acSample, ac_code);
+      } else {
+        // For other levels, use simplified queries for now
+        return await this.getSimplifiedProgressReport(filters, baseConditions);
+      }
+    } catch (error) {
+      this.logError('getProgressReport', error);
+      throw error;
+    }
+  }
+
+  private buildBaseConditions(report_days?: string, custom_date?: string, custom_date_end?: string, agency_id?: number | number[]): string {
+    let conditions = '1=1';
+
+    // Agency ID filtering
+    if (agency_id) {
+      if (Array.isArray(agency_id)) {
+        const agencies = agency_id.join(',');
+        conditions += ` AND agency_id IN (${agencies})`;
+      } else {
+        conditions += ` AND agency_id = ${agency_id}`;
+      }
+    }
+
+    // Date filtering based on report_days
+    if (report_days && report_days !== 'all') {
+      switch (report_days) {
+        case 'yesterday':
+          conditions += ` AND interview_date = '${this.getDateString(-1)}'`;
+          break;
+        case 'dby': // day before yesterday
+          conditions += ` AND interview_date = '${this.getDateString(-2)}'`;
+          break;
+        case 'custom':
+          if (custom_date && custom_date_end) {
+            conditions += ` AND interview_date >= '${custom_date}' AND interview_date <= '${custom_date_end}'`;
+          }
+          break;
+        case 'l3': // last 3 days
+          conditions += ` AND interview_date >= '${this.getDateString(-3)}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'l7': // last 7 days
+          conditions += ` AND interview_date >= '${this.getDateString(-7)}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'l15': // last 15 days
+          conditions += ` AND interview_date >= '${this.getDateString(-15)}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'currentmonth':
+          const firstDayOfMonth = new Date().toISOString().slice(0, 7) + '-01';
+          conditions += ` AND interview_date >= '${firstDayOfMonth}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        default: // today
+          conditions += ` AND interview_date = '${this.getDateString(0)}'`;
+          break;
+      }
+    }
+
+    return conditions;
+  }
+
+  private getDateString(daysOffset: number): string {
+    const date = new Date();
+    date.setDate(date.getDate() + daysOffset);
+    return date.toISOString().split('T')[0];
+  }
+
+  private async getACSampleFromSettings(): Promise<number> {
+    try {
+      const query = `
+        SELECT ac_sample 
+        FROM survey_setting 
+        WHERE id = 1
+        LIMIT 1
+      `;
+      
+      const result = await executeAnalyticsQuery(query);
+      
+      if (result && result.length > 0 && (result[0] as any).ac_sample) {
+        return (result[0] as any).ac_sample;
+      }
+      
+      // Fallback to default value if not found
+      return 100;
+    } catch (error) {
+      this.logError('getACSampleFromSettings', error);
+      // Fallback to default value on error
+      return 100;
+    }
+  }
+
+  private async getACLevelProgressReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IProgressReport> {
+    // Build the comprehensive AC-level query from MD documentation
+    const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
+    
+    const query = `
+      SELECT 
+        record_table.ac_code,
+        record_table.ac_name,
+        record_table.district_name,
+        record_table.pc_name,
+        record_table.sc,
+        record_table.muslim,
+        ${acSample} as target_sample,
+        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) as interviewer,
+        (SELECT count( DISTINCT( concat( i2.ac_code, i2.ps_code ) ) ) as pscovered FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) as pscovered,
+        ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) as total_interview, 
+        (SELECT count(i2.server_id) as invalid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 0) as invalid,
+        ( SELECT count(i2.server_id) as interview_gps_pending FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 30 ) as interview_gps_pending,
+        ( SELECT count(i2.server_id) as interview_gps_completed FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 50 ) as interview_gps_completed,
+        ( SELECT count(i2.server_id) as interview_in_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 40) as interview_in_qc,
+        ( SELECT count(i2.server_id) as interview_in_reqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 70) as interview_in_reqc,
+        ( SELECT count(i2.server_id) as interview_in_reqc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 80) as interview_in_reqc_complete,
+        ( SELECT count(i2.server_id) as interview_in_qc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 60) as interview_in_qc_complete,
+        ( SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.status = 10) ) as valid, 
+        (SELECT count(i2.server_id) as reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 ) as reject, 
+        (SELECT count(i2.server_id) as interview_gps_reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (26,27))) as interview_gps_reject,
+        (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24))) as reject_auto,
+        (SELECT count(i2.server_id) as reject_without_system FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject NOT IN (21,22,50,24,26,27))) as reject_without_system,
+        
+        -- QC Level 1 metrics
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.tele_qc IN (1,2) OR i2.audio_qc IN (1,2))) as sent_for_1st_level,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.tele_qc IN (1,2) OR i2.audio_qc IN (1,2)) AND i2.qc_scenario_color = 'green') as sent_for_1st_level_passed,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.tele_qc NOT IN (1,2) AND i2.audio_qc NOT IN (1,2)) AND i2.qc_scenario_color = 'green') as '1st_level_passed_without_checking',
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.tele_qc IN (1,2) OR i2.audio_qc IN (1,2)) AND i2.qc_scenario_color = 'red') as sent_for_1st_level_failed,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.tele_qc IN (1,2) OR i2.audio_qc IN (1,2)) AND i2.qc_scenario_color = 'blue') as sent_for_1st_level_pending,
+        
+        -- QC Level 2 metrics
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.qc_recheck_tele IN (1,2) OR i2.qc_recheck_audio IN (1,2))) as sent_for_2nd_level,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.qc_recheck_tele IN (1,2) OR i2.qc_recheck_audio IN (1,2)) AND i2.outcome_color = 'green') as sent_for_2nd_level_passed,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.qc_recheck_tele IN (1,2) OR i2.qc_recheck_audio IN (1,2)) AND i2.outcome_color = 'red') as sent_for_2nd_level_failed,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.qc_recheck_tele IN (1,2) OR i2.qc_recheck_audio IN (1,2)) AND i2.outcome_color = 'blue') as sent_for_2nd_level_pending,
+        
+        -- Outcome colors
+        ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.outcome_color = 'red') ) as red, 
+        ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.outcome_color = 'blue') ) as blue, 
+        ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.outcome_color = 'amber') ) as amber, 
+        ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.outcome_color = 'green') ) as green, 
+        
+        -- Gender calculations
+        ( SELECT count(i2.server_id) as interview_male FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.gender = 1 and i2.status IN (10,40,30,50,60,70,80)) as interview_male,
+        ( SELECT count(i2.server_id) as interview_female FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.gender = 2 and i2.status IN (10,40,30,50,60,70,80)) as interview_female,
+        
+        -- Phone number calculations
+        ( SELECT count(i2.server_id) as valid_with_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80)) as valid_with_qc, 
+        ( SELECT count(i2.server_id) as without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) as without_phone, 
+        
+        -- Social category calculations
+        ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category IN (1)) as sc_category, 
+        ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category IN (6)) as muslim_category, 
+        
+        -- Age group calculations
+        ( SELECT count(i2.server_id) as age_18_24 FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.age between 18 and 24) as age_18_24, 
+        ( SELECT count(i2.server_id) as age_50_above FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.age >=50) as age_50_above
+      FROM ( 
+        SELECT 
+          i.ac_code, 
+          ma.ac_name,
+          ma.district_name,
+          ma.pc_name,
+          ma.sc,
+          ma.muslim
+        FROM interview i
+        LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
+        WHERE ${baseConditions} AND i.ac_code != 0 AND i.ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})
+        ${acFilter}
+        GROUP BY i.ac_code, ma.ac_name, ma.district_name, ma.pc_name, ma.sc, ma.muslim
+        ORDER BY i.ac_code ASC 
+      ) record_table
+      LEFT JOIN master_ac ma ON record_table.ac_code = ma.ac_code
+      GROUP BY record_table.ac_code, record_table.ac_name, record_table.district_name, record_table.pc_name, record_table.sc, record_table.muslim
+      ORDER BY record_table.ac_code
+    `;
+
+    const results = await executeAnalyticsQuery(query);
+
+    // Calculate percentages and additional metrics
+    const processedResults = results.map((row: any) => {
+      const totalValid = (row.interview_gps_pending || 0) + (row.interview_gps_completed || 0) + (row.valid || 0) + (row.interview_in_qc || 0) + (row.interview_in_reqc || 0) + (row.interview_in_reqc_complete || 0) + (row.interview_in_qc_complete || 0);
+      
+      return {
+        ...row,
+        male_per: totalValid > 0 ? ((row.interview_male || 0) * 100) / totalValid : 0,
+        female_per: totalValid > 0 ? ((row.interview_female || 0) * 100) / totalValid : 0,
+        without_phone_per: (row.total_interview || 0) > 0 ? ((row.without_phone || 0) * 100) / (row.total_interview || 1) : 0,
+        sc_category_per: (row.valid_with_qc || 0) > 0 ? ((row.sc_category || 0) * 100) / (row.valid_with_qc || 1) : 0,
+        muslim_category_per: (row.valid_with_qc || 0) > 0 ? ((row.muslim_category || 0) * 100) / (row.valid_with_qc || 1) : 0,
+        age_18_24_per: (row.valid_with_qc || 0) > 0 ? ((row.age_18_24 || 0) * 100) / (row.valid_with_qc || 1) : 0,
+        age_50_above_per: (row.valid_with_qc || 0) > 0 ? ((row.age_50_above || 0) * 100) / (row.valid_with_qc || 1) : 0
+      };
+    });
+
+    // Get summary data
+    const summary = await this.getProgressReportSummary(baseConditions, acSample);
+
+    return {
+      summary,
+      data: processedResults
+    };
+  }
+
+  private async getProgressReportSummary(baseConditions: string, acSample: number): Promise<any> {
+    const summaryQuery = `
+      SELECT 
+        (SELECT sc from master_ac where ac_code=0 limit 1) as sc,
+        (SELECT muslim from master_ac where ac_code=0 limit 1) as muslim,
+        (SELECT count(ac_code) FROM master_ac WHERE ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})) as ac,
+        (SELECT count(DISTINCT(district_code)) FROM master_ac WHERE district_code IN (SELECT district_code FROM interview WHERE ${baseConditions})) as district,
+        (SELECT count(DISTINCT(supervisor_id)) as supervisor FROM interview WHERE ${baseConditions}) as supervisor,
+        (SELECT count(DISTINCT(interviewer_id)) as interviewer FROM interview WHERE ${baseConditions}) as interviewer,
+        (SELECT count( DISTINCT( concat( ac_code, ps_code ) ) ) as pscovered FROM interview WHERE ${baseConditions}) as pscovered,
+        (SELECT count(DISTINCT(interview_date)) as no_of_day FROM interview WHERE ${baseConditions} ) as no_of_day,
+        (SELECT count(DISTINCT(ac_code)) as no_of_ac FROM interview WHERE ${baseConditions} ) as no_of_ac,
+        ( SELECT count(server_id) as total_interview FROM interview WHERE ${baseConditions}) as total_interview, 
+        (SELECT count(server_id) as invalid FROM interview WHERE ${baseConditions} and status = 0) as invalid,
+        (SELECT count(server_id) as reject_auto FROM interview WHERE ${baseConditions} and status = 20 and (status_reason_reject IN (21,22,50,24))) as reject_auto,
+        ( SELECT count(server_id) as interview_gps_pending FROM interview WHERE ${baseConditions} and status = 30 ) as interview_gps_pending,
+        ( SELECT count(server_id) as interview_gps_completed FROM interview WHERE ${baseConditions} and status = 50 ) as interview_gps_completed,
+        ( SELECT count(server_id) as interview_in_qc FROM interview WHERE ${baseConditions} and status=40 ) as interview_in_qc, 
+        ( SELECT count(server_id) as interview_in_qc_complete FROM interview WHERE ${baseConditions} and status=60 ) as interview_in_qc_complete, 
+        ( SELECT count(server_id) as interview_in_reqc FROM interview WHERE ${baseConditions} and status=70 ) as interview_in_reqc,
+        ( SELECT count(server_id) as interview_in_reqc_complete FROM interview WHERE ${baseConditions} and status=80 ) as interview_in_reqc_complete,
+        ( SELECT count(server_id) FROM interview WHERE ${baseConditions} and (outcome_color = 'red'  )) as red,  
+        ( SELECT count(server_id) FROM interview WHERE ${baseConditions} and (outcome_color = 'blue'  )) as blue, 
+        ( SELECT count(server_id) FROM interview WHERE ${baseConditions} and (outcome_color = 'amber'  )) as amber, 
+        ( SELECT count(server_id) FROM interview WHERE ${baseConditions} and (outcome_color = 'green'  )) as green, 
+        ( SELECT count(server_id) as valid FROM interview WHERE ${baseConditions} and (qc_scenario_color = 'green' )) as qc_valid, 
+        ( SELECT count(server_id) as valid FROM interview WHERE ${baseConditions} and (status = 10  )) as valid, 
+        ( SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80)) as valid_with_qc, 
+        (SELECT count(server_id) as assign_to_qc FROM interview WHERE ${baseConditions} and ( qc IN (1,2))) as assign_to_qc,
+        (SELECT count(server_id) as assign_to_teleqc FROM interview WHERE ${baseConditions} and (tele_qc IN (1,2))) as assign_to_teleqc,
+        (SELECT count(server_id) as assign_to_audioqc FROM interview WHERE ${baseConditions} and (audio_qc IN (1,2))) as assign_to_audioqc, 
+        (SELECT count(server_id) as qc_reject FROM interview WHERE ${baseConditions} and qc_scenario_color = 'red' ) as qc_reject, 
+        (SELECT count(server_id) as interview_gps_reject FROM interview WHERE ${baseConditions} and status = 20 and (status_reason_reject IN (26,27))) as interview_gps_reject,
+        (SELECT count(server_id) as reject_without_system FROM interview WHERE ${baseConditions} and status = 20 AND status_reason_reject NOT IN (21,22,50,24,24)) as reject_without_system, 
+        (SELECT count(server_id) as reject FROM interview WHERE ${baseConditions} and status = 20 ) as reject, 
+        ( SELECT count(server_id) as interview_male FROM interview WHERE ${baseConditions}  and gender = 1 and status IN (10,40,30,50,60,70,80)) as interview_male,
+        ( SELECT count(server_id) as interview_female FROM interview WHERE ${baseConditions}  and gender = 2 and status IN (10,40,30,50,60,70,80)) as interview_female,
+        ( SELECT count(server_id) as without_phone FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and (mobile_no='' OR mobile_no IS NULL)) as without_phone, 
+        ( SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and social_category IN (1)) as sc_category, 
+        ( SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and social_category IN (6)) as muslim_category, 
+        ( SELECT count(server_id) as age_18_24 FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and age between 18 and 24) as age_18_24, 
+        ( SELECT count(server_id) as age_50_above FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and age >=50) as age_50_above
+    `;
+
+    const summaryResults = await executeAnalyticsQuery(summaryQuery);
+    const summary: any = summaryResults[0] || {};
+
+    // Calculate additional summary metrics
+    const totalInterviews = summary.total_interview || 0;
+    const validInterviews = summary.valid || 0;
+    const noOfDay = summary.no_of_day || 1;
+    const noOfAc = summary.ac || 1;
+
+    return {
+      ...summary,
+      target_sample_ac: acSample * noOfAc,
+      target_sample_district: acSample * noOfAc,
+      target_sample_interviewer: acSample * (summary.interviewer || 0),
+      target_sample_supervisor: acSample * (summary.supervisor || 0),
+      target_sample_pollingstation: acSample,
+      avg_loi: 0, // This would need to be calculated from total_duration
+      average_per_day: totalInterviews / noOfDay,
+      average_per_day_valid: validInterviews / noOfDay,
+      valid_after_qc: (summary.valid_with_qc || 0) - (summary.interview_in_qc || 0),
+      without_phone_per: totalInterviews > 0 ? ((summary.without_phone || 0) * 100) / totalInterviews : 0,
+      sc_category_per: (summary.valid_with_qc || 0) > 0 ? ((summary.sc_category || 0) * 100) / (summary.valid_with_qc || 1) : 0,
+      muslim_category_per: (summary.valid_with_qc || 0) > 0 ? ((summary.muslim_category || 0) * 100) / (summary.valid_with_qc || 1) : 0,
+      age_18_24_per: (summary.valid_with_qc || 0) > 0 ? ((summary.age_18_24 || 0) * 100) / (summary.valid_with_qc || 1) : 0,
+      age_50_above_per: (summary.valid_with_qc || 0) > 0 ? ((summary.age_50_above || 0) * 100) / (summary.valid_with_qc || 1) : 0,
+      rejection_per: totalInterviews > 0 ? ((summary.reject || 0) * 100) / totalInterviews : 0,
+      min_achivement: 0, // This would need additional query
+      max_achivement: 0, // This would need additional query
+      // Add missing fields with default values
+      sent_for_1st_level: 0,
+      sent_for_1st_level_passed: 0,
+      '1st_level_passed_without_checking': 0,
+      sent_for_1st_level_failed: 0,
+      sent_for_1st_level_pending: 0,
+      sent_for_2nd_level: 0,
+      sent_for_2nd_level_passed: 0,
+      sent_for_2nd_level_failed: 0,
+      sent_for_2nd_level_pending: 0,
+      reject_short: 0,
+      reject_duplicatephone: 0,
+      reject_rta: 0,
+      reject_qc: 0,
+      reject_qc_audio_blank: 0,
+      reject_qc_audio_gender: 0,
+      reject_qc_audio_irrelevant: 0,
+      reject_qc_audio_notclear: 0,
+      reject_qc_gps: 0,
+      without_audio: 0,
+      without_audio_valid: 0,
+      valid_without_phone: 0,
+      valid_without_phone_per: 0,
+      male_per: 0,
+      female_per: 0
+    };
+  }
+
+  private async getSimplifiedProgressReport(filters: IProgressReportFilters, baseConditions: string): Promise<IProgressReport> {
+    // Simplified implementation for non-AC levels
+    const { report_level = 'ac', level } = filters;
+    
+    let query = '';
+    let results: any[] = [];
+
+    switch (level) {
+      case 'interviewer':
+        query = `
+          SELECT 
+            i.interviewer_id,
+            COUNT(*) as total_interviews,
+            COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid_interviews,
+            COUNT(CASE WHEN i.status IN (20, 25) THEN 1 END) as rejected_interviews,
+            COUNT(CASE WHEN i.status IN (30, 40, 50, 60, 70, 80) THEN 1 END) as pending_interviews,
+            COUNT(DISTINCT i.ps_code) as total_polling_stations,
+            MIN(i.interview_date) as first_interview_date,
+            MAX(i.interview_date) as last_interview_date
+          FROM interview i
+          WHERE ${baseConditions}
+          GROUP BY i.interviewer_id
+          ORDER BY total_interviews DESC
+        `;
+        break;
+
+      case 'polingstation':
+        query = `
+          SELECT 
+            i.ps_code,
+            mps.polling_station_name,
+            i.ac_code,
+            ma.ac_name,
+            COUNT(*) as total_interviews,
+            COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid_interviews,
+            COUNT(CASE WHEN i.status IN (20, 25) THEN 1 END) as rejected_interviews,
+            COUNT(CASE WHEN i.status IN (30, 40, 50, 60, 70, 80) THEN 1 END) as pending_interviews,
+            COUNT(DISTINCT i.interviewer_id) as total_interviewers
+          FROM interview i
+          LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
+          LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
+          WHERE ${baseConditions}
+          GROUP BY i.ps_code, mps.polling_station_name, i.ac_code, ma.ac_name
+          ORDER BY i.ac_code, i.ps_code
+        `;
+        break;
+
+      default:
+        throw new Error('Invalid report level');
+    }
+
+    results = await executeAnalyticsQuery(query);
+
+    // Calculate summary statistics
+    const summary = results.reduce((acc, row) => {
+      acc.total_interviews += row.total_interviews || 0;
+      acc.valid_interviews += row.valid_interviews || 0;
+      acc.rejected_interviews += row.rejected_interviews || 0;
+      acc.pending_interviews += row.pending_interviews || 0;
+      return acc;
+    }, {
+      total_interviews: 0,
+      valid_interviews: 0,
+      rejected_interviews: 0,
+      pending_interviews: 0
+    });
+
+    return {
+      summary: summary as any,
+      data: results
+    };
+  }
+
+  async getRejectReport(filters: IRejectReportFilters): Promise<IRejectReport> {
+    try {
+      const { report_days, ac_code, interviewer_id, status_reason_reject } = filters;
+
+      // Build WHERE conditions for rejected interviews
+      let whereConditions = ['i.status IN (20, 25)']; // Rejected statuses
       let queryParams: any[] = [];
 
-      // Add date filter based on report_days
-      if (report_days && report_days !== 'all') {
+      if (report_days) {
+        // Add date filter based on report_days
         let dateCondition = '';
         switch (report_days) {
           case 'today':
@@ -55,125 +440,6 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         if (dateCondition) {
           whereConditions.push(dateCondition);
         }
-      }
-
-      if (ac_code) {
-        whereConditions.push('i.ac_code = ?');
-        queryParams.push(ac_code);
-      }
-
-      const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
-
-      let query = '';
-      let results: any[] = [];
-
-      // Build query based on report level
-      switch (report_level) {
-        case 'ac':
-          query = `
-            SELECT 
-              i.ac_code,
-              ma.ac_name,
-              COUNT(*) as total_interviews,
-              COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid_interviews,
-              COUNT(CASE WHEN i.status IN (20, 25) THEN 1 END) as rejected_interviews,
-              COUNT(CASE WHEN i.status IN (30, 40, 50, 60, 70, 80) THEN 1 END) as pending_interviews,
-              COUNT(DISTINCT i.interviewer_id) as total_interviewers,
-              COUNT(DISTINCT i.ps_code) as total_polling_stations
-            FROM interview i
-            LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-            ${whereClause}
-            GROUP BY i.ac_code, ma.ac_name
-            ORDER BY i.ac_code
-          `;
-          break;
-
-        case 'interviewer':
-          query = `
-            SELECT 
-              i.interviewer_id,
-              COUNT(*) as total_interviews,
-              COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid_interviews,
-              COUNT(CASE WHEN i.status IN (20, 25) THEN 1 END) as rejected_interviews,
-              COUNT(CASE WHEN i.status IN (30, 40, 50, 60, 70, 80) THEN 1 END) as pending_interviews,
-              COUNT(DISTINCT i.ps_code) as total_polling_stations,
-              MIN(i.interview_date) as first_interview_date,
-              MAX(i.interview_date) as last_interview_date
-            FROM interview i
-            ${whereClause}
-            GROUP BY i.interviewer_id
-            ORDER BY total_interviews DESC
-          `;
-          break;
-
-        case 'polingstation':
-          query = `
-            SELECT 
-              i.ps_code,
-              mps.polling_station_name,
-              i.ac_code,
-              ma.ac_name,
-              COUNT(*) as total_interviews,
-              COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid_interviews,
-              COUNT(CASE WHEN i.status IN (20, 25) THEN 1 END) as rejected_interviews,
-              COUNT(CASE WHEN i.status IN (30, 40, 50, 60, 70, 80) THEN 1 END) as pending_interviews,
-              COUNT(DISTINCT i.interviewer_id) as total_interviewers
-            FROM interview i
-            LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
-            LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-            ${whereClause}
-            GROUP BY i.ps_code, mps.polling_station_name, i.ac_code, ma.ac_name
-            ORDER BY i.ac_code, i.ps_code
-          `;
-          break;
-
-        default:
-          throw new Error('Invalid report level');
-      }
-
-      results = await executeAnalyticsQuery(query, queryParams);
-
-      // Calculate summary statistics
-      const summary = results.reduce((acc, row) => {
-        acc.total_interviews += row.total_interviews || 0;
-        acc.valid_interviews += row.valid_interviews || 0;
-        acc.rejected_interviews += row.rejected_interviews || 0;
-        acc.pending_interviews += row.pending_interviews || 0;
-        return acc;
-      }, {
-        total_interviews: 0,
-        valid_interviews: 0,
-        rejected_interviews: 0,
-        pending_interviews: 0
-      });
-
-      return {
-        report_level,
-        filters: {
-          report_days,
-          ac_code
-        },
-        data: results,
-        summary,
-        total_records: results.length
-      };
-    } catch (error) {
-      this.logError('getProgressReport', error);
-      throw error;
-    }
-  }
-
-  async getRejectReport(filters: IRejectReportFilters): Promise<IRejectReport> {
-    try {
-      const { report_days, ac_code, interviewer_id, status_reason_reject } = filters;
-
-      // Build WHERE conditions for rejected interviews
-      let whereConditions = ['i.status IN (20, 25)']; // Rejected statuses
-      let queryParams: any[] = [];
-
-      if (report_days) {
-        whereConditions.push('i.report_days = ?');
-        queryParams.push(report_days);
       }
 
       if (ac_code) {

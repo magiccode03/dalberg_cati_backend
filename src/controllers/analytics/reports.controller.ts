@@ -22,7 +22,7 @@ const reportsService = new ReportsService();
  *         required: true
  *         schema:
  *           type: string
- *           enum: [all, today, yesterday, day before yesterday, last 3 days, last 7 days, last 15 days, currentmonth, custom]
+ *           enum: [all, today, yesterday, dby, l3, l7, l15, currentmonth, custom]
  *         description: Report period for data filtering
  *         example: "all"
  *       - in: query
@@ -41,6 +41,30 @@ const reportsService = new ReportsService();
  *           enum: [ac, pc, polingstation, interviewer]
  *         description: Report level - AC (Assembly Constituency), PC (Parliamentary Constituency), polling station, or interviewer
  *         example: "ac"
+ *       - in: query
+ *         name: custom_date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Start date for custom period (YYYY-MM-DD)
+ *         example: "2024-01-01"
+ *       - in: query
+ *         name: custom_date_end
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: End date for custom period (YYYY-MM-DD)
+ *         example: "2024-01-31"
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           oneOf:
+ *             - type: integer
+ *             - type: array
+ *               items:
+ *                 type: integer
+ *         description: Filter by agency ID(s)
+ *         example: 1
  *       - in: query
  *         name: ac_code
  *         schema:
@@ -61,89 +85,130 @@ const reportsService = new ReportsService();
  *                 data:
  *                   type: object
  *                   properties:
- *                     report_level:
- *                       type: string
- *                       example: "ac"
- *                     filters:
+ *                     summary:
  *                       type: object
+ *                       description: Comprehensive summary statistics
  *                       properties:
- *                         report_days:
- *                           type: string
- *                         type:
- *                           type: string
- *                         level:
- *                           type: string
- *                         ac_code:
- *                           type: integer
+ *                         sc:
+ *                           type: number
+ *                           description: SC percentage
+ *                         muslim:
+ *                           type: number
+ *                           description: Muslim percentage
+ *                         ac:
+ *                           type: number
+ *                           description: Number of ACs
+ *                         target_sample_ac:
+ *                           type: number
+ *                           description: Total target sample for all ACs
+ *                         district:
+ *                           type: number
+ *                           description: Number of districts
+ *                         supervisor:
+ *                           type: number
+ *                           description: Number of supervisors
+ *                         interviewer:
+ *                           type: number
+ *                           description: Number of interviewers
+ *                         total_interview:
+ *                           type: number
+ *                           description: Total interviews conducted
+ *                         valid:
+ *                           type: number
+ *                           description: Valid interviews
+ *                         invalid:
+ *                           type: number
+ *                           description: Invalid interviews
+ *                         reject:
+ *                           type: number
+ *                           description: Rejected interviews
+ *                         interview_gps_pending:
+ *                           type: number
+ *                           description: GPS pending interviews
+ *                         interview_in_qc:
+ *                           type: number
+ *                           description: Interviews under QC
+ *                         female_per:
+ *                           type: number
+ *                           description: Female percentage
+ *                         without_phone_per:
+ *                           type: number
+ *                           description: Percentage without phone
+ *                         sc_category_per:
+ *                           type: number
+ *                           description: SC category percentage
+ *                         muslim_category_per:
+ *                           type: number
+ *                           description: Muslim category percentage
+ *                         age_18_24_per:
+ *                           type: number
+ *                           description: Age 18-24 percentage
+ *                         age_50_above_per:
+ *                           type: number
+ *                           description: Age 50+ percentage
  *                     data:
  *                       type: array
+ *                       description: AC-level detailed data
  *                       items:
  *                         type: object
  *                         properties:
- *                           sr_no:
- *                             type: number
  *                           ac_code:
  *                             type: string
+ *                             description: Assembly Constituency code
  *                           ac_name:
  *                             type: string
+ *                             description: Assembly Constituency name
  *                           district_name:
  *                             type: string
+ *                             description: District name
  *                           pc_name:
  *                             type: string
+ *                             description: Parliamentary Constituency name
  *                           target_sample:
  *                             type: number
+ *                             description: Target sample for this AC
  *                           interviewer:
  *                             type: number
+ *                             description: Number of interviewers
  *                           pscovered:
  *                             type: number
+ *                             description: Polling stations covered
  *                           total_interview:
  *                             type: number
- *                           invalid:
- *                             type: number
- *                           reject_auto:
- *                             type: number
- *                           count_after_termination_and_rejection:
- *                             type: number
- *                           interview_gps_pending:
- *                             type: number
- *                           interview_gps_reject:
- *                             type: number
+ *                             description: Total interviews
  *                           valid:
  *                             type: number
- *                           failed:
+ *                             description: Valid interviews
+ *                           invalid:
  *                             type: number
- *                           under_qc:
+ *                             description: Invalid interviews
+ *                           reject:
  *                             type: number
+ *                             description: Rejected interviews
+ *                           interview_gps_pending:
+ *                             type: number
+ *                             description: GPS pending interviews
+ *                           interview_in_qc:
+ *                             type: number
+ *                             description: Under QC interviews
  *                           female_per:
  *                             type: number
+ *                             description: Female percentage
  *                           without_phone_per:
  *                             type: number
- *                           sc:
- *                             type: number
+ *                             description: Without phone percentage
  *                           sc_category_per:
  *                             type: number
- *                           muslim:
- *                             type: number
+ *                             description: SC category percentage
  *                           muslim_category_per:
  *                             type: number
+ *                             description: Muslim category percentage
  *                           age_18_24_per:
  *                             type: number
+ *                             description: Age 18-24 percentage
  *                           age_50_above_per:
  *                             type: number
- *                     summary:
- *                       type: object
- *                       properties:
- *                         total_target_sample:
- *                           type: number
- *                         total_interviews:
- *                           type: number
- *                         total_valid:
- *                           type: number
- *                         total_invalid:
- *                           type: number
- *                     total_records:
- *                       type: number
- *                       example: 243
+ *                             description: Age 50+ percentage
  *                 message:
  *                   type: string
  *                   example: "Progress report retrieved successfully"
@@ -177,6 +242,13 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
       report_days: req.query.report_days as string,
       type: req.query.type as string,
       level: req.query.level as string,
+      custom_date: req.query.custom_date as string,
+      custom_date_end: req.query.custom_date_end as string,
+      agency_id: req.query.agency_id ? 
+        (Array.isArray(req.query.agency_id) ? 
+          (req.query.agency_id as string[]).map(id => parseInt(id)) : 
+          parseInt(req.query.agency_id as string)) : 
+        undefined,
       ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined
     };
 
@@ -186,7 +258,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
       userId: req.user?.id,
       reportLevel: filters.level,
       reportType: filters.type,
-      totalRecords: response.total_records
+      totalRecords: response.data.length
     });
 
     return ResponseHelper.success(res, response, 'Progress report retrieved successfully');
