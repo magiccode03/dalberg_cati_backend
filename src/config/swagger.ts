@@ -912,11 +912,15 @@ const swaggerOptions: swaggerJsdoc.Options = {
         name: 'QC Fail Report',
         description: 'Quality Control failure statistics and reporting (PRIMARY USED IN PMT DASHBOARD)',
       },
+      {
+        name: 'Progress Reports',
+        description: 'Comprehensive progress and quality reports for all levels (PRIMARY USED IN PMT DASHBOARD)',
+      },
     ],
   },
   apis: [
     './src/routes/*.ts',
-    './src/controllers/*.ts',
+    './src/controllers/**/*.ts',
     './src/index.ts',
   ],
 };

@@ -12,24 +12,7 @@ const reportsService = new ReportsService();
  * /api/progress-report:
  *   get:
  *     summary: Get comprehensive progress/quality reports (PRIMARY USED IN PMT DASHBOARD)
- *     description: |
- *       Retrieve comprehensive progress and quality reports with detailed analytics for multiple levels:
- *       
- *       **AC Level Reports:**
- *       - Progress: Completion metrics, demographic analysis, achievement tracking
- *       - Quality: QC metrics, audio tracking, rejection analysis
- *       
- *       **PC Level Reports:**
- *       - Progress: Parliamentary constituency level metrics
- *       - Quality: PC-level quality control analysis
- *       
- *       **Polling Station Level Reports:**
- *       - Progress: Polling station specific metrics (requires ac_code)
- *       - Quality: PS-level quality control analysis (requires ac_code)
- *       
- *       **Interviewer Level Reports:**
- *       - Progress: Interviewer performance metrics (requires ac_code)
- *       - Quality: Interviewer quality analysis (requires ac_code)
+ *     description: Retrieve comprehensive progress and quality reports with detailed analytics for multiple levels
  *     tags: [Progress Reports]
  *     security:
  *       - bearerAuth: []
@@ -60,30 +43,34 @@ const reportsService = new ReportsService();
  *         example: "ac"
  *       - in: query
  *         name: custom_date
+ *         required: false
  *         schema:
  *           type: string
  *           format: date
- *         description: Start date for custom period (YYYY-MM-DD)
+ *         description: Start date for custom period (YYYY-MM-DD) - Required when report_days=custom
  *         example: "2024-01-01"
  *       - in: query
  *         name: custom_date_end
+ *         required: false
  *         schema:
  *           type: string
  *           format: date
- *         description: End date for custom period (YYYY-MM-DD)
+ *         description: End date for custom period (YYYY-MM-DD) - Required when report_days=custom
  *         example: "2024-01-31"
  *       - in: query
  *         name: agency_id
+ *         required: false
  *         schema:
  *           oneOf:
  *             - type: integer
  *             - type: array
  *               items:
  *                 type: integer
- *         description: Filter by agency ID(s)
+ *         description: Filter by agency ID(s) - single integer or array of integers
  *         example: 1
  *       - in: query
  *         name: ac_code
+ *         required: false
  *         schema:
  *           type: integer
  *         description: AC code (required for polingstation and interviewer levels)
