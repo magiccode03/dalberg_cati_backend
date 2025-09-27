@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { AuthenticatedRequest } from '@/types';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
-import { executeAnalyticsQuery, executeAnalyticsQueryOne } from '@/database/analytics';
+import { SettingsService } from '@/services/settings.service';
 
 /**
  * Settings Controller
@@ -14,7 +14,7 @@ import { executeAnalyticsQuery, executeAnalyticsQueryOne } from '@/database/anal
  * /api/setting/sample:
  *   get:
  *     summary: Get sample size settings (PRIMARY USED IN PMT DASHBOARD)
- *     tags: [Analytics]
+ *     tags: [Settings]
  *     security:
  *       - bearerAuth: []
  *     responses:
@@ -27,37 +27,17 @@ import { executeAnalyticsQuery, executeAnalyticsQueryOne } from '@/database/anal
  *               properties:
  *                 success:
  *                   type: boolean
+ *                   example: true
  *                 message:
  *                   type: string
+ *                   example: "Sample size settings retrieved successfully"
  *                 data:
  *                   type: array
  *                   items:
- *                     type: object
- *                     properties:
- *                       id:
- *                         type: integer
- *                         description: Setting ID
- *                       total_sample:
- *                         type: integer
- *                         description: Total sample size
- *                       ac_sample:
- *                         type: integer
- *                         description: AC sample size
- *                       pollingstation_sample:
- *                         type: integer
- *                         description: Polling station sample size
- *                       pollingstation_overdraft_limit:
- *                         type: integer
- *                         description: Polling station overdraft limit
- *                       enumerator_sample:
- *                         type: integer
- *                         description: Enumerator sample size
- *                       female_quota:
- *                         type: integer
- *                         description: Female quota
- *                       ps_cricle_radius:
- *                         type: integer
- *                         description: PS circle radius
+ *                     $ref: '#/components/schemas/SampleSizeSettings'
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
  *         content:
@@ -71,23 +51,7 @@ export const getSampleSizeSetting = async (req: AuthenticatedRequest, res: Respo
       userId: req.user?.id 
     });
 
-    // Build the query to get only sample size related fields
-    let query = `
-      SELECT 
-        id,
-        total_sample,
-        ac_sample,
-        pollingstation_sample,
-        pollingstation_overdraft_limit,
-        enumerator_sample,
-        female_quota,
-        ps_cricle_radius
-      FROM survey_setting
-      ORDER BY updated_at DESC
-    `;
-
-    // Execute query using the analytics database
-    const sampleSettings = await executeAnalyticsQuery(query, []);
+    const sampleSettings = await SettingsService.getSampleSizeSettings();
 
     logger.info('Sample size settings retrieved successfully', { 
       userId: req.user?.id, 
@@ -106,7 +70,7 @@ export const getSampleSizeSetting = async (req: AuthenticatedRequest, res: Respo
  * /api/setting/dates:
  *   get:
  *     summary: Get survey dates settings (PRIMARY USED IN PMT DASHBOARD)
- *     tags: [Analytics]
+ *     tags: [Settings]
  *     responses:
  *       200:
  *         description: Survey dates settings retrieved successfully
@@ -117,24 +81,17 @@ export const getSampleSizeSetting = async (req: AuthenticatedRequest, res: Respo
  *               properties:
  *                 success:
  *                   type: boolean
+ *                   example: true
  *                 message:
  *                   type: string
+ *                   example: "Survey dates settings retrieved successfully"
  *                 data:
  *                   type: array
  *                   items:
- *                     type: object
- *                     properties:
- *                       id:
- *                         type: integer
- *                         description: Setting ID
- *                       survey_start_date:
- *                         type: string
- *                         format: date
- *                         description: Survey start date
- *                       survey_end_date:
- *                         type: string
- *                         format: date
- *                         description: Survey end date
+ *                     $ref: '#/components/schemas/SurveyDatesSettings'
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
  *         content:
@@ -146,18 +103,7 @@ export const getSurveyDatesSetting = async (req: Request, res: Response, next: N
   try {
     logger.info('Fetching survey dates settings');
 
-    // Build the query to get only survey dates related fields
-    let query = `
-      SELECT 
-        id,
-        survey_start_date,
-        survey_end_date
-      FROM survey_setting
-      ORDER BY updated_at DESC
-    `;
-
-    // Execute query using the analytics database
-    const surveyDatesSettings = await executeAnalyticsQuery(query, []);
+    const surveyDatesSettings = await SettingsService.getSurveyDatesSettings();
 
     logger.info('Survey dates settings retrieved successfully', { 
       count: surveyDatesSettings.length 
@@ -175,7 +121,7 @@ export const getSurveyDatesSetting = async (req: Request, res: Response, next: N
  * /api/setting/theme:
  *   get:
  *     summary: Get project themes settings (PRIMARY USED IN PMT DASHBOARD)
- *     tags: [Analytics]
+ *     tags: [Settings]
  *     responses:
  *       200:
  *         description: Project themes settings retrieved successfully
@@ -186,28 +132,17 @@ export const getSurveyDatesSetting = async (req: Request, res: Response, next: N
  *               properties:
  *                 success:
  *                   type: boolean
+ *                   example: true
  *                 message:
  *                   type: string
+ *                   example: "Project themes settings retrieved successfully"
  *                 data:
  *                   type: array
  *                   items:
- *                     type: object
- *                     properties:
- *                       id:
- *                         type: integer
- *                         description: Setting ID
- *                       qc_theme:
- *                         type: string
- *                         description: QC theme
- *                       client_theme:
- *                         type: string
- *                         description: Client theme
- *                       pmt_theme:
- *                         type: string
- *                         description: PMT theme
- *                       quality_theme:
- *                         type: string
- *                         description: Quality theme
+ *                     $ref: '#/components/schemas/ProjectThemeSettings'
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
  *         content:
@@ -219,20 +154,7 @@ export const getProjectThemeSetting = async (req: Request, res: Response, next: 
   try {
     logger.info('Fetching project themes settings');
 
-    // Build the query to get only project themes related fields
-    let query = `
-      SELECT 
-        id,
-        qc_theme,
-        client_theme,
-        pmt_theme,
-        quality_theme
-      FROM survey_setting
-      ORDER BY updated_at DESC
-    `;
-
-    // Execute query using the analytics database
-    const projectThemeSettings = await executeAnalyticsQuery(query, []);
+    const projectThemeSettings = await SettingsService.getProjectThemeSettings();
 
     logger.info('Project themes settings retrieved successfully', { 
       count: projectThemeSettings.length 
@@ -250,7 +172,7 @@ export const getProjectThemeSetting = async (req: Request, res: Response, next: 
  * /api/setting/questiontype:
  *   get:
  *     summary: Get question type for SPSS file settings (PRIMARY USED IN PMT DASHBOARD)
- *     tags: [Analytics]
+ *     tags: [Settings]
  *     responses:
  *       200:
  *         description: Question type settings retrieved successfully
@@ -261,19 +183,17 @@ export const getProjectThemeSetting = async (req: Request, res: Response, next: 
  *               properties:
  *                 success:
  *                   type: boolean
+ *                   example: true
  *                 message:
  *                   type: string
+ *                   example: "Question type settings retrieved successfully"
  *                 data:
  *                   type: array
  *                   items:
- *                     type: object
- *                     properties:
- *                       id:
- *                         type: integer
- *                         description: Setting ID
- *                       json_data:
- *                         type: string
- *                         description: Question type JSON data for SPSS file
+ *                     $ref: '#/components/schemas/QuestionTypeSettings'
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
  *         content:
@@ -285,45 +205,13 @@ export const getQuestionTypeSetting = async (req: Request, res: Response, next: 
   try {
     logger.info('Fetching question type settings');
 
-    // Read from question_type.json file (similar to PHP implementation)
-    const fs = require('fs');
-    const path = require('path');
-    
-    // Define the file path (adjust based on your file structure)
-    const questionTypeFilePath = path.join(process.cwd(), 'downloads', 'question_type.json');
-    
-    let jsonData = '';
-    let updatedAt = null;
-    
-    // Check if file exists and read it
-    if (fs.existsSync(questionTypeFilePath)) {
-      try {
-        const fileContent = fs.readFileSync(questionTypeFilePath, 'utf8');
-        const parsedData = JSON.parse(fileContent);
-        jsonData = JSON.stringify(parsedData, null, 2); // Pretty print like PHP
-        updatedAt = fs.statSync(questionTypeFilePath).mtime.toISOString();
-      } catch (fileError) {
-        logger.error('Error reading question type file:', { error: fileError });
-        jsonData = '{}'; // Return empty JSON if file is corrupted
-      }
-    } else {
-      logger.warn('Question type file not found:', { path: questionTypeFilePath });
-      jsonData = '{}'; // Return empty JSON if file doesn't exist
-    }
-
-    // Return response in the format: {id, json_data}
-    // The json_data should contain the actual survey data, not just field definitions
-    const response = {
-      id: 1, // Static ID since it's file-based
-      json_data: jsonData
-    };
+    const questionTypeSettings = await SettingsService.getQuestionTypeSettings();
 
     logger.info('Question type settings retrieved successfully', { 
-      fileExists: fs.existsSync(questionTypeFilePath),
-      dataLength: jsonData.length
+      count: questionTypeSettings.length
     });
 
-    return ResponseHelper.success(res, [response], 'Question type settings retrieved successfully');
+    return ResponseHelper.success(res, questionTypeSettings, 'Question type settings retrieved successfully');
   } catch (error) {
     logger.error('Error fetching question type settings:', { 
       error: error instanceof Error ? error.message : error,
@@ -339,8 +227,8 @@ export const getQuestionTypeSetting = async (req: Request, res: Response, next: 
  * @swagger
  * /api/reportdays:
  *   get:
- *     summary: Get report days options
- *     tags: [Analytics]
+ *     summary: Get report days options (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Settings]
  *     responses:
  *       200:
  *         description: Report days options retrieved successfully
@@ -351,30 +239,25 @@ export const getQuestionTypeSetting = async (req: Request, res: Response, next: 
  *               properties:
  *                 success:
  *                   type: boolean
- *                 data:
- *                   type: object
- *                   additionalProperties:
- *                     type: string
+ *                   example: true
  *                 message:
  *                   type: string
+ *                   example: "Report days options retrieved successfully"
+ *                 data:
+ *                   $ref: '#/components/schemas/ReportDaysOptions'
  *                 timestamp:
  *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 export const getReportDays = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const reportDays = {
-      'all': 'All',
-      'today': 'Today',
-      'yesterday': 'Yesterday',
-      'dby': 'Day Before Yesterday',
-      'l3': 'Last 3 Days',
-      'l7': 'Last 7 Days',
-      'l15': 'Last 15 Days',
-      'currentmonth': 'Current Month',
-      'custom': 'Custom Date'
-    };
+    const reportDays = SettingsService.getReportDaysOptions();
 
     logger.info('Report days options retrieved successfully');
 
@@ -392,8 +275,8 @@ export const getReportDays = async (req: Request, res: Response, next: NextFunct
  * @swagger
  * /api/reportlevel:
  *   get:
- *     summary: Get report level options
- *     tags: [Analytics]
+ *     summary: Get report level options (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Settings]
  *     responses:
  *       200:
  *         description: Report level options retrieved successfully
@@ -404,25 +287,25 @@ export const getReportDays = async (req: Request, res: Response, next: NextFunct
  *               properties:
  *                 success:
  *                   type: boolean
- *                 data:
- *                   type: object
- *                   additionalProperties:
- *                     type: string
+ *                   example: true
  *                 message:
  *                   type: string
+ *                   example: "Report level options retrieved successfully"
+ *                 data:
+ *                   $ref: '#/components/schemas/ReportLevelOptions'
  *                 timestamp:
  *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 export const getReportLevel = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const reportLevel = {
-      0: 'All',
-      'ac': 'Ac Level',
-      'interviewer': 'Interviewer Level',
-      'polingstation': 'Poling Station Level'
-    };
+    const reportLevel = SettingsService.getReportLevelOptions();
 
     logger.info('Report level options retrieved successfully');
 
@@ -440,8 +323,8 @@ export const getReportLevel = async (req: Request, res: Response, next: NextFunc
  * @swagger
  * /api/qualityreportstatuslist:
  *   get:
- *     summary: Get quality report status list options
- *     tags: [Analytics]
+ *     summary: Get quality report status list options (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Settings]
  *     responses:
  *       200:
  *         description: Quality report status list options retrieved successfully
@@ -452,28 +335,25 @@ export const getReportLevel = async (req: Request, res: Response, next: NextFunc
  *               properties:
  *                 success:
  *                   type: boolean
- *                 data:
- *                   type: object
- *                   additionalProperties:
- *                     type: string
+ *                   example: true
  *                 message:
  *                   type: string
+ *                   example: "Quality report status list options retrieved successfully"
+ *                 data:
+ *                   $ref: '#/components/schemas/QualityReportStatusListOptions'
  *                 timestamp:
  *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 export const getQualityReportStatusList = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const qualityReportStatusList = {
-      'autorejectstatus': 'System Fail',
-      'shortinterviewstatus': 'System Fail : Short Interview',
-      'duplicatemobilenumberstatus': 'System Fail: Duplicate Mobile Number',
-      'noaudionomobilestatus': 'System Fail: No Auido',
-      'gpsrejectedstatus': 'GPS Check Fail',
-      'autorejectedstatus': 'Audio QC Fail',
-      'rtastatus': 'N+W+RTA Rejected (Manually)'
-    };
+    const qualityReportStatusList = SettingsService.getQualityReportStatusListOptions();
 
     logger.info('Quality report status list options retrieved successfully');
 
@@ -491,14 +371,16 @@ export const getQualityReportStatusList = async (req: Request, res: Response, ne
  * @swagger
  * /api/interviewerslist:
  *   get:
- *     summary: Get interviewers list
- *     tags: [Analytics]
+ *     summary: Get interviewers list (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Settings]
  *     parameters:
  *       - in: query
  *         name: report_days
  *         schema:
  *           type: string
+ *           enum: [all, today, yesterday, dby, l3, l7, l15, currentmonth, custom]
  *         description: Report days filter
+ *         example: "all"
  *     responses:
  *       200:
  *         description: Interviewers list retrieved successfully
@@ -509,89 +391,31 @@ export const getQualityReportStatusList = async (req: Request, res: Response, ne
  *               properties:
  *                 success:
  *                   type: boolean
- *                 data:
- *                   type: object
- *                   additionalProperties:
- *                     type: string
+ *                   example: true
  *                 message:
  *                   type: string
+ *                   example: "Interviewers list retrieved successfully"
+ *                 data:
+ *                   $ref: '#/components/schemas/InterviewersList'
  *                 timestamp:
  *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 export const getInterviewersList = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { report_days } = req.query;
 
-    // First, let's check if there's any data in the interview table
-    const testQuery = `SELECT COUNT(*) as total FROM interview WHERE agency_id = ?`;
-    const testResults = await executeAnalyticsQuery(testQuery, [4]);
-    logger.info('Interview table test query', { 
-      totalRecords: (testResults[0] as any)?.total,
-      agency_id: 4
-    });
-
-    // Get AC codes from master_ac table (matching Yii2 logic exactly)
-    // Based on MasterAc model: ac_code is array type, has agency_id field
-    const acCodesQuery = `SELECT ac_code FROM master_ac WHERE ac_code != 0 AND agency_id = ?`;
-    const acCodesResults = await executeAnalyticsQuery(acCodesQuery, [4]);
-    const acCodes = acCodesResults.map((row: any) => row.ac_code);
-    
-    logger.info('AC codes found for interviewers', { 
-      acCodesCount: acCodes.length,
-      sampleAcCodes: acCodes.slice(0, 5),
-      agency_id: 4
-    });
-
-    // Build query exactly like Yii2 - no report_level filter
-    let query = `
-      SELECT DISTINCT i.interviewer_id
-      FROM interview i
-      WHERE i.agency_id = ?
-    `;
-
-    const params: any[] = [4]; // Default agency_id
-
-    // Add report days filter if provided (matching Yii2 reportdaysquery)
-    if (report_days) {
-      query += ' AND i.report_days = ?';
-      params.push(report_days);
-    }
-
-    // Add AC code filter exactly like Yii2: andWhere(['IN', 'ac_code', $ac_codes])
-    if (acCodes.length > 0) {
-      const placeholders = acCodes.map(() => '?').join(',');
-      query += ` AND i.ac_code IN (${placeholders})`;
-      params.push(...acCodes);
-    }
-
-    logger.info('Final query for interviewers', { 
-      query,
-      params: params.slice(0, 5), // Log first 5 params to avoid huge logs
-      totalParams: params.length
-    });
-
-    // Execute query using the analytics database
-    const results = await executeAnalyticsQuery(query, params);
-
-    logger.info('Interviewers query executed', { 
-      resultCount: results.length,
-      sampleResults: results.slice(0, 3)
-    });
-
-    // Convert to key-value mapping like Yii2 ArrayHelper::map
-    const interviewersMap: { [key: string]: string } = {};
-    results.forEach((item: any) => {
-      if (item.interviewer_id) {
-        interviewersMap[item.interviewer_id] = item.interviewer_id;
-      }
-    });
+    const interviewersMap = await SettingsService.getInterviewersList(report_days as string);
 
     logger.info('Interviewers list retrieved successfully', { 
       count: Object.keys(interviewersMap).length,
-      report_days,
-      interviewersMap
+      report_days
     });
 
     return ResponseHelper.success(res, interviewersMap as any, 'Interviewers list retrieved successfully');
@@ -608,14 +432,16 @@ export const getInterviewersList = async (req: Request, res: Response, next: Nex
  * @swagger
  * /api/supervisorlist:
  *   get:
- *     summary: Get supervisors list
- *     tags: [Analytics]
+ *     summary: Get supervisors list (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Settings]
  *     parameters:
  *       - in: query
  *         name: report_days
  *         schema:
  *           type: string
+ *           enum: [all, today, yesterday, dby, l3, l7, l15, currentmonth, custom]
  *         description: Report days filter
+ *         example: "all"
  *     responses:
  *       200:
  *         description: Supervisors list retrieved successfully
@@ -626,76 +452,27 @@ export const getInterviewersList = async (req: Request, res: Response, next: Nex
  *               properties:
  *                 success:
  *                   type: boolean
- *                 data:
- *                   type: object
- *                   additionalProperties:
- *                     type: string
+ *                   example: true
  *                 message:
  *                   type: string
+ *                   example: "Supervisors list retrieved successfully"
+ *                 data:
+ *                   $ref: '#/components/schemas/SupervisorsList'
  *                 timestamp:
  *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 export const getSupervisorList = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { report_days } = req.query;
 
-    // Get AC codes from master_ac table (matching Yii2 logic exactly)
-    // Based on MasterAc model: ac_code is array type, has agency_id field
-    const acCodesQuery = `SELECT ac_code FROM master_ac WHERE ac_code != 0 AND agency_id = ?`;
-    const acCodesResults = await executeAnalyticsQuery(acCodesQuery, [4]);
-    const acCodes = acCodesResults.map((row: any) => row.ac_code);
-    
-    logger.info('AC codes found for supervisors', { 
-      acCodesCount: acCodes.length,
-      sampleAcCodes: acCodes.slice(0, 5),
-      agency_id: 4
-    });
-
-    // Build query exactly like Yii2 - no report_level filter
-    let query = `
-      SELECT DISTINCT i.supervisor_id
-      FROM interview i
-      WHERE i.agency_id = ?
-    `;
-
-    const params: any[] = [4]; // Default agency_id
-
-    // Add report days filter if provided (matching Yii2 reportdaysquery)
-    if (report_days) {
-      query += ' AND i.report_days = ?';
-      params.push(report_days);
-    }
-
-    // Add AC code filter exactly like Yii2: andWhere(['IN', 'ac_code', $ac_codes])
-    if (acCodes.length > 0) {
-      const placeholders = acCodes.map(() => '?').join(',');
-      query += ` AND i.ac_code IN (${placeholders})`;
-      params.push(...acCodes);
-    }
-
-    logger.info('Final query for supervisors', { 
-      query,
-      params: params.slice(0, 5), // Log first 5 params to avoid huge logs
-      totalParams: params.length
-    });
-
-    // Execute query using the analytics database
-    const results = await executeAnalyticsQuery(query, params);
-
-    logger.info('Supervisors query executed', { 
-      resultCount: results.length,
-      sampleResults: results.slice(0, 3)
-    });
-
-    // Convert to key-value mapping like Yii2 ArrayHelper::map
-    const supervisorsMap: { [key: string]: string } = {};
-    results.forEach((item: any) => {
-      if (item.supervisor_id) {
-        supervisorsMap[item.supervisor_id] = item.supervisor_id;
-      }
-    });
+    const supervisorsMap = await SettingsService.getSupervisorsList(report_days as string);
 
     logger.info('Supervisors list retrieved successfully', { 
       count: Object.keys(supervisorsMap).length,
@@ -717,7 +494,7 @@ export const getSupervisorList = async (req: Request, res: Response, next: NextF
  * /api/broadcast/logdetail:
  *   get:
  *     summary: Get broadcast log details for today (PRIMARY USED IN PMT DASHBOARD)
- *     tags: [Analytics]
+ *     tags: [Settings]
  *     security:
  *       - bearerAuth: []
  *     responses:
@@ -726,7 +503,19 @@ export const getSupervisorList = async (req: Request, res: Response, next: NextF
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/BroadcastLogDetail'
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Broadcast log details retrieved successfully"
+ *                 data:
+ *                   $ref: '#/components/schemas/BroadcastLogDetail'
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
  *         content:
@@ -740,35 +529,70 @@ export const getBroadcastLogDetail = async (req: AuthenticatedRequest, res: Resp
       userId: req.user?.id 
     });
 
-    const query = `
-      SELECT 
-        id,
-        broadcast_id,
-        message,
-        sent_at,
-        status,
-        created_at
-      FROM broadcast_log
-      WHERE DATE(created_at) = CURDATE()
-      ORDER BY created_at DESC
-    `;
-
-    const results = await executeAnalyticsQuery<any>(query);
-
-    const responseData = {
-      broadcast_logs: results,
-      total_logs: results.length,
-      date: new Date().toISOString().split('T')[0]
-    };
+    const responseData = await SettingsService.getBroadcastLogDetails();
 
     logger.info('Broadcast log details retrieved successfully', { 
       userId: req.user?.id,
-      totalLogs: results.length
+      totalLogs: responseData.total_logs
     });
 
     return ResponseHelper.success(res, responseData, 'Broadcast log details retrieved successfully');
   } catch (error) {
     logger.error('Error fetching broadcast log details:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/broadcast/log:
+ *   get:
+ *     summary: Get broadcast log for today (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Settings]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Broadcast log retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Broadcast log retrieved successfully"
+ *                 data:
+ *                   $ref: '#/components/schemas/BroadcastLog'
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const getBroadcastLog = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching broadcast log', { 
+      userId: req.user?.id 
+    });
+
+    const responseData = await SettingsService.getBroadcastLog();
+
+    logger.info('Broadcast log retrieved successfully', { 
+      userId: req.user?.id,
+      totalLogs: responseData.total_logs
+    });
+
+    return ResponseHelper.success(res, responseData, 'Broadcast retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching broadcast log:', { error, userId: req.user?.id });
     next(error);
   }
 };
