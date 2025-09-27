@@ -26,8 +26,6 @@ import {
   ReligionWiseDemographicDto,
   SocialCategoryWiseDemographicDto,
   CasteWiseDemographicDto,
-  ProgressReportDto,
-  RejectReportDto,
   SampleSizeSettingDto,
   SurveyDatesSettingDto,
   ProjectThemeSettingDto,
@@ -37,10 +35,16 @@ import {
   QualityReportStatusListDto,
   InterviewersListDto,
   SupervisorListDto,
-  BroadcastLogDetailDto,
+  BroadcastLogDetailDto
+} from '@/dto/analytics.dto';
+
+// Import reports DTOs from separate reports.dto.ts file
+import {
+  ProgressReportDto,
+  RejectReportDto,
   ACListForDropdownDto,
   AgencyListDto
-} from '@/dto/analytics.dto';
+} from '@/dto/reports.dto';
 
 // Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';

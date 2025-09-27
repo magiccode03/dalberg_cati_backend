@@ -15,9 +15,7 @@ import {
   IGPSSearchFilters,
   IInterviewDetail,
   IGenderWiseDemographic,
-  IProgressReportFilters,
-  IProgressReport,
-  IRejectReportFilters,
+  // Reports interfaces are now in separate reports.interfaces.ts file
   ISampleSizeSetting,
   ISurveyDatesSetting,
   IProjectThemeSetting
@@ -496,29 +494,7 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
   }
 
 
-  async getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport> {
-    try {
-      this.logInfo('AnalyticsService: Getting progress report', { filters });
-      const progressReport = await this.analyticsRepository.getProgressReport(filters);
-      this.logInfo('AnalyticsService: Progress report retrieved successfully');
-      return progressReport;
-    } catch (error) {
-      this.handleServiceError(error, 'Error getting progress report:');
-      
-    }
-  }
-
-  async getRejectReport(filters: IRejectReportFilters): Promise<any> {
-    try {
-      this.logInfo('AnalyticsService: Getting reject report', { filters });
-      const rejectReport = await this.analyticsRepository.getRejectReport(filters);
-      this.logInfo('AnalyticsService: Reject report retrieved successfully');
-      return rejectReport;
-    } catch (error) {
-      this.handleServiceError(error, 'Error getting reject report:');
-      
-    }
-  }
+  // Reports methods are now in separate reports.service.ts file
 
   async getSampleSizeSetting(): Promise<ISampleSizeSetting[]> {
     try {
@@ -569,30 +545,5 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
   }
 
 
-  // Utility Methods for Reports
-  async getACListForDropdown(agencyId: number = 1): Promise<any> {
-    try {
-      this.logInfo('AnalyticsService: Getting AC list for dropdown', { agencyId });
-      const acList = await this.analyticsRepository.getACListForDropdown(agencyId);
-      this.logInfo('AnalyticsService: AC list retrieved successfully', { 
-        count: Object.keys(acList).length 
-      });
-      return acList;
-    } catch (error) {
-      this.handleServiceError(error, 'Error getting AC list for dropdown:');
-    }
-  }
-
-  async getAgencyList(): Promise<any> {
-    try {
-      this.logInfo('AnalyticsService: Getting agency list');
-      const agencyList = await this.analyticsRepository.getAgencyList();
-      this.logInfo('AnalyticsService: Agency list retrieved successfully', { 
-        count: Object.keys(agencyList).length 
-      });
-      return agencyList;
-    } catch (error) {
-      this.handleServiceError(error, 'Error getting agency list:');
-    }
-  }
+  // Reports utility methods are now in separate reports.service.ts file
 }

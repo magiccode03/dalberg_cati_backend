@@ -150,50 +150,7 @@ export class CasteWiseDemographicDto {
 }
 
 
-// Reports DTOs
-export class ProgressReportDto {
-  @IsOptional()
-  @IsString()
-  @IsIn(['ac', 'pc', 'polingstation', 'interviewer'])
-  report_level?: string = 'ac';
-
-  @IsOptional()
-  @IsString()
-  @IsIn(['all', 'today', 'yesterday', 'day before yesterday', 'last 3 days', 'last 7 days', 'last 15 days', 'currentmonth', 'custom'])
-  report_days?: string;
-
-  @IsOptional()
-  @IsString()
-  @IsIn(['progress', 'quality'])
-  type?: string;
-
-  @IsOptional()
-  @IsString()
-  @IsIn(['ac', 'pc', 'polingstation', 'interviewer'])
-  level?: string;
-
-  @IsOptional()
-  @Transform(({ value }) => parseInt(value))
-  @IsNumber()
-  @Min(1)
-  @Max(1000)
-  ac_code?: number;
-}
-
-export class RejectReportDto {
-  report_days?: string;
-  ac_code?: number;
-  interviewer_id?: string;
-  status_reason_reject?: number;
-}
-
-export class ACListForDropdownDto {
-  agency_id?: number = 1;
-}
-
-export class AgencyListDto {
-  // No query parameters needed for agency list
-}
+// Reports DTOs are now in separate reports.dto.ts file
 
 // Settings DTOs
 export class SampleSizeSettingDto {
