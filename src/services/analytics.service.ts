@@ -16,6 +16,7 @@ import {
   IInterviewDetail,
   IGenderWiseDemographic,
   IReligionWiseDemographic,
+  ISocialCategoryWiseDemographic,
   // Reports interfaces are now in separate reports.interfaces.ts file
   ISampleSizeSetting,
   ISurveyDatesSetting,
@@ -367,59 +368,18 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getSocialCategoryWiseDemographic(): Promise<any> {
+  async getSocialCategoryWiseDemographic(): Promise<ISocialCategoryWiseDemographic> {
     try {
       this.logInfo('AnalyticsService: Getting social category-wise demographic');
       
-      const rawData = await this.analyticsRepository.getSocialCategoryWiseDemographic();
+      const socialCategoryWiseDemographic = await this.analyticsRepository.getSocialCategoryWiseDemographic();
       
-      // Business logic: Format constituencies data with proper structure
-      const constituencies = rawData.constituencies.map((row: any) => {
-        const totalConstituencySample = row.sc_sample + row.st_sample + row.general_obc_sample;
-        const totalConstituencyPopulation = row.sc + row.st + row.general_obc;
-
-        return {
-          ac_code: row.ac_code,
-          ac_name: row.ac_name,
-          sample_achieved: row.sample_achieved,
-          social_categories: {
-            sc: {
-              population: totalConstituencyPopulation > 0 ? (row.sc / totalConstituencyPopulation) * 100 : 0,
-              sample_percentage: totalConstituencySample > 0 ? (row.sc_sample / totalConstituencySample) * 100 : 0,
-              difference: 0
-            },
-            st: {
-              population: totalConstituencyPopulation > 0 ? (row.st / totalConstituencyPopulation) * 100 : 0,
-              sample_percentage: totalConstituencySample > 0 ? (row.st_sample / totalConstituencySample) * 100 : 0,
-              difference: 0
-            },
-            general_obc: {
-              population: totalConstituencyPopulation > 0 ? (row.general_obc / totalConstituencyPopulation) * 100 : 0,
-              sample_percentage: totalConstituencySample > 0 ? (row.general_obc_sample / totalConstituencySample) * 100 : 0,
-              difference: 0
-            }
-          }
-        };
-      });
-
-      // Business logic: Calculate differences for constituencies
-      constituencies.forEach((constituency: any) => {
-        constituency.social_categories.sc.difference = constituency.social_categories.sc.population - constituency.social_categories.sc.sample_percentage;
-        constituency.social_categories.st.difference = constituency.social_categories.st.population - constituency.social_categories.st.sample_percentage;
-        constituency.social_categories.general_obc.difference = constituency.social_categories.general_obc.population - constituency.social_categories.general_obc.sample_percentage;
-      });
-
-      const response = {
-        summary: rawData.summary,
-        constituencies
-      };
-
       this.logInfo('AnalyticsService: Social category-wise demographic retrieved successfully', {
-        totalConstituencies: constituencies.length,
-        totalSample: rawData.summary.total_sample_achieved
+        totalConstituencies: socialCategoryWiseDemographic.ac_data.length,
+        totalSample: socialCategoryWiseDemographic.summary.total_sample
       });
 
-      return response;
+      return socialCategoryWiseDemographic;
     } catch (error) {
       this.handleServiceError(error, 'Error getting social category-wise demographic:');
     }

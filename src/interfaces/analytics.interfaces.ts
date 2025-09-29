@@ -187,6 +187,34 @@ export interface IReligionWiseDemographic {
   ac_data: IReligionWiseDemographicRow[];
 }
 
+// Social Category-wise Demographic Interfaces
+export interface ISocialCategoryData {
+  population: number;
+  sample: number;
+  difference: number;
+}
+
+export interface ISocialCategoryWiseDemographicRow {
+  ac_code: number;
+  ac_name: string;
+  sample_achieved: number;
+  sc: ISocialCategoryData;
+  st: ISocialCategoryData;
+  general_obc: ISocialCategoryData;
+}
+
+export interface ISocialCategoryWiseDemographicSummary {
+  total_sample: number;
+  sc: ISocialCategoryData;
+  st: ISocialCategoryData;
+  general_obc: ISocialCategoryData;
+}
+
+export interface ISocialCategoryWiseDemographic {
+  summary: ISocialCategoryWiseDemographicSummary;
+  ac_data: ISocialCategoryWiseDemographicRow[];
+}
+
 // Settings Interfaces
 export interface ISampleSizeSetting {
   id: number;
@@ -231,7 +259,7 @@ export interface IAnalyticsService {
   getGenderWiseDemographic(): Promise<IGenderWiseDemographic>;
   getAgeWiseDemographic(): Promise<any>;
   getReligionWiseDemographic(): Promise<IReligionWiseDemographic>;
-  getSocialCategoryWiseDemographic(): Promise<any>;
+  getSocialCategoryWiseDemographic(): Promise<ISocialCategoryWiseDemographic>;
   getCasteWiseDemographic(): Promise<any>;
   // Reports methods are now in separate reports service
   getSampleSizeSetting(): Promise<ISampleSizeSetting[]>;
@@ -269,7 +297,7 @@ export interface IAnalyticsRepository {
   getGenderWiseDemographic(): Promise<IGenderWiseDemographic>;
   getAgeWiseDemographic(): Promise<any>;
   getReligionWiseDemographic(): Promise<IReligionWiseDemographic>;
-  getSocialCategoryWiseDemographic(): Promise<any>;
+  getSocialCategoryWiseDemographic(): Promise<ISocialCategoryWiseDemographic>;
   getCasteWiseDemographic(): Promise<any>;
   // Reports methods are now in separate reports service
   getSampleSizeSetting(): Promise<ISampleSizeSetting[]>;
