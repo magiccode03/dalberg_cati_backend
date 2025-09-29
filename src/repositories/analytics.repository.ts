@@ -15,6 +15,10 @@ import {
   IGPSSearchFilters,
   IInterviewDetail,
   IGenderWiseDemographic,
+  IReligionWiseDemographic,
+  IReligionWiseDemographicSummary,
+  IReligionWiseDemographicRow,
+  IReligionData,
   // Reports interfaces are now in separate reports.interfaces.ts file
   ISampleSizeSetting,
   ISurveyDatesSetting,
@@ -692,70 +696,214 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getReligionWiseDemographic(): Promise<any> {
+  async getReligionWiseDemographic(): Promise<IReligionWiseDemographic> {
     try {
-      const query = `
+      // Get overall population data from AC code 0 (summary data)
+      const summaryPopulationQuery = `
+        SELECT 
+          hindu,
+          muslim, 
+          christian,
+          (sikh + buddhist + jain + religion_others + religion_not_stated) as others
+        FROM master_ac 
+        WHERE ac_code = 0
+        LIMIT 1
+      `;
+
+      const summaryPopulationResult = await executeAnalyticsQueryOne<any>(summaryPopulationQuery);
+      
+      // Get total sample achieved (with status_client support)
+      const totalSampleQuery = `
+        SELECT COUNT(server_id) as total_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80)
+      `;
+
+      const totalSampleResult = await executeAnalyticsQueryOne<{ total_sample: number }>(totalSampleQuery);
+      const totalSample = totalSampleResult?.total_sample || 0;
+
+      // Get religion-wise sample counts for summary
+      const hinduSampleQuery = `
+        SELECT COUNT(server_id) as hindu_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND religion = 1
+      `;
+      const hinduSampleResult = await executeAnalyticsQueryOne<{ hindu_sample: number }>(hinduSampleQuery);
+
+      const muslimSampleQuery = `
+        SELECT COUNT(server_id) as muslim_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND religion = 2
+      `;
+      const muslimSampleResult = await executeAnalyticsQueryOne<{ muslim_sample: number }>(muslimSampleQuery);
+
+      const christianSampleQuery = `
+        SELECT COUNT(server_id) as christian_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND religion = 3
+      `;
+      const christianSampleResult = await executeAnalyticsQueryOne<{ christian_sample: number }>(christianSampleQuery);
+
+      const othersSampleQuery = `
+        SELECT COUNT(server_id) as others_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND religion >= 4
+      `;
+      const othersSampleResult = await executeAnalyticsQueryOne<{ others_sample: number }>(othersSampleQuery);
+
+      // Calculate summary percentages
+      const hinduSample = hinduSampleResult?.hindu_sample || 0;
+      const muslimSample = muslimSampleResult?.muslim_sample || 0;
+      const christianSample = christianSampleResult?.christian_sample || 0;
+      const othersSample = othersSampleResult?.others_sample || 0;
+
+      const hinduSamplePer = totalSample > 0 ? Math.round((hinduSample * 100) / totalSample * 10) / 10 : 0;
+      const muslimSamplePer = totalSample > 0 ? Math.round((muslimSample * 100) / totalSample * 10) / 10 : 0;
+      const christianSamplePer = totalSample > 0 ? Math.round((christianSample * 100) / totalSample * 10) / 10 : 0;
+      const othersSamplePer = totalSample > 0 ? Math.round((othersSample * 100) / totalSample * 10) / 10 : 0;
+
+      // Calculate differences
+      const hinduPop = summaryPopulationResult?.hindu || 0;
+      const muslimPop = summaryPopulationResult?.muslim || 0;
+      const christianPop = summaryPopulationResult?.christian || 0;
+      const othersPop = summaryPopulationResult?.others || 0;
+
+      const hinduDiff = hinduSamplePer !== 0 ? Math.round(Math.abs(hinduPop - hinduSamplePer) * 10) / 10 : 0;
+      const muslimDiff = muslimSamplePer !== 0 ? Math.round(Math.abs(muslimPop - muslimSamplePer) * 10) / 10 : 0;
+      const christianDiff = christianSamplePer !== 0 ? Math.round(Math.abs(christianPop - christianSamplePer) * 10) / 10 : 0;
+      const othersDiff = othersSamplePer !== 0 ? Math.round(Math.abs(othersPop - othersSamplePer) * 10) / 10 : 0;
+
+      // Create summary
+      const summary: IReligionWiseDemographicSummary = {
+        total_sample: totalSample,
+        hindu: {
+          population: hinduPop,
+          sample: hinduSamplePer,
+          difference: hinduDiff
+        },
+        muslim: {
+          population: muslimPop,
+          sample: muslimSamplePer,
+          difference: muslimDiff
+        },
+        christian: {
+          population: christianPop,
+          sample: christianSamplePer,
+          difference: christianDiff
+        },
+        others: {
+          population: othersPop,
+          sample: othersSamplePer,
+          difference: othersDiff
+        }
+      };
+
+      // Get AC-wise data
+      const acDataQuery = `
         SELECT 
           ma.ac_code,
           ma.ac_name,
           ma.hindu,
           ma.muslim,
           ma.christian,
-          (ma.religion_others + ma.religion_not_stated + ma.sikh + ma.buddhist + ma.jain) as others,
-          COUNT(CASE WHEN i.religion = 1 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as hindu_sample,
-          COUNT(CASE WHEN i.religion = 2 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as muslim_sample,
-          COUNT(CASE WHEN i.religion = 3 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as christian_sample,
-          COUNT(CASE WHEN i.religion >= 4 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as others_sample,
-          COUNT(CASE WHEN i.status IN (10,30,40,50,60,70,80) THEN 1 END) as sample_achieved
+          (ma.sikh + ma.buddhist + ma.jain + ma.religion_others + ma.religion_not_stated) as others_population,
+          
+          -- Sample achieved for this AC
+          (SELECT COUNT(server_id) 
+           FROM interview 
+           WHERE ac_code = ma.ac_code 
+             AND status IN (10,30,40,50,60,70,80)
+          ) as sample_achieved,
+          
+          -- Hindu sample count
+          (SELECT COUNT(server_id) 
+           FROM interview 
+           WHERE ac_code = ma.ac_code 
+             AND religion = 1 
+             AND status IN (10,30,40,50,60,70,80)
+          ) as hindu_sample_count,
+          
+          -- Muslim sample count  
+          (SELECT COUNT(server_id) 
+           FROM interview 
+           WHERE ac_code = ma.ac_code 
+             AND religion = 2 
+             AND status IN (10,30,40,50,60,70,80)
+          ) as muslim_sample_count,
+          
+          -- Christian sample count
+          (SELECT COUNT(server_id) 
+           FROM interview 
+           WHERE ac_code = ma.ac_code 
+             AND religion = 3 
+             AND status IN (10,30,40,50,60,70,80)
+          ) as christian_sample_count,
+          
+          -- Others sample count
+          (SELECT COUNT(server_id) 
+           FROM interview 
+           WHERE ac_code = ma.ac_code 
+             AND religion >= 4 
+             AND status IN (10,30,40,50,60,70,80)
+          ) as others_sample_count
+
         FROM master_ac ma
-        LEFT JOIN interview i ON ma.ac_code = i.ac_code
         WHERE ma.ac_code != 0
-        GROUP BY ma.ac_code, ma.ac_name, ma.hindu, ma.muslim, ma.christian, ma.religion_others, ma.religion_not_stated, ma.sikh, ma.buddhist, ma.jain
-        ORDER BY ma.ac_code
+        ORDER BY ma.ac_code ASC
       `;
 
-      const results = await executeAnalyticsQuery<any>(query);
+      const acResults = await executeAnalyticsQuery<any>(acDataQuery);
 
-      // Calculate summary totals
-      const summary = results.reduce((acc, row) => {
-        acc.total_sample_achieved += row.sample_achieved;
-        acc.religion_groups.hindu.population += row.hindu;
-        acc.religion_groups.hindu.sample += row.hindu_sample;
-        acc.religion_groups.muslim.population += row.muslim;
-        acc.religion_groups.muslim.sample += row.muslim_sample;
-        acc.religion_groups.christian.population += row.christian;
-        acc.religion_groups.christian.sample += row.christian_sample;
-        acc.religion_groups.others.population += row.others;
-        acc.religion_groups.others.sample += row.others_sample;
-        return acc;
-      }, {
-        total_sample_achieved: 0,
-        religion_groups: {
-          hindu: { population: 0, sample: 0, difference: 0 },
-          muslim: { population: 0, sample: 0, difference: 0 },
-          christian: { population: 0, sample: 0, difference: 0 },
-          others: { population: 0, sample: 0, difference: 0 }
-        }
-      });
+      // Process AC data
+      const acData: IReligionWiseDemographicRow[] = acResults.map((row: any) => {
+        const sampleAchieved = row.sample_achieved || 0;
+        const hinduSampleCount = row.hindu_sample_count || 0;
+        const muslimSampleCount = row.muslim_sample_count || 0;
+        const christianSampleCount = row.christian_sample_count || 0;
+        const othersSampleCount = row.others_sample_count || 0;
 
-      // Calculate differences (population vs sample percentages)
-      const totalPopulation = Object.values(summary.religion_groups).reduce((sum: number, group: any) => sum + (group.population as number), 0);
-      const totalSample = Object.values(summary.religion_groups).reduce((sum: number, group: any) => sum + (group.sample as number), 0);
+        // Calculate sample percentages for this AC
+        const hinduSamplePer = sampleAchieved > 0 ? Math.round((hinduSampleCount * 100) / sampleAchieved * 10) / 10 : 0;
+        const muslimSamplePer = sampleAchieved > 0 ? Math.round((muslimSampleCount * 100) / sampleAchieved * 10) / 10 : 0;
+        const christianSamplePer = sampleAchieved > 0 ? Math.round((christianSampleCount * 100) / sampleAchieved * 10) / 10 : 0;
+        const othersSamplePer = sampleAchieved > 0 ? Math.round((othersSampleCount * 100) / sampleAchieved * 10) / 10 : 0;
 
-      Object.keys(summary.religion_groups).forEach(key => {
-        const group = summary.religion_groups[key as keyof typeof summary.religion_groups] as any;
-        if ((totalPopulation as number) > 0) {
-          group.population = ((group.population as number) / (totalPopulation as number)) * 100;
-        }
-        if ((totalSample as number) > 0) {
-          group.sample = ((group.sample as number) / (totalSample as number)) * 100;
-        }
-        group.difference = (group.population as number) - (group.sample as number);
+        // Calculate differences
+        const hinduDiff = hinduSamplePer !== 0 ? Math.round(Math.abs(row.hindu - hinduSamplePer) * 10) / 10 : 0;
+        const muslimDiff = muslimSamplePer !== 0 ? Math.round(Math.abs(row.muslim - muslimSamplePer) * 10) / 10 : 0;
+        const christianDiff = christianSamplePer !== 0 ? Math.round(Math.abs(row.christian - christianSamplePer) * 10) / 10 : 0;
+        const othersDiff = othersSamplePer !== 0 ? Math.round(Math.abs(row.others_population - othersSamplePer) * 10) / 10 : 0;
+
+        return {
+          ac_code: row.ac_code,
+          ac_name: row.ac_name,
+          sample_achieved: sampleAchieved,
+          hindu: {
+            population: row.hindu,
+            sample: hinduSamplePer,
+            difference: hinduDiff
+          },
+          muslim: {
+            population: row.muslim,
+            sample: muslimSamplePer,
+            difference: muslimDiff
+          },
+          christian: {
+            population: row.christian,
+            sample: christianSamplePer,
+            difference: christianDiff
+          },
+          others: {
+            population: row.others_population,
+            sample: othersSamplePer,
+            difference: othersDiff
+          }
+        };
       });
 
       return {
         summary,
-        constituencies: results
+        ac_data: acData
       };
     } catch (error) {
       this.logError('getReligionWiseDemographic', error);

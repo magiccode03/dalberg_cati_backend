@@ -15,6 +15,7 @@ import {
   IGPSSearchFilters,
   IInterviewDetail,
   IGenderWiseDemographic,
+  IReligionWiseDemographic,
   // Reports interfaces are now in separate reports.interfaces.ts file
   ISampleSizeSetting,
   ISurveyDatesSetting,
@@ -349,63 +350,18 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getReligionWiseDemographic(): Promise<any> {
+  async getReligionWiseDemographic(): Promise<IReligionWiseDemographic> {
     try {
       this.logInfo('AnalyticsService: Getting religion-wise demographic');
       
-      const rawData = await this.analyticsRepository.getReligionWiseDemographic();
+      const religionWiseDemographic = await this.analyticsRepository.getReligionWiseDemographic();
       
-      // Business logic: Format constituencies data with proper structure
-      const constituencies = rawData.constituencies.map((row: any) => {
-        const totalConstituencySample = row.hindu_sample + row.muslim_sample + row.christian_sample + row.others_sample;
-        const totalConstituencyPopulation = row.hindu + row.muslim + row.christian + row.others;
-
-        return {
-          ac_code: row.ac_code,
-          ac_name: row.ac_name,
-          sample_achieved: row.sample_achieved,
-          hindu: {
-            population: totalConstituencyPopulation > 0 ? (row.hindu / totalConstituencyPopulation) * 100 : 0,
-            sample_percentage: totalConstituencySample > 0 ? (row.hindu_sample / totalConstituencySample) * 100 : 0,
-            difference: 0
-          },
-          muslim: {
-            population: totalConstituencyPopulation > 0 ? (row.muslim / totalConstituencyPopulation) * 100 : 0,
-            sample_percentage: totalConstituencySample > 0 ? (row.muslim_sample / totalConstituencySample) * 100 : 0,
-            difference: 0
-          },
-          christian: {
-            population: totalConstituencyPopulation > 0 ? (row.christian / totalConstituencyPopulation) * 100 : 0,
-            sample_percentage: totalConstituencySample > 0 ? (row.christian_sample / totalConstituencySample) * 100 : 0,
-            difference: 0
-          },
-          others: {
-            population: totalConstituencyPopulation > 0 ? (row.others / totalConstituencyPopulation) * 100 : 0,
-            sample_percentage: totalConstituencySample > 0 ? (row.others_sample / totalConstituencySample) * 100 : 0,
-            difference: 0
-          }
-        };
-      });
-
-      // Business logic: Calculate differences for constituencies
-      constituencies.forEach((constituency: any) => {
-        constituency.hindu.difference = constituency.hindu.population - constituency.hindu.sample_percentage;
-        constituency.muslim.difference = constituency.muslim.population - constituency.muslim.sample_percentage;
-        constituency.christian.difference = constituency.christian.population - constituency.christian.sample_percentage;
-        constituency.others.difference = constituency.others.population - constituency.others.sample_percentage;
-      });
-
-      const response = {
-        summary: rawData.summary,
-        constituencies
-      };
-
       this.logInfo('AnalyticsService: Religion-wise demographic retrieved successfully', {
-        totalConstituencies: constituencies.length,
-        totalSample: rawData.summary.total_sample_achieved
+        totalConstituencies: religionWiseDemographic.ac_data.length,
+        totalSample: religionWiseDemographic.summary.total_sample
       });
 
-      return response;
+      return religionWiseDemographic;
     } catch (error) {
       this.handleServiceError(error, 'Error getting religion-wise demographic:');
     }
