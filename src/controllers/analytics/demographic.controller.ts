@@ -100,7 +100,28 @@ export const getAgeWiseDemographic = async (req: AuthenticatedRequest, res: Resp
  * @swagger
  * /api/demographic/religionwise:
  *   get:
- *     summary: Get religion-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     summary: Get religion-wise demographic analysis (PRIMARY USED IN PMT DASHBOARD)
+ *     description: |
+ *       Provides religion-wise demographic analysis showing the proportion of different religious groups 
+ *       in survey samples compared to their population representation. Calculates sample percentages 
+ *       for Hindu, Muslim, Christian, and Other religions, along with the difference between 
+ *       population and sample proportions.
+ *       
+ *       **Religion Code Mapping:**
+ *       - 1 = Hindu
+ *       - 2 = Muslim  
+ *       - 3 = Christian
+ *       - 4+ = Others (Sikh, Buddhist, Jain, Religion Others, Religion Not Stated)
+ *       
+ *       **Status Constants Used:**
+ *       - 10 = Valid, 30 = Received, 40 = Under QC, 50 = GPS Pass, 60 = QC Completed, 70 = Under Re-QC, 80 = Re-QC Completed
+ *       
+ *       **Key Features:**
+ *       - Summary level data with overall population vs sample percentages
+ *       - AC-wise breakdown with individual constituency analysis
+ *       - Difference calculations for visual highlighting
+ *       - Proper rounding to 1 decimal place
+ *       - Support for status_client filtering
  *     tags: [Demographic Analytics]
  *     security:
  *       - bearerAuth: []
@@ -110,7 +131,141 @@ export const getAgeWiseDemographic = async (req: AuthenticatedRequest, res: Resp
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/ReligionWiseDemographic'
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     summary:
+ *                       type: object
+ *                       properties:
+ *                         total_sample:
+ *                           type: number
+ *                           description: Total sample achieved across all ACs
+ *                           example: 1250
+ *                         hindu:
+ *                           type: object
+ *                           properties:
+ *                             population:
+ *                               type: number
+ *                               description: Population percentage for Hindu
+ *                               example: 75.2
+ *                             sample:
+ *                               type: number
+ *                               description: Sample percentage for Hindu
+ *                               example: 78.4
+ *                             difference:
+ *                               type: number
+ *                               description: Absolute difference between population and sample
+ *                               example: 3.2
+ *                         muslim:
+ *                           type: object
+ *                           properties:
+ *                             population:
+ *                               type: number
+ *                               example: 18.5
+ *                             sample:
+ *                               type: number
+ *                               example: 16.8
+ *                             difference:
+ *                               type: number
+ *                               example: 1.7
+ *                         christian:
+ *                           type: object
+ *                           properties:
+ *                             population:
+ *                               type: number
+ *                               example: 4.1
+ *                             sample:
+ *                               type: number
+ *                               example: 3.2
+ *                             difference:
+ *                               type: number
+ *                               example: 0.9
+ *                         others:
+ *                           type: object
+ *                           properties:
+ *                             population:
+ *                               type: number
+ *                               example: 2.2
+ *                             sample:
+ *                               type: number
+ *                               example: 1.6
+ *                             difference:
+ *                               type: number
+ *                               example: 0.6
+ *                     ac_data:
+ *                       type: array
+ *                       description: AC-wise religion demographic data
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           ac_code:
+ *                             type: number
+ *                             example: 1
+ *                           ac_name:
+ *                             type: string
+ *                             example: "AC Name 1"
+ *                           sample_achieved:
+ *                             type: number
+ *                             example: 45
+ *                           hindu:
+ *                             type: object
+ *                             properties:
+ *                               population:
+ *                                 type: number
+ *                                 example: 80.5
+ *                               sample:
+ *                                 type: number
+ *                                 example: 82.2
+ *                               difference:
+ *                                 type: number
+ *                                 example: 1.7
+ *                           muslim:
+ *                             type: object
+ *                             properties:
+ *                               population:
+ *                                 type: number
+ *                                 example: 15.2
+ *                               sample:
+ *                                 type: number
+ *                                 example: 13.3
+ *                               difference:
+ *                                 type: number
+ *                                 example: 1.9
+ *                           christian:
+ *                             type: object
+ *                             properties:
+ *                               population:
+ *                                 type: number
+ *                                 example: 3.1
+ *                               sample:
+ *                                 type: number
+ *                                 example: 2.2
+ *                               difference:
+ *                                 type: number
+ *                                 example: 0.9
+ *                           others:
+ *                             type: object
+ *                             properties:
+ *                               population:
+ *                                 type: number
+ *                                 example: 1.2
+ *                               sample:
+ *                                 type: number
+ *                                 example: 2.3
+ *                               difference:
+ *                                 type: number
+ *                                 example: 1.1
+ *                 message:
+ *                   type: string
+ *                   example: "Religion-wise demographic data retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
  *         content:
@@ -127,8 +282,8 @@ export const getReligionWiseDemographic = async (req: AuthenticatedRequest, res:
 
     logger.info('Religion-wise demographic data retrieved successfully', { 
       userId: req.user?.id,
-      totalConstituencies: response.constituencies.length,
-      totalSample: response.summary.total_sample_achieved
+      totalConstituencies: response.ac_data.length,
+      totalSample: response.summary.total_sample
     });
 
     return ResponseHelper.success(res, response, 'Religion-wise demographic data retrieved successfully');
