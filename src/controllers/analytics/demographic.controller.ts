@@ -297,7 +297,26 @@ export const getReligionWiseDemographic = async (req: AuthenticatedRequest, res:
  * @swagger
  * /api/demographic/socialcategorywise:
  *   get:
- *     summary: Get social category-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     summary: Get social category-wise demographic analysis (PRIMARY USED IN PMT DASHBOARD)
+ *     description: |
+ *       Provides social category-wise demographic analysis showing the proportion of different social categories 
+ *       (SC, ST, General+OBC) in survey samples compared to their population representation. Calculates sample 
+ *       percentages for each social category group, along with the difference between population and sample proportions.
+ *       
+ *       **Social Category Code Mapping:**
+ *       - 1 = SC (Scheduled Caste)
+ *       - 2 = ST (Scheduled Tribe)  
+ *       - 3 = General+OBC (General + Other Backward Classes)
+ *       
+ *       **Status Constants Used:**
+ *       - 10 = Valid, 30 = Received, 40 = Under QC, 50 = GPS Pass, 60 = QC Completed, 70 = Under Re-QC, 80 = Re-QC Completed
+ *       
+ *       **Key Features:**
+ *       - Summary level data with overall population vs sample percentages
+ *       - AC-wise breakdown with individual constituency analysis
+ *       - Difference calculations for visual highlighting
+ *       - Proper rounding to 1 decimal place
+ *       - Support for status_client filtering
  *     tags: [Demographic Analytics]
  *     security:
  *       - bearerAuth: []
@@ -307,7 +326,117 @@ export const getReligionWiseDemographic = async (req: AuthenticatedRequest, res:
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/SocialCategoryWiseDemographic'
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     summary:
+ *                       type: object
+ *                       properties:
+ *                         total_sample:
+ *                           type: number
+ *                           description: Total sample achieved across all ACs
+ *                           example: 1250
+ *                         sc:
+ *                           type: object
+ *                           properties:
+ *                             population:
+ *                               type: number
+ *                               description: Population percentage for SC
+ *                               example: 18.5
+ *                             sample:
+ *                               type: number
+ *                               description: Sample percentage for SC
+ *                               example: 16.8
+ *                             difference:
+ *                               type: number
+ *                               description: Absolute difference between population and sample
+ *                               example: 1.7
+ *                         st:
+ *                           type: object
+ *                           properties:
+ *                             population:
+ *                               type: number
+ *                               example: 8.2
+ *                             sample:
+ *                               type: number
+ *                               example: 9.1
+ *                             difference:
+ *                               type: number
+ *                               example: 0.9
+ *                         general_obc:
+ *                           type: object
+ *                           properties:
+ *                             population:
+ *                               type: number
+ *                               example: 73.3
+ *                             sample:
+ *                               type: number
+ *                               example: 74.1
+ *                             difference:
+ *                               type: number
+ *                               example: 0.8
+ *                     ac_data:
+ *                       type: array
+ *                       description: AC-wise social category demographic data
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           ac_code:
+ *                             type: number
+ *                             example: 1
+ *                           ac_name:
+ *                             type: string
+ *                             example: "AC Name 1"
+ *                           sample_achieved:
+ *                             type: number
+ *                             example: 45
+ *                           sc:
+ *                             type: object
+ *                             properties:
+ *                               population:
+ *                                 type: number
+ *                                 example: 20.5
+ *                               sample:
+ *                                 type: number
+ *                                 example: 18.2
+ *                               difference:
+ *                                 type: number
+ *                                 example: 2.3
+ *                           st:
+ *                             type: object
+ *                             properties:
+ *                               population:
+ *                                 type: number
+ *                                 example: 12.2
+ *                               sample:
+ *                                 type: number
+ *                                 example: 13.3
+ *                               difference:
+ *                                 type: number
+ *                                 example: 1.1
+ *                           general_obc:
+ *                             type: object
+ *                             properties:
+ *                               population:
+ *                                 type: number
+ *                                 example: 67.3
+ *                               sample:
+ *                                 type: number
+ *                                 example: 68.5
+ *                               difference:
+ *                                 type: number
+ *                                 example: 1.2
+ *                 message:
+ *                   type: string
+ *                   example: "Social category-wise demographic data retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
  *       500:
  *         description: Server error
  *         content:
@@ -324,8 +453,8 @@ export const getSocialCategoryWiseDemographic = async (req: AuthenticatedRequest
 
     logger.info('Social category-wise demographic data retrieved successfully', { 
       userId: req.user?.id,
-      totalConstituencies: response.constituencies.length,
-      totalSample: response.summary.total_sample_achieved
+      totalConstituencies: response.ac_data.length,
+      totalSample: response.summary.total_sample
     });
 
     return ResponseHelper.success(res, response, 'Social category-wise demographic data retrieved successfully');

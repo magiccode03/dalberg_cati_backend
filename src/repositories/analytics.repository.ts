@@ -19,6 +19,10 @@ import {
   IReligionWiseDemographicSummary,
   IReligionWiseDemographicRow,
   IReligionData,
+  ISocialCategoryWiseDemographic,
+  ISocialCategoryWiseDemographicSummary,
+  ISocialCategoryWiseDemographicRow,
+  ISocialCategoryData,
   // Reports interfaces are now in separate reports.interfaces.ts file
   ISampleSizeSetting,
   ISurveyDatesSetting,
@@ -911,65 +915,187 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getSocialCategoryWiseDemographic(): Promise<any> {
+  async getSocialCategoryWiseDemographic(): Promise<ISocialCategoryWiseDemographic> {
     try {
-      const query = `
+      // Get overall population data from AC code 0 (summary data)
+      const summaryPopulationQuery = `
+        SELECT 
+          sc,
+          st,
+          general_obc
+        FROM master_ac 
+        WHERE ac_code = 0
+        LIMIT 1
+      `;
+
+      const summaryPopulationResult = await executeAnalyticsQueryOne<any>(summaryPopulationQuery);
+      
+      // Get total sample achieved (with status_client support)
+      const totalSampleQuery = `
+        SELECT COUNT(server_id) as total_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80)
+      `;
+
+      const totalSampleResult = await executeAnalyticsQueryOne<{ total_sample: number }>(totalSampleQuery);
+      const totalSample = totalSampleResult?.total_sample || 0;
+
+      // Get social category-wise sample counts for summary
+      const scSampleQuery = `
+        SELECT COUNT(server_id) as sc_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND social_category IN (1)
+      `;
+      const scSampleResult = await executeAnalyticsQueryOne<{ sc_sample: number }>(scSampleQuery);
+
+      const stSampleQuery = `
+        SELECT COUNT(server_id) as st_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND social_category IN (2)
+      `;
+      const stSampleResult = await executeAnalyticsQueryOne<{ st_sample: number }>(stSampleQuery);
+
+      const generalObcSampleQuery = `
+        SELECT COUNT(server_id) as general_obc_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND social_category IN (3)
+      `;
+      const generalObcSampleResult = await executeAnalyticsQueryOne<{ general_obc_sample: number }>(generalObcSampleQuery);
+
+      // Calculate summary percentages
+      const scSample = scSampleResult?.sc_sample || 0;
+      const stSample = stSampleResult?.st_sample || 0;
+      const generalObcSample = generalObcSampleResult?.general_obc_sample || 0;
+
+      const scSamplePer = totalSample > 0 ? Math.round((scSample * 100) / totalSample * 10) / 10 : 0;
+      const stSamplePer = totalSample > 0 ? Math.round((stSample * 100) / totalSample * 10) / 10 : 0;
+      const generalObcSamplePer = totalSample > 0 ? Math.round((generalObcSample * 100) / totalSample * 10) / 10 : 0;
+
+      // Calculate differences
+      const scPop = summaryPopulationResult?.sc || 0;
+      const stPop = summaryPopulationResult?.st || 0;
+      const generalObcPop = summaryPopulationResult?.general_obc || 0;
+
+      const scDiff = scSamplePer !== 0 ? Math.round(Math.abs(scPop - scSamplePer) * 10) / 10 : 0;
+      const stDiff = stSamplePer !== 0 ? Math.round(Math.abs(stPop - stSamplePer) * 10) / 10 : 0;
+      const generalObcDiff = generalObcSamplePer !== 0 ? Math.round(Math.abs(generalObcPop - generalObcSamplePer) * 10) / 10 : 0;
+
+      // Create summary
+      const summary: ISocialCategoryWiseDemographicSummary = {
+        total_sample: totalSample,
+        sc: {
+          population: scPop,
+          sample: scSamplePer,
+          difference: scDiff
+        },
+        st: {
+          population: stPop,
+          sample: stSamplePer,
+          difference: stDiff
+        },
+        general_obc: {
+          population: generalObcPop,
+          sample: generalObcSamplePer,
+          difference: generalObcDiff
+        }
+      };
+
+      // Get AC-wise data using optimized query with percentage calculations
+      const acDataQuery = `
         SELECT 
           ma.ac_code,
           ma.ac_name,
-          ma.sc,
-          ma.st,
-          ma.general_obc,
-          COUNT(CASE WHEN i.social_category BETWEEN 1 AND 1000 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as sc_sample,
-          COUNT(CASE WHEN i.social_category BETWEEN 1001 AND 1200 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as st_sample,
-          COUNT(CASE WHEN i.social_category BETWEEN 2001 AND 2200 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as general_obc_sample,
-          COUNT(CASE WHEN i.status IN (10,30,40,50,60,70,80) THEN 1 END) as sample_achieved
+          ma.sc as sc_population,
+          ma.st as st_population,
+          ma.general_obc as general_obc_population,
+          
+          -- Total sample achieved for this AC
+          COALESCE(ac_samples.total_sample, 0) as sample_achieved,
+          
+          -- SC calculations
+          COALESCE(ac_samples.sc_count, 0) as sc_sample_count,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ROUND((COALESCE(ac_samples.sc_count, 0) * 100.0) / ac_samples.total_sample, 1)
+            ELSE 0 
+          END as sc_sample_percentage,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ABS(ma.sc - ROUND((COALESCE(ac_samples.sc_count, 0) * 100.0) / ac_samples.total_sample, 1))
+            ELSE 0
+          END as sc_difference,
+          
+          -- ST calculations
+          COALESCE(ac_samples.st_count, 0) as st_sample_count,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ROUND((COALESCE(ac_samples.st_count, 0) * 100.0) / ac_samples.total_sample, 1)
+            ELSE 0 
+          END as st_sample_percentage,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ABS(ma.st - ROUND((COALESCE(ac_samples.st_count, 0) * 100.0) / ac_samples.total_sample, 1))
+            ELSE 0
+          END as st_difference,
+          
+          -- General+OBC calculations
+          COALESCE(ac_samples.general_obc_count, 0) as general_obc_sample_count,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ROUND((COALESCE(ac_samples.general_obc_count, 0) * 100.0) / ac_samples.total_sample, 1)
+            ELSE 0 
+          END as general_obc_sample_percentage,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ABS(ma.general_obc - ROUND((COALESCE(ac_samples.general_obc_count, 0) * 100.0) / ac_samples.total_sample, 1))
+            ELSE 0
+          END as general_obc_difference
+
         FROM master_ac ma
-        LEFT JOIN interview i ON ma.ac_code = i.ac_code
+        LEFT JOIN (
+          SELECT 
+            ac_code,
+            COUNT(*) as total_sample,
+            SUM(CASE WHEN social_category IN (1) THEN 1 ELSE 0 END) as sc_count,
+            SUM(CASE WHEN social_category IN (2) THEN 1 ELSE 0 END) as st_count,
+            SUM(CASE WHEN social_category IN (3) THEN 1 ELSE 0 END) as general_obc_count
+          FROM interview 
+          WHERE status IN (10,30,40,50,60,70,80)
+          GROUP BY ac_code
+        ) ac_samples ON ma.ac_code = ac_samples.ac_code
         WHERE ma.ac_code != 0
-        GROUP BY ma.ac_code, ma.ac_name, ma.sc, ma.st, ma.general_obc
-        ORDER BY ma.ac_code
+        ORDER BY ma.ac_code ASC
       `;
 
-      const results = await executeAnalyticsQuery<any>(query);
+      const acResults = await executeAnalyticsQuery<any>(acDataQuery);
 
-      // Calculate summary totals
-      const summary = results.reduce((acc, row) => {
-        acc.total_sample_achieved += row.sample_achieved;
-        acc.social_categories.sc.population += row.sc;
-        acc.social_categories.sc.sample += row.sc_sample;
-        acc.social_categories.st.population += row.st;
-        acc.social_categories.st.sample += row.st_sample;
-        acc.social_categories.general_obc.population += row.general_obc;
-        acc.social_categories.general_obc.sample += row.general_obc_sample;
-        return acc;
-      }, {
-        total_sample_achieved: 0,
-        social_categories: {
-          sc: { population: 0, sample: 0, difference: 0 },
-          st: { population: 0, sample: 0, difference: 0 },
-          general_obc: { population: 0, sample: 0, difference: 0 }
-        }
-      });
-
-      // Calculate differences (population vs sample percentages)
-      const totalPopulation = Object.values(summary.social_categories).reduce((sum: number, group: any) => sum + (group.population as number), 0);
-      const totalSample = Object.values(summary.social_categories).reduce((sum: number, group: any) => sum + (group.sample as number), 0);
-
-      Object.keys(summary.social_categories).forEach(key => {
-        const group = summary.social_categories[key as keyof typeof summary.social_categories] as any;
-        if ((totalPopulation as number) > 0) {
-          group.population = ((group.population as number) / (totalPopulation as number)) * 100;
-        }
-        if ((totalSample as number) > 0) {
-          group.sample = ((group.sample as number) / (totalSample as number)) * 100;
-        }
-        group.difference = (group.population as number) - (group.sample as number);
+      // Process AC data
+      const acData: ISocialCategoryWiseDemographicRow[] = acResults.map((row: any) => {
+        return {
+          ac_code: row.ac_code,
+          ac_name: row.ac_name,
+          sample_achieved: row.sample_achieved || 0,
+          sc: {
+            population: row.sc_population,
+            sample: row.sc_sample_percentage,
+            difference: row.sc_difference
+          },
+          st: {
+            population: row.st_population,
+            sample: row.st_sample_percentage,
+            difference: row.st_difference
+          },
+          general_obc: {
+            population: row.general_obc_population,
+            sample: row.general_obc_sample_percentage,
+            difference: row.general_obc_difference
+          }
+        };
       });
 
       return {
         summary,
-        constituencies: results
+        ac_data: acData
       };
     } catch (error) {
       this.logError('getSocialCategoryWiseDemographic', error);
@@ -983,7 +1109,7 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
         SELECT 
           ma.ac_code,
           ma.ac_name,
-          mac.caste_name,
+          mac.caste_name,                                                                                                                                                                     
           mac.caste_code,
           mac.minsample,
           mac.rank,
