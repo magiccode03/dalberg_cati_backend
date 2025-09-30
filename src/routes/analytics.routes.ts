@@ -59,10 +59,12 @@ import { getDataQuality } from '@/controllers/dataquality/dataquality.controller
 import { getQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
 import { getQCUserRegistration } from '@/controllers/dataquality/qc-user-registration.controller';
 import { getQCUserProgress } from '@/controllers/dataquality/qc-user-progress.controller';
+import { getInterviewList } from '@/controllers/dataquality/interview-list.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
 import { QCUserProgressQueryDto } from '@/dto/dataquality/qc-user-progress.dto';
+import { InterviewListDto } from '@/dto/dataquality/interview-list.dto';
 import {
   getProgressReport
 } from '@/controllers/analytics/reports.controller';
@@ -1543,6 +1545,17 @@ router.get('/progress/qc-user-progress',
   requireAuthMiddleware,
   validateQuery(QCUserProgressQueryDto),
   asyncHandler(getQCUserProgress)
+);
+
+/**
+ * GET /api/progress/interview-list
+ * Get interview list with QC information
+ * PRIMARY USED IN PMT DASHBOARD - Interview list with QC information
+ */
+router.get('/progress/interview-list', 
+  requireAuthMiddleware,
+  validateQuery(InterviewListDto),
+  asyncHandler(getInterviewList)
 );
 
 export default router;

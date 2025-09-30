@@ -11,10 +11,12 @@ import { getDataQuality } from '@/controllers/dataquality/dataquality.controller
 import { getQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
 import { getQCUserRegistration } from '@/controllers/dataquality/qc-user-registration.controller';
 import { getQCUserProgress } from '@/controllers/dataquality/qc-user-progress.controller';
+import { getInterviewList } from '@/controllers/dataquality/interview-list.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
 import { QCUserProgressQueryDto } from '@/dto/dataquality/qc-user-progress.dto';
+import { InterviewListDto } from '@/dto/dataquality/interview-list.dto';
 
 const router = Router();
 
@@ -29,6 +31,8 @@ const router = Router();
  *   description: QC user registration and management APIs
  *   name: QC User Progress
  *   description: QC user progress and performance tracking APIs
+ *   name: Interview List
+ *   description: Interview list with QC information APIs
  */
 
 /**
@@ -71,6 +75,17 @@ router.get(
   requireAuthMiddleware,
   validateQuery(QCUserProgressQueryDto),
   asyncHandler(getQCUserProgress)
+);
+
+/**
+ * GET /api/progress/interview-list
+ * Get interview list with QC information
+ */
+router.get(
+  '/progress/interview-list',
+  requireAuthMiddleware,
+  validateQuery(InterviewListDto),
+  asyncHandler(getInterviewList)
 );
 
 export default router;
