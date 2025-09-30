@@ -53,6 +53,10 @@ import {
   getCasteWiseDemographic,
   testDemographicQueries
 } from '@/controllers/analytics/demographic.controller';
+
+// Import data quality controller
+import { getDataQuality } from '@/controllers/dataquality/dataquality.controller';
+import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import {
   getProgressReport
 } from '@/controllers/analytics/reports.controller';
@@ -1491,6 +1495,16 @@ router.get('/supervisorlist',
     // TODO: Implement Settings controller with new architecture
     res.status(501).json({ message: 'Settings routes not yet refactored' });
   })
+);
+
+/**
+ * GET /api/dataquality
+ * Get data quality and fieldwork progress summary
+ * PRIMARY USED IN PMT DASHBOARD - Data quality analytics and progress tracking
+ */
+router.get('/dataquality', 
+  requireAuthMiddleware,
+  asyncHandler(getDataQuality)
 );
 
 export default router;
