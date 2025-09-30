@@ -28,8 +28,7 @@ export class InterviewListService implements IInterviewListService {
           interviewer_id: filters.interviewer_id,
           qc_id: filters.qc_id,
           audio_qc_status: filters.audio_qc_status,
-          qc_scenario_color: filters.qc_scenario_color,
-          agency_id: filters.agency_id
+          qc_scenario_color: filters.qc_scenario_color
         }
       });
 
