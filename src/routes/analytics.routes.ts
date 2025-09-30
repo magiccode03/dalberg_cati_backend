@@ -58,9 +58,11 @@ import {
 import { getDataQuality } from '@/controllers/dataquality/dataquality.controller';
 import { getQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
 import { getQCUserRegistration } from '@/controllers/dataquality/qc-user-registration.controller';
+import { getQCUserProgress } from '@/controllers/dataquality/qc-user-progress.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
+import { QCUserProgressQueryDto } from '@/dto/dataquality/qc-user-progress.dto';
 import {
   getProgressReport
 } from '@/controllers/analytics/reports.controller';
@@ -1530,6 +1532,17 @@ router.get('/qc-user-registration',
   requireAuthMiddleware,
   validateQuery(QCUserRegistrationQueryDto),
   asyncHandler(getQCUserRegistration)
+);
+
+/**
+ * GET /api/progress/qc-user-progress
+ * Get QC user progress and performance tracking data
+ * PRIMARY USED IN PMT DASHBOARD - QC user progress and performance tracking
+ */
+router.get('/progress/qc-user-progress', 
+  requireAuthMiddleware,
+  validateQuery(QCUserProgressQueryDto),
+  asyncHandler(getQCUserProgress)
 );
 
 export default router;
