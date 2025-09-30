@@ -54,9 +54,11 @@ import {
   testDemographicQueries
 } from '@/controllers/analytics/demographic.controller';
 
-// Import data quality controller
+// Import data quality controllers
 import { getDataQuality } from '@/controllers/dataquality/dataquality.controller';
+import { getQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
+import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
 import {
   getProgressReport
 } from '@/controllers/analytics/reports.controller';
@@ -1505,6 +1507,16 @@ router.get('/supervisorlist',
 router.get('/dataquality', 
   requireAuthMiddleware,
   asyncHandler(getDataQuality)
+);
+
+/**
+ * GET /api/qc-team-registration
+ * Get QC team registration and agency information
+ * PRIMARY USED IN PMT DASHBOARD - QC team registration and agency management
+ */
+router.get('/qc-team-registration', 
+  requireAuthMiddleware,
+  asyncHandler(getQCTeamRegistration)
 );
 
 export default router;
