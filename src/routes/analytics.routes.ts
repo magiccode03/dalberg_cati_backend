@@ -61,12 +61,14 @@ import { getQCUserRegistration } from '@/controllers/dataquality/qc-user-registr
 import { getQCUserProgress } from '@/controllers/dataquality/qc-user-progress.controller';
 import { getInterviewList } from '@/controllers/dataquality/interview-list.controller';
 import { getQCUserPendingData } from '@/controllers/dataquality/qc-user-pending-data.controller';
+import { getACWisePendingData } from '@/controllers/dataquality/ac-wise-pending-data.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
 import { QCUserProgressQueryDto } from '@/dto/dataquality/qc-user-progress.dto';
 import { InterviewListDto } from '@/dto/dataquality/interview-list.dto';
 import { QCUserPendingDataDto } from '@/dto/dataquality/qc-user-pending-data.dto';
+import { ACWisePendingDataDto } from '@/dto/dataquality/ac-wise-pending-data.dto';
 import {
   getProgressReport
 } from '@/controllers/analytics/reports.controller';
@@ -1569,6 +1571,17 @@ router.get('/progress/qc-user-pending-data',
   requireAuthMiddleware,
   validateQuery(QCUserPendingDataDto),
   asyncHandler(getQCUserPendingData)
+);
+
+/**
+ * GET /api/ac-wise-pending-data
+ * Get AC-wise pending data and QC breakdowns
+ * PRIMARY USED IN PMT DASHBOARD - AC-wise pending data and QC breakdowns
+ */
+router.get('/ac-wise-pending-data', 
+  requireAuthMiddleware,
+  validateQuery(ACWisePendingDataDto),
+  asyncHandler(getACWisePendingData)
 );
 
 export default router;
