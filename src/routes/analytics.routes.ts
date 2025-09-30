@@ -57,8 +57,10 @@ import {
 // Import data quality controllers
 import { getDataQuality } from '@/controllers/dataquality/dataquality.controller';
 import { getQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
+import { getQCUserRegistration } from '@/controllers/dataquality/qc-user-registration.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
+import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
 import {
   getProgressReport
 } from '@/controllers/analytics/reports.controller';
@@ -1517,6 +1519,17 @@ router.get('/dataquality',
 router.get('/qc-team-registration', 
   requireAuthMiddleware,
   asyncHandler(getQCTeamRegistration)
+);
+
+/**
+ * GET /api/qc-user-registration
+ * Get QC user registration and management information
+ * PRIMARY USED IN PMT DASHBOARD - QC user registration and management
+ */
+router.get('/qc-user-registration', 
+  requireAuthMiddleware,
+  validateQuery(QCUserRegistrationQueryDto),
+  asyncHandler(getQCUserRegistration)
 );
 
 export default router;
