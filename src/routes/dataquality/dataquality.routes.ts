@@ -9,8 +9,10 @@ import { validateQuery } from '@/middleware/validation';
 import { asyncHandler } from '@/utils/error-handler';
 import { getDataQuality } from '@/controllers/dataquality/dataquality.controller';
 import { getQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
+import { getQCUserRegistration } from '@/controllers/dataquality/qc-user-registration.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
+import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
 
 const router = Router();
 
@@ -21,6 +23,8 @@ const router = Router();
  *   description: Data quality and fieldwork progress tracking APIs
  *   name: QC Team Registration
  *   description: QC team registration and agency management APIs
+ *   name: QC User Registration
+ *   description: QC user registration and management APIs
  */
 
 /**
@@ -41,6 +45,17 @@ router.get(
   '/qc-team-registration',
   requireAuthMiddleware,
   asyncHandler(getQCTeamRegistration)
+);
+
+/**
+ * GET /api/qc-user-registration
+ * Get QC user registration and management information
+ */
+router.get(
+  '/qc-user-registration',
+  requireAuthMiddleware,
+  validateQuery(QCUserRegistrationQueryDto),
+  asyncHandler(getQCUserRegistration)
 );
 
 export default router;
