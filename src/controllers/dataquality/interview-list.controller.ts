@@ -86,6 +86,17 @@ import { ResponseHelper } from '@/utils/response';
  *           type: integer
  *         description: |
  *           Audio QC status to filter by:
+ *           - 0: Not Required
+ *           - 1: Pass
+ *           - 2: Fail
+ *           - 3: Pending
+ *         example: 1
+ *       - in: query
+ *         name: audio1_status
+ *         schema:
+ *           type: integer
+ *         description: |
+ *           Audio QC failure reason to filter by:
  *           - 1: Survey Conversation can be heard
  *           - 2: Complete Blank Audios
  *           - 3: Irrelevant Audios
@@ -94,12 +105,6 @@ import { ResponseHelper } from '@/utils/response';
  *           - 6: Only Background voice
  *           - 7: Inconclusive
  *           - 8: Pre Recorded Audios
- *         example: 1
- *       - in: query
- *         name: audio1_status
- *         schema:
- *           type: integer
- *         description: Audio QC failure reason to filter by
  *         example: 2
  *       - in: query
  *         name: qc_scenario_color
@@ -114,24 +119,11 @@ import { ResponseHelper } from '@/utils/response';
  *           - amber: Amber
  *         example: "green"
  *       - in: query
- *         name: agency_id
- *         schema:
- *           type: integer
- *           default: 1
- *         description: Agency identifier for context filtering
- *         example: 1
- *       - in: query
  *         name: status
  *         schema:
  *           type: integer
  *         description: Interview status to filter by
  *         example: 10
- *       - in: query
- *         name: mobile_no
- *         schema:
- *           type: string
- *         description: Mobile number to filter by
- *         example: "9876543210"
  *       - in: query
  *         name: device_id
  *         schema:
@@ -203,10 +195,6 @@ import { ResponseHelper } from '@/utils/response';
  *                             type: integer
  *                             description: Reason for audio QC failure
  *                             example: null
- *                           mobile_no:
- *                             type: string
- *                             description: Mobile number
- *                             example: "9876543210"
  *                           status:
  *                             type: integer
  *                             description: Interview status
@@ -335,14 +323,12 @@ export const getInterviewList = async (req: Request, res: Response): Promise<voi
       audio_qc_status: req.query.audio_qc_status ? parseInt(req.query.audio_qc_status as string) : undefined,
       audio1_status: req.query.audio1_status ? parseInt(req.query.audio1_status as string) : undefined,
       qc_scenario_color: req.query.qc_scenario_color as string,
-      agency_id: req.query.agency_id ? parseInt(req.query.agency_id as string) : 1,
       status: req.query.status ? parseInt(req.query.status as string) : undefined,
       tele_qc_status: req.query.tele_qc_status ? parseInt(req.query.tele_qc_status as string) : undefined,
       gps_qc_status: req.query.gps_qc_status ? parseInt(req.query.gps_qc_status as string) : undefined,
       broadcast_status: req.query.broadcast_status ? parseInt(req.query.broadcast_status as string) : undefined,
       over_achievement: req.query.over_achievement ? parseInt(req.query.over_achievement as string) : undefined,
       ps_code: req.query.ps_code ? parseInt(req.query.ps_code as string) : undefined,
-      mobile_no: req.query.mobile_no as string,
       device_id: req.query.device_id as string,
       collect_device_id: req.query.collect_device_id as string
     };

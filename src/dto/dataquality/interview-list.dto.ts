@@ -55,11 +55,6 @@ export class InterviewListDto {
   @IsOptional()
   @Transform(({ value }) => value ? parseInt(value) : undefined)
   @IsNumber()
-  agency_id?: number;
-
-  @IsOptional()
-  @Transform(({ value }) => value ? parseInt(value) : undefined)
-  @IsNumber()
   status?: number;
 
   @IsOptional()
@@ -86,10 +81,6 @@ export class InterviewListDto {
   @Transform(({ value }) => value ? parseInt(value) : undefined)
   @IsNumber()
   ps_code?: number;
-
-  @IsOptional()
-  @IsString()
-  mobile_no?: string;
 
   @IsOptional()
   @IsString()

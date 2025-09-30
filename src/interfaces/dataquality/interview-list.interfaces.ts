@@ -14,14 +14,12 @@ export interface IInterviewListFilters {
   audio_qc_status?: number;
   audio1_status?: number;
   qc_scenario_color?: string;
-  agency_id?: number;
   status?: number;
   tele_qc_status?: number;
   gps_qc_status?: number;
   broadcast_status?: number;
   over_achievement?: number;
   ps_code?: number;
-  mobile_no?: string;
   device_id?: string;
   collect_device_id?: string;
 }
@@ -39,7 +37,6 @@ export interface IInterviewRecord {
   audio_qc_status: number | null;
   audio_qc_id: number | null;
   audio1_status: number | null;
-  mobile_no: string | null;
   status: number;
   tele_qc_status: number | null;
   gps_qc_status: number | null;

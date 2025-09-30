@@ -29,27 +29,24 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         audio_qc_status,
         audio1_status,
         qc_scenario_color,
-        agency_id = 1, // Default agency_id
         status,
         tele_qc_status,
         gps_qc_status,
         broadcast_status,
         over_achievement,
         ps_code,
-        mobile_no,
         device_id,
         collect_device_id
       } = filters;
 
-      // First, get QC user IDs for the agency (critical for filtering)
+      // Get all QC user IDs (no agency filtering)
       const qcUsersQuery = `
         SELECT qc_id 
         FROM qc_user 
-        WHERE agency_id = ? 
-          AND (tele = 1 OR audio = 1)
+        WHERE (tele = 1 OR audio = 1)
       `;
       
-      const qcUsers = await executeAnalyticsQuery<any>(qcUsersQuery, [agency_id]);
+      const qcUsers = await executeAnalyticsQuery<any>(qcUsersQuery, []);
       const qcIds = qcUsers.map((user: any) => user.qc_id);
       
       if (qcIds.length === 0) {
@@ -77,7 +74,7 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
       // Base QC filter - only interviews with QC status 1 or 2
       whereConditions.push('(tele_qc IN (1,2) OR audio_qc IN (1,2))');
 
-      // QC user filter - include interviews QC'd by agency's QC users
+      // QC user filter - include interviews QC'd by all QC users
       const qcIdsPlaceholder = qcIds.map(() => '?').join(',');
       whereConditions.push(`(tele_qc_id IN (${qcIdsPlaceholder}) OR audio_qc_id IN (${qcIdsPlaceholder}))`);
       queryParams.push(...qcIds, ...qcIds);
@@ -153,11 +150,6 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         queryParams.push(ps_code);
       }
 
-      if (mobile_no) {
-        whereConditions.push('mobile_no = ?');
-        queryParams.push(mobile_no);
-      }
-
       if (device_id) {
         whereConditions.push('device_id = ?');
         queryParams.push(device_id);
@@ -209,7 +201,6 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
           i.audio_qc_status,
           i.audio_qc_id,
           i.audio1_status,
-          i.mobile_no,
           i.status,
           i.tele_qc_status,
           i.gps_qc_status,
@@ -244,7 +235,6 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         audio_qc_status: row.audio_qc_status,
         audio_qc_id: row.audio_qc_id,
         audio1_status: row.audio1_status,
-        mobile_no: row.mobile_no,
         status: row.status,
         tele_qc_status: row.tele_qc_status,
         gps_qc_status: row.gps_qc_status,
@@ -286,8 +276,7 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
           interviewer_id,
           qc_id,
           audio_qc_status,
-          qc_scenario_color,
-          agency_id
+          qc_scenario_color
         }
       });
 
