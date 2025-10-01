@@ -2305,6 +2305,53 @@ router.get('/dashboard/master-ac/:ac_code',
 
 /**
  * @swagger
+ * /api/dashboard/master-ac/name/{ac_name}:
+ *   get:
+ *     summary: Get Master AC details by AC name (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ac_name
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: AC name
+ *     responses:
+ *       200:
+ *         description: Master AC details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/MasterAC'
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: AC name is required
+ *       404:
+ *         description: Master AC not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-ac/name/:ac_name', 
+  requireAuthMiddleware,
+  masterACController.getMasterACByName
+);
+
+/**
+ * @swagger
  * /api/dashboard/master-ac/{ac_code}/stats:
  *   get:
  *     summary: Get Master AC statistics (PRIMARY USED IN PMT DASHBOARD)
@@ -2892,6 +2939,104 @@ router.get('/dashboard/master-ac-caste/ac/:ac_code',
   masterACCasteController.getMasterACCasteByACCode
 );
 
+/**
+ * @swagger
+ * /api/dashboard/master-ac-caste/caste/{caste_name}:
+ *   get:
+ *     summary: Get Master AC Caste by Caste Name (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: caste_name
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Caste name
+ *     responses:
+ *       200:
+ *         description: Master AC Caste by caste name retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/MasterACCaste'
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Caste name is required
+ *       404:
+ *         description: Master AC Caste not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-ac-caste/caste/:caste_name', 
+  requireAuthMiddleware,
+  masterACCasteController.getMasterACCasteByCasteName
+);
+
+/**
+ * @swagger
+ * /api/dashboard/master-ac-caste/code/{caste_code}:
+ *   get:
+ *     summary: Get Master AC Caste by Caste Code (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: caste_code
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Caste code
+ *     responses:
+ *       200:
+ *         description: Master AC Caste by caste code retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/MasterACCaste'
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Caste code is required
+ *       404:
+ *         description: Master AC Caste not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-ac-caste/code/:caste_code', 
+  requireAuthMiddleware,
+  masterACCasteController.getMasterACCasteByCasteCode
+);
+
 // ============================================================================
 // MASTER POLLING STATION ROUTES
 // ============================================================================
@@ -3150,6 +3295,104 @@ router.get('/dashboard/master-polling-station/filters',
 router.get('/dashboard/master-polling-station/ac/:ac_code', 
   requireAuthMiddleware,
   masterPollingStationController.getMasterPollingStationByACCode
+);
+
+/**
+ * @swagger
+ * /api/dashboard/master-polling-station/name/{polling_station_name}:
+ *   get:
+ *     summary: Get Master Polling Station by Polling Station Name (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: polling_station_name
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Polling station name
+ *     responses:
+ *       200:
+ *         description: Master Polling Station by name retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/MasterPollingStation'
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Polling station name is required
+ *       404:
+ *         description: Master Polling Station not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-polling-station/name/:polling_station_name', 
+  requireAuthMiddleware,
+  masterPollingStationController.getMasterPollingStationByName
+);
+
+/**
+ * @swagger
+ * /api/dashboard/master-polling-station/no/{polling_station_no}:
+ *   get:
+ *     summary: Get Master Polling Station by Polling Station Number (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: polling_station_no
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Polling station number
+ *     responses:
+ *       200:
+ *         description: Master Polling Station by number retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/MasterPollingStation'
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Polling station number is required
+ *       404:
+ *         description: Master Polling Station not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-polling-station/no/:polling_station_no', 
+  requireAuthMiddleware,
+  masterPollingStationController.getMasterPollingStationByNo
 );
 
 // ============================================================================

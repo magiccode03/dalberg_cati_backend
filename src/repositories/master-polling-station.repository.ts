@@ -238,4 +238,60 @@ export class MasterPollingStationRepository implements IMasterPollingStationRepo
     const result = await executeAnalyticsQuery<IMasterPollingStation>(query, [ac_code]);
     return result || [];
   }
+
+  async getMasterPollingStationByName(polling_station_name: string): Promise<IMasterPollingStation[]> {
+    const query = `
+      SELECT 
+        mps.id,
+        mps.pc_code,
+        mps.ac_code,
+        mps.polling_station_no,
+        mps.polling_station_name,
+        mps.polling_station_name_l2,
+        mps.gps_lng,
+        mps.gps_lat,
+        mps.gps,
+        ma.ac_name,
+        ma.district_name,
+        ma.zone_name,
+        ma.pc_name,
+        a.agency_name
+      FROM master_polling_station mps
+      LEFT JOIN master_ac ma ON mps.ac_code = ma.ac_code
+      LEFT JOIN agency a ON ma.agency_id = a.id
+      WHERE mps.polling_station_name = ?
+      ORDER BY mps.polling_station_no ASC
+    `;
+
+    const result = await executeAnalyticsQuery<IMasterPollingStation>(query, [polling_station_name]);
+    return result || [];
+  }
+
+  async getMasterPollingStationByNo(polling_station_no: string): Promise<IMasterPollingStation[]> {
+    const query = `
+      SELECT 
+        mps.id,
+        mps.pc_code,
+        mps.ac_code,
+        mps.polling_station_no,
+        mps.polling_station_name,
+        mps.polling_station_name_l2,
+        mps.gps_lng,
+        mps.gps_lat,
+        mps.gps,
+        ma.ac_name,
+        ma.district_name,
+        ma.zone_name,
+        ma.pc_name,
+        a.agency_name
+      FROM master_polling_station mps
+      LEFT JOIN master_ac ma ON mps.ac_code = ma.ac_code
+      LEFT JOIN agency a ON ma.agency_id = a.id
+      WHERE mps.polling_station_no = ?
+      ORDER BY mps.polling_station_no ASC
+    `;
+
+    const result = await executeAnalyticsQuery<IMasterPollingStation>(query, [polling_station_no]);
+    return result || [];
+  }
 }

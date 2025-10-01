@@ -248,7 +248,15 @@ export class MasterACRepository implements IMasterACRepository {
     try {
       const query = `
         SELECT 
-          ma.*,
+          ma.ac_code,
+          ma.ac_name,
+          ma.district_code,
+          ma.district_name,
+          ma.pc_code,
+          ma.pc_name,
+          ma.zone_code,
+          ma.zone_name,
+          ma.current_mla,
           a.agency_name,
           CONCAT(ma.ac_name, ' (', ma.ac_code, ')') as acnameandcode
         FROM master_ac ma
@@ -261,6 +269,38 @@ export class MasterACRepository implements IMasterACRepository {
 
     } catch (error) {
       logger.error('Error fetching master AC by ID:', { error, ac_code });
+      throw error;
+    }
+  }
+
+  /**
+   * Get Master AC by AC Name
+   */
+  async getMasterACByName(ac_name: string): Promise<IMasterAC | null> {
+    try {
+      const query = `
+        SELECT 
+          ma.ac_code,
+          ma.ac_name,
+          ma.district_code,
+          ma.district_name,
+          ma.pc_code,
+          ma.pc_name,
+          ma.zone_code,
+          ma.zone_name,
+          ma.current_mla,
+          a.agency_name,
+          CONCAT(ma.ac_name, ' (', ma.ac_code, ')') as acnameandcode
+        FROM master_ac ma
+        LEFT JOIN agency a ON ma.agency_id = a.id
+        WHERE ma.ac_name = ?
+      `;
+
+      const result = await executeAnalyticsQueryOne<IMasterAC>(query, [ac_name]);
+      return result;
+
+    } catch (error) {
+      logger.error('Error fetching master AC by name:', { error, ac_name });
       throw error;
     }
   }
