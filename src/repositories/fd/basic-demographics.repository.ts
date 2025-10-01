@@ -238,8 +238,8 @@ export class BasicDemographicsRepository {
         pc_name,
         district_code,
         district_name,
-        region_code,
-        region_name,
+        zone_code,
+        zone_name,
         sample_target,
         valid_underqc_achived,
         male, female, male_achievement, female_achievement, male_difference, female_difference,
@@ -247,13 +247,12 @@ export class BasicDemographicsRepository {
         age_18_24_achievement, age_25_34_achievement, age_35_50_achievement, age_50_above_achievement,
         age_18_24_difference, age_25_34_difference, age_35_50_difference, age_50_above_difference,
         urban, rural, urban_achievement, rural_achievement, urban_difference, rural_difference,
-        hindu, muslim, sikh, christian, religion_others,
-        hindu_achievement, muslim_achievement, sikh_achievement, christian_achievement, religion_others_achievement,
-        hindu_difference, muslim_difference, sikh_difference, christian_difference, religion_others_difference,
-        general, obc, sc, st,
-        general_achievement, obc_achievement, sc_achievement, st_achievement,
-        general_difference, obc_difference, sc_difference, st_difference,
-        general_obc_difference
+        hindu, muslim, sikh, christian, religion_others, buddhist,
+        hindu_achievement, muslim_achievement, religion_others_achievement,
+        hindu_difference, muslim_difference, religion_others_difference,
+        general, sc, st,
+        general_obc_achievement, sc_achievement, st_achievement,
+        general_obc_difference, sc_difference, st_difference
       FROM master_ac 
       WHERE ${whereConditions.join(' AND ')}
       ORDER BY ac_code ASC
@@ -268,8 +267,8 @@ export class BasicDemographicsRepository {
       pc_name: row.pc_name,
       district_code: row.district_code,
       district_name: row.district_name,
-      region_code: row.region_code,
-      region_name: row.region_name,
+      region_code: null, // Column doesn't exist in master_ac table
+      region_name: null, // Column doesn't exist in master_ac table
       sample_target: row.sample_target,
       valid_underqc_achived: row.valid_underqc_achived,
       demographics: {
@@ -522,8 +521,6 @@ export class BasicDemographicsRepository {
       SELECT 
         district_code,
         district as district_name,
-        region_code,
-        region_name,
         sample_target,
         valid_underqc_achived,
         male, female, male_achievement, female_achievement, male_difference, female_difference,
@@ -531,13 +528,12 @@ export class BasicDemographicsRepository {
         age_18_24_achievement, age_25_34_achievement, age_35_50_achievement, age_50_above_achievement,
         age_18_24_difference, age_25_34_difference, age_35_50_difference, age_50_above_difference,
         urban, rural, urban_achievement, rural_achievement, urban_difference, rural_difference,
-        hindu, muslim, sikh, christian, religion_others,
-        hindu_achievement, muslim_achievement, sikh_achievement, christian_achievement, religion_others_achievement,
-        hindu_difference, muslim_difference, sikh_difference, christian_difference, religion_others_difference,
-        general, obc, sc, st,
-        general_achievement, obc_achievement, sc_achievement, st_achievement,
-        general_difference, obc_difference, sc_difference, st_difference,
-        general_obc_difference
+        hindu, muslim, sikh, christian, religion_others, buddhist,
+        hindu_achievement, muslim_achievement, religion_others_achievement,
+        hindu_difference, muslim_difference, religion_others_difference,
+        general, sc, st,
+        general_obc_achievement, sc_achievement, st_achievement,
+        general_obc_difference, sc_difference, st_difference
       FROM master_district 
       WHERE ${whereConditions.join(' AND ')}
       ORDER BY district_code ASC
@@ -548,8 +544,8 @@ export class BasicDemographicsRepository {
     return results.map(row => ({
       district_code: row.district_code,
       district_name: row.district_name,
-      region_code: row.region_code,
-      region_name: row.region_name,
+      region_code: null, // Column doesn't exist in master_district table
+      region_name: null, // Column doesn't exist in master_district table
       sample_target: row.sample_target,
       valid_underqc_achived: row.valid_underqc_achived,
       demographics: {
@@ -669,13 +665,12 @@ export class BasicDemographicsRepository {
         age_18_24_achievement, age_25_34_achievement, age_35_50_achievement, age_50_above_achievement,
         age_18_24_difference, age_25_34_difference, age_35_50_difference, age_50_above_difference,
         urban, rural, urban_achievement, rural_achievement, urban_difference, rural_difference,
-        hindu, muslim, sikh, christian, religion_others,
-        hindu_achievement, muslim_achievement, sikh_achievement, christian_achievement, religion_others_achievement,
-        hindu_difference, muslim_difference, sikh_difference, christian_difference, religion_others_difference,
-        general, obc, sc, st,
-        general_achievement, obc_achievement, sc_achievement, st_achievement,
-        general_difference, obc_difference, sc_difference, st_difference,
-        general_obc_difference
+        hindu, muslim, sikh, christian, religion_others, buddhist,
+        hindu_achievement, muslim_achievement, religion_others_achievement,
+        hindu_difference, muslim_difference, religion_others_difference,
+        general, sc, st,
+        general_obc_achievement, sc_achievement, st_achievement,
+        general_obc_difference, sc_difference, st_difference
       FROM master_region 
       WHERE ${whereConditions.join(' AND ')}
       ORDER BY region_code ASC
@@ -780,13 +775,7 @@ export class BasicDemographicsRepository {
     let whereConditions = ['master_ac.ac_code != 0', 'master_ac.valid_underqc_achived > 0'];
     const params: any[] = [];
     
-    // Add caste filter
-    if (filters.psu_caste_met) {
-      whereConditions.push('master_ac_caste.rank = ?');
-      whereConditions.push('master_ac_caste.difference <= 0');
-      whereConditions.push('master_ac_caste.achievement_count > 0');
-      params.push(filters.psu_caste_met);
-    }
+    // Add caste filter - removed psu_caste_met parameter
     
     // Add search filters
     if (filters.psu_code) {
