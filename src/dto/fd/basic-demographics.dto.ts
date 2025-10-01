@@ -64,10 +64,4 @@ export class BasicDemographicsDto {
   @IsIn([1, 2, 3, 4])
   age_met?: number; // 1=Low 18-24, 2=Low 25-34, 3=Low 35-50, 4=Low 50+
 
-  // Caste filter parameters
-  @IsOptional()
-  @Transform(({ value }) => value ? parseInt(value) : undefined)
-  @IsNumber()
-  @IsIn([1, 2, 3])
-  psu_caste_met?: number; // 1=First Caste Not Met, 2=Second Caste Not Met, 3=Third Caste Not Met
 }

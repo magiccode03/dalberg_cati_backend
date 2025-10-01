@@ -19,8 +19,6 @@ export interface IBasicDemographicsFilters {
   social_category_met?: number; // 1=Low G+O+E, 2=Low SC, 3=Low ST
   age_met?: number; // 1=Low 18-24, 2=Low 25-34, 3=Low 35-50, 4=Low 50+
   
-  // Caste filter parameters
-  psu_caste_met?: number; // 1=First Caste Not Met, 2=Second Caste Not Met, 3=Third Caste Not Met
 }
 
 // Demographic data structure
