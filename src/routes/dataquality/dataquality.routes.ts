@@ -16,6 +16,7 @@ import { getQCUserPendingData } from '@/controllers/dataquality/qc-user-pending-
 import { getACWisePendingData } from '@/controllers/dataquality/ac-wise-pending-data.controller';
 import { getInterviewDateWiseReport } from '@/controllers/dataquality/interview-date-wise.controller';
 import { getEnumeratorWiseReport } from '@/controllers/dataquality/enumerator-wise.controller';
+import { getAcWiseReport } from '@/controllers/dataquality/ac-wise-report.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
@@ -25,6 +26,7 @@ import { QCUserPendingDataDto } from '@/dto/dataquality/qc-user-pending-data.dto
 import { ACWisePendingDataDto } from '@/dto/dataquality/ac-wise-pending-data.dto';
 import { InterviewDateWiseDto } from '@/dto/dataquality/interview-date-wise.dto';
 import { EnumeratorWiseDto } from '@/dto/dataquality/enumerator-wise.dto';
+import { AcWiseReportDto } from '@/dto/dataquality/ac-wise-report.dto';
 
 const router = Router();
 
@@ -49,6 +51,8 @@ const router = Router();
  *   description: Interview date wise report and statistics APIs
  *   name: Enumerator Wise Report
  *   description: Enumerator wise report and statistics APIs
+ *   name: AC Wise Report
+ *   description: AC wise report and statistics APIs
  */
 
 /**
@@ -146,6 +150,17 @@ router.get(
   requireAuthMiddleware,
   validateQuery(EnumeratorWiseDto),
   asyncHandler(getEnumeratorWiseReport)
+);
+
+/**
+ * GET /api/report/acwisereport
+ * Get AC wise report and statistics
+ */
+router.get(
+  '/report/acwisereport',
+  requireAuthMiddleware,
+  validateQuery(AcWiseReportDto),
+  asyncHandler(getAcWiseReport)
 );
 
 export default router;
