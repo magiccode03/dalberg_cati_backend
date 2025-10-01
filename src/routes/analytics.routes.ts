@@ -45,6 +45,7 @@ import {
 
 // Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
+import fieldworkProgressRoutes from '@/routes/fd/fieldwork-progress.routes';
 import { 
   getGenderWiseDemographic,
   getAgeWiseDemographic,
@@ -1699,5 +1700,8 @@ router.get(
   validateQuery(DemographicPCDto),
   demographicPCController.getCasteWise
 );
+
+// Fieldwork Progress Routes
+router.use('/fieldwork-progress', fieldworkProgressRoutes);
 
 export default router;
