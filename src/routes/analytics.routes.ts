@@ -65,6 +65,7 @@ import { getACWisePendingData } from '@/controllers/dataquality/ac-wise-pending-
 import { getInterviewDateWiseReport } from '@/controllers/dataquality/interview-date-wise.controller';
 import { getEnumeratorWiseReport } from '@/controllers/dataquality/enumerator-wise.controller';
 import { getAcWiseReport } from '@/controllers/dataquality/ac-wise-report.controller';
+import { getAssignedAcReport } from '@/controllers/dataquality/assigned-ac-report.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
@@ -75,6 +76,7 @@ import { ACWisePendingDataDto } from '@/dto/dataquality/ac-wise-pending-data.dto
 import { InterviewDateWiseDto } from '@/dto/dataquality/interview-date-wise.dto';
 import { EnumeratorWiseDto } from '@/dto/dataquality/enumerator-wise.dto';
 import { AcWiseReportDto } from '@/dto/dataquality/ac-wise-report.dto';
+import { AssignedAcReportDto } from '@/dto/dataquality/assigned-ac-report.dto';
 import {
   getProgressReport
 } from '@/controllers/analytics/reports.controller';
@@ -1621,6 +1623,12 @@ router.get('/report/acwisereport',
   requireAuthMiddleware,
   validateQuery(AcWiseReportDto),
   asyncHandler(getAcWiseReport)
+);
+
+router.get('/report/assigned-ac',
+  requireAuthMiddleware,
+  validateQuery(AssignedAcReportDto),
+  asyncHandler(getAssignedAcReport)
 );
 
 export default router;
