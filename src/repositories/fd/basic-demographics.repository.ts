@@ -745,7 +745,7 @@ export class BasicDemographicsRepository {
    */
   async getSpecificRecord(progressType: number, progressSubType: string): Promise<any> {
     let query = '';
-    let params = [progressSubType];
+    let params = [parseInt(progressSubType)];
     
     switch (progressType) {
       case 1: // PC
