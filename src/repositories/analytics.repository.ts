@@ -15,9 +15,15 @@ import {
   IGPSSearchFilters,
   IInterviewDetail,
   IGenderWiseDemographic,
-  IProgressReportFilters,
-  IProgressReport,
-  IRejectReportFilters,
+  IReligionWiseDemographic,
+  IReligionWiseDemographicSummary,
+  IReligionWiseDemographicRow,
+  IReligionData,
+  ISocialCategoryWiseDemographic,
+  ISocialCategoryWiseDemographicSummary,
+  ISocialCategoryWiseDemographicRow,
+  ISocialCategoryData,
+  // Reports interfaces are now in separate reports.interfaces.ts file
   ISampleSizeSetting,
   ISurveyDatesSetting,
   IProjectThemeSetting
@@ -694,70 +700,214 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getReligionWiseDemographic(): Promise<any> {
+  async getReligionWiseDemographic(): Promise<IReligionWiseDemographic> {
     try {
-      const query = `
+      // Get overall population data from AC code 0 (summary data)
+      const summaryPopulationQuery = `
+        SELECT 
+          hindu,
+          muslim, 
+          christian,
+          (sikh + buddhist + jain + religion_others + religion_not_stated) as others
+        FROM master_ac 
+        WHERE ac_code = 0
+        LIMIT 1
+      `;
+
+      const summaryPopulationResult = await executeAnalyticsQueryOne<any>(summaryPopulationQuery);
+      
+      // Get total sample achieved (with status_client support)
+      const totalSampleQuery = `
+        SELECT COUNT(server_id) as total_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80)
+      `;
+
+      const totalSampleResult = await executeAnalyticsQueryOne<{ total_sample: number }>(totalSampleQuery);
+      const totalSample = totalSampleResult?.total_sample || 0;
+
+      // Get religion-wise sample counts for summary
+      const hinduSampleQuery = `
+        SELECT COUNT(server_id) as hindu_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND religion = 1
+      `;
+      const hinduSampleResult = await executeAnalyticsQueryOne<{ hindu_sample: number }>(hinduSampleQuery);
+
+      const muslimSampleQuery = `
+        SELECT COUNT(server_id) as muslim_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND religion = 2
+      `;
+      const muslimSampleResult = await executeAnalyticsQueryOne<{ muslim_sample: number }>(muslimSampleQuery);
+
+      const christianSampleQuery = `
+        SELECT COUNT(server_id) as christian_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND religion = 3
+      `;
+      const christianSampleResult = await executeAnalyticsQueryOne<{ christian_sample: number }>(christianSampleQuery);
+
+      const othersSampleQuery = `
+        SELECT COUNT(server_id) as others_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND religion >= 4
+      `;
+      const othersSampleResult = await executeAnalyticsQueryOne<{ others_sample: number }>(othersSampleQuery);
+
+      // Calculate summary percentages
+      const hinduSample = hinduSampleResult?.hindu_sample || 0;
+      const muslimSample = muslimSampleResult?.muslim_sample || 0;
+      const christianSample = christianSampleResult?.christian_sample || 0;
+      const othersSample = othersSampleResult?.others_sample || 0;
+
+      const hinduSamplePer = totalSample > 0 ? Math.round((hinduSample * 100) / totalSample * 10) / 10 : 0;
+      const muslimSamplePer = totalSample > 0 ? Math.round((muslimSample * 100) / totalSample * 10) / 10 : 0;
+      const christianSamplePer = totalSample > 0 ? Math.round((christianSample * 100) / totalSample * 10) / 10 : 0;
+      const othersSamplePer = totalSample > 0 ? Math.round((othersSample * 100) / totalSample * 10) / 10 : 0;
+
+      // Calculate differences
+      const hinduPop = summaryPopulationResult?.hindu || 0;
+      const muslimPop = summaryPopulationResult?.muslim || 0;
+      const christianPop = summaryPopulationResult?.christian || 0;
+      const othersPop = summaryPopulationResult?.others || 0;
+
+      const hinduDiff = hinduSamplePer !== 0 ? Math.round(Math.abs(hinduPop - hinduSamplePer) * 10) / 10 : 0;
+      const muslimDiff = muslimSamplePer !== 0 ? Math.round(Math.abs(muslimPop - muslimSamplePer) * 10) / 10 : 0;
+      const christianDiff = christianSamplePer !== 0 ? Math.round(Math.abs(christianPop - christianSamplePer) * 10) / 10 : 0;
+      const othersDiff = othersSamplePer !== 0 ? Math.round(Math.abs(othersPop - othersSamplePer) * 10) / 10 : 0;
+
+      // Create summary
+      const summary: IReligionWiseDemographicSummary = {
+        total_sample: totalSample,
+        hindu: {
+          population: hinduPop,
+          sample: hinduSamplePer,
+          difference: hinduDiff
+        },
+        muslim: {
+          population: muslimPop,
+          sample: muslimSamplePer,
+          difference: muslimDiff
+        },
+        christian: {
+          population: christianPop,
+          sample: christianSamplePer,
+          difference: christianDiff
+        },
+        others: {
+          population: othersPop,
+          sample: othersSamplePer,
+          difference: othersDiff
+        }
+      };
+
+      // Get AC-wise data
+      const acDataQuery = `
         SELECT 
           ma.ac_code,
           ma.ac_name,
           ma.hindu,
           ma.muslim,
           ma.christian,
-          (ma.religion_others + ma.religion_not_stated + ma.sikh + ma.buddhist + ma.jain) as others,
-          COUNT(CASE WHEN i.religion = 1 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as hindu_sample,
-          COUNT(CASE WHEN i.religion = 2 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as muslim_sample,
-          COUNT(CASE WHEN i.religion = 3 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as christian_sample,
-          COUNT(CASE WHEN i.religion >= 4 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as others_sample,
-          COUNT(CASE WHEN i.status IN (10,30,40,50,60,70,80) THEN 1 END) as sample_achieved
+          (ma.sikh + ma.buddhist + ma.jain + ma.religion_others + ma.religion_not_stated) as others_population,
+          
+          -- Sample achieved for this AC
+          (SELECT COUNT(server_id) 
+           FROM interview 
+           WHERE ac_code = ma.ac_code 
+             AND status IN (10,30,40,50,60,70,80)
+          ) as sample_achieved,
+          
+          -- Hindu sample count
+          (SELECT COUNT(server_id) 
+           FROM interview 
+           WHERE ac_code = ma.ac_code 
+             AND religion = 1 
+             AND status IN (10,30,40,50,60,70,80)
+          ) as hindu_sample_count,
+          
+          -- Muslim sample count  
+          (SELECT COUNT(server_id) 
+           FROM interview 
+           WHERE ac_code = ma.ac_code 
+             AND religion = 2 
+             AND status IN (10,30,40,50,60,70,80)
+          ) as muslim_sample_count,
+          
+          -- Christian sample count
+          (SELECT COUNT(server_id) 
+           FROM interview 
+           WHERE ac_code = ma.ac_code 
+             AND religion = 3 
+             AND status IN (10,30,40,50,60,70,80)
+          ) as christian_sample_count,
+          
+          -- Others sample count
+          (SELECT COUNT(server_id) 
+           FROM interview 
+           WHERE ac_code = ma.ac_code 
+             AND religion >= 4 
+             AND status IN (10,30,40,50,60,70,80)
+          ) as others_sample_count
+
         FROM master_ac ma
-        LEFT JOIN interview i ON ma.ac_code = i.ac_code
         WHERE ma.ac_code != 0
-        GROUP BY ma.ac_code, ma.ac_name, ma.hindu, ma.muslim, ma.christian, ma.religion_others, ma.religion_not_stated, ma.sikh, ma.buddhist, ma.jain
-        ORDER BY ma.ac_code
+        ORDER BY ma.ac_code ASC
       `;
 
-      const results = await executeAnalyticsQuery<any>(query);
+      const acResults = await executeAnalyticsQuery<any>(acDataQuery);
 
-      // Calculate summary totals
-      const summary = results.reduce((acc, row) => {
-        acc.total_sample_achieved += row.sample_achieved;
-        acc.religion_groups.hindu.population += row.hindu;
-        acc.religion_groups.hindu.sample += row.hindu_sample;
-        acc.religion_groups.muslim.population += row.muslim;
-        acc.religion_groups.muslim.sample += row.muslim_sample;
-        acc.religion_groups.christian.population += row.christian;
-        acc.religion_groups.christian.sample += row.christian_sample;
-        acc.religion_groups.others.population += row.others;
-        acc.religion_groups.others.sample += row.others_sample;
-        return acc;
-      }, {
-        total_sample_achieved: 0,
-        religion_groups: {
-          hindu: { population: 0, sample: 0, difference: 0 },
-          muslim: { population: 0, sample: 0, difference: 0 },
-          christian: { population: 0, sample: 0, difference: 0 },
-          others: { population: 0, sample: 0, difference: 0 }
-        }
-      });
+      // Process AC data
+      const acData: IReligionWiseDemographicRow[] = acResults.map((row: any) => {
+        const sampleAchieved = row.sample_achieved || 0;
+        const hinduSampleCount = row.hindu_sample_count || 0;
+        const muslimSampleCount = row.muslim_sample_count || 0;
+        const christianSampleCount = row.christian_sample_count || 0;
+        const othersSampleCount = row.others_sample_count || 0;
 
-      // Calculate differences (population vs sample percentages)
-      const totalPopulation = Object.values(summary.religion_groups).reduce((sum: number, group: any) => sum + (group.population as number), 0);
-      const totalSample = Object.values(summary.religion_groups).reduce((sum: number, group: any) => sum + (group.sample as number), 0);
+        // Calculate sample percentages for this AC
+        const hinduSamplePer = sampleAchieved > 0 ? Math.round((hinduSampleCount * 100) / sampleAchieved * 10) / 10 : 0;
+        const muslimSamplePer = sampleAchieved > 0 ? Math.round((muslimSampleCount * 100) / sampleAchieved * 10) / 10 : 0;
+        const christianSamplePer = sampleAchieved > 0 ? Math.round((christianSampleCount * 100) / sampleAchieved * 10) / 10 : 0;
+        const othersSamplePer = sampleAchieved > 0 ? Math.round((othersSampleCount * 100) / sampleAchieved * 10) / 10 : 0;
 
-      Object.keys(summary.religion_groups).forEach(key => {
-        const group = summary.religion_groups[key as keyof typeof summary.religion_groups] as any;
-        if ((totalPopulation as number) > 0) {
-          group.population = ((group.population as number) / (totalPopulation as number)) * 100;
-        }
-        if ((totalSample as number) > 0) {
-          group.sample = ((group.sample as number) / (totalSample as number)) * 100;
-        }
-        group.difference = (group.population as number) - (group.sample as number);
+        // Calculate differences
+        const hinduDiff = hinduSamplePer !== 0 ? Math.round(Math.abs(row.hindu - hinduSamplePer) * 10) / 10 : 0;
+        const muslimDiff = muslimSamplePer !== 0 ? Math.round(Math.abs(row.muslim - muslimSamplePer) * 10) / 10 : 0;
+        const christianDiff = christianSamplePer !== 0 ? Math.round(Math.abs(row.christian - christianSamplePer) * 10) / 10 : 0;
+        const othersDiff = othersSamplePer !== 0 ? Math.round(Math.abs(row.others_population - othersSamplePer) * 10) / 10 : 0;
+
+        return {
+          ac_code: row.ac_code,
+          ac_name: row.ac_name,
+          sample_achieved: sampleAchieved,
+          hindu: {
+            population: row.hindu,
+            sample: hinduSamplePer,
+            difference: hinduDiff
+          },
+          muslim: {
+            population: row.muslim,
+            sample: muslimSamplePer,
+            difference: muslimDiff
+          },
+          christian: {
+            population: row.christian,
+            sample: christianSamplePer,
+            difference: christianDiff
+          },
+          others: {
+            population: row.others_population,
+            sample: othersSamplePer,
+            difference: othersDiff
+          }
+        };
       });
 
       return {
         summary,
-        constituencies: results
+        ac_data: acData
       };
     } catch (error) {
       this.logError('getReligionWiseDemographic', error);
@@ -765,65 +915,187 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getSocialCategoryWiseDemographic(): Promise<any> {
+  async getSocialCategoryWiseDemographic(): Promise<ISocialCategoryWiseDemographic> {
     try {
-      const query = `
+      // Get overall population data from AC code 0 (summary data)
+      const summaryPopulationQuery = `
+        SELECT 
+          sc,
+          st,
+          general_obc
+        FROM master_ac 
+        WHERE ac_code = 0
+        LIMIT 1
+      `;
+
+      const summaryPopulationResult = await executeAnalyticsQueryOne<any>(summaryPopulationQuery);
+      
+      // Get total sample achieved (with status_client support)
+      const totalSampleQuery = `
+        SELECT COUNT(server_id) as total_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80)
+      `;
+
+      const totalSampleResult = await executeAnalyticsQueryOne<{ total_sample: number }>(totalSampleQuery);
+      const totalSample = totalSampleResult?.total_sample || 0;
+
+      // Get social category-wise sample counts for summary
+      const scSampleQuery = `
+        SELECT COUNT(server_id) as sc_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND social_category IN (1)
+      `;
+      const scSampleResult = await executeAnalyticsQueryOne<{ sc_sample: number }>(scSampleQuery);
+
+      const stSampleQuery = `
+        SELECT COUNT(server_id) as st_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND social_category IN (2)
+      `;
+      const stSampleResult = await executeAnalyticsQueryOne<{ st_sample: number }>(stSampleQuery);
+
+      const generalObcSampleQuery = `
+        SELECT COUNT(server_id) as general_obc_sample 
+        FROM interview 
+        WHERE status IN (10,30,40,50,60,70,80) AND social_category IN (3)
+      `;
+      const generalObcSampleResult = await executeAnalyticsQueryOne<{ general_obc_sample: number }>(generalObcSampleQuery);
+
+      // Calculate summary percentages
+      const scSample = scSampleResult?.sc_sample || 0;
+      const stSample = stSampleResult?.st_sample || 0;
+      const generalObcSample = generalObcSampleResult?.general_obc_sample || 0;
+
+      const scSamplePer = totalSample > 0 ? Math.round((scSample * 100) / totalSample * 10) / 10 : 0;
+      const stSamplePer = totalSample > 0 ? Math.round((stSample * 100) / totalSample * 10) / 10 : 0;
+      const generalObcSamplePer = totalSample > 0 ? Math.round((generalObcSample * 100) / totalSample * 10) / 10 : 0;
+
+      // Calculate differences
+      const scPop = summaryPopulationResult?.sc || 0;
+      const stPop = summaryPopulationResult?.st || 0;
+      const generalObcPop = summaryPopulationResult?.general_obc || 0;
+
+      const scDiff = scSamplePer !== 0 ? Math.round(Math.abs(scPop - scSamplePer) * 10) / 10 : 0;
+      const stDiff = stSamplePer !== 0 ? Math.round(Math.abs(stPop - stSamplePer) * 10) / 10 : 0;
+      const generalObcDiff = generalObcSamplePer !== 0 ? Math.round(Math.abs(generalObcPop - generalObcSamplePer) * 10) / 10 : 0;
+
+      // Create summary
+      const summary: ISocialCategoryWiseDemographicSummary = {
+        total_sample: totalSample,
+        sc: {
+          population: scPop,
+          sample: scSamplePer,
+          difference: scDiff
+        },
+        st: {
+          population: stPop,
+          sample: stSamplePer,
+          difference: stDiff
+        },
+        general_obc: {
+          population: generalObcPop,
+          sample: generalObcSamplePer,
+          difference: generalObcDiff
+        }
+      };
+
+      // Get AC-wise data using optimized query with percentage calculations
+      const acDataQuery = `
         SELECT 
           ma.ac_code,
           ma.ac_name,
-          ma.sc,
-          ma.st,
-          ma.general_obc,
-          COUNT(CASE WHEN i.social_category BETWEEN 1 AND 1000 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as sc_sample,
-          COUNT(CASE WHEN i.social_category BETWEEN 1001 AND 1200 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as st_sample,
-          COUNT(CASE WHEN i.social_category BETWEEN 2001 AND 2200 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as general_obc_sample,
-          COUNT(CASE WHEN i.status IN (10,30,40,50,60,70,80) THEN 1 END) as sample_achieved
+          ma.sc as sc_population,
+          ma.st as st_population,
+          ma.general_obc as general_obc_population,
+          
+          -- Total sample achieved for this AC
+          COALESCE(ac_samples.total_sample, 0) as sample_achieved,
+          
+          -- SC calculations
+          COALESCE(ac_samples.sc_count, 0) as sc_sample_count,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ROUND((COALESCE(ac_samples.sc_count, 0) * 100.0) / ac_samples.total_sample, 1)
+            ELSE 0 
+          END as sc_sample_percentage,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ABS(ma.sc - ROUND((COALESCE(ac_samples.sc_count, 0) * 100.0) / ac_samples.total_sample, 1))
+            ELSE 0
+          END as sc_difference,
+          
+          -- ST calculations
+          COALESCE(ac_samples.st_count, 0) as st_sample_count,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ROUND((COALESCE(ac_samples.st_count, 0) * 100.0) / ac_samples.total_sample, 1)
+            ELSE 0 
+          END as st_sample_percentage,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ABS(ma.st - ROUND((COALESCE(ac_samples.st_count, 0) * 100.0) / ac_samples.total_sample, 1))
+            ELSE 0
+          END as st_difference,
+          
+          -- General+OBC calculations
+          COALESCE(ac_samples.general_obc_count, 0) as general_obc_sample_count,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ROUND((COALESCE(ac_samples.general_obc_count, 0) * 100.0) / ac_samples.total_sample, 1)
+            ELSE 0 
+          END as general_obc_sample_percentage,
+          CASE 
+            WHEN ac_samples.total_sample > 0 
+            THEN ABS(ma.general_obc - ROUND((COALESCE(ac_samples.general_obc_count, 0) * 100.0) / ac_samples.total_sample, 1))
+            ELSE 0
+          END as general_obc_difference
+
         FROM master_ac ma
-        LEFT JOIN interview i ON ma.ac_code = i.ac_code
+        LEFT JOIN (
+          SELECT 
+            ac_code,
+            COUNT(*) as total_sample,
+            SUM(CASE WHEN social_category IN (1) THEN 1 ELSE 0 END) as sc_count,
+            SUM(CASE WHEN social_category IN (2) THEN 1 ELSE 0 END) as st_count,
+            SUM(CASE WHEN social_category IN (3) THEN 1 ELSE 0 END) as general_obc_count
+          FROM interview 
+          WHERE status IN (10,30,40,50,60,70,80)
+          GROUP BY ac_code
+        ) ac_samples ON ma.ac_code = ac_samples.ac_code
         WHERE ma.ac_code != 0
-        GROUP BY ma.ac_code, ma.ac_name, ma.sc, ma.st, ma.general_obc
-        ORDER BY ma.ac_code
+        ORDER BY ma.ac_code ASC
       `;
 
-      const results = await executeAnalyticsQuery<any>(query);
+      const acResults = await executeAnalyticsQuery<any>(acDataQuery);
 
-      // Calculate summary totals
-      const summary = results.reduce((acc, row) => {
-        acc.total_sample_achieved += row.sample_achieved;
-        acc.social_categories.sc.population += row.sc;
-        acc.social_categories.sc.sample += row.sc_sample;
-        acc.social_categories.st.population += row.st;
-        acc.social_categories.st.sample += row.st_sample;
-        acc.social_categories.general_obc.population += row.general_obc;
-        acc.social_categories.general_obc.sample += row.general_obc_sample;
-        return acc;
-      }, {
-        total_sample_achieved: 0,
-        social_categories: {
-          sc: { population: 0, sample: 0, difference: 0 },
-          st: { population: 0, sample: 0, difference: 0 },
-          general_obc: { population: 0, sample: 0, difference: 0 }
-        }
-      });
-
-      // Calculate differences (population vs sample percentages)
-      const totalPopulation = Object.values(summary.social_categories).reduce((sum: number, group: any) => sum + (group.population as number), 0);
-      const totalSample = Object.values(summary.social_categories).reduce((sum: number, group: any) => sum + (group.sample as number), 0);
-
-      Object.keys(summary.social_categories).forEach(key => {
-        const group = summary.social_categories[key as keyof typeof summary.social_categories] as any;
-        if ((totalPopulation as number) > 0) {
-          group.population = ((group.population as number) / (totalPopulation as number)) * 100;
-        }
-        if ((totalSample as number) > 0) {
-          group.sample = ((group.sample as number) / (totalSample as number)) * 100;
-        }
-        group.difference = (group.population as number) - (group.sample as number);
+      // Process AC data
+      const acData: ISocialCategoryWiseDemographicRow[] = acResults.map((row: any) => {
+        return {
+          ac_code: row.ac_code,
+          ac_name: row.ac_name,
+          sample_achieved: row.sample_achieved || 0,
+          sc: {
+            population: row.sc_population,
+            sample: row.sc_sample_percentage,
+            difference: row.sc_difference
+          },
+          st: {
+            population: row.st_population,
+            sample: row.st_sample_percentage,
+            difference: row.st_difference
+          },
+          general_obc: {
+            population: row.general_obc_population,
+            sample: row.general_obc_sample_percentage,
+            difference: row.general_obc_difference
+          }
+        };
       });
 
       return {
         summary,
-        constituencies: results
+        ac_data: acData
       };
     } catch (error) {
       this.logError('getSocialCategoryWiseDemographic', error);
@@ -837,7 +1109,7 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
         SELECT 
           ma.ac_code,
           ma.ac_name,
-          mac.caste_name,
+          mac.caste_name,                                                                                                                                                                     
           mac.caste_code,
           mac.minsample,
           mac.rank,
@@ -907,336 +1179,9 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  // PC Level Demographic Methods
-  async getPCGenderWiseDemographic(): Promise<any> {
-    try {
-      const query = `
-        SELECT 
-          pc_code,
-          pc_name,
-          COUNT(CASE WHEN gender = 1 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as male_sample,
-          COUNT(CASE WHEN gender = 2 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as female_sample,
-          COUNT(CASE WHEN status IN (10,30,40,50,60,70,80) THEN 1 END) as total_sample
-        FROM master_pc mp
-        LEFT JOIN interview i ON mp.pc_code = i.pc_code
-        WHERE pc_code != 0
-        GROUP BY pc_code, pc_name
-        ORDER BY pc_code
-      `;
 
-      const results = await executeAnalyticsQuery<any>(query);
+  // Reports methods are now in separate reports.repository.ts file
 
-      // Calculate summary totals
-      const summary = results.reduce((acc, row) => {
-        acc.total_male += row.male_sample;
-        acc.total_female += row.female_sample;
-        acc.total_sample += row.total_sample;
-        return acc;
-      }, {
-        total_male: 0,
-        total_female: 0,
-        total_sample: 0
-      });
-
-      return {
-        summary,
-        constituencies: results
-      };
-    } catch (error) {
-      this.logError('getPCGenderWiseDemographic', error);
-      throw error;
-    }
-  }
-
-  async getPCAgeWiseDemographic(): Promise<any> {
-    try {
-      const query = `
-        SELECT 
-          pc_code,
-          pc_name,
-          COUNT(CASE WHEN age BETWEEN 18 AND 24 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_18_24,
-          COUNT(CASE WHEN age BETWEEN 25 AND 34 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_25_34,
-          COUNT(CASE WHEN age BETWEEN 35 AND 44 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_35_44,
-          COUNT(CASE WHEN age BETWEEN 45 AND 54 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_45_54,
-          COUNT(CASE WHEN age BETWEEN 55 AND 64 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_55_64,
-          COUNT(CASE WHEN age >= 65 AND status IN (10,30,40,50,60,70,80) THEN 1 END) as age_65_plus,
-          COUNT(CASE WHEN status IN (10,30,40,50,60,70,80) THEN 1 END) as total_sample
-        FROM master_pc mp
-        LEFT JOIN interview i ON mp.pc_code = i.pc_code
-        WHERE pc_code != 0
-        GROUP BY pc_code, pc_name
-        ORDER BY pc_code
-      `;
-
-      const results = await executeAnalyticsQuery<any>(query);
-
-      // Calculate summary totals
-      const summary = results.reduce((acc, row) => {
-        acc.total_18_24 += row.age_18_24;
-        acc.total_25_34 += row.age_25_34;
-        acc.total_35_44 += row.age_35_44;
-        acc.total_45_54 += row.age_45_54;
-        acc.total_55_64 += row.age_55_64;
-        acc.total_65_plus += row.age_65_plus;
-        acc.total_sample += row.total_sample;
-        return acc;
-      }, {
-        total_18_24: 0,
-        total_25_34: 0,
-        total_35_44: 0,
-        total_45_54: 0,
-        total_55_64: 0,
-        total_65_plus: 0,
-        total_sample: 0
-      });
-
-      return {
-        summary,
-        constituencies: results
-      };
-    } catch (error) {
-      this.logError('getPCAgeWiseDemographic', error);
-      throw error;
-    }
-  }
-
-  async getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport> {
-    try {
-      const { report_level = 'ac', report_days, ac_code, interviewer_id, ps_code } = filters;
-
-      // Build WHERE conditions
-      let whereConditions: string[] = [];
-      let queryParams: any[] = [];
-
-      // Add report days filter
-      if (report_days) {
-        whereConditions.push('report_days = ?');
-        queryParams.push(report_days);
-      }
-
-      if (ac_code) {
-        whereConditions.push('i.ac_code = ?');
-        queryParams.push(ac_code);
-      }
-
-      if (interviewer_id) {
-        whereConditions.push('i.interviewer_id = ?');
-        queryParams.push(interviewer_id);
-      }
-
-      if (ps_code) {
-        whereConditions.push('i.ps_code = ?');
-        queryParams.push(ps_code);
-      }
-
-      const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
-
-      let query = '';
-      let results: any[] = [];
-
-      // Build query based on report level
-      switch (report_level) {
-        case 'ac':
-          query = `
-            SELECT 
-              i.ac_code,
-              ma.ac_name,
-              COUNT(*) as total_interviews,
-              COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid_interviews,
-              COUNT(CASE WHEN i.status IN (20, 25) THEN 1 END) as rejected_interviews,
-              COUNT(CASE WHEN i.status IN (30, 40, 50, 60, 70, 80) THEN 1 END) as pending_interviews,
-              COUNT(DISTINCT i.interviewer_id) as total_interviewers,
-              COUNT(DISTINCT i.ps_code) as total_polling_stations
-            FROM interview i
-            LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-            ${whereClause}
-            GROUP BY i.ac_code, ma.ac_name
-            ORDER BY i.ac_code
-          `;
-          break;
-
-        case 'interviewer':
-          query = `
-            SELECT 
-              i.interviewer_id,
-              COUNT(*) as total_interviews,
-              COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid_interviews,
-              COUNT(CASE WHEN i.status IN (20, 25) THEN 1 END) as rejected_interviews,
-              COUNT(CASE WHEN i.status IN (30, 40, 50, 60, 70, 80) THEN 1 END) as pending_interviews,
-              COUNT(DISTINCT i.ps_code) as total_polling_stations,
-              MIN(i.interview_date) as first_interview_date,
-              MAX(i.interview_date) as last_interview_date
-            FROM interview i
-            ${whereClause}
-            GROUP BY i.interviewer_id
-            ORDER BY total_interviews DESC
-          `;
-          break;
-
-        case 'polingstation':
-          query = `
-            SELECT 
-              i.ps_code,
-              mps.polling_station_name,
-              i.ac_code,
-              ma.ac_name,
-              COUNT(*) as total_interviews,
-              COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid_interviews,
-              COUNT(CASE WHEN i.status IN (20, 25) THEN 1 END) as rejected_interviews,
-              COUNT(CASE WHEN i.status IN (30, 40, 50, 60, 70, 80) THEN 1 END) as pending_interviews,
-              COUNT(DISTINCT i.interviewer_id) as total_interviewers
-            FROM interview i
-            LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
-            LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-            ${whereClause}
-            GROUP BY i.ps_code, mps.polling_station_name, i.ac_code, ma.ac_name
-            ORDER BY i.ac_code, i.ps_code
-          `;
-          break;
-
-        default:
-          throw new Error('Invalid report level');
-      }
-
-      results = await executeAnalyticsQuery(query, queryParams);
-
-      // Calculate summary statistics
-      const summary = results.reduce((acc, row) => {
-        acc.total_interviews += row.total_interviews || 0;
-        acc.valid_interviews += row.valid_interviews || 0;
-        acc.rejected_interviews += row.rejected_interviews || 0;
-        acc.pending_interviews += row.pending_interviews || 0;
-        return acc;
-      }, {
-        total_interviews: 0,
-        valid_interviews: 0,
-        rejected_interviews: 0,
-        pending_interviews: 0
-      });
-
-      return {
-        report_level,
-        filters: {
-          report_days,
-          ac_code,
-          interviewer_id,
-          ps_code
-        },
-        data: results,
-        summary,
-        total_records: results.length
-      };
-    } catch (error) {
-      this.logError('getProgressReport', error);
-      throw error;
-    }
-  }
-
-  async getRejectReport(filters: IRejectReportFilters): Promise<any> {
-    try {
-      const { report_days, ac_code, interviewer_id, status_reason_reject } = filters;
-
-      // Build WHERE conditions for rejected interviews
-      let whereConditions = ['i.status IN (20, 25)']; // Rejected statuses
-      let queryParams: any[] = [];
-
-      if (report_days) {
-        whereConditions.push('i.report_days = ?');
-        queryParams.push(report_days);
-      }
-
-      if (ac_code) {
-        whereConditions.push('i.ac_code = ?');
-        queryParams.push(ac_code);
-      }
-
-      if (interviewer_id) {
-        whereConditions.push('i.interviewer_id = ?');
-        queryParams.push(interviewer_id);
-      }
-
-      if (status_reason_reject) {
-        whereConditions.push('i.status_reason_reject = ?');
-        queryParams.push(status_reason_reject);
-      }
-
-      const whereClause = whereConditions.join(' AND ');
-
-      const query = `
-        SELECT 
-          i.server_id,
-          i.interview_date,
-          i.start_time,
-          i.end_time,
-          i.total_duration,
-          i.respondent_name,
-          i.mobile_no,
-          i.status,
-          i.status_reason_reject,
-          i.ac_code,
-          ma.ac_name,
-          i.ps_code,
-          mps.polling_station_name,
-          i.interviewer_id,
-          i.supervisor_id,
-          CASE 
-            WHEN i.status_reason_reject = 21 THEN 'Short Interview'
-            WHEN i.status_reason_reject = 22 THEN 'Duplicate Mobile Number'
-            WHEN i.status_reason_reject = 26 THEN 'GPS Check Failed'
-            WHEN i.status_reason_reject = 27 THEN 'GPS Not Available'
-            WHEN i.status_reason_reject = 31 THEN 'TBC Rejection'
-            WHEN i.status_reason_reject = 32 THEN 'TBC Audio Issue'
-            WHEN i.status_reason_reject = 33 THEN 'TBC Data Issue'
-            WHEN i.status_reason_reject = 34 THEN 'TBC Quality Issue'
-            WHEN i.status_reason_reject = 35 THEN 'TBC Other Issue'
-            ELSE 'Other'
-          END as rejection_reason_text
-        FROM interview i
-        LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-        LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
-        WHERE ${whereClause}
-        ORDER BY i.interview_date DESC, i.start_time DESC
-      `;
-
-      const results = await executeAnalyticsQuery<any>(query, queryParams);
-
-      // Calculate summary by rejection reason
-      const rejectionSummary = results.reduce((acc: any, row) => {
-        const reason = row.rejection_reason_text || 'Unknown';
-        if (!acc[reason]) {
-          acc[reason] = 0;
-        }
-        acc[reason]++;
-        return acc;
-      }, {});
-
-      // Calculate summary by status
-      const statusSummary = results.reduce((acc: any, row) => {
-        const status = row.status === 20 ? 'Rejected' : 'Rejected by QC';
-        if (!acc[status]) {
-          acc[status] = 0;
-        }
-        acc[status]++;
-        return acc;
-      }, {});
-
-      return {
-        filters: {
-          report_days,
-          ac_code,
-          interviewer_id,
-          status_reason_reject
-        },
-        rejected_interviews: results,
-        rejection_summary: rejectionSummary,
-        status_summary: statusSummary,
-        total_rejected: results.length
-      };
-    } catch (error) {
-      this.logError('getRejectReport', error);
-      throw error;
-    }
-  }
 
   async getSampleSizeSetting(): Promise<ISampleSizeSetting[]> {
     try {
@@ -1303,84 +1248,5 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     throw new Error('Method not implemented.');
   }
 
-  // Utility Methods for Reports
-  async getACListForDropdown(agencyId: number = 1): Promise<any> {
-    try {
-      // Get AC codes from master_ac table
-      const acCodesQuery = `SELECT ac_code FROM master_ac WHERE ac_code != 0 AND agency_id = ?`;
-      const acCodesResults = await executeAnalyticsQuery(acCodesQuery, [agencyId]);
-      const acCodes = acCodesResults.map((row: any) => row.ac_code);
-      
-      // Build query to get AC list with interview counts
-      let query = `
-        SELECT DISTINCT i.ac_code, ma.ac_name
-        FROM interview i
-        LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-        WHERE i.agency_id = ?
-      `;
-
-      const params: any[] = [agencyId];
-
-      // Add AC code filter exactly like Yii2: andWhere(['IN', 'ac_code', $ac_codes])
-      if (acCodes.length > 0) {
-        const placeholders = acCodes.map(() => '?').join(',');
-        query += ` AND i.ac_code IN (${placeholders})`;
-        params.push(...acCodes);
-      }
-
-      query += ' ORDER BY i.ac_code';
-
-      // Execute query using the analytics database
-      const results = await executeAnalyticsQuery(query, params);
-
-      // Convert to key-value mapping like Yii2 ArrayHelper::map
-      const acListMap: { [key: string]: string } = {};
-      results.forEach((item: any) => {
-        if (item.ac_code) {
-          acListMap[item.ac_code] = `${item.ac_code} - ${item.ac_name || 'Unknown AC'}`;
-        }
-      });
-
-      return acListMap;
-    } catch (error) {
-      this.logError('getACListForDropdown', error);
-      throw error;
-    }
-  }
-
-  async getAgencyList(): Promise<any> {
-    try {
-      // Get distinct agency IDs from interview table
-      const query = `
-        SELECT DISTINCT agency_id, COUNT(*) as interview_count
-        FROM interview 
-        WHERE agency_id IS NOT NULL
-        GROUP BY agency_id
-        ORDER BY agency_id
-      `;
-
-      const results = await executeAnalyticsQuery<any>(query);
-
-      // Convert to key-value mapping
-      const agencyListMap: { [key: string]: string } = {};
-      results.forEach((item: any) => {
-        if (item.agency_id) {
-          agencyListMap[item.agency_id] = `Agency ${item.agency_id} (${item.interview_count} interviews)`;
-        }
-      });
-
-      // Add default agencies if not present
-      if (!agencyListMap['1']) {
-        agencyListMap['1'] = 'Agency 1';
-      }
-      if (!agencyListMap['4']) {
-        agencyListMap['4'] = 'Agency 4';
-      }
-
-      return agencyListMap;
-    } catch (error) {
-      this.logError('getAgencyList', error);
-      throw error;
-    }
-  }
+  // Reports utility methods are now in separate reports.repository.ts file
 }

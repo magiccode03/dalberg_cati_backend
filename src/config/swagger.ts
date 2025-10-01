@@ -1553,6 +1553,10 @@ const swaggerOptions: swaggerJsdoc.Options = {
         name: 'Polling Station Dynamic',
         description: 'Master Polling Station Dynamic management (PRIMARY USED IN PMT DASHBOARD)',
       },
+      {
+        name: 'Progress Reports',
+        description: 'Comprehensive progress and quality reports for all levels (PRIMARY USED IN PMT DASHBOARD)',
+      },
     ],
   },
   apis: [
