@@ -11,37 +11,33 @@ import {
 } from '@/interfaces/dataquality/demographic-pc.interfaces';
 
 export class DemographicPCRepository {
-  // Get all PCs for analysis (aggregated from master_ac)
+  // Get all PCs for analysis from master_pc table
   async getAllPCs() {
     const query = `
       SELECT 
         pc_code, 
         pc_name,
-        -- Use default values since master_pc table doesn't exist
-        50.0 as male,
-        50.0 as female,
-        25 as male_min_sample,
-        25 as female_min_sample,
-        12 as age_18_24_min_sample,
-        15 as age_25_34_min_sample,
-        15 as age_35_50_min_sample,
-        8 as age_50_above_min_sample,
-        40.0 as rural,
-        60.0 as urban,
-        16.5 as sc,
-        12.0 as st,
-        48.0 as general,
-        23.5 as obc,
-        75.2 as hindu,
-        18.5 as muslim,
-        5.8 as christian,
-        0.3 as religion_others,
-        0.2 as religion_not_stated
-      FROM (
-        SELECT DISTINCT pc_code, pc_name 
-        FROM master_ac 
-        WHERE pc_code != 0
-      ) pc_data
+        male,
+        female,
+        male_min_sample,
+        female_min_sample,
+        age_18_24_min_sample,
+        age_25_34_min_sample,
+        age_35_50_min_sample,
+        age_50_above_min_sample,
+        rural,
+        urban,
+        sc,
+        st,
+        general,
+        hindu,
+        muslim,
+        christian,
+        religion_others,
+        sikh,
+        buddhist
+      FROM master_pc 
+      WHERE pc_code != 0
       ORDER BY pc_code ASC
     `;
     return await executeAnalyticsQuery(query);
@@ -310,9 +306,9 @@ export class DemographicPCRepository {
           difference: Math.abs(pc.christian - christian_percentage)
         },
         others: {
-          population: pc.religion_others + pc.religion_not_stated,
+          population: (pc.religion_others || 0) + (pc.sikh || 0) + (pc.buddhist || 0),
           sample_percentage: others_percentage,
-          difference: Math.abs((pc.religion_others + pc.religion_not_stated) - others_percentage)
+          difference: Math.abs(((pc.religion_others || 0) + (pc.sikh || 0) + (pc.buddhist || 0)) - others_percentage)
         }
       });
     }
@@ -394,9 +390,9 @@ export class DemographicPCRepository {
           difference: Math.abs(pc.general - general_percentage)
         },
         obc: {
-          population: pc.obc,
+          population: pc.general, // Using general column as OBC since obc column doesn't exist
           sample_percentage: obc_percentage,
-          difference: Math.abs(pc.obc - obc_percentage)
+          difference: Math.abs(pc.general - obc_percentage)
         }
       });
     }
@@ -420,14 +416,14 @@ export class DemographicPCRepository {
       const totalSampleResult = await executeAnalyticsQuery(totalSampleQuery, [pc.pc_code]) as any[];
       const sample_achieved = totalSampleResult[0]?.sample_achieved || 0;
 
-      // Get caste configuration for PC (using default data since master_pc_caste doesn't exist)
-      const casteConfigResult = [
-        { caste_code: 101, caste_name: 'Jat', caste_percentage: 30.0, rank: 1, minsample: 15 },
-        { caste_code: 102, caste_name: 'Gujjar', caste_percentage: 20.0, rank: 2, minsample: 10 },
-        { caste_code: 103, caste_name: 'Yadav', caste_percentage: 15.0, rank: 3, minsample: 8 },
-        { caste_code: 104, caste_name: 'Brahmin', caste_percentage: 10.0, rank: 4, minsample: 5 },
-        { caste_code: 105, caste_name: 'Rajput', caste_percentage: 8.0, rank: 5, minsample: 4 }
-      ];
+      // Get caste configuration for PC from master_pc_caste table
+      const casteConfigQuery = `
+        SELECT caste_code, caste_name, caste as caste_percentage, \`rank\`, minsample
+        FROM master_pc_caste 
+        WHERE pc_code = ? 
+        ORDER BY \`rank\` ASC
+      `;
+      const casteConfigResult = await executeAnalyticsQuery(casteConfigQuery, [pc.pc_code]) as any[];
       const castes: ICasteData[] = [];
 
       for (const caste of casteConfigResult) {
