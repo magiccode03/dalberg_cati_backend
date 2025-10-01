@@ -203,4 +203,26 @@ export class MasterACService implements IMasterACService {
     }
   }
 
+  /**
+   * Get Master AC by AC Name
+   */
+  async getMasterACByName(ac_name: string): Promise<IMasterAC | null> {
+    try {
+      logger.info('Fetching master AC by name', { ac_name });
+      
+      const result = await this.masterACRepository.getMasterACByName(ac_name);
+      
+      if (result) {
+        logger.info('Master AC retrieved successfully', { ac_name, ac_code: result.ac_code });
+      } else {
+        logger.warn('Master AC not found', { ac_name });
+      }
+      
+      return result;
+    } catch (error) {
+      logger.error('Error in master AC service - getMasterACByName:', { error, ac_name });
+      throw error;
+    }
+  }
+
 }

@@ -101,4 +101,96 @@ export class MasterACCasteController {
       return ResponseHelper.error(res, 'Internal server error', 500);
     }
   });
+
+  /**
+   * Get Master AC Caste by Caste Name
+   */
+  getMasterACCasteByCasteName = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const caste_name = req.params.caste_name;
+      
+      if (!caste_name || caste_name.trim() === '') {
+        return res.status(400).json({
+          success: false,
+          error: 'Caste name is required',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterACCasteService.getMasterACCasteByCasteName(caste_name);
+
+      if (!result || result.length === 0) {
+        return res.status(404).json({
+          success: false,
+          error: 'Master AC Caste not found',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master AC Caste retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterACCasteByCasteName controller:', { error, caste_name: req.params.caste_name });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Get Master AC Caste by Caste Code
+   */
+  getMasterACCasteByCasteCode = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const caste_code = req.params.caste_code;
+      
+      if (!caste_code || caste_code.trim() === '') {
+        return res.status(400).json({
+          success: false,
+          error: 'Caste code is required',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterACCasteService.getMasterACCasteByCasteCode(caste_code);
+
+      if (!result || result.length === 0) {
+        return res.status(404).json({
+          success: false,
+          error: 'Master AC Caste not found',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master AC Caste retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterACCasteByCasteCode controller:', { error, caste_code: req.params.caste_code });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
 }
