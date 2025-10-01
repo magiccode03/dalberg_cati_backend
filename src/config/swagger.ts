@@ -1513,6 +1513,152 @@ const swaggerOptions: swaggerJsdoc.Options = {
             },
           },
         },
+        MasterAC: {
+          type: 'object',
+          properties: {
+            ac_code: { type: 'integer', example: 71 },
+            ac_name: { type: 'string', example: 'Bihariganj' },
+            district_code: { type: 'integer', example: 1 },
+            district_name: { type: 'string', example: 'Patna' },
+            pc_code: { type: 'integer', example: 1 },
+            pc_name: { type: 'string', example: 'Patna Sahib' },
+            agency_id: { type: 'integer', example: 1 },
+            agency_name: { type: 'string', example: 'Agency Name' },
+            acnameandcode: { type: 'string', example: 'Bihariganj (71)' },
+            male: { type: 'integer', example: 50000 },
+            female: { type: 'integer', example: 45000 },
+            total_electorate: { type: 'integer', example: 96000 },
+            rural: { type: 'integer', example: 60000 },
+            urban: { type: 'integer', example: 36000 },
+            sc: { type: 'integer', example: 15000 },
+            st: { type: 'integer', example: 5000 },
+            general_obc: { type: 'integer', example: 76000 },
+            hindu: { type: 'integer', example: 80000 },
+            muslim: { type: 'integer', example: 15000 },
+            christian: { type: 'integer', example: 1000 },
+            current_mla: { type: 'string', example: 'John Doe' },
+            ac_target: { type: 'integer', example: 1000 },
+            total_interviews: { type: 'integer', example: 500 },
+            valid_interviews: { type: 'integer', example: 400 },
+            rejected_interviews: { type: 'integer', example: 50 },
+            under_qc_interviews: { type: 'integer', example: 50 }
+          }
+        },
+        MasterACCreate: {
+          type: 'object',
+          required: ['ac_code', 'ac_name', 'district_code', 'district_name', 'pc_code', 'pc_name', 'agency_id'],
+          properties: {
+            ac_code: { type: 'integer', example: 71 },
+            ac_name: { type: 'string', example: 'Bihariganj' },
+            district_code: { type: 'integer', example: 1 },
+            district_name: { type: 'string', example: 'Patna' },
+            pc_code: { type: 'integer', example: 1 },
+            pc_name: { type: 'string', example: 'Patna Sahib' },
+            agency_id: { type: 'integer', example: 1 },
+            male: { type: 'integer', example: 50000 },
+            female: { type: 'integer', example: 45000 },
+            total_electorate: { type: 'integer', example: 96000 },
+            current_mla: { type: 'string', example: 'John Doe' },
+            ac_target: { type: 'integer', example: 1000 }
+          }
+        },
+        MasterACUpdate: {
+          type: 'object',
+          properties: {
+            ac_name: { type: 'string', example: 'Bihariganj' },
+            district_code: { type: 'integer', example: 1 },
+            district_name: { type: 'string', example: 'Patna' },
+            pc_code: { type: 'integer', example: 1 },
+            pc_name: { type: 'string', example: 'Patna Sahib' },
+            agency_id: { type: 'integer', example: 1 },
+            male: { type: 'integer', example: 50000 },
+            female: { type: 'integer', example: 45000 },
+            total_electorate: { type: 'integer', example: 96000 },
+            current_mla: { type: 'string', example: 'John Doe' },
+            ac_target: { type: 'integer', example: 1000 }
+          }
+        },
+        MasterACCaste: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer', example: 1 },
+            ac_code: { type: 'integer', example: 71 },
+            caste_name: { type: 'string', example: 'General' },
+            absoulte_caste: { type: 'string', example: 'General' },
+            caste: { type: 'string', example: 'General' },
+            rank: { type: 'integer', example: 1 },
+            caste_code: { type: 'string', example: 'GEN' },
+            castecode: { type: 'string', example: 'GEN' },
+            minsample: { type: 'integer', example: 100 }
+          }
+        },
+        MasterPollingStation: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer', example: 1 },
+            pc_code: { type: 'integer', example: 15 },
+            ac_code: { type: 'integer', example: 71 },
+            polling_station_no: { type: 'string', example: '111' },
+            polling_station_name: { type: 'string', example: 'Primary School, Rajani Milik' },
+            polling_station_name_l2: { type: 'string', example: 'प्राथमिक विद्यालय, राजनी मिलिक' },
+            gps_lng: { type: 'number', example: 85.123456 },
+            gps_lat: { type: 'number', example: 25.654321 },
+            gps: { type: 'string', example: '25.654321,85.123456' },
+            ac_name: { type: 'string', example: 'Bihariganj' },
+            district_name: { type: 'string', example: 'Patna' },
+            zone_name: { type: 'string', example: 'Tirhut' },
+            pc_name: { type: 'string', example: 'Patna Sahib' },
+            agency_name: { type: 'string', example: 'Agency Name' }
+          }
+        },
+        GPSMapData: {
+          type: 'object',
+          properties: {
+            server_id: { type: 'integer', example: 302275 },
+            gps: { type: 'string', example: '25.654321,85.123456' },
+            gps_lat: { type: 'number', example: 25.654321 },
+            gps_lng: { type: 'number', example: 85.123456 },
+            status: { type: 'integer', example: 10 },
+            app_instance_id: { type: 'string', example: '9b565985d11c4d77' },
+            start_time: { type: 'string', example: '2025-06-17 10:30:00' },
+            interviewer_id: { type: 'string', example: '935' },
+            interview_date: { type: 'string', example: '2025-06-17' },
+            ac_code: { type: 'integer', example: 141 },
+            ps_code: { type: 'integer', example: 111 },
+            sample_type: { type: 'integer', example: 1 },
+            ac_name: { type: 'string', example: 'Cheria Bariarpur' },
+            district_name: { type: 'string', example: 'Patna' },
+            polling_station_name: { type: 'string', example: 'Utkramit Madhya Vidyalaya, Shekha Tola' }
+          }
+        },
+        PollingStationGPS: {
+          type: 'object',
+          properties: {
+            polling_station_no: { type: 'integer', example: 111 },
+            polling_station_name: { type: 'string', example: 'Primary School, Rajani Milik' },
+            gps_lat: { type: 'number', example: 25.654321 },
+            gps_lng: { type: 'number', example: 85.123456 },
+            ac_code: { type: 'integer', example: 141 },
+            ac_name: { type: 'string', example: 'Cheria Bariarpur' }
+          }
+        },
+        InterviewDetail: {
+          type: 'object',
+          properties: {
+            server_id: { type: 'integer', example: 302275 },
+            gps: { type: 'string', example: '25.654321,85.123456' },
+            status: { type: 'integer', example: 10 },
+            start_time: { type: 'string', example: '2025-06-17 10:30:00' },
+            interviewer_id: { type: 'string', example: '935' },
+            interview_date: { type: 'string', example: '2025-06-17' },
+            ac_code: { type: 'integer', example: 141 },
+            ps_code: { type: 'integer', example: 111 },
+            sample_type: { type: 'integer', example: 1 },
+            ac_name: { type: 'string', example: 'Cheria Bariarpur' },
+            district_name: { type: 'string', example: 'Patna' },
+            polling_station_name: { type: 'string', example: 'Utkramit Madhya Vidyalaya, Shekha Tola' }
+          }
+        }
       },
     },
     security: [
@@ -1556,6 +1702,10 @@ const swaggerOptions: swaggerJsdoc.Options = {
       {
         name: 'Progress Reports',
         description: 'Comprehensive progress and quality reports for all levels (PRIMARY USED IN PMT DASHBOARD)',
+      },
+      {
+        name: 'Master AC',
+        description: 'Assembly Constituency management with demographic data (PRIMARY USED IN PMT DASHBOARD)',
       },
     ],
   },
