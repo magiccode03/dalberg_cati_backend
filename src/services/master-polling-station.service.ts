@@ -23,4 +23,12 @@ export class MasterPollingStationService implements IMasterPollingStationService
   async getMasterPollingStationByACCode(ac_code: number): Promise<IMasterPollingStation[]> {
     return await this.masterPollingStationRepository.getMasterPollingStationByACCode(ac_code);
   }
+
+  async getMasterPollingStationByName(polling_station_name: string): Promise<IMasterPollingStation[]> {
+    return await this.masterPollingStationRepository.getMasterPollingStationByName(polling_station_name);
+  }
+
+  async getMasterPollingStationByNo(polling_station_no: string): Promise<IMasterPollingStation[]> {
+    return await this.masterPollingStationRepository.getMasterPollingStationByNo(polling_station_no);
+  }
 }

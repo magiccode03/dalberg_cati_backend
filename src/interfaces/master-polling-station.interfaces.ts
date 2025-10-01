@@ -8,7 +8,7 @@ export interface IMasterPollingStation {
   pc_code: number;
   ac_code: number;
   polling_station_no: string;
-  polling_station_name: string;
+  polling_station_name: string; 
   polling_station_name_l2: string;
   gps_lng: number;
   gps_lat: number;
@@ -55,6 +55,8 @@ export interface IMasterPollingStationRepository {
   getMasterPollingStationById(id: number): Promise<IMasterPollingStation | null>;
   getMasterPollingStationFilters(): Promise<IMasterPollingStationFilter>;
   getMasterPollingStationByACCode(ac_code: number): Promise<IMasterPollingStation[]>;
+  getMasterPollingStationByName(polling_station_name: string): Promise<IMasterPollingStation[]>;
+  getMasterPollingStationByNo(polling_station_no: string): Promise<IMasterPollingStation[]>;
 }
 
 export interface IMasterPollingStationService {
@@ -62,4 +64,6 @@ export interface IMasterPollingStationService {
   getMasterPollingStationById(id: number): Promise<IMasterPollingStation | null>;
   getMasterPollingStationFilters(): Promise<IMasterPollingStationFilter>;
   getMasterPollingStationByACCode(ac_code: number): Promise<IMasterPollingStation[]>;
+  getMasterPollingStationByName(polling_station_name: string): Promise<IMasterPollingStation[]>;
+  getMasterPollingStationByNo(polling_station_no: string): Promise<IMasterPollingStation[]>;
 }

@@ -7,8 +7,6 @@ import { Request, Response } from 'express';
 import { MasterACService } from '@/services/master-ac.service';
 import { 
   MasterACSearchDto, 
-  MasterACCreateDto, 
-  MasterACUpdateDto, 
   MasterACListQueryDto,
   MasterACStatsQueryDto,
   MasterACDemographicsQueryDto,
@@ -367,6 +365,52 @@ export class MasterACController {
 
     } catch (error) {
       logger.error('Error in getMasterACWithInterviewStats controller:', { error, query: req.query });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Get Master AC by AC Name
+   */
+  getMasterACByName = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const ac_name = req.params.ac_name;
+      
+      if (!ac_name || ac_name.trim() === '') {
+        return res.status(400).json({
+          success: false,
+          error: 'AC name is required',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterACService.getMasterACByName(ac_name);
+
+      if (!result) {
+        return res.status(404).json({
+          success: false,
+          error: 'Master AC not found',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master AC retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      logger.error('Error in getMasterACByName controller:', { error, ac_name: req.params.ac_name });
       res.status(500).json({
         success: false,
         error: 'Internal server error',

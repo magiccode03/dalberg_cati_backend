@@ -208,4 +208,46 @@ export class MasterACCasteRepository implements IMasterACCasteRepository {
     const result = await executeAnalyticsQuery<IMasterACCaste>(query, [ac_code]);
     return result || [];
   }
+
+  async getMasterACCasteByCasteName(caste_name: string): Promise<IMasterACCaste[]> {
+    const query = `
+      SELECT 
+        id,
+        ac_code,
+        caste_name,
+        absoulte_caste,
+        caste,
+        \`rank\`,
+        caste_code,
+        \`castecode\`,
+        minsample
+      FROM master_ac_caste
+      WHERE caste_name = ?
+      ORDER BY \`rank\` ASC
+    `;
+
+    const result = await executeAnalyticsQuery<IMasterACCaste>(query, [caste_name]);
+    return result || [];
+  }
+
+  async getMasterACCasteByCasteCode(caste_code: string): Promise<IMasterACCaste[]> {
+    const query = `
+      SELECT 
+        id,
+        ac_code,
+        caste_name,
+        absoulte_caste,
+        caste,
+        \`rank\`,
+        caste_code,
+        \`castecode\`,
+        minsample
+      FROM master_ac_caste
+      WHERE caste_code = ?
+      ORDER BY \`rank\` ASC
+    `;
+
+    const result = await executeAnalyticsQuery<IMasterACCaste>(query, [caste_code]);
+    return result || [];
+  }
 }

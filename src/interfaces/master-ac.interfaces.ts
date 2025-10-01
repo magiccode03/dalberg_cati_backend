@@ -108,6 +108,7 @@ export interface IMasterACDemographics {
 export interface IMasterACRepository {
   getMasterACList(search: IMasterACSearch, page: number, limit: number): Promise<IMasterACList>;
   getMasterACById(ac_code: number): Promise<IMasterAC | null>;
+  getMasterACByName(ac_name: string): Promise<IMasterAC | null>;
   getMasterACFilters(): Promise<IMasterACFilter>;
   getMasterACStats(ac_code: number): Promise<IMasterACStats>;
   getMasterACDemographics(ac_code: number): Promise<IMasterACDemographics>;
@@ -119,6 +120,7 @@ export interface IMasterACRepository {
 export interface IMasterACService {
   getMasterACList(search: IMasterACSearch, page: number, limit: number): Promise<IMasterACList>;
   getMasterACById(ac_code: number): Promise<IMasterAC | null>;
+  getMasterACByName(ac_name: string): Promise<IMasterAC | null>;
   getMasterACFilters(): Promise<IMasterACFilter>;
   getMasterACStats(ac_code: number): Promise<IMasterACStats>;
   getMasterACDemographics(ac_code: number): Promise<IMasterACDemographics>;

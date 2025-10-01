@@ -101,4 +101,96 @@ export class MasterPollingStationController {
       return ResponseHelper.error(res, 'Internal server error', 500);
     }
   });
+
+  /**
+   * Get Master Polling Station by Polling Station Name
+   */
+  getMasterPollingStationByName = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const polling_station_name = req.params.polling_station_name;
+      
+      if (!polling_station_name || polling_station_name.trim() === '') {
+        return res.status(400).json({
+          success: false,
+          error: 'Polling station name is required',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterPollingStationService.getMasterPollingStationByName(polling_station_name);
+
+      if (!result || result.length === 0) {
+        return res.status(404).json({
+          success: false,
+          error: 'Master Polling Station not found',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master Polling Station retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterPollingStationByName controller:', { error, polling_station_name: req.params.polling_station_name });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Get Master Polling Station by Polling Station Number
+   */
+  getMasterPollingStationByNo = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const polling_station_no = req.params.polling_station_no;
+      
+      if (!polling_station_no || polling_station_no.trim() === '') {
+        return res.status(400).json({
+          success: false,
+          error: 'Polling station number is required',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterPollingStationService.getMasterPollingStationByNo(polling_station_no);
+
+      if (!result || result.length === 0) {
+        return res.status(404).json({
+          success: false,
+          error: 'Master Polling Station not found',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master Polling Station retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterPollingStationByNo controller:', { error, polling_station_no: req.params.polling_station_no });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
 }

@@ -50,6 +50,8 @@ export interface IMasterACCasteRepository {
   getMasterACCasteById(id: number): Promise<IMasterACCaste | null>;
   getMasterACCasteFilters(): Promise<IMasterACCasteFilter>;
   getMasterACCasteByACCode(ac_code: number): Promise<IMasterACCaste[]>;
+  getMasterACCasteByCasteName(caste_name: string): Promise<IMasterACCaste[]>;
+  getMasterACCasteByCasteCode(caste_code: string): Promise<IMasterACCaste[]>;
 }
 
 export interface IMasterACCasteService {
@@ -57,4 +59,6 @@ export interface IMasterACCasteService {
   getMasterACCasteById(id: number): Promise<IMasterACCaste | null>;
   getMasterACCasteFilters(): Promise<IMasterACCasteFilter>;
   getMasterACCasteByACCode(ac_code: number): Promise<IMasterACCaste[]>;
+  getMasterACCasteByCasteName(caste_name: string): Promise<IMasterACCaste[]>;
+  getMasterACCasteByCasteCode(caste_code: string): Promise<IMasterACCaste[]>;
 }
