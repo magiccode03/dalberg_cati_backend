@@ -17,10 +17,10 @@ export const MESSAGES = {
   AUTH: {
     // Success Messages
     SUCCESS: {
-      LOGIN: 'Login successful',
-      LOGOUT: 'Logout successful',
+      LOGIN_SUCCESS: 'Login successful',
+      LOGOUT_SUCCESS: 'Logout successful',
       REGISTER: 'User registered successfully',
-      TOKEN_REFRESH: 'Token refreshed successfully',
+      TOKEN_REFRESHED: 'Token refreshed successfully',
       PASSWORD_CHANGE: 'Password changed successfully',
       PASSWORD_RESET: 'Password reset email sent',
       PASSWORD_RESET_CONFIRM: 'Password reset completed successfully',
