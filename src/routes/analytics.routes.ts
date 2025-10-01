@@ -66,6 +66,7 @@ import { getInterviewDateWiseReport } from '@/controllers/dataquality/interview-
 import { getEnumeratorWiseReport } from '@/controllers/dataquality/enumerator-wise.controller';
 import { getAcWiseReport } from '@/controllers/dataquality/ac-wise-report.controller';
 import { getAssignedAcReport } from '@/controllers/dataquality/assigned-ac-report.controller';
+import { DemographicPCController } from '@/controllers/dataquality/demographic-pc.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
@@ -77,11 +78,13 @@ import { InterviewDateWiseDto } from '@/dto/dataquality/interview-date-wise.dto'
 import { EnumeratorWiseDto } from '@/dto/dataquality/enumerator-wise.dto';
 import { AcWiseReportDto } from '@/dto/dataquality/ac-wise-report.dto';
 import { AssignedAcReportDto } from '@/dto/dataquality/assigned-ac-report.dto';
+import { DemographicPCDto } from '@/dto/dataquality/demographic-pc.dto';
 import {
   getProgressReport
 } from '@/controllers/analytics/reports.controller';
 
 const router = Router();
+const demographicPCController = new DemographicPCController();
 
 /**
  * @swagger
@@ -1629,6 +1632,72 @@ router.get('/report/assigned-ac',
   requireAuthMiddleware,
   validateQuery(AssignedAcReportDto),
   asyncHandler(getAssignedAcReport)
+);
+
+/**
+ * GET /api/demographicpc/genderwise
+ * Get gender-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/genderwise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getGenderWise
+);
+
+/**
+ * GET /api/demographicpc/agewise
+ * Get age-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/agewise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getAgeWise
+);
+
+/**
+ * GET /api/demographicpc/localitywise
+ * Get locality-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/localitywise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getLocalityWise
+);
+
+/**
+ * GET /api/demographicpc/religionwise
+ * Get religion-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/religionwise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getReligionWise
+);
+
+/**
+ * GET /api/demographicpc/socialcategorywise
+ * Get social category-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/socialcategorywise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getSocialCategoryWise
+);
+
+/**
+ * GET /api/demographicpc/castewise
+ * Get caste-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/castewise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getCasteWise
 );
 
 export default router;
