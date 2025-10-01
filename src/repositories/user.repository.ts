@@ -46,48 +46,23 @@ export class UserRepository extends BaseRepository implements IUserRepository {
       const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
 
       // Get total count
-      let countQuery = `
-        SELECT COUNT(*) as total
-        FROM users u
-        LEFT JOIN roles r ON u.role_id = r.id
-      `;
+      let countQuery = `SELECT COUNT(*) as total FROM users u LEFT JOIN roles r ON u.role_id = r.id`;
       
       if (whereClause) {
-        countQuery += `\n        ${whereClause}`;
+        countQuery += ` ${whereClause}`;
       }
       
       const countResult = await this.executeQueryOne<{ total: number }>(countQuery, params);
       const total = countResult?.total || 0;
 
       // Get users with pagination
-      let usersQuery = `
-        SELECT 
-          u.id,
-          u.unique_id as uniqueId,
-          u.email,
-          u.first_name as firstName,
-          u.last_name as lastName,
-          u.portal_slug as portalSlug,
-          u.role_id as roleId,
-          u.is_active as isActive,
-          u.last_login_at as lastLoginAt,
-          u.created_at as createdAt,
-          u.updated_at as updatedAt,
-          r.name as roleName,
-          r.display_name as roleDisplayName,
-          r.level as roleLevel
-        FROM users u
-        LEFT JOIN roles r ON u.role_id = r.id
-      `;
+      let usersQuery = `SELECT u.id, u.unique_id as uniqueId, u.email, u.first_name as firstName, u.last_name as lastName, u.portal_slug as portalSlug, u.role_id as roleId, u.is_active as isActive, u.last_login_at as lastLoginAt, u.created_at as createdAt, u.updated_at as updatedAt, r.name as roleName, r.display_name as roleDisplayName, r.level as roleLevel FROM users u LEFT JOIN roles r ON u.role_id = r.id`;
       
       if (whereClause) {
-        usersQuery += `\n        ${whereClause}`;
+        usersQuery += ` ${whereClause}`;
       }
       
-      usersQuery += `
-        ORDER BY u.created_at DESC
-        LIMIT ? OFFSET ?
-      `;
+      usersQuery += ` ORDER BY u.created_at DESC LIMIT ? OFFSET ?`;
 
       const users = await this.executeQuery(usersQuery, [...params, limit, offset]);
 

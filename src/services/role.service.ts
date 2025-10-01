@@ -26,17 +26,13 @@ export class RoleService extends BaseService implements IRoleService {
    * Get all roles with optional filters
    */
   async getAllRoles(filters?: IRoleFilters): Promise<IRole[]> {
-    try {
-      this.logInfo('Getting all roles', { filters });
+    this.logInfo('Getting all roles', { filters });
 
-      const roles = await this.roleRepository.findAll(filters);
+    const roles = await this.roleRepository.findAll(filters);
 
-      this.logInfo('Roles retrieved successfully', { count: roles.length });
+    this.logInfo('Roles retrieved successfully', { count: roles.length });
 
-      return roles;
-    } catch (error) {
-      this.handleServiceError(error, 'Get all roles failed', { filters });
-    }
+    return roles;
   }
 
   /**

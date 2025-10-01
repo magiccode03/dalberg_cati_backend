@@ -44,7 +44,7 @@ export interface ILoginCredentials {
 }
 
 export interface ILoginResponse {
-  token: string;
+  accessToken: string;
   refreshToken: string;
   user: IUserWithRole;
 }
@@ -166,7 +166,7 @@ export interface IRoleRepository {
 
 // JWT interfaces
 export interface IJWTPayload {
-  userId: number;
+  userId: string;
   uniqueId: string;
   email: string;
   role?: string;

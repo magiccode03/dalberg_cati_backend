@@ -29,63 +29,59 @@ export class AuthService extends BaseService implements IAuthService {
    * Authenticate user and generate tokens
    */
   async login(credentials: ILoginCredentials): Promise<ILoginResponse> {
-    try {
-      this.logInfo('Attempting user login', { uniqueId: credentials.uniqueId });
+    this.logInfo('Attempting user login', { uniqueId: credentials.uniqueId });
 
-      // Find user by unique ID
-      const user = await this.userRepository.findByUniqueId(credentials.uniqueId);
-      if (!user) {
-        throw new AppError('Invalid credentials', 401);
-      }
-
-      // Verify password
-      if (!user.password) {
-        this.logError('Login failed: User password not found', { uniqueId: credentials.uniqueId });
-        throw new AppError('Invalid credentials', 401);
-      }
-
-      const bcrypt = require('bcrypt');
-      const isValidPassword = await bcrypt.compare(credentials.password, user.password);
-      
-      if (!isValidPassword) {
-        throw new AppError('Invalid credentials', 401);
-      }
-
-      // Update last login
-      await this.userRepository.updateLastLogin(user.id);
-
-      // Generate tokens
-      const tokenPayload = {
-        userId: user.id,
-        uniqueId: user.uniqueId,
-        email: user.email,
-        role: user.role?.name
-      };
-
-      const token = this.jwtService.generateToken(tokenPayload);
-      const refreshToken = this.jwtService.generateRefreshToken({
-        userId: user.id,
-        uniqueId: user.uniqueId,
-        email: user.email
-      });
-
-      // Remove password from response
-      const { password, ...userWithoutPassword } = user;
-
-      this.logInfo('User logged in successfully', { 
-        userId: user.id, 
-        uniqueId: user.uniqueId,
-        role: user.role?.name
-      });
-
-      return {
-        token,
-        refreshToken,
-        user: userWithoutPassword
-      };
-    } catch (error) {
-      this.handleServiceError(error, 'Login failed', { uniqueId: credentials.uniqueId });
+    // Find user by unique ID
+    const user = await this.userRepository.findByUniqueId(credentials.uniqueId);
+    if (!user) {
+      throw new AppError('Invalid credentials', 401);
     }
+
+    // Verify password
+    if (!user.password) {
+      this.logError('Login failed: User password not found', { uniqueId: credentials.uniqueId });
+      throw new AppError('Invalid credentials', 401);
+    }
+
+    const bcrypt = require('bcrypt');
+    const isValidPassword = await bcrypt.compare(credentials.password, user.password);
+    
+    if (!isValidPassword) {
+      throw new AppError('Invalid credentials', 401);
+    }
+
+    // Update last login
+    await this.userRepository.updateLastLogin(user.id);
+
+    // Generate tokens
+    const tokenPayload = {
+      userId: user.id.toString(),
+      uniqueId: user.uniqueId,
+      email: user.email,
+      role: user.role?.name
+    };
+
+    const token = this.jwtService.generateToken(tokenPayload);
+    const refreshToken = this.jwtService.generateRefreshToken({
+      userId: user.id.toString(),
+      uniqueId: user.uniqueId,
+      email: user.email
+    });
+
+    // Remove password from response
+    const { password, ...userWithoutPassword } = user;
+
+    this.logInfo('User logged in successfully', { 
+      userId: user.id, 
+      uniqueId: user.uniqueId,
+      role: user.role?.name
+    });
+
+    return {
+      accessToken: token,
+      refreshToken,
+      user: userWithoutPassword
+    };
   }
 
   /**
@@ -116,7 +112,7 @@ export class AuthService extends BaseService implements IAuthService {
 
       // Generate tokens for the new user
       const tokenPayload = {
-        userId: newUser.id,
+        userId: newUser.id.toString(),
         uniqueId: newUser.uniqueId,
         email: newUser.email,
         role: newUser.role?.name
@@ -124,7 +120,7 @@ export class AuthService extends BaseService implements IAuthService {
 
       const token = this.jwtService.generateToken(tokenPayload);
       const refreshToken = this.jwtService.generateRefreshToken({
-        userId: newUser.id,
+        userId: newUser.id.toString(),
         uniqueId: newUser.uniqueId,
         email: newUser.email
       });
@@ -140,7 +136,7 @@ export class AuthService extends BaseService implements IAuthService {
       });
 
       return {
-        token,
+        accessToken: token,
         refreshToken,
         user: userWithoutPassword
       };
@@ -164,14 +160,14 @@ export class AuthService extends BaseService implements IAuthService {
       const decoded = this.jwtService.verifyRefreshToken(refreshToken);
       
       // Get user
-      const user = await this.userRepository.findById(decoded.userId);
+      const user = await this.userRepository.findById(parseInt(decoded.userId));
       if (!user || !user.isActive) {
         throw new AppError('Invalid refresh token', 401);
       }
 
       // Generate new tokens
       const tokenPayload = {
-        userId: user.id,
+        userId: user.id.toString(),
         uniqueId: user.uniqueId,
         email: user.email,
         role: user.role?.name
@@ -179,7 +175,7 @@ export class AuthService extends BaseService implements IAuthService {
 
       const newToken = this.jwtService.generateToken(tokenPayload);
       const newRefreshToken = this.jwtService.generateRefreshToken({
-        userId: user.id,
+        userId: user.id.toString(),
         uniqueId: user.uniqueId,
         email: user.email
       });
@@ -193,7 +189,7 @@ export class AuthService extends BaseService implements IAuthService {
       });
 
       return {
-        token: newToken,
+        accessToken: newToken,
         refreshToken: newRefreshToken,
         user: userWithoutPassword
       };
