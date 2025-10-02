@@ -1,7 +1,6 @@
 import {
   IAcWiseReportService,
-  IAcWiseReportResponse,
-  IAcWiseReportFilters
+  IAcWiseReportResponse
 } from '@/interfaces/dataquality/ac-wise-report.interfaces';
 import { AcWiseReportRepository } from '@/repositories/dataquality/ac-wise-report.repository';
 import { logger } from '@/utils/logger';
@@ -13,11 +12,11 @@ export class AcWiseReportService implements IAcWiseReportService {
     this.acWiseReportRepository = new AcWiseReportRepository();
   }
 
-  async getAcWiseReport(filters: IAcWiseReportFilters): Promise<IAcWiseReportResponse> {
+  async getAcWiseReport(): Promise<IAcWiseReportResponse> {
     try {
-      logger.info('AcWiseReportService: Getting AC wise report information', { filters });
+      logger.info('AcWiseReportService: Getting AC wise report information');
 
-      const result = await this.acWiseReportRepository.getAcWiseReport(filters);
+      const result = await this.acWiseReportRepository.getAcWiseReport();
 
       logger.info('AcWiseReportService: Successfully retrieved AC wise report', {
         total_records: result.data.length,
