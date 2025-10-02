@@ -233,18 +233,5 @@ export class InterviewLogQueryDto {
   collect_device_id?: string;
 }
 
-/**
- * DTO for single interview detail by server ID
- */
-export class InterviewDetailDto {
-  /**
-   * Server ID of the interview
-   */
-  @Type(() => Number)
-  @IsInt({ message: 'Server ID must be an integer' })
-  @Min(1, { message: 'Server ID must be at least 1' })
-  server_id: number;
-}
-
 // Export the main DTO as default
 export default InterviewLogQueryDto;

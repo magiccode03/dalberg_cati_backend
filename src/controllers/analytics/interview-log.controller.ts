@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { InterviewLogService } from '@/services/interview-log.service';
 import { asyncHandler } from '@/utils/error-handler';
 import { ResponseHelper } from '@/utils/response';
-import { InterviewLogQueryDto, InterviewDetailDto } from '@/dto/interview-log.dto';
+import { InterviewLogQueryDto } from '@/dto/interview-log.dto';
 import { plainToClass } from 'class-transformer';
 import { validate } from 'class-validator';
 

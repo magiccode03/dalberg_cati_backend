@@ -1,8 +1,7 @@
 import { InterviewLogRepository } from '@/repositories/interview-log.repository';
 import { 
   InterviewLogQueryParams, 
-  InterviewLogResponse, 
-  InterviewDetailResponse 
+  InterviewLogResponse
 } from '@/interfaces/interview-log.interfaces';
 
 /**
