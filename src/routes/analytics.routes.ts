@@ -44,7 +44,7 @@ import {
 } from '@/dto/reports.dto';
 
 // Import interview log DTOs
-import { InterviewLogQueryDto, InterviewDetailDto as InterviewLogDetailDto } from '@/dto/interview-log.dto';
+import { InterviewLogQueryDto } from '@/dto/interview-log.dto';
 
 // Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
