@@ -43,8 +43,12 @@ import {
   ProgressReportDto
 } from '@/dto/reports.dto';
 
+// Import interview log DTOs
+import { InterviewLogQueryDto, InterviewDetailDto as InterviewLogDetailDto } from '@/dto/interview-log.dto';
+
 // Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
+import { interviewLogController } from '@/controllers/analytics/interview-log.controller';
 import fieldworkProgressRoutes from '@/routes/fd/fieldwork-progress.routes';
 import basicDemographicsRoutes from '@/routes/fd/basic-demographics.routes';
 import demographicsCasteRoutes from '@/routes/fd/demographics-caste.routes';
@@ -1711,5 +1715,53 @@ router.use('/demographics', basicDemographicsRoutes);
 
 // Demographics Caste Routes
 router.use('/demographics/caste', demographicsCasteRoutes);
+
+/**
+ * ========================================
+ * INTERVIEW LOG ROUTES
+ * ========================================
+ */
+
+/**
+ * @swagger
+ * /api/overview/interview-log:
+ *   get:
+ *     summary: "Get interview logs with comprehensive filtering"
+ *     description: "PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking with advanced filtering capabilities"
+ *     tags: [Interview Log]
+ *     security:
+ *       - bearerAuth: []
+ */
+
+/**
+ * GET /api/overview/interview-log
+ * Get interview logs with filtering and pagination
+ * PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking
+ */
+router.get('/overview/interview-log', 
+  requireAuthMiddleware,
+  validateQuery(InterviewLogQueryDto),
+  asyncHandler(interviewLogController.getInterviewLogs)
+);
+
+/**
+ * GET /api/overview/interview-log/:server_id
+ * Get single interview detail by server ID
+ * PRIMARY USED IN PMT DASHBOARD - Interview detail view
+ */
+router.get('/overview/interview-log/:server_id', 
+  requireAuthMiddleware,
+  asyncHandler(interviewLogController.getInterviewDetail)
+);
+
+/**
+ * GET /api/overview/interview-log/filter-options
+ * Get available filter options for interview log interface
+ * PRIMARY USED IN PMT DASHBOARD - Filter options for UI
+ */
+router.get('/overview/interview-log/filter-options', 
+  requireAuthMiddleware,
+  asyncHandler(interviewLogController.getFilterOptions)
+);
 
 export default router;
