@@ -167,14 +167,6 @@ export interface QCDetails {
 }
 
 // Single interview detail response
-export interface InterviewDetailResponse {
-  interview: InterviewRecord;
-  related_data: {
-    ac_details?: ACDetails;
-    polling_station?: PollingStationDetails;
-    qc_details?: QCDetails;
-  };
-}
 
 // Pagination interface
 export interface Pagination {
