@@ -1,0 +1,57 @@
+/**
+ * Master Polling Station Dynamic Interfaces
+ * 
+ * This file defines TypeScript interfaces for the Master Polling Station Dynamic API
+ * which provides polling station data with interview limits and search functionality.
+ */
+
+// Master Polling Station Dynamic entity with 9 required keys (without id)
+export interface IMasterPollingStationDynamic {
+  ac_code: number;
+  lot_no: number;
+  ac_lot: string;
+  polling_station_no: string;
+  polling_station_name: string;
+  polling_station_name_l2: string | null;
+  polling_station_location: string | null;
+  valid_interview: number;
+  valid_interview_limit: number;
+}
+
+// Search/Filter parameters for Master Polling Station Dynamic
+export interface IMasterPollingStationDynamicSearch {
+  polling_station_name?: string; // LIKE search
+  polling_station_no?: string;   // LIKE search
+  ac_code?: number;              // exact match filter
+  page?: number;
+  limit?: number;
+}
+
+// Paginated list response
+export interface IMasterPollingStationDynamicList {
+  polling_stations: IMasterPollingStationDynamic[];
+  total_count: number;
+  current_page: number;
+  total_pages: number;
+  has_next: boolean;
+  has_previous: boolean;
+}
+
+// Filter options for dropdowns
+export interface IMasterPollingStationDynamicFilters {
+  ac_codes: Array<{ac_code: number, count: number}>;
+}
+
+// Repository interface
+export interface IMasterPollingStationDynamicRepository {
+  getMasterPollingStationDynamicList(searchParams: IMasterPollingStationDynamicSearch): Promise<IMasterPollingStationDynamicList>;
+  getMasterPollingStationDynamicFilters(): Promise<IMasterPollingStationDynamicFilters>;
+  getMasterPollingStationDynamicSearch(searchParams: { polling_station_no?: string, polling_station_name?: string, ac_code?: number, page: number, limit: number }): Promise<IMasterPollingStationDynamicList>;
+}
+
+// Service interface
+export interface IMasterPollingStationDynamicService {
+  getMasterPollingStationDynamicList(searchParams: IMasterPollingStationDynamicSearch): Promise<IMasterPollingStationDynamicList>;
+  getMasterPollingStationDynamicFilters(): Promise<IMasterPollingStationDynamicFilters>;
+  getMasterPollingStationDynamicSearch(searchParams: { polling_station_no?: string, polling_station_name?: string, ac_code?: number, page: number, limit: number }): Promise<IMasterPollingStationDynamicList>;
+}
