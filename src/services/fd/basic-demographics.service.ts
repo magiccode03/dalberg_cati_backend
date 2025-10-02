@@ -248,10 +248,22 @@ export class BasicDemographicsService {
   /**
    * Get view type based on progress type and filters
    */
-  private getViewType(progressType: string, filters: IBasicDemographicsFilters): string {
+  private getViewType(progressType: string, filters: IBasicDemographicsFilters): 'pc_progress' | 'district_progress' | 'zone_progress' | 'ac_progress' | 'ac_progress_filtered' | 'pc_progress_filtered' | 'district_progress_filtered' | 'zone_progress_filtered' {
     const hasFilters = this.hasDemographicFilters(filters);
     const suffix = hasFilters ? '_filtered' : '';
-    return `${progressType}_progress${suffix}` as any;
+    
+    switch (progressType) {
+      case 'pc':
+        return hasFilters ? 'pc_progress_filtered' : 'pc_progress';
+      case 'district':
+        return hasFilters ? 'district_progress_filtered' : 'district_progress';
+      case 'zone':
+        return hasFilters ? 'zone_progress_filtered' : 'zone_progress';
+      case 'ac':
+        return hasFilters ? 'ac_progress_filtered' : 'ac_progress';
+      default:
+        return hasFilters ? 'ac_progress_filtered' : 'ac_progress';
+    }
   }
 
   /**
