@@ -1,0 +1,474 @@
+import { executeAnalyticsQuery } from '@/database/analytics';
+import { 
+  RejectionReportQueryParams, 
+  RejectionReportResponse,
+  RejectionInterviewRecord,
+  RejectionDBResult,
+  QualityFilterInfo,
+  LevelFilterInfo,
+  DateRangeInfo,
+  RejectionSummary,
+  REJECTION_STATUS,
+  REJECTION_REASONS,
+  QUALITY_REPORT_STATUS
+} from '@/interfaces/rejection-report.interfaces';
+
+/**
+ * Rejection Report Repository
+ * Handles database operations for rejection report data
+ * Based on rejection_report_api.md specifications
+ */
+export class RejectionReportRepository {
+
+  /**
+   * Get rejection report with filtering and pagination
+   */
+  async getRejectionReport(params: RejectionReportQueryParams, agencyId: number): Promise<RejectionReportResponse> {
+    const filters = params;
+
+    // Build the main query
+    let query = `
+      SELECT 
+        i.server_id,
+        i.interview_date,
+        i.ac_code,
+        i.ps_code,
+        i.interviewer_id,
+        i.supervisor_id,
+        i.user_id,
+        i.respondent_name,
+        i.mobile_no,
+        i.status,
+        i.status_reason_reject,
+        i.total_duration,
+        i.audio_duration,
+        i.audio_qc_id,
+        i.audio1_status,
+        i.qc_recheck_status_audio,
+        i.outcome_color,
+        i.qc_scenario_color,
+        i.agency_id,
+        i.device_id,
+        i.start_time,
+        i.end_time,
+        i.created_at,
+        i.updated_at,
+        -- Related data from joins
+        ac.ac_name,
+        ac.district_name,
+        ac.pc_name,
+        ps.polling_station_name as ps_name,
+        a.agency_name
+      FROM interview i
+      LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
+      LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
+      LEFT JOIN agency a ON i.agency_id = a.id
+      WHERE i.status = ${REJECTION_STATUS.REJECT}
+        AND i.agency_id = ?
+    `;
+
+    const queryParams: any[] = [agencyId];
+    const whereConditions: string[] = [];
+
+    // Apply date range filters
+    this.applyDateRangeFilter(filters, whereConditions, queryParams);
+
+    // Apply level-based filters
+    this.applyLevelFilters(filters, whereConditions, queryParams);
+
+    // Apply quality status filters
+    if (filters.qualityreportstatus) {
+      this.applyQualityStatusFilter(filters.qualityreportstatus, whereConditions, queryParams);
+    }
+
+    // Apply search filters
+    if (filters.server_id !== undefined) {
+      whereConditions.push('i.server_id = ?');
+      queryParams.push(filters.server_id);
+    }
+
+    if (filters.mobile_no !== undefined) {
+      whereConditions.push('i.mobile_no = ?');
+      queryParams.push(filters.mobile_no);
+    }
+
+
+    // Add WHERE conditions to query
+    if (whereConditions.length > 0) {
+      query += ' AND ' + whereConditions.join(' AND ');
+    }
+
+    // Add sorting
+    query += ' ORDER BY i.interview_date DESC, i.server_id ASC';
+
+    // Execute main query
+    const results = await executeAnalyticsQuery(query, queryParams) as RejectionDBResult[];
+
+    // Transform results
+    const interviews = results.map(row => this.transformRejectionRecord(row));
+
+    // Build response
+    const response: RejectionReportResponse = {
+      interviews,
+      pagination: {
+        current_page: 1,
+        per_page: interviews.length,
+        total_count: interviews.length,
+        total_pages: 1
+      },
+      filters_applied: filters,
+      sorting: {
+        field: 'interview_date',
+        direction: 'DESC'
+      }
+    };
+
+    // Add quality filter info if applicable
+    if (filters.qualityreportstatus) {
+      response.quality_filter = this.getQualityFilterInfo(filters.qualityreportstatus);
+    }
+
+    // Add level filter info if applicable
+    if (filters.report_level) {
+      response.level_filter = this.getLevelFilterInfo(filters);
+    }
+
+    // Add date range info if custom dates
+    if (filters.report_days === 'custom' && filters.custom_date && filters.custom_date_end) {
+      response.date_range = this.getDateRangeInfo(filters.custom_date, filters.custom_date_end);
+    }
+
+    // Add summary for custom date ranges
+    if (filters.report_days === 'custom') {
+      response.summary = await this.getRejectionSummary(filters, agencyId);
+    }
+
+    return response;
+  }
+
+  /**
+   * Apply date range filters to the query
+   */
+  private applyDateRangeFilter(filters: RejectionReportQueryParams, whereConditions: string[], queryParams: any[]): void {
+    const reportDays = filters.report_days || 'all';
+
+    switch (reportDays) {
+      case 'today':
+        whereConditions.push('i.interview_date = CURDATE()');
+        break;
+      case 'yesterday':
+        whereConditions.push('i.interview_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)');
+        break;
+      case 'dby':
+        whereConditions.push('i.interview_date = DATE_SUB(CURDATE(), INTERVAL 2 DAY)');
+        break;
+      case 'l3':
+        whereConditions.push('i.interview_date >= DATE_SUB(CURDATE(), INTERVAL 3 DAY)');
+        whereConditions.push('i.interview_date < CURDATE()');
+        break;
+      case 'l7':
+        whereConditions.push('i.interview_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+        whereConditions.push('i.interview_date < CURDATE()');
+        break;
+      case 'l15':
+        whereConditions.push('i.interview_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY)');
+        whereConditions.push('i.interview_date < CURDATE()');
+        break;
+      case 'currentmonth':
+        whereConditions.push('i.interview_date >= DATE_FORMAT(CURDATE(), "%Y-%m-01")');
+        whereConditions.push('i.interview_date < CURDATE()');
+        break;
+      case 'custom':
+        if (filters.custom_date) {
+          whereConditions.push('i.interview_date >= ?');
+          queryParams.push(filters.custom_date);
+        }
+        if (filters.custom_date_end) {
+          whereConditions.push('i.interview_date <= ?');
+          queryParams.push(filters.custom_date_end);
+        }
+        break;
+      case 'all':
+      default:
+        whereConditions.push('i.interview_date <= CURDATE()');
+        break;
+    }
+  }
+
+  /**
+   * Apply level-based filters to the query
+   */
+  private applyLevelFilters(filters: RejectionReportQueryParams, whereConditions: string[], queryParams: any[]): void {
+    if (!filters.report_level) return;
+
+    switch (filters.report_level) {
+      case 'ac':
+        if (filters.ac_code) {
+          whereConditions.push('i.ac_code = ?');
+          queryParams.push(filters.ac_code);
+        }
+        break;
+      case 'polingstation':
+        if (filters.ac_code) {
+          whereConditions.push('i.ac_code = ?');
+          queryParams.push(filters.ac_code);
+        }
+        break;
+      case 'interviewer':
+        if (filters.interviewer_id) {
+          whereConditions.push('i.interviewer_id = ?');
+          queryParams.push(filters.interviewer_id);
+        }
+        break;
+    }
+  }
+
+  /**
+   * Apply quality status filters to the query
+   */
+  private applyQualityStatusFilter(qualityStatus: string, whereConditions: string[], queryParams: any[]): void {
+    switch (qualityStatus) {
+      case 'autorejectstatus':
+        whereConditions.push(`i.status_reason_reject IN (${REJECTION_REASONS.MIN_TIME}, ${REJECTION_REASONS.REPEAT_MOBILE}, ${REJECTION_REASONS.OUT_OF_RANGE_POLING_STATION}, ${REJECTION_REASONS.NO_AUDIO_NO_PHONE})`);
+        break;
+      case 'shortinterviewstatus':
+        whereConditions.push(`i.status_reason_reject = ${REJECTION_REASONS.MIN_TIME}`);
+        break;
+      case 'duplicatemobilenumberstatus':
+        whereConditions.push(`i.status_reason_reject = ${REJECTION_REASONS.REPEAT_MOBILE}`);
+        break;
+      case 'noaudionomobilestatus':
+        whereConditions.push(`i.status_reason_reject = ${REJECTION_REASONS.NO_AUDIO_NO_PHONE}`);
+        break;
+      case 'gpsrejectedstatus':
+        whereConditions.push(`i.status_reason_reject IN (${REJECTION_REASONS.GPS}, ${REJECTION_REASONS.GPS_BULK})`);
+        break;
+      case 'autorejectedstatus':
+        whereConditions.push(`(i.status_reason_reject = ${REJECTION_REASONS.AUDIO} OR i.audio_qc_status = ${REJECTION_REASONS.AUDIO_INCONCLUSIVE})`);
+        break;
+      case 'rtastatus':
+        whereConditions.push(`i.status_reason_reject = ${REJECTION_REASONS.LESS_RTA}`);
+        break;
+      case 'reautorejectedstatus':
+        whereConditions.push(`(i.status IN (20, 80) AND (i.status_reason_reject = ${REJECTION_REASONS.AUDIO} OR i.audio_qc_status = ${REJECTION_REASONS.AUDIO_INCONCLUSIVE}) AND i.qc_recheck_audio = 2)`);
+        break;
+      case 'qcrejectstatus':
+        whereConditions.push(`(i.outcome_color = 'red' AND i.status_reason_reject IN (${REJECTION_REASONS.QC_WRONG_NUMBER}, ${REJECTION_REASONS.QC_WRONG_NAME}, ${REJECTION_REASONS.QC_NO_INTERVIEW}, ${REJECTION_REASONS.QC_REFUSED}, ${REJECTION_REASONS.QC_NOT_ASKED}, ${REJECTION_REASONS.QC_OTHER_63}, ${REJECTION_REASONS.QC_OTHER_62}))`);
+        break;
+    }
+  }
+
+  /**
+   * Transform database result to RejectionInterviewRecord
+   */
+  private transformRejectionRecord(row: RejectionDBResult): RejectionInterviewRecord {
+    return {
+      server_id: row.server_id,
+      interview_date: row.interview_date,
+      ac_code: row.ac_code,
+      ac_name: row.ac_name,
+      district_name: row.district_name,
+      pc_name: row.pc_name,
+      ps_code: row.ps_code,
+      ps_name: row.ps_name,
+      interviewer_id: row.interviewer_id,
+      supervisor_id: row.supervisor_id,
+      user_id: row.user_id,
+      respondent_name: row.respondent_name,
+      mobile_no: row.mobile_no,
+      status: row.status,
+      status_reason_reject: row.status_reason_reject,
+      fail_reason: this.getFailReason(row.status_reason_reject),
+      total_duration: row.total_duration,
+      audio_duration: row.audio_duration,
+      audio_qc_id: row.audio_qc_id,
+      audio_fail_reason: this.getAudioFailReason(row.audio1_status),
+      audio1_status: row.audio1_status,
+      audio1_status_label: this.getAudio1StatusLabel(row.audio1_status),
+      qc_recheck_status_audio: row.qc_recheck_status_audio,
+      qc_recheck_status_audio_label: this.getQCStatusLabel(row.qc_recheck_status_audio),
+      outcome_color: row.outcome_color,
+      qc_scenario_color: row.qc_scenario_color,
+      qc_outcome: this.getQCOutcome(row.outcome_color),
+      agency_id: row.agency_id,
+      agency_name: row.agency_name,
+      device_id: row.device_id,
+      start_time: row.start_time,
+      end_time: row.end_time,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      
+      // Availability flags
+      audio_available: !!row.audio_qc_id,
+      gps_available: row.status_reason_reject !== undefined && 
+        [REJECTION_REASONS.GPS, REJECTION_REASONS.GPS_BULK, REJECTION_REASONS.OUT_OF_RANGE_POLING_STATION].includes(row.status_reason_reject as any)
+    };
+  }
+
+  /**
+   * Get quality filter information
+   */
+  private getQualityFilterInfo(qualityStatus: string): QualityFilterInfo {
+    const statusInfo = QUALITY_REPORT_STATUS[qualityStatus as keyof typeof QUALITY_REPORT_STATUS];
+    
+    const statusCodes: number[] = [];
+    switch (qualityStatus) {
+      case 'autorejectstatus':
+        statusCodes.push(REJECTION_REASONS.MIN_TIME, REJECTION_REASONS.REPEAT_MOBILE, REJECTION_REASONS.OUT_OF_RANGE_POLING_STATION, REJECTION_REASONS.NO_AUDIO_NO_PHONE);
+        break;
+      case 'shortinterviewstatus':
+        statusCodes.push(REJECTION_REASONS.MIN_TIME);
+        break;
+      case 'duplicatemobilenumberstatus':
+        statusCodes.push(REJECTION_REASONS.REPEAT_MOBILE);
+        break;
+      case 'noaudionomobilestatus':
+        statusCodes.push(REJECTION_REASONS.NO_AUDIO_NO_PHONE);
+        break;
+      case 'gpsrejectedstatus':
+        statusCodes.push(REJECTION_REASONS.GPS, REJECTION_REASONS.GPS_BULK);
+        break;
+      case 'autorejectedstatus':
+        statusCodes.push(REJECTION_REASONS.AUDIO, REJECTION_REASONS.AUDIO_INCONCLUSIVE);
+        break;
+      case 'rtastatus':
+        statusCodes.push(REJECTION_REASONS.LESS_RTA);
+        break;
+      case 'qcrejectstatus':
+        statusCodes.push(REJECTION_REASONS.QC_WRONG_NUMBER, REJECTION_REASONS.QC_WRONG_NAME, REJECTION_REASONS.QC_NO_INTERVIEW, REJECTION_REASONS.QC_REFUSED, REJECTION_REASONS.QC_NOT_ASKED);
+        break;
+    }
+
+    return {
+      type: statusInfo || 'Unknown',
+      description: `Interviews rejected due to ${statusInfo?.toLowerCase() || 'unknown reasons'}`,
+      status_codes: statusCodes
+    };
+  }
+
+  /**
+   * Get level filter information
+   */
+  private getLevelFilterInfo(filters: RejectionReportQueryParams): LevelFilterInfo {
+    const levelType = filters.report_level || 'all';
+    let levelId: string | number | undefined;
+
+    switch (levelType) {
+      case 'ac':
+        levelId = filters.ac_code;
+        break;
+      case 'interviewer':
+        levelId = filters.interviewer_id;
+        break;
+      case 'polingstation':
+        levelId = filters.ac_code;
+        break;
+    }
+
+    return {
+      type: `${levelType.charAt(0).toUpperCase() + levelType.slice(1)} Level`,
+      level_id: levelId,
+      total_rejections: 0 // This would be calculated from the actual results
+    };
+  }
+
+  /**
+   * Get date range information
+   */
+  private getDateRangeInfo(startDate: string, endDate: string): DateRangeInfo {
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const totalDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+
+    return {
+      start_date: startDate,
+      end_date: endDate,
+      total_days: totalDays
+    };
+  }
+
+  /**
+   * Get rejection summary statistics
+   */
+  private async getRejectionSummary(filters: RejectionReportQueryParams, agencyId: number): Promise<RejectionSummary> {
+    // This would involve multiple queries to get different rejection categories
+    // For now, returning a placeholder structure
+    return {
+      total_rejections: 0,
+      system_failures: 0,
+      gps_failures: 0,
+      audio_qc_failures: 0,
+      manual_rejections: 0
+    };
+  }
+
+  /**
+   * Helper methods for label transformation
+   */
+  private getFailReason(statusReasonReject?: number): string {
+    if (!statusReasonReject) return 'Unknown';
+    
+    const reasonMap: { [key: number]: string } = {
+      [REJECTION_REASONS.MIN_TIME]: 'System Fail : Short Interview',
+      [REJECTION_REASONS.REPEAT_MOBILE]: 'System Fail: Duplicate Mobile Number',
+      [REJECTION_REASONS.NO_AUDIO_NO_PHONE]: 'System Fail: No Audio',
+      [REJECTION_REASONS.AUDIO]: 'Audio QC Fail',
+      [REJECTION_REASONS.GPS]: 'GPS Check Fail',
+      [REJECTION_REASONS.GPS_BULK]: 'GPS Check Fail',
+      [REJECTION_REASONS.AUDIO_INCONCLUSIVE]: 'Audio QC Fail',
+      [REJECTION_REASONS.LESS_RTA]: 'N+W+RTA Rejected (Manually)',
+      [REJECTION_REASONS.OUT_OF_RANGE_POLING_STATION]: 'System Fail: PS Out of Range'
+    };
+    
+    return reasonMap[statusReasonReject] || 'Unknown Rejection';
+  }
+
+  private getAudioFailReason(audio1Status?: number): string {
+    if (!audio1Status) return '';
+    
+    const audioReasons: { [key: number]: string } = {
+      1: 'Survey Conversation can be heard',
+      2: 'Complete Blank Audios',
+      3: 'Irrelevant Audios',
+      4: 'Only the Interviewer voice can be heard',
+      5: 'Interviewer acting as respondent',
+      6: 'Only Background voice',
+      7: 'Inconclusive',
+      8: 'Pre Recorded Audios'
+    };
+    
+    return audioReasons[audio1Status] || 'Unknown';
+  }
+
+  private getAudio1StatusLabel(status?: number): string {
+    return this.getAudioFailReason(status);
+  }
+
+  private getQCStatusLabel(status?: number): string {
+    if (!status) return 'NA';
+    
+    const statusMap: { [key: number]: string } = {
+      0: 'NA',
+      1: 'Pass',
+      2: 'Fail',
+      3: 'Pending'
+    };
+    
+    return statusMap[status] || 'Unknown';
+  }
+
+  private getQCOutcome(outcomeColor?: string): string {
+    switch (outcomeColor) {
+      case 'green':
+        return 'Pass';
+      case 'red':
+        return 'Fail';
+      case 'amber':
+        return 'Pending';
+      case 'blue':
+        return 'Review';
+      default:
+        return 'Unknown';
+    }
+  }
+}

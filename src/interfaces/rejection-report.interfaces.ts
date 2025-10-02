@@ -1,0 +1,219 @@
+/**
+ * Rejection Report Interfaces
+ * Based on rejection_report_api.md specifications
+ */
+
+// Query parameters interface for rejection report filtering
+export interface RejectionReportQueryParams {
+  // Date filters
+  report_days?: string; // 'today', 'yesterday', 'l7', 'l15', 'currentmonth', 'custom', 'all'
+  custom_date?: string; // Start date for custom range (YYYY-MM-DD)
+  custom_date_end?: string; // End date for custom range (YYYY-MM-DD)
+  
+  // Level-based filters
+  report_level?: string; // 'ac', 'interviewer', 'polingstation'
+  ac_code?: number;
+  interviewer_id?: string;
+  
+  // Quality status filters
+  qualityreportstatus?: string; // 'autorejectstatus', 'shortinterviewstatus', 'audiorejectedstatus', etc.
+  
+  // Search filters
+  server_id?: number;
+  mobile_no?: string;
+  
+}
+
+// Main rejection interview record interface
+export interface RejectionInterviewRecord {
+  server_id: number;
+  interview_date: string;
+  ac_code?: number;
+  ac_name?: string;
+  district_name?: string;
+  pc_name?: string;
+  ps_code?: number;
+  ps_name?: string;
+  interviewer_id?: string;
+  supervisor_id?: string;
+  user_id?: string;
+  respondent_name?: string;
+  mobile_no?: string;
+  status: number;
+  status_reason_reject?: number;
+  fail_reason?: string;
+  total_duration?: number;
+  audio_duration?: number;
+  audio_qc_id?: string;
+  audio_fail_reason?: string;
+  audio1_status?: number;
+  audio1_status_label?: string;
+  qc_recheck_status_audio?: number;
+  qc_recheck_status_audio_label?: string;
+  outcome_color?: string;
+  qc_scenario_color?: string;
+  qc_outcome?: string;
+  agency_id?: number;
+  agency_name?: string;
+  device_id?: string;
+  start_time?: string;
+  end_time?: string;
+  created_at?: string;
+  updated_at?: string;
+  
+  // Availability flags
+  audio_available?: boolean;
+  gps_available?: boolean;
+}
+
+// Pagination interface
+export interface RejectionReportPagination {
+  current_page: number;
+  per_page: number;
+  total_count: number;
+  total_pages: number;
+}
+
+// Quality filter information
+export interface QualityFilterInfo {
+  type: string;
+  description: string;
+  status_codes: number[];
+}
+
+// Level filter information
+export interface LevelFilterInfo {
+  type: string;
+  level_id?: string | number;
+  total_rejections: number;
+}
+
+// Date range information
+export interface DateRangeInfo {
+  start_date: string;
+  end_date: string;
+  total_days: number;
+}
+
+// Summary statistics
+export interface RejectionSummary {
+  total_rejections: number;
+  system_failures: number;
+  gps_failures: number;
+  audio_qc_failures: number;
+  manual_rejections: number;
+}
+
+// Main response interface
+export interface RejectionReportResponse {
+  interviews: RejectionInterviewRecord[];
+  pagination: RejectionReportPagination;
+  filters_applied: Partial<RejectionReportQueryParams>;
+  sorting: {
+    field: string;
+    direction: 'ASC' | 'DESC';
+  };
+  quality_filter?: QualityFilterInfo;
+  level_filter?: LevelFilterInfo;
+  date_range?: DateRangeInfo;
+  summary?: RejectionSummary;
+  message?: string;
+}
+
+// Status constants
+export const REJECTION_STATUS = {
+  REJECT: 20
+} as const;
+
+// Rejection reason constants
+export const REJECTION_REASONS = {
+  // System Rejection Reasons
+  MIN_TIME: 21,                    // Short Interview
+  REPEAT_MOBILE: 22,               // Duplicate Mobile
+  LESS_GAP: 23,                    // Less Gap
+  NO_AUDIO_NO_PHONE: 24,           // No Audio
+  AUDIO: 25,                       // Audio QC Fail
+  GPS: 26,                         // GPS Out of Range
+  GPS_BULK: 27,                    // GPS Bulk Rejection
+  AUDIO_INCONCLUSIVE: 36,          // Audio Inconclusive
+  LESS_RTA: 39,                    // RTA Rejection
+  OUT_OF_RANGE_POLING_STATION: 50, // PS Out of Range
+  
+  // Tele QC Rejection Reasons
+  QC_WRONG_NUMBER: 31,             // Wrong Number
+  QC_WRONG_NAME: 32,               // Wrong Name
+  QC_NO_INTERVIEW: 33,             // No Interview
+  QC_REFUSED: 34,                  // Refused
+  QC_NOT_ASKED: 35,                // Not Asked
+  QC_OTHER_62: 62,                 // Other QC reason
+  QC_OTHER_63: 63                  // Other QC reason
+} as const;
+
+// Quality report status options
+export const QUALITY_REPORT_STATUS = {
+  'autorejectstatus': 'System Fail',
+  'shortinterviewstatus': 'System Fail : Short Interview',
+  'duplicatemobilenumberstatus': 'System Fail: Duplicate Mobile Number',
+  'noaudionomobilestatus': 'System Fail: No Audio',
+  'gpsrejectedstatus': 'GPS Check Fail',
+  'autorejectedstatus': 'Audio QC Fail',
+  'rtastatus': 'N+W+RTA Rejected (Manually)',
+  'reautorejectedstatus': 'Audio Re-QC Fail',
+  'qcrejectstatus': 'Tele QC Fail'
+} as const;
+
+// Report level options
+export const REPORT_LEVELS = {
+  0: 'All',
+  'ac': 'AC Level',
+  'interviewer': 'Interviewer Level',
+  'polingstation': 'Polling Station Level'
+} as const;
+
+// Date range options
+export const REPORT_DAYS = {
+  'all': 'All',
+  'today': 'Today',
+  'yesterday': 'Yesterday',
+  'dby': 'Day Before Yesterday',
+  'l3': 'Last 3 Days',
+  'l7': 'Last 7 Days',
+  'l15': 'Last 15 Days',
+  'currentmonth': 'Current Month',
+  'custom': 'Custom Date'
+} as const;
+
+// Database result type
+export interface RejectionDBResult {
+  server_id: number;
+  interview_date: string;
+  ac_code?: number;
+  ps_code?: number;
+  interviewer_id?: string;
+  supervisor_id?: string;
+  user_id?: string;
+  respondent_name?: string;
+  mobile_no?: string;
+  status: number;
+  status_reason_reject?: number;
+  total_duration?: number;
+  audio_duration?: number;
+  audio_qc_id?: string;
+  audio1_status?: number;
+  qc_recheck_status_audio?: number;
+  outcome_color?: string;
+  qc_scenario_color?: string;
+  agency_id?: number;
+  device_id?: string;
+  start_time?: string;
+  end_time?: string;
+  created_at?: string;
+  updated_at?: string;
+  
+  // Related data from joins
+  ac_name?: string;
+  district_name?: string;
+  pc_name?: string;
+  ps_name?: string;
+  agency_name?: string;
+}

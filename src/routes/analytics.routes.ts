@@ -46,9 +46,13 @@ import {
 // Import interview log DTOs
 import { InterviewLogQueryDto } from '@/dto/interview-log.dto';
 
+// Import rejection report DTOs
+import { RejectionReportQueryDto, RejectionReportExportDto } from '@/dto/rejection-report.dto';
+
 // Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
 import { interviewLogController } from '@/controllers/analytics/interview-log.controller';
+import { rejectionReportController } from '@/controllers/analytics/rejection-report.controller';
 import { dropdownController } from '@/controllers/dropdown.controller';
 import fieldworkProgressRoutes from '@/routes/fd/fieldwork-progress.routes';
 import basicDemographicsRoutes from '@/routes/fd/basic-demographics.routes';
@@ -1797,6 +1801,55 @@ router.get('/dropdown/users',
 router.get('/dropdown/interviewers', 
   requireAuthMiddleware,
   asyncHandler(dropdownController.getInterviewers)
+);
+
+/**
+ * ========================================
+ * REJECTION REPORT ROUTES
+ * ========================================
+ */
+
+/**
+ * @swagger
+ * /api/progress/rejectreport:
+ *   get:
+ *     summary: "Get rejection report with comprehensive filtering"
+ *     description: "PRIMARY USED IN PMT DASHBOARD - Rejection report monitoring and analysis with advanced filtering capabilities"
+ *     tags: [Rejection Report]
+ *     security:
+ *       - bearerAuth: []
+ */
+
+/**
+ * GET /api/progress/rejectreport
+ * Get rejection report with filtering and pagination
+ * PRIMARY USED IN PMT DASHBOARD - Rejection report monitoring and analysis
+ */
+router.get('/progress/rejectreport', 
+  requireAuthMiddleware,
+  validateQuery(RejectionReportQueryDto),
+  asyncHandler(rejectionReportController.getRejectionReport)
+);
+
+/**
+ * GET /api/progress/rejectreport/export
+ * Export rejection report data to CSV/Excel
+ * PRIMARY USED IN PMT DASHBOARD - Rejection report data export
+ */
+router.get('/progress/rejectreport/export', 
+  requireAuthMiddleware,
+  validateQuery(RejectionReportExportDto),
+  asyncHandler(rejectionReportController.exportRejectionReport)
+);
+
+/**
+ * GET /api/progress/rejectreport/filter-options
+ * Get filter options for rejection report interface
+ * PRIMARY USED IN PMT DASHBOARD - Rejection report filter options
+ */
+router.get('/progress/rejectreport/filter-options', 
+  requireAuthMiddleware,
+  asyncHandler(rejectionReportController.getFilterOptions)
 );
 
 export default router;
