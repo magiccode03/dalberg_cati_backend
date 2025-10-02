@@ -2865,6 +2865,90 @@ router.get('/dashboard/master-ac-caste/list',
 
 /**
  * @swagger
+ * /api/dashboard/master-ac-caste/search:
+ *   get:
+ *     summary: Get Master AC Caste with unified search filters (ac_code, caste_name, caste_code) (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code
+ *       - in: query
+ *         name: caste_name
+ *         schema:
+ *           type: string
+ *         description: Filter by caste name (partial match)
+ *       - in: query
+ *         name: caste_code
+ *         schema:
+ *           type: string
+ *         description: Filter by caste code (partial match)
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Master AC Caste search results retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     castes:
+ *                       type: array
+ *                       items:
+ *                         $ref: '#/components/schemas/MasterACCaste'
+ *                     total_count:
+ *                       type: integer
+ *                     current_page:
+ *                       type: integer
+ *                     total_pages:
+ *                       type: integer
+ *                     has_next:
+ *                       type: boolean
+ *                     has_previous:
+ *                       type: boolean
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Invalid parameters
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-ac-caste/search', 
+  requireAuthMiddleware,
+  masterACCasteController.getMasterACCasteSearch
+);
+
+/**
+ * @swagger
  * /api/dashboard/master-ac-caste/{id}:
  *   get:
  *     summary: Get specific Master AC Caste details by ID (PRIMARY USED IN PMT DASHBOARD)
@@ -3216,6 +3300,89 @@ router.get('/dashboard/master-polling-station/list',
   masterPollingStationController.getMasterPollingStationList
 );
 
+/**
+ * @swagger
+ * /api/dashboard/master-polling-station/search:
+ *   get:
+ *     summary: Get Master Polling Station with unified search filters (ac_code, polling_station_no, polling_station_name) (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code
+ *       - in: query
+ *         name: polling_station_no
+ *         schema:
+ *           type: string
+ *         description: Filter by polling station number (partial match)
+ *       - in: query
+ *         name: polling_station_name
+ *         schema:
+ *           type: string
+ *         description: Filter by polling station name (partial match)
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Master Polling Station search results retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     polling_stations:
+ *                       type: array
+ *                       items:
+ *                         $ref: '#/components/schemas/MasterPollingStation'
+ *                     total_count:
+ *                       type: integer
+ *                     current_page:
+ *                       type: integer
+ *                     total_pages:
+ *                       type: integer
+ *                     has_next:
+ *                       type: boolean
+ *                     has_previous:
+ *                       type: boolean
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Invalid parameters
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-polling-station/search', 
+  requireAuthMiddleware,
+  masterPollingStationController.getMasterPollingStationSearch
+);
 
 /**
  * @swagger
@@ -3470,6 +3637,86 @@ router.get('/dashboard/master-polling-station/no/:polling_station_no',
   requireAuthMiddleware,
   masterPollingStationController.getMasterPollingStationByNo
 );
+
+/**
+ * @swagger
+ * /api/dashboard/master-polling-station/search:
+ *   get:
+ *     summary: Get Master Polling Station with unified search filters (ac_code, polling_station_no, polling_station_name) (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code
+ *       - in: query
+ *         name: polling_station_no
+ *         schema:
+ *           type: string
+ *         description: Filter by polling station number (partial match)
+ *       - in: query
+ *         name: polling_station_name
+ *         schema:
+ *           type: string
+ *         description: Filter by polling station name (partial match)
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Master Polling Station search results retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     polling_stations:
+ *                       type: array
+ *                       items:
+ *                         $ref: '#/components/schemas/MasterPollingStation'
+ *                     total_count:
+ *                       type: integer
+ *                     current_page:
+ *                       type: integer
+ *                     total_pages:
+ *                       type: integer
+ *                     has_next:
+ *                       type: boolean
+ *                     has_previous:
+ *                       type: boolean
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Invalid parameters
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 
 // ============================================================================
 // GPS MAP ROUTES

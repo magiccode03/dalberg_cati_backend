@@ -31,4 +31,8 @@ export class MasterACCasteService implements IMasterACCasteService {
   async getMasterACCasteByCasteCode(caste_code: string): Promise<IMasterACCaste[]> {
     return await this.masterACCasteRepository.getMasterACCasteByCasteCode(caste_code);
   }
+
+  async getMasterACCasteSearch(searchParams: { ac_code?: number, caste_name?: string, caste_code?: string, page: number, limit: number }): Promise<IMasterACCasteList> {
+    return await this.masterACCasteRepository.getMasterACCasteSearch(searchParams);
+  }
 }
