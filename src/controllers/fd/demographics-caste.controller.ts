@@ -354,15 +354,232 @@ export class DemographicsCasteController {
   exportCasteData = asyncHandler(async (req: Request, res: Response) => {
     const validatedQuery = await this.validateQueryParams<CasteExportDto>(req, CasteExportDto);
     
-    // TODO: Implement CSV/Excel export functionality
-    // This would involve:
-    // 1. Get caste data using the service
-    // 2. Format data for export (CSV/Excel)
-    // 3. Set appropriate headers
-    // 4. Stream the file to response
-    
-    return ResponseHelper.badRequest(res, 'Export functionality not yet implemented');
+    try {
+      // Get caste data using the same service method
+      const result = await this.service.getCasteData(validatedQuery);
+      
+      // Check if we have data to export
+      if ('navigation_tiles' in result) {
+        return ResponseHelper.badRequest(res, 'Cannot export navigation tiles. Please specify a progress_type.');
+      }
+      
+      if (!('data_list' in result) || !result.data_list || result.data_list.length === 0) {
+        return ResponseHelper.notFound(res, 'No data available for export');
+      }
+      
+      const format = validatedQuery.format || 'csv';
+      const progressPage = result.progress_page || 'ac';
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+      const filename = `demographics-caste-${progressPage}-${timestamp}`;
+      
+      if (format === 'csv') {
+        const csvData = this.convertToCSV(result.data_list, progressPage);
+        
+        res.setHeader('Content-Type', 'text/csv');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}.csv"`);
+        res.setHeader('Cache-Control', 'no-cache');
+        
+        return res.send(csvData);
+      } else if (format === 'excel') {
+        const excelData = this.convertToExcel(result.data_list, progressPage);
+        
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}.xlsx"`);
+        res.setHeader('Cache-Control', 'no-cache');
+        
+        return res.send(excelData);
+      } else {
+        return ResponseHelper.badRequest(res, 'Invalid format. Use csv or excel.');
+      }
+      
+    } catch (error: any) {
+      if (error.message.includes('not found')) {
+        return ResponseHelper.notFound(res, error.message);
+      }
+      throw error;
+    }
   });
+
+  /**
+   * Convert caste data to CSV format
+   */
+  private convertToCSV(dataList: any[], progressPage: string): string {
+    if (!dataList || dataList.length === 0) {
+      return '';
+    }
+    
+    const headers: string[] = [];
+    const rows: string[][] = [];
+    
+    // Define headers based on progress page
+    switch (progressPage) {
+      case 'ac':
+        headers.push('AC Code', 'AC Name', 'Sample Target', 'Valid Under QC Achieved', 'Completion Rate');
+        break;
+      case 'pc':
+        headers.push('PC Code', 'PC Name', 'District Name', 'Sample Target', 'Valid Under QC Achieved', 'Completion Rate');
+        break;
+      case 'district':
+        headers.push('District Code', 'District Name', 'Sample Target', 'Valid Under QC Achieved', 'Completion Rate');
+        break;
+      case 'zone':
+        headers.push('Zone Code', 'Zone Name', 'Sample Target', 'Valid Under QC Achieved', 'Completion Rate');
+        break;
+    }
+    
+    // Add caste headers
+    headers.push('Rank', 'Caste Name', 'Caste Code', 'Population %', 'Min Sample', 'Achievement Count', 'Achievement %', 'Difference', 'Status');
+    
+    // Process each entity
+    dataList.forEach(entity => {
+      const baseRow: string[] = [];
+      
+      // Add entity data based on progress page
+      switch (progressPage) {
+        case 'ac':
+          baseRow.push(
+            String(entity.ac_code || ''),
+            String(entity.ac_name || ''),
+            String(entity.sample_target || 0),
+            String(entity.valid_underqc_achived || 0),
+            String(entity.completion_rate || '0%')
+          );
+          break;
+        case 'pc':
+          baseRow.push(
+            String(entity.pc_code || ''),
+            String(entity.pc_name || ''),
+            String(entity.district_name || ''),
+            String(entity.sample_target || 0),
+            String(entity.valid_underqc_achived || 0),
+            String(entity.completion_rate || '0%')
+          );
+          break;
+        case 'district':
+          baseRow.push(
+            String(entity.district_code || ''),
+            String(entity.district_name || ''),
+            String(entity.sample_target || 0),
+            String(entity.valid_underqc_achived || 0),
+            String(entity.completion_rate || '0%')
+          );
+          break;
+        case 'zone':
+          baseRow.push(
+            String(entity.zone_code || entity.region_code || ''),
+            String(entity.zone_name || entity.region_name || ''),
+            String(entity.sample_target || 0),
+            String(entity.valid_underqc_achived || 0),
+            String(entity.completion_rate || '0%')
+          );
+          break;
+      }
+      
+      // Add each caste as a separate row
+      if (entity.castes && Array.isArray(entity.castes)) {
+        entity.castes.forEach((caste: any) => {
+          const row = [...baseRow];
+          row.push(
+            String(caste.rank || ''),
+            String(caste.caste_name || ''),
+            String(caste.castecode || ''),
+            String(caste.caste || 0),
+            String(caste.minsample || 0),
+            String(caste.achievement_count || 0),
+            String(caste.achievement || 0),
+            String(caste.difference || 0),
+            String(caste.status || 'unknown')
+          );
+          rows.push(row);
+        });
+      } else {
+        // If no castes, add a row with just entity data
+        rows.push(baseRow.concat(['', '', '', '', '', '', '', '', '']));
+      }
+    });
+    
+    // Convert to CSV format
+    const csvRows = [headers, ...rows];
+    return csvRows.map(row => 
+      row.map(field => {
+        // Escape quotes and wrap in quotes if contains comma, quote, or newline
+        const stringField = String(field);
+        if (stringField.includes(',') || stringField.includes('"') || stringField.includes('\n')) {
+          return `"${stringField.replace(/"/g, '""')}"`;
+        }
+        return stringField;
+      }).join(',')
+    ).join('\n');
+  }
+
+  /**
+   * Convert caste data to Excel format (simple XML-based)
+   */
+  private convertToExcel(dataList: any[], progressPage: string): Buffer {
+    // Create a simple Excel XML format
+    const csvData = this.convertToCSV(dataList, progressPage);
+    const rows = csvData.split('\n').map(row => {
+      const cells = this.parseCSVRow(row);
+      return '<Row>' + cells.map(cell => `<Cell><Data ss:Type="String">${this.escapeXml(cell)}</Data></Cell>`).join('') + '</Row>';
+    }).join('');
+    
+    const excelXml = `<?xml version="1.0"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:html="http://www.w3.org/TR/REC-html40">
+<Worksheet ss:Name="Caste Data">
+<Table>
+${rows}
+</Table>
+</Worksheet>
+</Workbook>`;
+    
+    return Buffer.from(excelXml, 'utf8');
+  }
+
+  /**
+   * Parse CSV row handling quoted fields
+   */
+  private parseCSVRow(row: string): string[] {
+    const result: string[] = [];
+    let current = '';
+    let inQuotes = false;
+    
+    for (let i = 0; i < row.length; i++) {
+      const char = row[i];
+      
+      if (char === '"') {
+        if (inQuotes && row[i + 1] === '"') {
+          current += '"';
+          i++; // Skip next quote
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (char === ',' && !inQuotes) {
+        result.push(current);
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    
+    result.push(current);
+    return result;
+  }
+
+  /**
+   * Escape XML special characters
+   */
+  private escapeXml(text: string): string {
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
 }
 
 // Export controller instance
