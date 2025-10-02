@@ -49,6 +49,7 @@ import { InterviewLogQueryDto } from '@/dto/interview-log.dto';
 // Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
 import { interviewLogController } from '@/controllers/analytics/interview-log.controller';
+import { dropdownController } from '@/controllers/dropdown.controller';
 import fieldworkProgressRoutes from '@/routes/fd/fieldwork-progress.routes';
 import basicDemographicsRoutes from '@/routes/fd/basic-demographics.routes';
 import demographicsCasteRoutes from '@/routes/fd/demographics-caste.routes';
@@ -1742,5 +1743,60 @@ router.get('/overview/interview-log',
   asyncHandler(interviewLogController.getInterviewLogs)
 );
 
+/**
+ * ========================================
+ * DROPDOWN ROUTES
+ * ========================================
+ */
+
+/**
+ * GET /api/dropdown/agencies
+ * Get all agencies for agency filter dropdown
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/agencies', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getAgencies)
+);
+
+/**
+ * GET /api/dropdown/ac-list
+ * Get all Assembly Constituencies
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/ac-list', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getACList)
+);
+
+/**
+ * GET /api/dropdown/polling-stations
+ * Get polling stations for selected AC
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/polling-stations', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getPollingStations)
+);
+
+/**
+ * GET /api/dropdown/users
+ * Get users filtered by agency and AC
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/users', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getUsers)
+);
+
+/**
+ * GET /api/dropdown/interviewers
+ * Get interviewers filtered by agency and AC
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/interviewers', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getInterviewers)
+);
 
 export default router;
