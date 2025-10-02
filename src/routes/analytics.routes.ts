@@ -47,6 +47,7 @@ import {
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
 import fieldworkProgressRoutes from '@/routes/fd/fieldwork-progress.routes';
 import basicDemographicsRoutes from '@/routes/fd/basic-demographics.routes';
+import demographicsCasteRoutes from '@/routes/fd/demographics-caste.routes';
 import { 
   getGenderWiseDemographic,
   getAgeWiseDemographic,
@@ -1707,5 +1708,8 @@ router.use('/fieldwork-progress', fieldworkProgressRoutes);
 
 // Basic Demographics Routes
 router.use('/demographics', basicDemographicsRoutes);
+
+// Demographics Caste Routes
+router.use('/demographics/caste', demographicsCasteRoutes);
 
 export default router;
