@@ -139,6 +139,8 @@ export interface IGenderWiseDemographicRow {
   female_min_sample: number;
   male_covered: number;
   female_covered: number;
+  male_balance: number;
+  female_balance: number;
   sample_achieved: number;
 }
 
