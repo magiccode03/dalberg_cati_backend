@@ -3,6 +3,7 @@
  * PRIMARY USED IN PMT DASHBOARD - Request/Response validation and transformation
  */
 
+import 'reflect-metadata';
 import { IsOptional, IsNumber, IsString, IsIn, Min, Max } from 'class-validator';
 import { Transform } from 'class-transformer';
 
@@ -231,37 +232,8 @@ export class CasteWiseDemographicDto {
   // No query parameters needed for caste-wise demographic
 }
 
-export class PCGenderWiseDemographicDto {
-  // No query parameters needed for PC gender-wise demographic
-}
 
-export class PCAgeWiseDemographicDto {
-  // No query parameters needed for PC age-wise demographic
-}
-
-// Reports DTOs
-export class ProgressReportDto {
-  report_level?: string = 'ac';
-  report_days?: string;
-  ac_code?: number;
-  interviewer_id?: string;
-  ps_code?: number;
-}
-
-export class RejectReportDto {
-  report_days?: string;
-  ac_code?: number;
-  interviewer_id?: string;
-  status_reason_reject?: number;
-}
-
-export class ACListForDropdownDto {
-  agency_id?: number = 1;
-}
-
-export class AgencyListDto {
-  // No query parameters needed for agency list
-}
+// Reports DTOs are now in separate reports.dto.ts file
 
 // Settings DTOs
 export class SampleSizeSettingDto {
@@ -301,6 +273,10 @@ export class SupervisorListDto {
 }
 
 export class BroadcastLogDetailDto {
+  // No query parameters needed for broadcast log detail
+}
+
+export class BroadcastLogDto {
   // No query parameters needed for broadcast log detail
 }
 

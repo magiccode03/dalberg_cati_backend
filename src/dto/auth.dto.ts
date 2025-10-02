@@ -3,6 +3,7 @@
  * Data Transfer Objects for authentication and user management with validation
  */
 
+import 'reflect-metadata';
 import { IsString, IsEmail, IsNotEmpty, IsOptional, IsNumber, IsBoolean, MinLength, MaxLength, IsPositive, IsInt } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 

@@ -26,8 +26,6 @@ import {
   ReligionWiseDemographicDto,
   SocialCategoryWiseDemographicDto,
   CasteWiseDemographicDto,
-  ProgressReportDto,
-  RejectReportDto,
   SampleSizeSettingDto,
   SurveyDatesSettingDto,
   ProjectThemeSettingDto,
@@ -38,27 +36,61 @@ import {
   InterviewersListDto,
   SupervisorListDto,
   BroadcastLogDetailDto,
+  BroadcastLogDto,
   ACListForDropdownDto,
   AgencyListDto
 } from '@/dto/analytics.dto';
 
+// Import reports DTOs from separate reports.dto.ts file
+import {
+  ProgressReportDto
+} from '@/dto/reports.dto';
+
 // Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
+import {
+  getSampleSizeSetting,
+  getSurveyDatesSetting,
+  getProjectThemeSetting,
+  getQuestionTypeSetting,
+  getReportDays,
+  getReportLevel,
+  getQualityReportStatusList,
+  getInterviewersList,
+  getSupervisorList,
+  getBroadcastLogDetail,
+  getBroadcastLog
+} from '@/controllers/analytics/settings.controller';
 import { 
   getGenderWiseDemographic,
   getAgeWiseDemographic,
   getReligionWiseDemographic,
   getSocialCategoryWiseDemographic,
   getCasteWiseDemographic,
-  getPCGenderWiseDemographic,
-  getPCAgeWiseDemographic,
   testDemographicQueries
 } from '@/controllers/analytics/demographic.controller';
+
+// Import data quality controllers
+import { getDataQuality } from '@/controllers/dataquality/dataquality.controller';
+import { getQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
+import { getQCUserRegistration } from '@/controllers/dataquality/qc-user-registration.controller';
+import { getQCUserProgress } from '@/controllers/dataquality/qc-user-progress.controller';
+import { getInterviewList } from '@/controllers/dataquality/interview-list.controller';
+import { getQCUserPendingData } from '@/controllers/dataquality/qc-user-pending-data.controller';
+import { getACWisePendingData } from '@/controllers/dataquality/ac-wise-pending-data.controller';
+import { getInterviewDateWiseReport } from '@/controllers/dataquality/interview-date-wise.controller';
+import { getEnumeratorWiseReport } from '@/controllers/dataquality/enumerator-wise.controller';
+import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
+import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
+import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
+import { QCUserProgressQueryDto } from '@/dto/dataquality/qc-user-progress.dto';
+import { InterviewListDto } from '@/dto/dataquality/interview-list.dto';
+import { QCUserPendingDataDto } from '@/dto/dataquality/qc-user-pending-data.dto';
+import { ACWisePendingDataDto } from '@/dto/dataquality/ac-wise-pending-data.dto';
+import { InterviewDateWiseDto } from '@/dto/dataquality/interview-date-wise.dto';
+import { EnumeratorWiseDto } from '@/dto/dataquality/enumerator-wise.dto';
 import {
-  getProgressReport,
-  getRejectReport,
-  getACListForDropdown,
-  getAgencyList
+  getProgressReport
 } from '@/controllers/analytics/reports.controller';
 import {
   getQCFailReport,
@@ -598,27 +630,51 @@ const router = Router();
  *               $ref: '#/components/schemas/Error'
  */
 
+
+
 /**
  * @swagger
- * /api/demographic/gender-wise:
+ * /api/progress-report:
  *   get:
- *     summary: Get gender-wise demographic data
- *     description: Retrieve demographic statistics broken down by gender
- *     tags: [Analytics]
+ *     summary: Get progress report (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve comprehensive progress reports with detailed analytics for AC, PC, polling stations, and interviewer levels
+ *     tags: [Progress Reports]
  *     security:
  *       - bearerAuth: []
  *     parameters:
- *       - name: agencyId
- *         in: query
- *         description: Agency ID for filtering
- *         required: false
+ *       - in: query
+ *         name: report_days
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [all, today, yesterday, day before yesterday, last 3 days, last 7 days, last 15 days, currentmonth, custom]
+ *         description: Report period for data filtering
+ *         example: "all"
+ *       - in: query
+ *         name: type
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [progress, quality]
+ *         description: Type of report - progress shows completion metrics, quality shows pass/fail analysis
+ *         example: "progress"
+ *       - in: query
+ *         name: level
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [ac, pc, polingstation, interviewer]
+ *         description: Report level - AC (Assembly Constituency), PC (Parliamentary Constituency), polling station, or interviewer
+ *         example: "ac"
+ *       - in: query
+ *         name: ac_code
  *         schema:
  *           type: integer
- *           minimum: 1
- *           default: 1
+ *         description: AC code (required for polingstation and interviewer levels)
+ *         example: 1
  *     responses:
  *       200:
- *         description: Gender-wise demographic data retrieved successfully
+ *         description: Progress report retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -630,156 +686,98 @@ const router = Router();
  *                 data:
  *                   type: object
  *                   properties:
- *                     male:
- *                       type: integer
- *                       example: 25000
- *                     female:
- *                       type: integer
- *                       example: 25025
- *                     other:
- *                       type: integer
- *                       example: 0
- *                     total:
- *                       type: integer
- *                       example: 50025
- *                 message:
- *                   type: string
- *                   example: 'Gender-wise demographic data retrieved successfully'
- *       401:
- *         description: Unauthorized - Invalid or missing token
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       500:
- *         description: Internal server error
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- */
-
-/**
- * @swagger
- * /api/demographic/age-wise:
- *   get:
- *     summary: Get age-wise demographic data
- *     description: Retrieve demographic statistics broken down by age groups
- *     tags: [Analytics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - name: agencyId
- *         in: query
- *         description: Agency ID for filtering
- *         required: false
- *         schema:
- *           type: integer
- *           minimum: 1
- *           default: 1
- *     responses:
- *       200:
- *         description: Age-wise demographic data retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: array
- *                   items:
- *                     type: object
- *                     properties:
- *                       age_group:
- *                         type: string
- *                         example: '18-25'
- *                       count:
- *                         type: integer
- *                         example: 15000
- *                       percentage:
- *                         type: number
- *                         example: 30.0
- *                 message:
- *                   type: string
- *                   example: 'Age-wise demographic data retrieved successfully'
- *       401:
- *         description: Unauthorized - Invalid or missing token
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       500:
- *         description: Internal server error
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- */
-
-/**
- * @swagger
- * /api/reports/progress:
- *   get:
- *     summary: Get progress report
- *     description: Retrieve comprehensive progress report with various metrics
- *     tags: [Analytics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - name: agencyId
- *         in: query
- *         description: Agency ID for filtering
- *         required: false
- *         schema:
- *           type: integer
- *           minimum: 1
- *           default: 1
- *       - name: dateFrom
- *         in: query
- *         description: Filter from date (YYYY-MM-DD)
- *         required: false
- *         schema:
- *           type: string
- *           format: date
- *       - name: dateTo
- *         in: query
- *         description: Filter to date (YYYY-MM-DD)
- *         required: false
- *         schema:
- *           type: string
- *           format: date
- *     responses:
- *       200:
- *         description: Progress report data retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: object
- *                   properties:
- *                     total_interviews:
- *                       type: integer
- *                       example: 105772
- *                     valid_interviews:
- *                       type: integer
- *                       example: 50025
- *                     rejected_interviews:
- *                       type: integer
- *                       example: 55747
- *                     completion_percentage:
+ *                     report_level:
+ *                       type: string
+ *                       example: "ac"
+ *                     filters:
+ *                       type: object
+ *                       properties:
+ *                         report_days:
+ *                           type: string
+ *                         type:
+ *                           type: string
+ *                         level:
+ *                           type: string
+ *                         ac_code:
+ *                           type: integer
+ *                     data:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           sr_no:
+ *                             type: number
+ *                           ac_code:
+ *                             type: string
+ *                           ac_name:
+ *                             type: string
+ *                           district_name:
+ *                             type: string
+ *                           pc_name:
+ *                             type: string
+ *                           target_sample:
+ *                             type: number
+ *                           interviewer:
+ *                             type: number
+ *                           pscovered:
+ *                             type: number
+ *                           total_interview:
+ *                             type: number
+ *                           invalid:
+ *                             type: number
+ *                           reject_auto:
+ *                             type: number
+ *                           count_after_termination_and_rejection:
+ *                             type: number
+ *                           interview_gps_pending:
+ *                             type: number
+ *                           interview_gps_reject:
+ *                             type: number
+ *                           valid:
+ *                             type: number
+ *                           failed:
+ *                             type: number
+ *                           under_qc:
+ *                             type: number
+ *                           female_per:
+ *                             type: number
+ *                           without_phone_per:
+ *                             type: number
+ *                           sc:
+ *                             type: number
+ *                           sc_category_per:
+ *                             type: number
+ *                           muslim:
+ *                             type: number
+ *                           muslim_category_per:
+ *                             type: number
+ *                           age_18_24_per:
+ *                             type: number
+ *                           age_50_above_per:
+ *                             type: number
+ *                     summary:
+ *                       type: object
+ *                       properties:
+ *                         total_target_sample:
+ *                           type: number
+ *                         total_interviews:
+ *                           type: number
+ *                         total_valid:
+ *                           type: number
+ *                         total_invalid:
+ *                           type: number
+ *                     total_records:
  *                       type: number
- *                       example: 47.3
+ *                       example: 243
  *                 message:
  *                   type: string
- *                   example: 'Progress report retrieved successfully'
+ *                   example: "Progress report retrieved successfully"
+ *       400:
+ *         description: Bad request - Invalid parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  *       401:
  *         description: Unauthorized - Invalid or missing token
  *         content:
@@ -959,57 +957,172 @@ router.get('/gps/interview-detail/:server_id',
  */
 
 /**
- * GET /api/demographic/genderwise
- * Get gender-wise demographic analysis
- * PRIMARY USED IN PMT DASHBOARD - Gender demographics
+ * @swagger
+ * /api/demographic/genderwise:
+ *   get:
+ *     summary: Get gender-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve demographic statistics broken down by gender for all Assembly Constituencies
+ *     tags: [Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Gender-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/GenderWiseDemographic'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/demographic/genderwise', 
   requireAuthMiddleware,
-  validateQuery(GenderWiseDemographicDto),
   asyncHandler(getGenderWiseDemographic)
 );
 
 /**
- * GET /api/demographic/agewise
- * Get age-wise demographic analysis
- * PRIMARY USED IN PMT DASHBOARD - Age demographics
+ * @swagger
+ * /api/demographic/agewise:
+ *   get:
+ *     summary: Get age-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve demographic statistics broken down by age groups for all Assembly Constituencies
+ *     tags: [Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Age-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AgeWiseDemographic'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/demographic/agewise', 
   requireAuthMiddleware,
-  validateQuery(AgeWiseDemographicDto),
   asyncHandler(getAgeWiseDemographic)
 );
 
 /**
- * GET /api/demographic/religionwise
- * Get religion-wise demographic analysis
- * PRIMARY USED IN PMT DASHBOARD - Religion demographics
+ * @swagger
+ * /api/demographic/religionwise:
+ *   get:
+ *     summary: Get religion-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve demographic statistics broken down by religion for all Assembly Constituencies
+ *     tags: [Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Religion-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ReligionWiseDemographic'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/demographic/religionwise', 
   requireAuthMiddleware,
-  validateQuery(ReligionWiseDemographicDto),
   asyncHandler(getReligionWiseDemographic)
 );
 
 /**
- * GET /api/demographic/socialcategorywise
- * Get social category-wise demographic analysis
- * PRIMARY USED IN PMT DASHBOARD - Social category demographics
+ * @swagger
+ * /api/demographic/socialcategorywise:
+ *   get:
+ *     summary: Get social category-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve demographic statistics broken down by social category (SC/ST/General) for all Assembly Constituencies
+ *     tags: [Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Social category-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SocialCategoryWiseDemographic'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/demographic/socialcategorywise', 
   requireAuthMiddleware,
-  validateQuery(SocialCategoryWiseDemographicDto),
   asyncHandler(getSocialCategoryWiseDemographic)
 );
 
 /**
- * GET /api/demographic/castewise
- * Get caste-wise demographic analysis
- * PRIMARY USED IN PMT DASHBOARD - Caste demographics
+ * @swagger
+ * /api/demographic/castewise:
+ *   get:
+ *     summary: Get caste-wise demographic data (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve demographic statistics broken down by caste for all Assembly Constituencies
+ *     tags: [Demographic Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Caste-wise demographic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/CasteWiseDemographic'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/demographic/castewise', 
   requireAuthMiddleware,
-  validateQuery(CasteWiseDemographicDto),
   asyncHandler(getCasteWiseDemographic)
 );
 
@@ -1020,26 +1133,16 @@ router.get('/demographic/castewise',
  */
 
 /**
- * GET /api/reports/progress
+ * GET /api/progress-report
  * Get progress report with filtering options
  * PRIMARY USED IN PMT DASHBOARD - Progress tracking
  */
-router.get('/reports/progress', 
+router.get('/progress-report', 
   requireAuthMiddleware,
   validateQuery(ProgressReportDto),
   asyncHandler(getProgressReport)
 );
 
-/**
- * GET /api/reports/reject
- * Get reject report with detailed analysis
- * PRIMARY USED IN PMT DASHBOARD - Rejection analysis
- */
-router.get('/reports/reject', 
-  requireAuthMiddleware,
-  validateQuery(RejectReportDto),
-  asyncHandler(getRejectReport)
-);
 
 /**
  * ========================================
@@ -1102,7 +1205,6 @@ router.get('/settings/project-theme',
  */
 router.get('/progress/demographic/religionwise', 
   requireAuthMiddleware,
-  validateQuery(ReligionWiseDemographicDto),
   asyncHandler(async (req, res, next) => {
     // TODO: Implement Demographic controller with new architecture
     res.status(501).json({ message: 'Demographic routes not yet refactored' });
@@ -1116,7 +1218,6 @@ router.get('/progress/demographic/religionwise',
  */
 router.get('/progress/demographic/socialcategorywise', 
   requireAuthMiddleware,
-  validateQuery(SocialCategoryWiseDemographicDto),
   asyncHandler(async (req, res, next) => {
     // TODO: Implement Demographic controller with new architecture
     res.status(501).json({ message: 'Demographic routes not yet refactored' });
@@ -1130,50 +1231,70 @@ router.get('/progress/demographic/socialcategorywise',
  */
 router.get('/progress/demographic/castewise', 
   requireAuthMiddleware,
-  validateQuery(CasteWiseDemographicDto),
   asyncHandler(async (req, res, next) => {
     // TODO: Implement Demographic controller with new architecture
     res.status(501).json({ message: 'Demographic routes not yet refactored' });
   })
 );
 
-/**
- * GET /api/demographicpc/genderwise
- * Get PC-level gender-wise demographic data
- * PRIMARY USED IN PMT DASHBOARD - PC gender distribution analysis
- */
-router.get('/demographicpc/genderwise', 
-  requireAuthMiddleware,
-  asyncHandler(getPCGenderWiseDemographic)
-);
+
 
 /**
- * GET /api/demographicpc/agewise
- * Get PC-level age-wise demographic data
- * PRIMARY USED IN PMT DASHBOARD - PC age group distribution analysis
- */
-router.get('/demographicpc/agewise', 
-  requireAuthMiddleware,
-  asyncHandler(getPCAgeWiseDemographic)
-);
-
-/**
- * GET /api/ac-list
- * Get AC list for dropdown selection
- * PRIMARY USED IN PMT DASHBOARD - AC code filter dropdown
- */
-router.get('/ac-list', 
-  requireAuthMiddleware,
-  validateQuery(ACListForDropdownDto),
-  asyncHandler(getACListForDropdown)
-);
-
-/**
- * GET /api/test/demographic
- * Test demographic queries without authentication
- * For testing database connection and query functionality
+ * @swagger
+ * /api/test/demographic:
+ *   get:
+ *     summary: Test demographic queries (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Test endpoint to verify demographic queries and database connection without authentication
+ *     tags: [Test]
+ *     responses:
+ *       200:
+ *         description: Demographic test queries executed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Demographic test queries executed successfully"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     total_interviews:
+ *                       type: object
+ *                     gender_distribution:
+ *                       type: object
+ *                     age_distribution:
+ *                       type: object
+ *                     religion_distribution:
+ *                       type: object
+ *                     social_category_distribution:
+ *                       type: object
+ *                     caste_distribution:
+ *                       type: object
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.get('/test/demographic', asyncHandler(testDemographicQueries));
+
+
+/**
+ * GET /api/broadcast/log
+ * Get broadcast log for today
+ * PRIMARY USED IN PMT DASHBOARD - Broadcast log monitoring and tracking
+ */
+router.get('/broadcast/log', 
+  requireAuthMiddleware,
+  asyncHandler(getBroadcastLog)
+);
+
 
 /**
  * GET /api/broadcast/logdetail
@@ -1182,23 +1303,9 @@ router.get('/test/demographic', asyncHandler(testDemographicQueries));
  */
 router.get('/broadcast/logdetail', 
   requireAuthMiddleware,
-  validateQuery(BroadcastLogDetailDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getBroadcastLogDetail)
 );
 
-/**
- * GET /api/master-agency
- * Get Agency list with calculated statistics
- * PRIMARY USED IN PMT DASHBOARD - Agency management and tracking
- */
-router.get('/master-agency', 
-  requireAuthMiddleware,
-  validateQuery(AgencyListDto),
-  asyncHandler(getAgencyList)
-);
 
 /**
  * GET /api/dashboard/gps-map
@@ -1324,11 +1431,7 @@ router.get('/dashboard/master-polling-station',
  */
 router.get('/setting/sample', 
   requireAuthMiddleware,
-  validateQuery(SampleSizeSettingDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getSampleSizeSetting)
 );
 
 /**
@@ -1337,11 +1440,7 @@ router.get('/setting/sample',
  * PRIMARY USED IN PMT DASHBOARD - Survey dates configuration management
  */
 router.get('/setting/dates', 
-  validateQuery(SurveyDatesSettingDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getSurveyDatesSetting)
 );
 
 /**
@@ -1350,11 +1449,7 @@ router.get('/setting/dates',
  * PRIMARY USED IN PMT DASHBOARD - Project themes configuration management
  */
 router.get('/setting/theme', 
-  validateQuery(ProjectThemeSettingDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getProjectThemeSetting)
 );
 
 /**
@@ -1363,25 +1458,9 @@ router.get('/setting/theme',
  * PRIMARY USED IN PMT DASHBOARD - Question type configuration management
  */
 router.get('/setting/questiontype', 
-  validateQuery(QuestionTypeSettingDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getQuestionTypeSetting)
 );
 
-/**
- * GET /api/progress/default/rejectreport
- * Get reject report data (Legacy route)
- * PRIMARY USED IN PMT DASHBOARD - Reject report data for quality control
- */
-router.get('/progress/default/rejectreport', 
-  validateQuery(RejectReportDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Reports controller with new architecture
-    res.status(501).json({ message: 'Reports routes not yet refactored' });
-  })
-);
 
 /**
  * GET /api/reportdays
@@ -1389,11 +1468,7 @@ router.get('/progress/default/rejectreport',
  * PRIMARY USED IN PMT DASHBOARD - Report days filter options
  */
 router.get('/reportdays', 
-  validateQuery(ReportDaysDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getReportDays)
 );
 
 /**
@@ -1402,11 +1477,7 @@ router.get('/reportdays',
  * PRIMARY USED IN PMT DASHBOARD - Report level filter options
  */
 router.get('/reportlevel', 
-  validateQuery(ReportLevelDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getReportLevel)
 );
 
 /**
@@ -1415,11 +1486,7 @@ router.get('/reportlevel',
  * PRIMARY USED IN PMT DASHBOARD - Quality report status filter options
  */
 router.get('/qualityreportstatuslist', 
-  validateQuery(QualityReportStatusListDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getQualityReportStatusList)
 );
 
 /**
@@ -1428,11 +1495,7 @@ router.get('/qualityreportstatuslist',
  * PRIMARY USED IN PMT DASHBOARD - Interviewers filter options
  */
 router.get('/interviewerslist', 
-  validateQuery(InterviewersListDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getInterviewersList)
 );
 
 /**
@@ -1441,11 +1504,104 @@ router.get('/interviewerslist',
  * PRIMARY USED IN PMT DASHBOARD - Supervisors filter options
  */
 router.get('/supervisorlist', 
-  validateQuery(SupervisorListDto),
-  asyncHandler(async (req, res, next) => {
-    // TODO: Implement Settings controller with new architecture
-    res.status(501).json({ message: 'Settings routes not yet refactored' });
-  })
+  asyncHandler(getSupervisorList)
+);
+
+/**
+ * GET /api/dataquality
+ * Get data quality and fieldwork progress summary
+ * PRIMARY USED IN PMT DASHBOARD - Data quality analytics and progress tracking
+ */
+router.get('/dataquality', 
+  requireAuthMiddleware,
+  asyncHandler(getDataQuality)
+);
+
+/**
+ * GET /api/qc-team-registration
+ * Get QC team registration and agency information
+ * PRIMARY USED IN PMT DASHBOARD - QC team registration and agency management
+ */
+router.get('/qc-team-registration', 
+  requireAuthMiddleware,
+  asyncHandler(getQCTeamRegistration)
+);
+
+/**
+ * GET /api/qc-user-registration
+ * Get QC user registration and management information
+ * PRIMARY USED IN PMT DASHBOARD - QC user registration and management
+ */
+router.get('/qc-user-registration', 
+  requireAuthMiddleware,
+  validateQuery(QCUserRegistrationQueryDto),
+  asyncHandler(getQCUserRegistration)
+);
+
+/**
+ * GET /api/progress/qc-user-progress
+ * Get QC user progress and performance tracking data
+ * PRIMARY USED IN PMT DASHBOARD - QC user progress and performance tracking
+ */
+router.get('/progress/qc-user-progress', 
+  requireAuthMiddleware,
+  validateQuery(QCUserProgressQueryDto),
+  asyncHandler(getQCUserProgress)
+);
+
+/**
+ * GET /api/progress/interview-list
+ * Get interview list with QC information
+ * PRIMARY USED IN PMT DASHBOARD - Interview list with QC information
+ */
+router.get('/progress/interview-list', 
+  requireAuthMiddleware,
+  validateQuery(InterviewListDto),
+  asyncHandler(getInterviewList)
+);
+
+/**
+ * GET /api/progress/qc-user-pending-data
+ * Get QC user pending data and assignments
+ * PRIMARY USED IN PMT DASHBOARD - QC user pending data and assignments
+ */
+router.get('/progress/qc-user-pending-data', 
+  requireAuthMiddleware,
+  validateQuery(QCUserPendingDataDto),
+  asyncHandler(getQCUserPendingData)
+);
+
+/**
+ * GET /api/ac-wise-pending-data
+ * Get AC-wise pending data and QC breakdowns
+ * PRIMARY USED IN PMT DASHBOARD - AC-wise pending data and QC breakdowns
+ */
+router.get('/ac-wise-pending-data', 
+  requireAuthMiddleware,
+  validateQuery(ACWisePendingDataDto),
+  asyncHandler(getACWisePendingData)
+);
+
+/**
+ * GET /api/report/interview-date-wise
+ * Get interview date wise report and statistics
+ * PRIMARY USED IN PMT DASHBOARD - Interview date wise report and statistics
+ */
+router.get('/report/interview-date-wise', 
+  requireAuthMiddleware,
+  validateQuery(InterviewDateWiseDto),
+  asyncHandler(getInterviewDateWiseReport)
+);
+
+/**
+ * GET /api/report/enumerator-wise
+ * Get enumerator wise report and statistics
+ * PRIMARY USED IN PMT DASHBOARD - Enumerator wise report and statistics
+ */
+router.get('/report/enumerator-wise', 
+  requireAuthMiddleware,
+  validateQuery(EnumeratorWiseDto),
+  asyncHandler(getEnumeratorWiseReport)
 );
 
 /**
