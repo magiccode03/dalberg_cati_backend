@@ -127,7 +127,7 @@ export const uploadConfig = {
 
 /**
  * CORS configuration
- */
+*/
 export const corsConfig = {
   origin: env.CORS_ORIGIN,
   credentials: env.CORS_CREDENTIALS,
@@ -135,7 +135,7 @@ export const corsConfig = {
 
 /**
  * Rate limiting configuration
- */
+*/
 export const rateLimitConfig = {
   windowMs: env.RATE_LIMIT_WINDOW_MS,
   maxRequests: env.RATE_LIMIT_MAX_REQUESTS,

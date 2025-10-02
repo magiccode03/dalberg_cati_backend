@@ -15,9 +15,9 @@ import {
   IGPSSearchFilters,
   IInterviewDetail,
   IGenderWiseDemographic,
-  IProgressReportFilters,
-  IProgressReport,
-  IRejectReportFilters,
+  IReligionWiseDemographic,
+  ISocialCategoryWiseDemographic,
+  // Reports interfaces are now in separate reports.interfaces.ts file
   ISampleSizeSetting,
   ISurveyDatesSetting,
   IProjectThemeSetting
@@ -351,121 +351,35 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getReligionWiseDemographic(): Promise<any> {
+  async getReligionWiseDemographic(): Promise<IReligionWiseDemographic> {
     try {
       this.logInfo('AnalyticsService: Getting religion-wise demographic');
       
-      const rawData = await this.analyticsRepository.getReligionWiseDemographic();
+      const religionWiseDemographic = await this.analyticsRepository.getReligionWiseDemographic();
       
-      // Business logic: Format constituencies data with proper structure
-      const constituencies = rawData.constituencies.map((row: any) => {
-        const totalConstituencySample = row.hindu_sample + row.muslim_sample + row.christian_sample + row.others_sample;
-        const totalConstituencyPopulation = row.hindu + row.muslim + row.christian + row.others;
-
-        return {
-          ac_code: row.ac_code,
-          ac_name: row.ac_name,
-          sample_achieved: row.sample_achieved,
-          hindu: {
-            population: totalConstituencyPopulation > 0 ? (row.hindu / totalConstituencyPopulation) * 100 : 0,
-            sample_percentage: totalConstituencySample > 0 ? (row.hindu_sample / totalConstituencySample) * 100 : 0,
-            difference: 0
-          },
-          muslim: {
-            population: totalConstituencyPopulation > 0 ? (row.muslim / totalConstituencyPopulation) * 100 : 0,
-            sample_percentage: totalConstituencySample > 0 ? (row.muslim_sample / totalConstituencySample) * 100 : 0,
-            difference: 0
-          },
-          christian: {
-            population: totalConstituencyPopulation > 0 ? (row.christian / totalConstituencyPopulation) * 100 : 0,
-            sample_percentage: totalConstituencySample > 0 ? (row.christian_sample / totalConstituencySample) * 100 : 0,
-            difference: 0
-          },
-          others: {
-            population: totalConstituencyPopulation > 0 ? (row.others / totalConstituencyPopulation) * 100 : 0,
-            sample_percentage: totalConstituencySample > 0 ? (row.others_sample / totalConstituencySample) * 100 : 0,
-            difference: 0
-          }
-        };
-      });
-
-      // Business logic: Calculate differences for constituencies
-      constituencies.forEach((constituency: any) => {
-        constituency.hindu.difference = constituency.hindu.population - constituency.hindu.sample_percentage;
-        constituency.muslim.difference = constituency.muslim.population - constituency.muslim.sample_percentage;
-        constituency.christian.difference = constituency.christian.population - constituency.christian.sample_percentage;
-        constituency.others.difference = constituency.others.population - constituency.others.sample_percentage;
-      });
-
-      const response = {
-        summary: rawData.summary,
-        constituencies
-      };
-
       this.logInfo('AnalyticsService: Religion-wise demographic retrieved successfully', {
-        totalConstituencies: constituencies.length,
-        totalSample: rawData.summary.total_sample_achieved
+        totalConstituencies: religionWiseDemographic.ac_data.length,
+        totalSample: religionWiseDemographic.summary.total_sample
       });
 
-      return response;
+      return religionWiseDemographic;
     } catch (error) {
       this.handleServiceError(error, 'Error getting religion-wise demographic:');
     }
   }
 
-  async getSocialCategoryWiseDemographic(): Promise<any> {
+  async getSocialCategoryWiseDemographic(): Promise<ISocialCategoryWiseDemographic> {
     try {
       this.logInfo('AnalyticsService: Getting social category-wise demographic');
       
-      const rawData = await this.analyticsRepository.getSocialCategoryWiseDemographic();
+      const socialCategoryWiseDemographic = await this.analyticsRepository.getSocialCategoryWiseDemographic();
       
-      // Business logic: Format constituencies data with proper structure
-      const constituencies = rawData.constituencies.map((row: any) => {
-        const totalConstituencySample = row.sc_sample + row.st_sample + row.general_obc_sample;
-        const totalConstituencyPopulation = row.sc + row.st + row.general_obc;
-
-        return {
-          ac_code: row.ac_code,
-          ac_name: row.ac_name,
-          sample_achieved: row.sample_achieved,
-          social_categories: {
-            sc: {
-              population: totalConstituencyPopulation > 0 ? (row.sc / totalConstituencyPopulation) * 100 : 0,
-              sample_percentage: totalConstituencySample > 0 ? (row.sc_sample / totalConstituencySample) * 100 : 0,
-              difference: 0
-            },
-            st: {
-              population: totalConstituencyPopulation > 0 ? (row.st / totalConstituencyPopulation) * 100 : 0,
-              sample_percentage: totalConstituencySample > 0 ? (row.st_sample / totalConstituencySample) * 100 : 0,
-              difference: 0
-            },
-            general_obc: {
-              population: totalConstituencyPopulation > 0 ? (row.general_obc / totalConstituencyPopulation) * 100 : 0,
-              sample_percentage: totalConstituencySample > 0 ? (row.general_obc_sample / totalConstituencySample) * 100 : 0,
-              difference: 0
-            }
-          }
-        };
-      });
-
-      // Business logic: Calculate differences for constituencies
-      constituencies.forEach((constituency: any) => {
-        constituency.social_categories.sc.difference = constituency.social_categories.sc.population - constituency.social_categories.sc.sample_percentage;
-        constituency.social_categories.st.difference = constituency.social_categories.st.population - constituency.social_categories.st.sample_percentage;
-        constituency.social_categories.general_obc.difference = constituency.social_categories.general_obc.population - constituency.social_categories.general_obc.sample_percentage;
-      });
-
-      const response = {
-        summary: rawData.summary,
-        constituencies
-      };
-
       this.logInfo('AnalyticsService: Social category-wise demographic retrieved successfully', {
-        totalConstituencies: constituencies.length,
-        totalSample: rawData.summary.total_sample_achieved
+        totalConstituencies: socialCategoryWiseDemographic.ac_data.length,
+        totalSample: socialCategoryWiseDemographic.summary.total_sample
       });
 
-      return response;
+      return socialCategoryWiseDemographic;
     } catch (error) {
       this.handleServiceError(error, 'Error getting social category-wise demographic:');
     }
@@ -495,124 +409,8 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  // PC Level Demographic Methods
-  async getPCGenderWiseDemographic(): Promise<any> {
-    try {
-      this.logInfo('AnalyticsService: Getting PC gender-wise demographic');
-      
-      const rawData = await this.analyticsRepository.getPCGenderWiseDemographic();
-      
-      // Business logic: Format PC data with proper structure
-      const constituencies = rawData.constituencies.map((row: any) => ({
-        pc_code: row.pc_code,
-        pc_name: row.pc_name,
-        total_sample: row.total_sample,
-        gender_distribution: {
-          male: {
-            sample: row.male_sample,
-            percentage: row.total_sample > 0 ? (row.male_sample / row.total_sample) * 100 : 0
-          },
-          female: {
-            sample: row.female_sample,
-            percentage: row.total_sample > 0 ? (row.female_sample / row.total_sample) * 100 : 0
-          }
-        }
-      }));
 
-      const response = {
-        summary: rawData.summary,
-        constituencies
-      };
-
-      this.logInfo('AnalyticsService: PC gender-wise demographic retrieved successfully', {
-        totalConstituencies: constituencies.length,
-        totalSample: rawData.summary.total_sample
-      });
-
-      return response;
-    } catch (error) {
-      this.handleServiceError(error, 'Error getting PC gender-wise demographic:');
-    }
-  }
-
-  async getPCAgeWiseDemographic(): Promise<any> {
-    try {
-      this.logInfo('AnalyticsService: Getting PC age-wise demographic');
-      
-      const rawData = await this.analyticsRepository.getPCAgeWiseDemographic();
-      
-      // Business logic: Format PC data with proper structure
-      const constituencies = rawData.constituencies.map((row: any) => ({
-        pc_code: row.pc_code,
-        pc_name: row.pc_name,
-        total_sample: row.total_sample,
-        age_groups: {
-          '18_24': {
-            sample: row.age_18_24,
-            percentage: row.total_sample > 0 ? (row.age_18_24 / row.total_sample) * 100 : 0
-          },
-          '25_34': {
-            sample: row.age_25_34,
-            percentage: row.total_sample > 0 ? (row.age_25_34 / row.total_sample) * 100 : 0
-          },
-          '35_44': {
-            sample: row.age_35_44,
-            percentage: row.total_sample > 0 ? (row.age_35_44 / row.total_sample) * 100 : 0
-          },
-          '45_54': {
-            sample: row.age_45_54,
-            percentage: row.total_sample > 0 ? (row.age_45_54 / row.total_sample) * 100 : 0
-          },
-          '55_64': {
-            sample: row.age_55_64,
-            percentage: row.total_sample > 0 ? (row.age_55_64 / row.total_sample) * 100 : 0
-          },
-          '65_plus': {
-            sample: row.age_65_plus,
-            percentage: row.total_sample > 0 ? (row.age_65_plus / row.total_sample) * 100 : 0
-          }
-        }
-      }));
-
-      const response = {
-        summary: rawData.summary,
-        constituencies
-      };
-
-      this.logInfo('AnalyticsService: PC age-wise demographic retrieved successfully', {
-        totalConstituencies: constituencies.length,
-        totalSample: rawData.summary.total_sample
-      });
-
-      return response;
-    } catch (error) {
-      this.handleServiceError(error, 'Error getting PC age-wise demographic:');
-    }
-  }
-
-  async getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport> {
-    try {
-      this.logInfo('AnalyticsService: Getting progress report', { filters });
-      const progressReport = await this.analyticsRepository.getProgressReport(filters);
-      this.logInfo('AnalyticsService: Progress report retrieved successfully');
-      return progressReport;
-    } catch (error) {
-      this.handleServiceError(error, 'Error getting progress report:');
-      
-    }
-  }
-
-  async getRejectReport(filters: IRejectReportFilters): Promise<any> {
-    try {
-      this.logInfo('AnalyticsService: Getting reject report', { filters });
-      const rejectReport = await this.analyticsRepository.getRejectReport(filters);
-      this.logInfo('AnalyticsService: Reject report retrieved successfully');
-      return rejectReport;
-    } catch (error) {
-      this.handleServiceError(error, 'Error getting reject report:');
-      
-    }
-  }
+  // Reports methods are now in separate reports.service.ts file
 
   async getSampleSizeSetting(): Promise<ISampleSizeSetting[]> {
     try {
@@ -663,30 +461,5 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
   }
 
 
-  // Utility Methods for Reports
-  async getACListForDropdown(agencyId: number = 1): Promise<any> {
-    try {
-      this.logInfo('AnalyticsService: Getting AC list for dropdown', { agencyId });
-      const acList = await this.analyticsRepository.getACListForDropdown(agencyId);
-      this.logInfo('AnalyticsService: AC list retrieved successfully', { 
-        count: Object.keys(acList).length 
-      });
-      return acList;
-    } catch (error) {
-      this.handleServiceError(error, 'Error getting AC list for dropdown:');
-    }
-  }
-
-  async getAgencyList(): Promise<any> {
-    try {
-      this.logInfo('AnalyticsService: Getting agency list');
-      const agencyList = await this.analyticsRepository.getAgencyList();
-      this.logInfo('AnalyticsService: Agency list retrieved successfully', { 
-        count: Object.keys(agencyList).length 
-      });
-      return agencyList;
-    } catch (error) {
-      this.handleServiceError(error, 'Error getting agency list:');
-    }
-  }
+  // Reports utility methods are now in separate reports.service.ts file
 }

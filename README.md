@@ -1,39 +1,45 @@
 # ConvergentView Portal Backend
 
-A comprehensive GraphQL API for data analytics with real-time features, built with TypeScript, Node.js, and modern database technologies.
-
-## 🚀 Features
-
-- **GraphQL API** with Apollo Server
-- **Real-time Analytics** with ClickHouse
-- **User Authentication** with JWT
-- **File Upload** with multer
-- **Caching** with Valkey (Redis-compatible)
-- **Database Support** for MySQL, ClickHouse, and Valkey
-- **Docker** containerization
-- **TypeScript** with strict typing
-- **Zod** schema validation
-- **Comprehensive Logging**
+A comprehensive REST API for PMT Dashboard analytics and polling station management, built with TypeScript, Node.js, and MySQL.
 
 ## 🛠 Tech Stack
 
+### **Core Technologies**
 - **Runtime**: Node.js 18+
-- **Language**: TypeScript
-- **API**: GraphQL with Apollo Server
-- **Databases**: 
-  - MySQL 8.0 (relational data)
-  - ClickHouse (analytics)
-  - Valkey (caching)
-- **Authentication**: JWT
-- **File Upload**: Multer
-- **Validation**: Zod
-- **Utilities**: Lodash
-- **Containerization**: Docker & Docker Compose
+- **Language**: TypeScript with strict typing
+- **API**: REST (Express.js)
+- **Authentication**: JWT with refresh tokens
+- **Validation**: Zod + class-validator + class-transformer
+
+### **Databases & Storage**
+- **MySQL 8.0**: Primary database (main + analytics)
+- **File Storage**: Multer for file uploads
+
+### **Development & Build Tools**
+- **Build System**: TypeScript compiler + tsc-alias
+- **Code Quality**: ESLint + TypeScript ESLint
+- **Testing**: Jest + ts-jest
+- **Development**: tsx for hot reloading
+
+### **Libraries & Frameworks**
+- **HTTP Server**: Express.js + CORS
+- **Security**: bcrypt + jsonwebtoken
+- **Utilities**: Lodash + UUID
+- **Documentation**: Swagger UI + JSDoc
+- **Database Driver**: mysql2
+
+### **Key Features**
+- **REST API**: Comprehensive REST endpoints for Dashboard
+- **Analytics Dashboard**: Survey data and reporting
+- **Data Validation**: Comprehensive input validation
+- **Logging**: Structured logging with request tracking
+- **Health Monitoring**: Database and system health checks
+- **API Documentation**: Auto-generated Swagger docs
 
 ## 📋 Prerequisites
 
 - Node.js 18.0.0 or higher
-- Docker and Docker Compose
+- Docker and Docker Compose (Optional)
 - Git
 
 ## 🚀 Quick Start
@@ -61,7 +67,7 @@ nano .env
 npm install
 ```
 
-### 4. Start with Docker Compose
+### 4. Start with Docker Compose (Optional)
 
 ```bash
 # Start all services
@@ -75,58 +81,22 @@ docker-compose logs -f app
 
 ```bash
 # Create MySQL database
-mysql -u root -p -e "CREATE DATABASE convergentview_portal;"
+mysql -u root -p \
+  -e "CREATE DATABASE IF NOT EXISTS convergentview_portal
+      CHARACTER SET utf8mb4
+      COLLATE utf8mb4_unicode_ci;"
 
-# Run table creation script
+
+
+
+
+# Run table creation scripts (if available)
 mysql -u root -p convergentview_portal < database/init/01_create_tables.sql
 
-# Seed database with initial data (choose one method):
 
-# Method 1: Using Node.js script (Recommended)
-node scripts/seed-database.js
-
-# Method 2: Using bash script (Linux/Mac)
-chmod +x scripts/seed-database.sh
-./scripts/seed-database.sh
-
-# Method 3: Using PowerShell script (Windows)
-.\scripts\seed-database.ps1
-
-# Method 4: Manual MySQL commands
-mysql -u root -p convergentview_portal < database/init/02_seed_data.sql
-mysql -u root -p convergentview_portal < database/init/03_create_super_admin.sql
-mysql -u root -p convergentview_portal < database/init/04_seed_roles.sql
+# Note: The application will create necessary tables automatically on first run
+# if the database scripts are not available
 ```
-
-### 5.1. Seed Additional Roles (Optional)
-
-After the initial setup, you can seed additional roles using the provided scripts:
-
-```bash
-# Method 1: Using Node.js script (Cross-platform)
-node scripts/seed-roles.js
-
-# Method 2: Using bash script (Linux/Mac)
-./scripts/seed-roles.sh
-
-# Method 3: Using PowerShell script (Windows)
-.\scripts\seed-roles.ps1
-
-# Method 4: Manual MySQL command
-mysql -u root -p convergentview_portal < database/init/04_seed_roles.sql
-```
-
-**Available Roles:**
-- **Admin** (Level 3) - Administrative access
-- **PMT** (Level 2) - Project Management Team
-- **Data Quality** (Level 2) - Data quality management
-- **QC Manager** (Level 2) - Quality Control management
-- **Quality Assurance** (Level 2) - Quality assurance processes
-- **Start QC** (Level 1) - Quality control initiation
-- **Interview Log** (Level 1) - Interview logging and tracking
-- **Dashboard** (Level 1) - Dashboard access and viewing
-- **Analysis** (Level 1) - Data analysis and reporting
-
 ### 6. Development Mode
 
 ```bash
@@ -142,21 +112,48 @@ npm start
 
 ## 🔐 Initial Setup
 
-### Super Admin Credentials
+### Database Setup
 
-After seeding the database, you'll have a default Super Admin user:
+The application requires two MySQL databases:
 
-- **Email**: `superadmin@convergentview.com`
-- **Password**: `SuperAdmin123!`
-- **⚠️ Important**: Change this password immediately after first login!
+1. **Main Database** (`convergentview_portal`): User management and system data
+2. **Analytics Database** (`bh202504`): Survey data and analytics
 
-### Default Roles
+### Environment Configuration
 
-The system comes with three predefined roles:
+Create a `.env` file with the following required variables:
 
-1. **Super Admin (Level 3)**: Full system access with all permissions
-2. **Admin (Level 2)**: Administrative access with most permissions  
-3. **PMT (Level 1)**: Project management and survey access
+```env
+# Server Configuration
+NODE_ENV=development
+PORT=4001
+HOST=0.0.0.0
+
+# Main Database
+MYSQL_HOST=localhost
+MYSQL_DATABASE=convergentview_portal
+MYSQL_USERNAME=your_username
+MYSQL_PASSWORD=your_password
+
+# Analytics Database
+ANALYTICS_DB_HOST=localhost
+ANALYTICS_DB_DATABASE=bh202504
+ANALYTICS_DB_USERNAME=your_username
+ANALYTICS_DB_PASSWORD=your_password
+
+# JWT Configuration
+JWT_SECRET=your-super-secret-jwt-key-minimum-32-characters
+JWT_EXPIRES_IN=7d
+
+# CORS Configuration
+CORS_ORIGIN=http://localhost:3000
+```
+
+### Database Tables
+
+The system will create the following main tables:
+- `users` - User accounts
+- `roles` - User roles and permissions
 
 ## 🔧 Configuration
 
@@ -171,9 +168,10 @@ The system comes with three predefined roles:
 | `MYSQL_DATABASE` | MySQL database | - | Yes |
 | `MYSQL_USERNAME` | MySQL username | - | Yes |
 | `MYSQL_PASSWORD` | MySQL password | - | Yes |
-| `CLICKHOUSE_HOST` | ClickHouse host | - | Yes |
-| `CLICKHOUSE_DATABASE` | ClickHouse database | - | Yes |
-| `VALKEY_HOST` | Valkey host | - | Yes |
+| `ANALYTICS_DB_HOST` | Analytics database host | - | Yes |
+| `ANALYTICS_DB_DATABASE` | Analytics database name | - | Yes |
+| `ANALYTICS_DB_USERNAME` | Analytics database username | - | Yes |
+| `ANALYTICS_DB_PASSWORD` | Analytics database password | - | Yes |
 | `JWT_SECRET` | JWT secret key | - | Yes |
 | `JWT_EXPIRES_IN` | JWT expiration | `7d` | No |
 | `MAX_FILE_SIZE` | Max file size | `10485760` | No |
@@ -181,45 +179,16 @@ The system comes with three predefined roles:
 
 ## 📊 API Documentation
 
-### GraphQL Endpoint
-
-- **URL**: `http://localhost:4001/graphql`
-- **Playground**: Available in development mode
-
 ### REST API Documentation
 
 - **Swagger UI**: `http://localhost:4001/api-docs`
 - **OpenAPI JSON**: `http://localhost:4001/api-docs.json`
 
-The Swagger documentation provides comprehensive API documentation for all REST endpoints including:
-- Authentication endpoints
-- User management endpoints  
-- Role management endpoints
-- Feature management endpoints
-- System monitoring endpoints
 
 ### REST Endpoints
 
 - **Health Check**: `GET /health`
-- **GraphQL**: `POST /graphql`
 
-#### Authentication Endpoints
-- `POST /api/auth/login` - User login
-- `POST /api/auth/logout` - User logout  
-- `GET /api/auth/me` - Get current user
-- `POST /api/auth/refresh` - Refresh token
-- `POST /api/auth/register` - Register new user (Super Admin only)
-
-#### User Management Endpoints
-- `GET /api/users` - Get all users (with pagination)
-- `GET /api/users/:id` - Get user by ID
-- `POST /api/users` - Create new user
-- `PUT /api/users/:id` - Update user
-- `DELETE /api/users/:id` - Delete user
-
-#### System Endpoints
-- `GET /health` - System health check
-- `GET /api/system/info` - System information
 
 ### Authentication
 
@@ -229,78 +198,34 @@ All protected endpoints require a JWT token in the Authorization header:
 Authorization: Bearer <your-jwt-token>
 ```
 
-### Example Queries
+### Example API Calls
 
-#### Register User
+#### Get Dashboard Overview
 
-```graphql
-mutation Register($input: UserInput!) {
-  register(input: $input) {
-    token
-    refreshToken
-    user {
-      id
-      email
-      firstName
-      lastName
-      role
-    }
-  }
-}
+```bash
+curl -X GET "http://localhost:4001/api/dashboard/overview" \
+  -H "Authorization: Bearer <your-jwt-token>"
 ```
 
-#### Login
+#### Get Polling Station Data
 
-```graphql
-mutation Login($input: LoginInput!) {
-  login(input: $input) {
-    token
-    refreshToken
-    user {
-      id
-      email
-      firstName
-      lastName
-      role
-    }
-  }
-}
+```bash
+curl -X GET "http://localhost:4001/api/polling-station-dynamic?ac_code=123&limit=20" \
+  -H "Authorization: Bearer <your-jwt-token>"
 ```
 
-#### Get Analytics Data
+#### Create Polling Station
 
-```graphql
-query GetAnalytics($query: AnalyticsQuery!) {
-  analytics(query: $query) {
-    metrics {
-      name
-      value
-      label
-      timestamp
-    }
-    dimensions {
-      name
-      value
-      count
-    }
-    timestamp
-  }
-}
-```
-
-#### Upload File
-
-```graphql
-mutation UploadFile($file: Upload!, $input: FileUploadInput) {
-  uploadFile(file: $file, input: $input) {
-    id
-    filename
-    originalName
-    mimetype
-    size
-    url
-  }
-}
+```bash
+curl -X POST "http://localhost:4001/api/polling-station-dynamic" \
+  -H "Authorization: Bearer <your-jwt-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ac_code": 123,
+    "polling_station_no": "PS001",
+    "polling_station_name": "Test Polling Station",
+    "gps": "28.6139,77.2090"
+  }'
 ```
 
 ## 🗄 Database Schema
@@ -308,19 +233,7 @@ mutation UploadFile($file: Upload!, $input: FileUploadInput) {
 ### MySQL Tables
 
 - **users**: User accounts and profiles
-- **files**: File metadata and storage info
-- **dashboards**: Dashboard configurations
-- **refresh_tokens**: JWT refresh tokens
-- **password_reset_tokens**: Password reset tokens
-- **user_sessions**: User session tracking
-
-### ClickHouse Tables
-
-- **analytics_events**: User events and interactions
-- **analytics_metrics**: Calculated metrics
-- **analytics_sessions**: User session data
-- **analytics_page_views**: Page view tracking
-- **analytics_errors**: Error tracking
+- **roles**: User roles and permissions
 
 ## 🐳 Docker Services
 
@@ -328,24 +241,32 @@ mutation UploadFile($file: Upload!, $input: FileUploadInput) {
 |---------|------|-------------|
 | `app` | 4001 | Main application |
 | `mysql` | 3306 | MySQL database |
-| `clickhouse` | 8123 | ClickHouse database |
-| `valkey` | 6379 | Valkey cache |
 | `phpmyadmin` | 8080 | MySQL management |
-| `redis-commander` | 8081 | Valkey management |
 
 ## 📁 Project Structure
 
 ```
 src/
-├── config/           # Configuration files
-├── database/         # Database connections and utilities
-├── middleware/       # Express middleware
-├── resolvers/        # GraphQL resolvers
-├── schemas/          # Zod schemas and GraphQL types
-├── services/         # Business logic services
-├── types/            # TypeScript type definitions
-├── utils/            # Utility functions
-└── index.ts          # Application entry point
+├── config/                    # Configuration files (Swagger, environment)
+├── constants/                 # Message constants and helpers
+├── container/                 # Service container and DI
+├── controllers/               # REST API controllers
+│   ├── analytics/            # Analytics-specific controllers
+│   └── *.controller.ts       # Individual controller files
+├── database/                  # Database connections and utilities
+├── dto/                       # Data Transfer Objects with validation
+├── interfaces/                # TypeScript interfaces
+├── middleware/                # Express middleware (auth, validation)
+├── repositories/              # Data access layer
+├── resolvers/                 # GraphQL resolvers (minimal)
+├── routes/                    # REST API route definitions
+├── schemas/                   # Zod schemas and GraphQL types
+├── services/                  # Business logic services
+├── test/                      # Test files and setup
+├── types/                     # TypeScript type definitions
+├── utils/                     # Utility functions
+├── index.ts                   # Main application entry point
+└── index-simple.ts           # Simplified entry point
 ```
 
 ## 🔒 Security Features
@@ -361,11 +282,8 @@ src/
 ## 📈 Performance Features
 
 - Database connection pooling
-- Redis caching
 - Query optimization
-- Real-time analytics
-- File upload optimization
-- Memory management
+- Efficient data processing
 
 ## 🧪 Testing
 
@@ -398,7 +316,7 @@ npm run build
 npm start
 ```
 
-### Docker Production
+### Docker Production (Optional)
 
 ```bash
 # Build Docker image
@@ -417,14 +335,11 @@ docker-compose -f docker-compose.prod.yml up -d
 - Write comprehensive JSDoc comments
 - Follow conventional commit messages
 
-### Database Migrations
+### Database Management
 
 ```bash
-# Run migrations
-npm run db:migrate
-
-# Seed database
-npm run db:seed
+# The application handles database table creation automatically
+# No manual migrations are required for basic setup
 ```
 
 ## 🔧 Troubleshooting
@@ -441,63 +356,23 @@ npm run db:seed
    - Verify token expiration
    - Ensure proper token format
 
-3. **File Upload Failed**
-   - Check file size limits
-   - Verify upload directory permissions
-   - Ensure allowed file types
+3. **Database Connection Issues**
+   - Verify database credentials in .env file
+   - Ensure both main and analytics databases exist
+   - Check database server is running
 
-### Logs
+### Logs 
 
-```bash
-# View application logs
-docker-compose logs -f app
+```bash 
+# View application logs (Optional)
+docker-compose logs -f app   
 
-# View database logs
+# View database logs (Optional)
 docker-compose logs -f mysql
-docker-compose logs -f clickhouse
-docker-compose logs -f valkey
 ```
 
 ## 📚 API Reference
 
-### Authentication
-
-- `register(input: UserInput!)`: Register new user
-- `login(input: LoginInput!)`: User login
-- `refreshToken(refreshToken: String!)`: Refresh JWT token
-- `logout()`: User logout
-- `changePassword(currentPassword: String!, newPassword: String!)`: Change password
-
-### Users
-
-- `me`: Get current user
-- `users`: Get all users
-- `user(id: ID!)`: Get user by ID
-- `updateProfile(input: UserInput!)`: Update user profile
-
-### Files
-
-- `uploadFile(file: Upload!, input: FileUploadInput)`: Upload single file
-- `uploadFiles(files: [Upload!]!, input: FileUploadInput)`: Upload multiple files
-- `files(...)`: Get files with filters
-- `file(id: ID!)`: Get file by ID
-- `updateFile(id: ID!, input: FileUploadInput!)`: Update file metadata
-- `deleteFile(id: ID!)`: Delete file
-
-### Analytics
-
-- `analytics(query: AnalyticsQuery!)`: Get analytics data
-- `realtimeAnalytics(...)`: Subscribe to real-time analytics
-- `exportData(query: AnalyticsQuery!, format: String!)`: Export data
-
-### Dashboards
-
-- `dashboards`: Get user dashboards
-- `dashboard(id: ID!)`: Get dashboard by ID
-- `publicDashboards`: Get public dashboards
-- `createDashboard(input: DashboardInput!)`: Create dashboard
-- `updateDashboard(id: ID!, input: DashboardInput!)`: Update dashboard
-- `deleteDashboard(id: ID!)`: Delete dashboard
 
 ## 🤝 Contributing
 
@@ -521,12 +396,20 @@ For support and questions:
 
 ## 🔄 Changelog
 
+### v1.1.0
+  - CSV import/export functionality
+  - GPS validation and processing
+  - Valid interview calculations
+  - PMT Dashboard integration
+- **ENHANCED**: REST API documentation
+- **IMPROVED**: Project structure with DTOs and interfaces
+- **ADDED**: Comprehensive validation with class-validator
+
 ### v1.0.0
 - Initial release
-- GraphQL API with Apollo Server
+- REST API with Express.js
+- Analytics dashboard endpoints
 - User authentication and authorization
-- File upload functionality
-- Real-time analytics with ClickHouse
-- Caching with Valkey
+- MySQL database integration
 - Docker containerization
 - Comprehensive documentation

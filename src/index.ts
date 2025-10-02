@@ -22,6 +22,7 @@ import roleManagementRoutes from '@/routes/role-management.routes';
 import userManagementRoutes from '@/routes/user-management.routes';
 import systemRoutes from '@/routes/system.routes';
 import analyticsRoutes from '@/routes/analytics.routes';
+import pollingStationDynamicRoutes from '@/routes/polling-station-dynamic.routes';
 
 /**
  * Create Express app
@@ -94,6 +95,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/roles', roleManagementRoutes);
     app.use('/api/users', userManagementRoutes);
     app.use('/api', analyticsRoutes); // PRIMARY USED IN PMT DASHBOARD - Analytics and QC Reports
+    app.use('/api/polling-station-dynamic', pollingStationDynamicRoutes); // PRIMARY USED IN PMT DASHBOARD - Polling Station Dynamic Management
     app.use('/', systemRoutes);
 
     // Swagger Documentation
