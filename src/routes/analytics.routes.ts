@@ -1744,24 +1744,5 @@ router.get('/overview/interview-log',
   asyncHandler(interviewLogController.getInterviewLogs)
 );
 
-/**
- * GET /api/overview/interview-log/:server_id
- * Get single interview detail by server ID
- * PRIMARY USED IN PMT DASHBOARD - Interview detail view
- */
-router.get('/overview/interview-log/:server_id', 
-  requireAuthMiddleware,
-  asyncHandler(interviewLogController.getInterviewDetail)
-);
-
-/**
- * GET /api/overview/interview-log/filter-options
- * Get available filter options for interview log interface
- * PRIMARY USED IN PMT DASHBOARD - Filter options for UI
- */
-router.get('/overview/interview-log/filter-options', 
-  requireAuthMiddleware,
-  asyncHandler(interviewLogController.getFilterOptions)
-);
 
 export default router;
