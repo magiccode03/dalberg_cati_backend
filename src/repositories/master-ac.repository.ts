@@ -332,7 +332,7 @@ export class MasterACRepository implements IMasterACRepository {
         ac_codes: acCodes,
         district_codes: districtCodes,
         pc_codes: pcCodes,
-        agency_ids: agencyIds,
+        agency_ids: agencyIds.map(agency => ({ id: agency.agency_id, agency_name: agency.agency_name })),
         zone_codes: zoneCodes
       };
 

@@ -4,6 +4,7 @@
  */
 
 import { executeAnalyticsQuery, executeAnalyticsQueryOne } from '@/database/analytics';
+import { logger } from '@/utils/logger';
 import { IMasterACCasteRepository, IMasterACCaste, IMasterACCasteList, IMasterACCasteFilter, IMasterACCasteSearch } from '@/interfaces/master-ac-caste.interfaces';
 
 export class MasterACCasteRepository implements IMasterACCasteRepository {

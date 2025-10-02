@@ -86,6 +86,7 @@ export interface IMasterACStats {
 export interface IMasterACDemographics {
   ac_code: number;
   ac_name: string;
+  total_electorate: number;
   male: number;
   female: number;
   rural: number;
