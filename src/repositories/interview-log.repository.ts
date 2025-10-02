@@ -2,7 +2,6 @@ import { executeAnalyticsQuery } from '@/database/analytics';
 import { 
   InterviewLogQueryParams, 
   InterviewRecord, 
-  InterviewDetailResponse,
   InterviewLogResponse,
   InterviewDBResult,
   INTERVIEW_STATUS,

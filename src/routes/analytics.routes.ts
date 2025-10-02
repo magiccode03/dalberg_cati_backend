@@ -83,7 +83,6 @@ import { QCUserPendingDataDto } from '@/dto/dataquality/qc-user-pending-data.dto
 import { ACWisePendingDataDto } from '@/dto/dataquality/ac-wise-pending-data.dto';
 import { InterviewDateWiseDto } from '@/dto/dataquality/interview-date-wise.dto';
 import { EnumeratorWiseDto } from '@/dto/dataquality/enumerator-wise.dto';
-import { AcWiseReportDto } from '@/dto/dataquality/ac-wise-report.dto';
 import { AssignedAcReportDto } from '@/dto/dataquality/assigned-ac-report.dto';
 import { DemographicPCDto } from '@/dto/dataquality/demographic-pc.dto';
 import {
@@ -1631,7 +1630,6 @@ router.get('/report/enumerator-wise',
  */
 router.get('/report/acwisereport', 
   requireAuthMiddleware,
-  validateQuery(AcWiseReportDto),
   asyncHandler(getAcWiseReport)
 );
 
