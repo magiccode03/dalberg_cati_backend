@@ -1835,6 +1835,82 @@ router.get('/dashboard/master-ac/list',
 
 /**
  * @swagger
+ * /api/dashboard/master-ac/search:
+ *   get:
+ *     summary: Get Master AC list with simple search (ac_code and ac_name only)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: AC code to search
+ *       - in: query
+ *         name: ac_name
+ *         schema:
+ *           type: string
+ *         description: AC name to search
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Master AC list retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     master_ac:
+ *                       type: array
+ *                       items:
+ *                         $ref: '#/components/schemas/MasterAC'
+ *                     total_count:
+ *                       type: integer
+ *                     current_page:
+ *                       type: integer
+ *                     total_pages:
+ *                       type: integer
+ *                     has_next:
+ *                       type: boolean
+ *                     has_previous:
+ *                       type: boolean
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-ac/search', 
+  requireAuthMiddleware,
+  masterACController.getMasterACSearch
+);
+
+/**
+ * @swagger
  * /api/dashboard/master-ac/{ac_code}:
  *   get:
  *     summary: Get specific Master AC details by AC code (PRIMARY USED IN PMT DASHBOARD)
