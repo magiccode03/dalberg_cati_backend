@@ -1,8 +1,3 @@
-export interface IAcWiseReportFilters {
-  // No filters needed as per user request
-  _?: any; // Placeholder for validation middleware
-}
-
 export interface IAgency {
   id: number;
   agency_name: string;
@@ -39,9 +34,9 @@ export interface IAcWiseReportResponse {
 }
 
 export interface IAcWiseReportRepository {
-  getAcWiseReport(filters: IAcWiseReportFilters): Promise<IAcWiseReportResponse>;
+  getAcWiseReport(): Promise<IAcWiseReportResponse>;
 }
 
 export interface IAcWiseReportService {
-  getAcWiseReport(filters: IAcWiseReportFilters): Promise<IAcWiseReportResponse>;
+  getAcWiseReport(): Promise<IAcWiseReportResponse>;
 }

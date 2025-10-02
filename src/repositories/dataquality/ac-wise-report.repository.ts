@@ -1,7 +1,6 @@
 import {
   IAcWiseReportRepository,
   IAcWiseReportResponse,
-  IAcWiseReportFilters,
   IAcWiseReportRecord,
   IPagination,
   IAgency
@@ -12,16 +11,12 @@ import { logger } from '@/utils/logger';
 
 export class AcWiseReportRepository extends BaseRepository implements IAcWiseReportRepository {
 
-  async getAcWiseReport(filters: IAcWiseReportFilters): Promise<IAcWiseReportResponse> {
+  async getAcWiseReport(): Promise<IAcWiseReportResponse> {
     try {
       // Pagination: 20 records per page as per MD file
       const pageSize = 20;
       const page = 1; // Default to first page
       const offset = (page - 1) * pageSize;
-
-      // No filters needed as per user request
-      const whereClause = '1=1';
-      const queryParams: any[] = [];
 
       // Main Query for AC Wise Report (as per MD file)
       const mainQuery = `
@@ -37,20 +32,18 @@ export class AcWiseReportRepository extends BaseRepository implements IAcWiseRep
           a.agency_name
         FROM master_ac ma
         LEFT JOIN agency a ON ma.agency_id = a.id
-        WHERE ${whereClause}
         ORDER BY ma.ac_code ASC
         LIMIT ${pageSize} OFFSET ${offset}
       `;
 
-      const records = await executeAnalyticsQuery<any>(mainQuery, queryParams);
+      const records = await executeAnalyticsQuery<any>(mainQuery, []);
 
       // Get total count for pagination
       const countQuery = `
         SELECT COUNT(*) as total_count
         FROM master_ac ma
-        WHERE ${whereClause}
       `;
-      const totalCountResult = await executeAnalyticsQueryOne<{ total_count: number }>(countQuery, queryParams);
+      const totalCountResult = await executeAnalyticsQueryOne<{ total_count: number }>(countQuery, []);
       const totalCount = totalCountResult?.total_count || 0;
 
       // Process records to include calculated fields

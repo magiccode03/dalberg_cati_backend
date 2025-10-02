@@ -60,11 +60,6 @@ import { IBasicDemographicsFilters } from '@/interfaces/fd/basic-demographics.in
  *           enum: [1, 2, 3, 4]
  *           description: "1=Low 18-24 Coverage, 2=Low 25-34 Coverage, 3=Low 35-50 Coverage, 4=Low 50+ Coverage"
  *           example: 1
- *         psu_caste_met:
- *           type: integer
- *           enum: [1, 2, 3]
- *           description: "1=First Caste Not Met, 2=Second Caste Not Met, 3=Third Caste Not Met"
- *           example: 1
  *     
  *     DemographicData:
  *       type: object
@@ -396,17 +391,6 @@ import { IBasicDemographicsFilters } from '@/interfaces/fd/basic-demographics.in
  *           - 3 = Low 35-50 years Coverage (age_35_50_difference <= 0)
  *           - 4 = Low 50+ years Coverage (age_50_above_difference <= 0)
  *         example: 1
- *       - in: query
- *         name: psu_caste_met
- *         schema:
- *           type: integer
- *           enum: [1, 2, 3]
- *         description: |
- *           Filter for caste coverage (enables caste analysis mode):
- *           - 1 = First Caste Not Met
- *           - 2 = Second Caste Not Met
- *           - 3 = Third Caste Not Met
- *         example: 1
  *     responses:
  *       200:
  *         description: Successful response with demographic data
@@ -552,8 +536,7 @@ export const getBasicDemographics = asyncHandler(async (req: Request, res: Respo
       locality_met: req.query.locality_met !== undefined ? parseInt(req.query.locality_met as string) : undefined,
       religion_met: req.query.religion_met !== undefined ? parseInt(req.query.religion_met as string) : undefined,
       social_category_met: req.query.social_category_met !== undefined ? parseInt(req.query.social_category_met as string) : undefined,
-      age_met: req.query.age_met !== undefined ? parseInt(req.query.age_met as string) : undefined,
-      psu_caste_met: req.query.psu_caste_met !== undefined ? parseInt(req.query.psu_caste_met as string) : undefined
+      age_met: req.query.age_met !== undefined ? parseInt(req.query.age_met as string) : undefined
     };
 
     // Initialize service and process request

@@ -36,10 +36,10 @@ export class DemographicPCRepository {
         religion_others,
         sikh,
         buddhist
-      FROM master_pc 
-      WHERE pc_code != 0
-      ORDER BY pc_code ASC
-    `;
+        FROM master_pc 
+        WHERE pc_code != 0
+        ORDER BY pc_code ASC
+      `;
     return await executeAnalyticsQuery(query);
   }
 
@@ -86,19 +86,19 @@ export class DemographicPCRepository {
       const female_color = (pc.female_min_sample - Math.round(pc.female_min_sample * 0.10)) > female_achieved ? 'pink' : 'inherit';
 
       results.push({
-        pc_code: pc.pc_code,
-        pc_name: pc.pc_name,
+            pc_code: pc.pc_code,
+            pc_name: pc.pc_name,
         sample_achieved,
-        male: {
-          population: pc.male,
-          quota: pc.male_min_sample,
+            male: {
+              population: pc.male,
+              quota: pc.male_min_sample,
           covered: male_achieved,
           balance: pc.male_min_sample - male_achieved,
           color_indicator: male_color
-        },
-        female: {
-          population: pc.female,
-          quota: pc.female_min_sample,
+            },
+            female: {
+              population: pc.female,
+              quota: pc.female_min_sample,
           covered: female_achieved,
           balance: pc.female_min_sample - female_achieved,
           color_indicator: female_color
@@ -157,8 +157,8 @@ export class DemographicPCRepository {
       }
 
       results.push({
-        pc_code: pc.pc_code,
-        pc_name: pc.pc_name,
+            pc_code: pc.pc_code,
+            pc_name: pc.pc_name,
         sample_achieved,
         age_groups: ageGroups
       });
@@ -213,15 +213,15 @@ export class DemographicPCRepository {
       const rural_percentage = sample_achieved > 0 ? (rural_sample / sample_achieved) * 100 : 0;
 
       results.push({
-        pc_code: pc.pc_code,
-        pc_name: pc.pc_name,
+            pc_code: pc.pc_code,
+            pc_name: pc.pc_name,
         sample_achieved,
-        urban: {
+            urban: {
           population: pc.rural, // Note: MD shows rural field for urban population
           sample_percentage: urban_percentage,
           difference: Math.abs(pc.rural - urban_percentage)
-        },
-        rural: {
+          },
+          rural: {
           population: pc.urban, // Note: MD shows urban field for rural population
           sample_percentage: rural_percentage,
           difference: Math.abs(pc.urban - rural_percentage)
@@ -287,25 +287,25 @@ export class DemographicPCRepository {
       const others_percentage = sample_achieved > 0 ? (others_sample / sample_achieved) * 100 : 0;
 
       results.push({
-        pc_code: pc.pc_code,
-        pc_name: pc.pc_name,
+            pc_code: pc.pc_code,
+            pc_name: pc.pc_name,
         sample_achieved,
-        hindu: {
+            hindu: {
           population: pc.hindu,
           sample_percentage: hindu_percentage,
           difference: Math.abs(pc.hindu - hindu_percentage)
-        },
-        muslim: {
+            },
+            muslim: {
           population: pc.muslim,
           sample_percentage: muslim_percentage,
           difference: Math.abs(pc.muslim - muslim_percentage)
-        },
-        christian: {
+            },
+            christian: {
           population: pc.christian,
           sample_percentage: christian_percentage,
           difference: Math.abs(pc.christian - christian_percentage)
-        },
-        others: {
+          },
+          others: {
           population: (pc.religion_others || 0) + (pc.sikh || 0) + (pc.buddhist || 0),
           sample_percentage: others_percentage,
           difference: Math.abs(((pc.religion_others || 0) + (pc.sikh || 0) + (pc.buddhist || 0)) - others_percentage)
@@ -371,25 +371,25 @@ export class DemographicPCRepository {
       const obc_percentage = sample_achieved > 0 ? (obc_sample / sample_achieved) * 100 : 0;
 
       results.push({
-        pc_code: pc.pc_code,
-        pc_name: pc.pc_name,
+            pc_code: pc.pc_code,
+            pc_name: pc.pc_name,
         sample_achieved,
         sc: {
           population: pc.sc,
           sample_percentage: sc_percentage,
           difference: Math.abs(pc.sc - sc_percentage)
-        },
-        st: {
+            },
+            st: {
           population: pc.st,
           sample_percentage: st_percentage,
           difference: Math.abs(pc.st - st_percentage)
-        },
-        general: {
+            },
+            general: {
           population: pc.general,
           sample_percentage: general_percentage,
           difference: Math.abs(pc.general - general_percentage)
-        },
-        obc: {
+          },
+          obc: {
           population: pc.general, // Using general column as OBC since obc column doesn't exist
           sample_percentage: obc_percentage,
           difference: Math.abs(pc.general - obc_percentage)
@@ -408,9 +408,9 @@ export class DemographicPCRepository {
     for (const pc of pcs) {
       // Get PC-specific sample achieved
       const totalSampleQuery = `
-        SELECT COUNT(server_id) as sample_achieved
-        FROM interview 
-        WHERE pc_code = ? 
+      SELECT COUNT(server_id) as sample_achieved
+      FROM interview 
+      WHERE pc_code = ? 
           AND status IN (10, 30, 40, 50, 60, 70, 80)
       `;
       const totalSampleResult = await executeAnalyticsQuery(totalSampleQuery, [pc.pc_code]) as any[];
@@ -420,7 +420,7 @@ export class DemographicPCRepository {
       const casteConfigQuery = `
         SELECT caste_code, caste_name, caste as caste_percentage, \`rank\`, minsample
         FROM master_pc_caste 
-        WHERE pc_code = ? 
+      WHERE pc_code = ? 
         ORDER BY \`rank\` ASC
       `;
       const casteConfigResult = await executeAnalyticsQuery(casteConfigQuery, [pc.pc_code]) as any[];
@@ -430,8 +430,8 @@ export class DemographicPCRepository {
         // Get sample for specific caste
         const casteSampleQuery = `
           SELECT COUNT(server_id) as caste_achieved
-          FROM interview 
-          WHERE pc_code = ? 
+      FROM interview 
+      WHERE pc_code = ? 
             AND caste = ? 
             AND status IN (10, 30, 40, 50, 60, 70, 80)
         `;
