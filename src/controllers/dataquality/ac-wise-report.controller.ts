@@ -1,7 +1,5 @@
 import { Request, Response } from 'express';
 import { AcWiseReportService } from '@/services/dataquality/ac-wise-report.service';
-import { AcWiseReportDto } from '@/dto/dataquality/ac-wise-report.dto';
-import { IAcWiseReportFilters } from '@/interfaces/dataquality/ac-wise-report.interfaces';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 
@@ -18,13 +16,6 @@ import { logger } from '@/utils/logger';
  *     tags: [AC Wise Report]
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: _
- *         schema:
- *           type: string
- *         description: Placeholder parameter as this endpoint does not accept any URL parameters.
- *         example: "ignore"
  *     responses:
  *       200:
  *         description: AC wise report retrieved successfully
@@ -145,13 +136,10 @@ import { logger } from '@/utils/logger';
 export const getAcWiseReport = async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = (req as any).user?.id || 'unknown';
-    logger.info('AcWiseReportController: Fetching AC wise report', { userId, query: req.query });
-
-    // No filters needed as per user request
-    const filters: IAcWiseReportFilters = {};
+    logger.info('AcWiseReportController: Fetching AC wise report', { userId });
 
     const acWiseReportService = new AcWiseReportService();
-    const result = await acWiseReportService.getAcWiseReport(filters);
+    const result = await acWiseReportService.getAcWiseReport();
 
     logger.info('AcWiseReportController: Successfully retrieved AC wise report', {
       userId,

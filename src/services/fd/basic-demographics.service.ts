@@ -10,7 +10,6 @@ import {
   IBasicDemographicsResponse,
   IMainDashboardResponse,
   IProgressResponse,
-  ICasteResponse,
   IACDemographicsRecord,
   IPCDemographicsRecord,
   IDistrictDemographicsRecord,
@@ -40,10 +39,6 @@ export class BasicDemographicsService {
         return await this.getMainDashboard();
       }
 
-      // Check if this is a caste request
-      if (filters.psu_caste_met) {
-        return await this.getCasteDemographics(filters);
-      }
 
       // Handle progress type based requests
       switch (progressType) {
@@ -76,8 +71,7 @@ export class BasicDemographicsService {
            !filters.locality_met &&
            !filters.religion_met &&
            !filters.social_category_met &&
-           !filters.age_met &&
-           !filters.psu_caste_met;
+           !filters.age_met;
   }
 
   /**
@@ -223,32 +217,11 @@ export class BasicDemographicsService {
     }
   }
 
-  /**
-   * Get caste demographics
-   */
-  private async getCasteDemographics(filters: IBasicDemographicsFilters): Promise<ICasteResponse> {
-    try {
-      logger.info('BasicDemographicsService: Fetching caste demographics data', { filters });
-
-      const casteData = await this.repository.getCasteDemographics(filters);
-
-      return {
-        view_type: 'caste_progress',
-        progress_type: filters.progress_type || 4,
-        progress_page: this.getProgressPage(filters.progress_type || 4),
-        caste_filter: this.getCasteFilter(filters),
-        data_provider: casteData
-      };
-    } catch (error) {
-      logger.error('BasicDemographicsService: Error fetching caste demographics data', { error, filters });
-      throw error;
-    }
-  }
 
   /**
    * Get view type based on progress type and filters
    */
-  private getViewType(progressType: string, filters: IBasicDemographicsFilters): 'pc_progress' | 'district_progress' | 'zone_progress' | 'ac_progress' | 'ac_progress_filtered' | 'pc_progress_filtered' | 'district_progress_filtered' | 'zone_progress_filtered' {
+  private getViewType(progressType: string, filters: IBasicDemographicsFilters): 'ac_progress' | 'pc_progress' | 'district_progress' | 'zone_progress' | 'ac_progress_filtered' | 'pc_progress_filtered' | 'district_progress_filtered' | 'zone_progress_filtered' {
     const hasFilters = this.hasDemographicFilters(filters);
     const suffix = hasFilters ? '_filtered' : '';
     
@@ -327,13 +300,4 @@ export class BasicDemographicsService {
     }
   }
 
-  /**
-   * Get caste filter string
-   */
-  private getCasteFilter(filters: IBasicDemographicsFilters): string {
-    if (filters.psu_caste_met) {
-      return `psu_caste_met=${filters.psu_caste_met}`;
-    }
-    return '';
-  }
 }

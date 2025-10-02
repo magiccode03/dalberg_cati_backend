@@ -44,6 +44,9 @@ import {
   ProgressReportDto
 } from '@/dto/reports.dto';
 
+// Import interview log DTOs
+import { InterviewLogQueryDto } from '@/dto/interview-log.dto';
+
 // Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
 import {
@@ -59,6 +62,7 @@ import {
   getBroadcastLogDetail,
   getBroadcastLog
 } from '@/controllers/analytics/settings.controller';
+import { interviewLogController } from '@/controllers/analytics/interview-log.controller';
 import fieldworkProgressRoutes from '@/routes/fd/fieldwork-progress.routes';
 import basicDemographicsRoutes from '@/routes/fd/basic-demographics.routes';
 import demographicsCasteRoutes from '@/routes/fd/demographics-caste.routes';
@@ -93,7 +97,6 @@ import { QCUserPendingDataDto } from '@/dto/dataquality/qc-user-pending-data.dto
 import { ACWisePendingDataDto } from '@/dto/dataquality/ac-wise-pending-data.dto';
 import { InterviewDateWiseDto } from '@/dto/dataquality/interview-date-wise.dto';
 import { EnumeratorWiseDto } from '@/dto/dataquality/enumerator-wise.dto';
-import { AcWiseReportDto } from '@/dto/dataquality/ac-wise-report.dto';
 import { AssignedAcReportDto } from '@/dto/dataquality/assigned-ac-report.dto';
 import { DemographicPCDto } from '@/dto/dataquality/demographic-pc.dto';
 import {
@@ -4018,7 +4021,6 @@ router.get('/dashboard/gps-map/interview/:server_id',
  */
 router.get('/report/acwisereport', 
   requireAuthMiddleware,
-  validateQuery(AcWiseReportDto),
   asyncHandler(getAcWiseReport)
 );
 
@@ -4102,5 +4104,34 @@ router.use('/demographics', basicDemographicsRoutes);
 
 // Demographics Caste Routes
 router.use('/demographics/caste', demographicsCasteRoutes);
+
+/**
+ * ========================================
+ * INTERVIEW LOG ROUTES
+ * ========================================
+ */
+
+/**
+ * @swagger
+ * /api/overview/interview-log:
+ *   get:
+ *     summary: "Get interview logs with comprehensive filtering"
+ *     description: "PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking with advanced filtering capabilities"
+ *     tags: [Interview Log]
+ *     security:
+ *       - bearerAuth: []
+ */
+
+/**
+ * GET /api/overview/interview-log
+ * Get interview logs with filtering and pagination
+ * PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking
+ */
+router.get('/overview/interview-log', 
+  requireAuthMiddleware,
+  validateQuery(InterviewLogQueryDto),
+  asyncHandler(interviewLogController.getInterviewLogs)
+);
+
 
 export default router;
