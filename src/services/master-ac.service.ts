@@ -225,4 +225,23 @@ export class MasterACService implements IMasterACService {
     }
   }
 
+  async getMasterACSearch(searchParams: { ac_code?: number, ac_name?: string, page: number, limit: number }): Promise<IMasterACList> {
+    try {
+      logger.info('Fetching master AC search results', { search: searchParams });
+      
+      const result = await this.masterACRepository.getMasterACSearch(searchParams);
+      
+      logger.info('Master AC search results retrieved successfully', { 
+        totalCount: result.total_count, 
+        currentPage: result.current_page, 
+        totalPages: result.total_pages 
+      });
+      
+      return result;
+    } catch (error) {
+      logger.error('Error in master AC service - getMasterACSearch:', { error, searchParams });
+      throw error;
+    }
+  }
+
 }

@@ -420,4 +420,48 @@ export class MasterACController {
     }
   });
 
+  /**
+   * Get Master AC list with simple search (ac_code and ac_name only)
+   * GET /api/dashboard/master-ac/search
+   */
+  getMasterACSearch = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { ac_code, ac_name, page = 1, limit = 20 } = req.query;
+      
+      // Simple validation
+      if (ac_code && isNaN(Number(ac_code))) {
+        return res.status(400).json({
+          success: false,
+          error: 'AC code must be a number',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterACService.getMasterACSearch({
+        ac_code: ac_code ? Number(ac_code) : undefined,
+        ac_name: ac_name as string,
+        page: Number(page),
+        limit: Number(limit)
+      });
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master AC search results retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      logger.error('Error in getMasterACSearch controller:', { error, query: req.query });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
 }

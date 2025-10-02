@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mekliganj AC Report - Vote Shares</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 11px;
+            line-height: 1.3;
+            color: #333;
+            background: #fff;
+            padding: 0;
+            margin: 0;
+        }
+
+        .page {
+        width: 339mm;
+        min-height: 191.6mm;
+        padding: 20px;
+        margin: 0 auto; /* left & right auto, top-bottom 0 */
+        page-break-after: always;
+        background: #fff;
+        box-sizing: border-box;
+    }
+
+
+        .page:last-child {
+            page-break-after: avoid;
+        }
+
+        /* Front page specific styling - no footer */
+        .front-page {
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .front-page .footer {
+            display: none !important;
+        }
+
+        /* Hide footer on front page only */
+        .front-page + .footer {
+            display: none !important;
+        }
+
+        /* Header Styles */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .main-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #000;
+            margin-bottom: 20px;
+        }
+
+        /* Section Styles */
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #000;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        /* Table Styles */
+        .table-container {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+            margin-bottom: 15px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 4px 6px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        th {
+            background-color: #333;
+            color: white;
+            font-weight: bold;
+            font-size: 10px;
+        }
+
+        /* Party-specific header colors */
+        th.aitc-header {
+            background-color: #009933;
+        }
+
+        th.bjp-header {
+            background-color: #ff9933;
+        }
+
+        th.left-header {
+            background-color: #ff0000;
+        }
+
+        th.inc-header {
+            background-color: #3399ff;
+        }
+
+        th.others-header {
+            background-color: #666666;
+        }
+
+        th.nwr-header {
+            background-color: #666666;
+        }
+
+        /* Data rows */
+        tbody tr {
+            background-color: white;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        /* Column alignments */
+        .scenario-col, .demographic-col {
+            text-align: left;
+            font-weight: bold;
+            font-size: 12px;
+            background-color: #f5f3f3;
+            
+        }
+
+        .sample-col, .vote-share-col, .winner-col, .margin-col {
+            text-align: center;
+            /* font-weight: bold; */
+            font-size: 14px;
+            
+            
+        }
+
+
+
+        .logo {
+            width: 20px;
+            height: 20px;
+            background: #007bff;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+
+        .page-number {
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        /* Approval Ratings Styles */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 20px;
+            height: calc(100vh - 120px);
+        }
+
+        .chart-section {
+            border: 1px solid #ddd;
+            padding: 15px;
+            background: #fff;
+        }
+
+        .chart-section-title {
+            background: #000;
+            color: white;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin: -15px -15px 15px -15px;
+            text-align: left;
+        }
+
+        .chart-section-titlef {
+            background: #000;
+            color: white;
+            padding: 4px 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin: -15px -2px 6px -2px;
+            text-align: center;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 200px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .chart-container-small {
+            width: 100%;
+            height: 120px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .sub-section-title {
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            color: #000;
+        }
+
+        .multi-chart-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .chart-with-title {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 9px;
+            margin-top: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+
+        .legend-text {
+            font-size: 9px;
+        }
+
+
+        /* Bar Chart Styles */
+        .bar-chart {
+            width: 100%;
+            padding: 10px 0;
+        }
+
+        .bar-item {
+            margin-bottom: 15px;
+        }
+
+        .bar-label {
+            font-size: 10px;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .bar-wrapper {
+            position: relative;
+            height: 20px;
+            background-color: #f0f0f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .bar-value {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 9px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* Doughnut Chart Styles */
+        .doughnut-chart {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .doughnut-chart::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: white;
+            border-radius: 50%;
+            z-index: 1;
+        }
+
+        .doughnut-segment {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%);
+        }
+
+        /* Satisfaction Display Styles */
+        .satisfaction-display {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px;
+        }
+
+        .satisfaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+
+        .satisfaction-item.satisfied {
+            background-color: #d4edda;
+            border-left: 4px solid #28a745;
+        }
+
+        .satisfaction-item.dissatisfied {
+            background-color: #f8d7da;
+            border-left: 4px solid #dc3545;
+        }
+
+        .satisfaction-item.neutral {
+            background-color: #d1ecf1;
+            border-left: 4px solid #00bfff;
+        }
+
+        .satisfaction-label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .satisfaction-value {
+            font-weight: bold;
+            font-size: 11px;
+        }
+
+        .satisfaction-item.satisfied .satisfaction-value {
+            color: #28a745;
+        }
+
+        .satisfaction-item.dissatisfied .satisfaction-value {
+            color: #dc3545;
+        }
+
+        .satisfaction-item.neutral .satisfaction-value {
+            color: #00bfff;
+        }
+
+        /* Trends Display Styles */
+        .trends-display {
+            padding: 10px;
+        }
+
+        .trend-item {
+            margin-bottom: 15px;
+        }
+
+        .trend-label {
+            font-weight: bold;
+            font-size: 11px;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .trend-bars {
+            display: flex;
+            gap: 8px;
+        }
+
+        .trend-bar {
+            height: 20px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 9px;
+            font-weight: bold;
+        }
+
+        /* Demographics Display Styles */
+        .demographics-display {
+            padding: 10px;
+        }
+
+        .demo-category {
+            margin-bottom: 12px;
+        }
+
+        .demo-label {
+            font-weight: bold;
+            font-size: 10px;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .demo-bars {
+            display: flex;
+            gap: 5px;
+        }
+
+        .demo-bar {
+            height: 18px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 8px;
+            font-weight: bold;
+        }
+
+        .demo-bar.aitc {
+            background-color: #009933;
+        }
+
+        .demo-bar.bjp {
+            background-color: #ff9933;
+        }
+
+        /* Issues Display Styles */
+        .issues-display {
+            padding: 10px;
+        }
+
+        .issue-item {
+            margin-bottom: 10px;
+        }
+
+        .issue-label {
+            font-size: 10px;
+            margin-bottom: 3px;
+            color: #333;
+        }
+
+        .issue-bar {
+            height: 16px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 8px;
+            font-weight: bold;
+        }
+
+        /* Performance Display Styles */
+        .performance-display {
+            padding: 10px;
+        }
+
+        .metric-item {
+            margin-bottom: 10px;
+        }
+
+        .metric-label {
+            font-size: 10px;
+            margin-bottom: 3px;
+            color: #333;
+        }
+
+        .metric-bar {
+            height: 16px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 8px;
+            font-weight: bold;
+        }
+
+        /* Print optimizations */
+        @media print {
+            body {
+                font-size: 10px;
+            }
+            
+            .page {
+                padding: 15px;
+            }
+            
+        }
+
+        /* Ensure proper spacing for landscape format */
+        @page {
+            size: 339mm 191.6mm;
+            margin: 0;
+            orientation: landscape;
+        }
+    </style>
+</head>
+<body>
+    <!-- Page 1: Front Page -->
+    <div class="page front-page" style="margin: 0; padding: 0; position: relative; width: 100%; height: 100%; overflow: hidden;">
+        <img src="./frontpage.jpeg" alt="Front Page" style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; z-index: 1;">
+        <div id="currentDate" style="position: absolute; bottom: 487px; left: 130px; color: white; font-size: 28px; font-weight: bold; z-index: 2; text-shadow: 2px 2px 4px rgba(0,0,0,0.7);"></div>
+    </div>
+    <!-- Page 2: Vote Shares -->
+    <div class="page">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="main-title">Mekliganj AC Report - Vote Shares</h1>
+        </div>
+
+        <!-- Vote Share Section -->
+        <div class="section">
+            <!-- <h2 style="text-align: center; margin-top: 40px; font-weight: bold;">Vote Share</h2> -->
+            <h2 class="chart-section-titlef">Vote Share</h2>
+
+            <!-- <th class="table-container"colspan="9" style="background-color: #000; color: white; padding: 10px; text-align: center; font-weight: bold; font-size: 10px;">
+                Vote Share
+            </th> -->
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="font-weight:bold;">Scenario</th>
+                            <th style="font-weight:bold;">Sample</th>
+                            <th class="aitc-header" style="font-weight:bold;">AITC</th>
+                            <th class="bjp-header" style="font-weight:bold;">BJP</th>
+                            <th class="left-header" style="font-weight:bold;">LEFT</th>
+                            <th class="inc-header" style="font-weight:bold;">INC</th>
+                            <th class="others-header" style="font-weight:bold;">Others</th>
+                            <th class="nwr-header" style="font-weight:bold;">NWR</th>
+                            <th style="font-weight:bold;">Winner</th>
+                            <th style="font-weight:bold;">Margin</th>
+                        </tr>
+                        
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="scenario-col" style="font-weight:bold;">2019 PE Actual</td>
+                            <td class="sample-col">-</td>
+                            <td class="vote-share-col">43.6</td>
+                            <td class="vote-share-col">46.1</td>
+                            <td class="vote-share-col">4.3</td>
+                            <td class="vote-share-col">1.8</td>
+                            <td class="vote-share-col">3.0</td>
+                            <td class="vote-share-col">1.2</td>
+                            <td class="winner-col">BJP</td>
+                            <td class="margin-col">-2.5</td>
+                        </tr>
+                        <tr>
+                            <td class="scenario-col" style="font-weight:bold;">2021 AE Actual</td>
+                            <td class="sample-col">-</td>
+                            <td class="vote-share-col">50.0</td>
+                            <td class="vote-share-col">42.6</td>
+                            <td class="vote-share-col">3.5</td>
+                            <td class="vote-share-col">0.0</td>
+                            <td class="vote-share-col">2.8</td>
+                            <td class="vote-share-col">1.1</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">7.4</td>
+                        </tr>
+                        <tr>
+                            <td class="scenario-col" style="font-weight:bold;">2023 AE Preference</td>
+                            <td class="sample-col">856</td>
+                            <td class="vote-share-col">48.1</td>
+                            <td class="vote-share-col">40.5</td>
+                            <td class="vote-share-col">3.2</td>
+                            <td class="vote-share-col">2.5</td>
+                            <td class="vote-share-col">0.9</td>
+                            <td class="vote-share-col">4.8</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">7.6</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Vote Share By Demographics Section -->
+        <div class="section">
+            <h2 class="chart-section-titlef">Vote Share By Demographics</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="font-weight:bold;">Demographic</th>
+                            <th>Sample</th>
+                            <th class="aitc-header" style="font-weight:bold;">AITC</th>
+                            <th class="bjp-header" style="font-weight:bold;">BJP</th>
+                            <th class="left-header" style="font-weight:bold;">LEFT</th>
+                            <th class="inc-header" style="font-weight:bold;">INC</th>
+                            <th class="others-header" style="font-weight:bold;">Others</th>
+                            <th class="nwr-header" style="font-weight:bold;">NWR</th>
+                            <th style="font-weight:bold;">Winner</th>
+                            <th style="font-weight:bold;">Margin</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">Male</td>
+                            <td class="sample-col">456</td>
+                            <td class="vote-share-col">45.2</td>
+                            <td class="vote-share-col">42.8</td>
+                            <td class="vote-share-col">3.5</td>
+                            <td class="vote-share-col">2.8</td>
+                            <td class="vote-share-col">1.2</td>
+                            <td class="vote-share-col">4.5</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">2.4</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">Female</td>
+                            <td class="sample-col">400</td>
+                            <td class="vote-share-col">51.3</td>
+                            <td class="vote-share-col">38.1</td>
+                            <td class="vote-share-col">2.8</td>
+                            <td class="vote-share-col">2.1</td>
+                            <td class="vote-share-col">0.6</td>
+                            <td class="vote-share-col">5.1</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">13.2</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">Urban</td>
+                            <td class="sample-col">342</td>
+                            <td class="vote-share-col">42.1</td>
+                            <td class="vote-share-col">45.8</td>
+                            <td class="vote-share-col">2.9</td>
+                            <td class="vote-share-col">3.2</td>
+                            <td class="vote-share-col">1.8</td>
+                            <td class="vote-share-col">4.2</td>
+                            <td class="winner-col">BJP</td>
+                            <td class="margin-col">-3.7</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">Rural</td>
+                            <td class="sample-col">514</td>
+                            <td class="vote-share-col">52.1</td>
+                            <td class="vote-share-col">37.2</td>
+                            <td class="vote-share-col">3.3</td>
+                            <td class="vote-share-col">2.1</td>
+                            <td class="vote-share-col">0.4</td>
+                            <td class="vote-share-col">4.9</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">14.9</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">Hindu</td>
+                            <td class="sample-col">712</td>
+                            <td class="vote-share-col">46.8</td>
+                            <td class="vote-share-col">41.2</td>
+                            <td class="vote-share-col">3.1</td>
+                            <td class="vote-share-col">2.5</td>
+                            <td class="vote-share-col">1.1</td>
+                            <td class="vote-share-col">5.3</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">5.6</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">Muslim</td>
+                            <td class="sample-col">144</td>
+                            <td class="vote-share-col">58.3</td>
+                            <td class="vote-share-col">28.5</td>
+                            <td class="vote-share-col">2.8</td>
+                            <td class="vote-share-col">1.4</td>
+                            <td class="vote-share-col">0.7</td>
+                            <td class="vote-share-col">8.3</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">29.8</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">General+OBC</td>
+                            <td class="sample-col">623</td>
+                            <td class="vote-share-col">44.1</td>
+                            <td class="vote-share-col">43.8</td>
+                            <td class="vote-share-col">3.2</td>
+                            <td class="vote-share-col">2.9</td>
+                            <td class="vote-share-col">1.3</td>
+                            <td class="vote-share-col">4.7</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">0.3</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">ST</td>
+                            <td class="sample-col">156</td>
+                            <td class="vote-share-col">52.6</td>
+                            <td class="vote-share-col">35.9</td>
+                            <td class="vote-share-col">2.6</td>
+                            <td class="vote-share-col">1.9</td>
+                            <td class="vote-share-col">0.6</td>
+                            <td class="vote-share-col">6.4</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">16.7</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">SC</td>
+                            <td class="sample-col">77</td>
+                            <td class="vote-share-col">48.1</td>
+                            <td class="vote-share-col">41.6</td>
+                            <td class="vote-share-col">3.9</td>
+                            <td class="vote-share-col">2.6</td>
+                            <td class="vote-share-col">1.3</td>
+                            <td class="vote-share-col">2.5</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">6.5</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">18-25 Year</td>
+                            <td class="sample-col">198</td>
+                            <td class="vote-share-col">51.5</td>
+                            <td class="vote-share-col">38.4</td>
+                            <td class="vote-share-col">2.5</td>
+                            <td class="vote-share-col">2.0</td>
+                            <td class="vote-share-col">0.5</td>
+                            <td class="vote-share-col">5.1</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">13.1</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">26-35 Year</td>
+                            <td class="sample-col">234</td>
+                            <td class="vote-share-col">47.9</td>
+                            <td class="vote-share-col">41.0</td>
+                            <td class="vote-share-col">3.0</td>
+                            <td class="vote-share-col">2.6</td>
+                            <td class="vote-share-col">0.9</td>
+                            <td class="vote-share-col">4.6</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">6.9</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">36-50 Year</td>
+                            <td class="sample-col">298</td>
+                            <td class="vote-share-col">46.3</td>
+                            <td class="vote-share-col">42.3</td>
+                            <td class="vote-share-col">3.4</td>
+                            <td class="vote-share-col">2.7</td>
+                            <td class="vote-share-col">1.3</td>
+                            <td class="vote-share-col">4.0</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">4.0</td>
+                        </tr>
+                        <tr>
+                            <td class="demographic-col" style="font-weight:bold;">Above 50 Year</td>
+                            <td class="sample-col">126</td>
+                            <td class="vote-share-col">48.4</td>
+                            <td class="vote-share-col">38.9</td>
+                            <td class="vote-share-col">4.0</td>
+                            <td class="vote-share-col">2.4</td>
+                            <td class="vote-share-col">1.6</td>
+                            <td class="vote-share-col">4.7</td>
+                            <td class="winner-col">AITC</td>
+                            <td class="margin-col">9.5</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; margin-bottom: 10px;">
+                    <!-- Left heading -->
+                    <h2 style="font-size: 12px; margin: 0;">
+                        Data Normalised at AC level
+                    </h2>
+                
+                    <!-- Right info -->
+                    <span style="font-size: 12px; text-align: right;">
+                        <b>*AE:</b> Assembly Elections &nbsp; <b>*GE:</b> General Elections <br>
+                        <b>N+W+R:</b> Not Yet Decided + Will Not Vote + Refused to Answer
+                    </span>
+                </div>
+                
+                
+                
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 2: Approval Ratings -->
+    <div class="page">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="main-title">Mekliganj AC Report - Approval Ratings</h1>
+        </div>
+
+        <!-- Content Grid - 2 Rows Layout -->
+        <div class="content-grid" style="grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px; height: calc(100vh - 120px);">
+            <!-- Section 1: Biggest Successes -->
+            <div class="chart-section" style="height: 300px; margin-bottom: 15px;">
+                <div class="chart-section-title">The Biggest Successes of Current State Government</div>
+                <div class="chart-container" style="height: 150px;">
+                    <div id="mekliganj-successesChart" style="width: 100%; height: 100%;"></div>
+                </div>
+                <div class="legend" style="font-size: 10px; margin-top: 10px;">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #28a745;"></div>
+                        <span class="legend-text">Agriculture/ Helping farmers/Irrigation</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #28a745;"></div>
+                        <span class="legend-text">Welfare schemes</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #28a745;"></div>
+                        <span class="legend-text">Roads, infrastructure</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #28a745;"></div>
+                        <span class="legend-text">Overall development of the state</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #28a745;"></div>
+                        <span class="legend-text">Law & Order</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Leader best suited for WB -->
+            <div class="chart-section" style="height: 300px; margin-bottom: 15px; ">
+                <div class="chart-section-title">Leader best suited for WB</div>
+                <div class="multi-chart-section" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; height: 220px;">
+                    <!-- CM of West Bengal -->
+                    <div class="chart-with-title" style="display: flex; flex-direction: column; width: 100%; height: 100%;">
+                        <div class="sub-section-title" style="font-size: 14px; margin-bottom: 5px;">CM of West Bengal (Top 5)</div>
+                        <div class="chart-container-small" style="height: 100px;">
+                            <div id="mekliganj-cmChart" style="width: 100%; height: 100%;"></div>
+                        </div>
+                        <div class="legend" style="font-size: 8px; margin-top: 10px;">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #006400;"></div>
+                                <span class="legend-text">Mamata Banerjee</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #008080;"></div>
+                                <span class="legend-text">Dilip Ghosh</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #cd853f;"></div>
+                                <span class="legend-text">Aroop Biswas</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #00bfff;"></div>
+                                <span class="legend-text">Mukul Roy</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #8b0000;"></div>
+                                <span class="legend-text">Suvendu Adhikari</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PM of India -->
+                    <div class="chart-with-title" style="display: flex; flex-direction: column; width: 100%; height: 100%;">
+                        <div class="sub-section-title" style="font-size: 14px; margin-bottom: 5px;">PM of India (Top 5)</div>
+                        <div class="chart-container-small" style="height: 100px;">
+                            <div id="mekliganj-pmChart" style="width: 100%; height: 100%;"></div>
+                        </div>
+                        <div class="legend" style="font-size: 8px; margin-top: 5px;">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #006400;"></div>
+                                <span class="legend-text">Mamata Benerjee</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #008080;"></div>
+                                <span class="legend-text">Rahul Gandhi</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #cd853f;"></div>
+                                <span class="legend-text">Narendra Modi</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #00bfff;"></div>
+                                <span class="legend-text">Sonia Gandhi</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #8b0000;"></div>
+                                <span class="legend-text">Amit Shah</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Biggest failures -->
+            <div class="chart-section" style="height: 280px; margin-bottom: 20px; margin-top: 0px;">
+                <div class="chart-section-title">Biggest failures of the state government</div>
+                <div class="chart-container" style="height: 100px;">
+                    <div id="mekliganj-failuresChart" style="width: 100%; height: 100%;"></div>
+                </div>
+                <div class="legend" style="font-size: 9px; margin-top: 25px; padding: 10px; background-color: #f8f9fa; border-radius: 5px;">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #ffc107;"></div>
+                        <span class="legend-text">Education</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #ffc107;"></div>
+                        <span class="legend-text">Employment</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #ffc107;"></div>
+                        <span class="legend-text">Tackling corruption</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #ffc107;"></div>
+                        <span class="legend-text">Drinking water</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #ffc107;"></div>
+                        <span class="legend-text">Welfare schemes such as Kanyashree, Lakshmir Bhandar, Swasthya Sathi etc</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 4: Satisfaction with the Current -->
+            <div class="chart-section">
+                <div class="chart-section-title">Satisfaction with the Current</div>
+                <div class="multi-chart-section" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; height: 100%;">
+                    <!-- State Government -->
+                    <div class="chart-with-title" style="display: flex; flex-direction: column; width: 100%;">
+                        <div class="sub-section-title">State Government</div>
+                        <div class="chart-container-small" style="height: 90px;">
+                            <div id="mekliganj-stateGovChart" style="width: 100%; height: 150%;"></div>
+                        </div>
+                        <div class="legend" style="font-size: 7px; margin-top: 30px; padding-top: 10px;">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #28a745;"></div>
+                                <span class="legend-text">Satisfied</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #dc3545;"></div>
+                                <span class="legend-text">Dissatisfied</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #00bfff;"></div>
+                                <span class="legend-text">Neutral</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MLA -->
+                    <div class="chart-with-title" style="display: flex; flex-direction: column; width: 100%;">
+                        <div class="sub-section-title">MLA</div>
+                        <div class="chart-container-small" style="height: 90px;">
+                            <div id="mekliganj-mlaChart" style="width: 100%; height: 150%;"></div>
+                        </div>
+                        <div class="legend" style="font-size: 7px; margin-top: 30px; padding-top: 10px;">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #28a745;"></div>
+                                <span class="legend-text">Satisfied</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #dc3545;"></div>
+                                <span class="legend-text">Dissatisfied</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #00bfff;"></div>
+                                <span class="legend-text">Neutral</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Current PM -->
+                    <div class="chart-with-title" style="display: flex; flex-direction: column; width: 100%;">
+                        <div class="sub-section-title">Current PM</div>
+                        <div class="chart-container-small" style="height: 90px;">
+                            <div id="mekliganj-currentPMChart" style="width: 100%; height: 150%;"></div>
+                        </div>
+                        <div class="legend" style="font-size: 7px; margin-top: 30px; padding-top: 10px;">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #28a745;"></div>
+                                <span class="legend-text">Satisfied</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #dc3545;"></div>
+                                <span class="legend-text">Dissatisfied</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #00bfff;"></div>
+                                <span class="legend-text">Neutral</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2 style="text-align: right; font-size: 12px; margin-top: 7px; margin-bottom: 12px;">
+            Data Normalised at AC level
+        </h2>
+        
+    </div>
+
+    <!-- Page 3: Additional Analysis -->
+    <div class="page">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="main-title">Mekliganj AC Report - Additional Analysis</h1>
+        </div>
+
+        <!-- Content Grid - 2 Rows Layout -->
+        <div class="content-grid" style="grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; gap: 20px; height: calc(100vh - 120px);">
+            <!-- Section 1: Attributes Table -->
+            <div class="chart-section" style="height: 100%;">
+                <table class="attributes-table" style="width: 100%; border-collapse: collapse; font-size: 9px; margin-bottom: 20px; margin: 0 auto 20px auto;">
+                    <thead>
+                        <!-- Main Heading Row -->
+                        <tr>
+                            <th colspan="9" style="background-color: #000; color: white; padding: 10px; text-align: center; font-weight: bold; font-size: 10px;">
+                                Attributes Associated with Parties
+                            </th>
+                        </tr>
+            
+                        <!-- Column Headings -->
+                        <tr style="background-color: #f5f5f5;">
+                            <th style="border: 1px solid #ddd; padding: 6px; text-align: left; font-weight: bold; background-color: #E0E0E0; color: black; font-size: 10px;">Attributes</th>
+                            <th style="border: 1px solid #ddd; padding: 6px; text-align: center; font-weight: bold; background-color: #4CAF50; color: white; font-size: 10px;">AITC</th>
+                            <th style="border: 1px solid #ddd; padding: 6px; text-align: center; font-weight: bold; background-color: #FF9800; color: white; font-size: 10px;">BJP</th>
+                            <th style="border: 1px solid #ddd; padding: 6px; text-align: center; font-weight: bold; background-color: #2196F3; color: white; font-size: 10px;">INC</th>
+                            <th style="border: 1px solid #ddd; padding: 6px; text-align: center; font-weight: bold; background-color: #F44336; color: white; font-size: 10px;">Left</th>
+                            <th style="border: 1px solid #ddd; padding: 6px; text-align: center; font-weight: bold; background-color: rgb(224, 224, 224); color: black; font-size: 10px;">All parties</th>
+                            <th style="border: 1px solid #ddd; padding: 6px; text-align: center; font-weight: bold; background-color: #E0E0E0; color: black; font-size: 10px;">Others</th>
+                            <th style="border: 1px solid #ddd; padding: 6px; text-align: center; font-weight: bold; background-color: #E0E0E0; color: black; font-size: 10px;">No Opinion</th>
+                            <th style="border: 1px solid #ddd; padding: 6px; text-align: center; font-weight: bold; background-color: #E0E0E0; color: black; font-size: 10px;">None</th>
+                        </tr>
+                    </thead>
+            
+                    <tbody>
+                        <tr>
+                            <td style="border: 1px solid #ddd; text-align: left; padding: 4px; font-weight: bold; color: black; font-size: 10px;">Likely to generate more jobs</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">57.8</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">28.9</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.4</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.3</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">3.6</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.5</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                        </tr>
+
+                        <tr>
+                            <td style="border: 1px solid #ddd; text-align: left; padding: 4px; font-weight: bold; color: black; font-size: 10px;">Pro-Women</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">57.8</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">28.9</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.4</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.3</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">3.6</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.5</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #ddd; text-align: left; padding: 4px; font-weight: bold; color: black; font-size: 10px;">Pro-Poor</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">57.8</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">28.9</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.4</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.3</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">3.6</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.5</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #ddd; text-align: left; padding: 4px; font-weight: bold; color: black; font-size: 10px;">Puts the nation above everything else</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">57.8</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">28.9</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.4</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.3</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">3.6</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.5</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #ddd; text-align: left; padding: 4px; font-weight: bold; color: black; font-size: 10px;">Supports Peace and harmony among different religious communities/td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">57.8</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">28.9</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.4</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.3</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">3.6</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.5</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                        </tr> <tr>
+                            <td style="border: 1px solid #ddd; text-align: left; padding: 4px; font-weight: bold; color: black; font-size: 10px;">Works for my caste and community</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">57.8</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">28.9</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.4</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.3</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">3.6</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.5</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #ddd; text-align: left; padding: 4px; font-weight: bold; color: black; font-size: 10px;">Works for the economic development and infrastructure improvement of West Bengal</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">57.8</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">28.9</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.4</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.3</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">3.6</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.5</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #ddd; text-align: left; padding: 4px; font-weight: bold; color: black; font-size: 10px;">Tackling corruption</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">57.8</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">28.9</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.4</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.3</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">3.6</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">4.5</td>
+                            <td style="border: 1px solid #ddd; padding: 4px; font-size: 12px; text-align: center;">2.7</td>
+                        </tr>
+                        <!-- baaki rows same hi rahenge -->
+                    </tbody>
+                </table>
+            </div>
+            
+
+            <!-- Section 2: Charts Row -->
+            <div class="chart-section" style="height: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <!-- Left Chart: Wisdom of Crowds -->
+                <div class="chart-with-title" style="display: flex; flex-direction: column; height: 100%;">
+                    <div class="chart-section-title" style="background-color: #000; color: white; padding: 10px; text-align: center; font-weight: bold; margin-bottom: 15px;">
+                        Wisdom of Crowds (PE)
+                    </div>
+                    <div class="chart-container" style="height: 200px;">
+                        <div id="mekliganj-wisdomChart" style="width: 100%; height: 100%;"></div>
+                    </div>
+                </div>
+
+                <!-- Right Chart: Central Government Failures -->
+                <div class="chart-with-title" style="display: flex; flex-direction: column; height: 100%;">
+                    <div class="chart-section-title" style="background-color: #000; color: white; padding: 10px; text-align: center; font-weight: bold; margin-bottom: 15px;">
+                        The Biggest Failures of Current Central Government
+                    </div>
+                    <div class="chart-container" style="height: 200px;">
+                        <div id="mekliganj-centralFailuresChart" style="width: 100%; height: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <h2 style="text-align: right; font-size: 12px; margin-top: 7px; margin-bottom: 12px;">
+            Data Normalised at AC level
+        </h2>
+    </div>
+
+    <!-- Page 4: Thank You Page -->
+    <div class="page" style="position: relative; margin: 0; padding: 0; overflow: hidden; width: 100%; height: 100%;">
+        <img src="./thankyou.png" alt="Thank You" style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; z-index: 1;">
+    </div>
+
+    
+
+    <script>
+        // Initialize charts when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize charts
+            initializeCharts();
+            
+            
+            // Set current date
+            setCurrentDate();
+        });
+        
+        
+        function setCurrentDate() {
+            const now = new Date();
+            const day = now.getDate();
+            const month = now.toLocaleString('en-US', { month: 'short' });
+            const year = now.getFullYear();
+            
+            // Add ordinal suffix to day
+            const getOrdinalSuffix = (day) => {
+                if (day >= 11 && day <= 13) {
+                    return day + 'th';
+                }
+                switch (day % 10) {
+                    case 1: return day + 'st';
+                    case 2: return day + 'nd';
+                    case 3: return day + 'rd';
+                    default: return day + 'th';
+                }
+            };
+            
+            const formattedDate = `${getOrdinalSuffix(day)} ${month} ${year}`;
+            const dateElement = document.getElementById('currentDate');
+            if (dateElement) {
+                dateElement.textContent = formattedDate;
+            }
+        }
+
+        function initializeCharts() {
+            // Biggest Successes Chart
+            const successesChart = echarts.init(document.getElementById('mekliganj-successesChart'));
+            const successesOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    }
+                },
+                grid: {
+                    left: '5%',
+                    right: '5%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['1', '2', '3', '4', '5'],
+                    axisLabel: {
+                        fontSize: 10,
+                        color: '#333'
+                    },
+                    axisLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 30,
+                    min: 0,
+                    interval: 5,
+                    axisLabel: {
+                        fontSize: 10,
+                        color: '#333'
+                    },
+                    axisLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    },
+                    splitLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#f0f0f0'
+                        }
+                    }
+                },
+                series: [{
+                    data: [24.1, 23.7, 23.0, 19.8, 16.9],
+                    type: 'bar',
+                    barWidth: '60%',
+                    itemStyle: {
+                        color: '#28a745',
+                        borderRadius: [4, 4, 0, 0]
+                    }
+                }]
+            };
+            successesChart.setOption(successesOption);
+
+            // CM Chart
+            const cmChart = echarts.init(document.getElementById('mekliganj-cmChart'));
+            const cmOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    }
+                },
+                grid: {
+                    left: '5%',
+                    right: '5%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['1', '2', '3', '4', '5'],
+                    axisLabel: {
+                        fontSize: 10,
+                        color: '#333'
+                    },
+                    axisLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 50,
+                    min: 0,
+                    interval: 10,
+                    axisLabel: {
+                        fontSize: 10,
+                        color: '#333'
+                    },
+                    axisLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    },
+                    splitLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#f0f0f0'
+                        }
+                    }
+                },
+                series: [{
+                    data: [42.8, 14.6, 9.4, 9.1, 7.5],
+                    type: 'bar',
+                    barWidth: '60%',
+                    itemStyle: {
+                        color: function(params) {
+                            const colors = ['#006400', '#008080', '#cd853f', '#00bfff', '#8b0000'];
+                            return colors[params.dataIndex];
+                        },
+                        borderRadius: [4, 4, 0, 0]
+                    }
+                }]
+            };
+            cmChart.setOption(cmOption);
+
+            // PM Chart
+            const pmChart = echarts.init(document.getElementById('mekliganj-pmChart'));
+            const pmOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    }
+                },
+                grid: {
+                    left: '5%',
+                    right: '5%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['1', '2', '3', '4', '5'],
+                    axisLabel: {
+                        fontSize: 10,
+                        color: '#333'
+                    },
+                    axisLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 50,
+                    min: 0,
+                    interval: 10,
+                    axisLabel: {
+                        fontSize: 10,
+                        color: '#333'
+                    },
+                    axisLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    },
+                    splitLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#f0f0f0'
+                        }
+                    }
+                },
+                series: [{
+                    data: [41.6, 18.8, 15.5, 5.6, 5.2],
+                    type: 'bar',
+                    barWidth: '60%',
+                    itemStyle: {
+                        color: function(params) {
+                            const colors = ['#006400', '#008080', '#cd853f', '#00bfff', '#8b0000'];
+                            return colors[params.dataIndex];
+                        },
+                        borderRadius: [4, 4, 0, 0]
+                    }
+                }]
+            };
+            pmChart.setOption(pmOption);
+
+            // Failures Chart
+            const failuresChart = echarts.init(document.getElementById('mekliganj-failuresChart'));
+            const failuresOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    }
+                },
+                grid: {
+                    left: '5%',
+                    right: '5%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['1', '2', '3', '4', '5'],
+                    axisLabel: {
+                        fontSize: 10,
+                        color: '#333'
+                    },
+                    axisLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 20,
+                    min: 0,
+                    interval: 5,
+                    axisLabel: {
+                        fontSize: 10,
+                        color: '#333'
+                    },
+                    axisLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    },
+                    splitLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#f0f0f0'
+                        }
+                    }
+                },
+                series: [{
+                    data: [14.1, 11.0, 10.2, 8.7, 4.3],
+                    type: 'bar',
+                    barWidth: '60%',
+                    itemStyle: {
+                        color: '#ffc107',
+                        borderRadius: [4, 4, 0, 0]
+                    }
+                }]
+            };
+            failuresChart.setOption(failuresOption);
+
+            // State Government Doughnut Chart
+            const stateGovChart = echarts.init(document.getElementById('mekliganj-stateGovChart'));
+            const stateGovOption = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c}%'
+                },
+                series: [{
+                    name: 'State Government',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['50%', '50%'],
+                    data: [
+                        { value: 77.3, name: 'Satisfied', itemStyle: { color: '#28a745' } },
+                        { value: 17.2, name: 'Dissatisfied', itemStyle: { color: '#dc3545' } },
+                        { value: 5.5, name: 'Neutral', itemStyle: { color: '#00bfff' } }
+                    ],
+                    label: {
+                        show: false
+                    },
+                    labelLine: {
+                        show: false
+                    }
+                }]
+            };
+            stateGovChart.setOption(stateGovOption);
+
+            // MLA Doughnut Chart
+            const mlaChart = echarts.init(document.getElementById('mekliganj-mlaChart'));
+            const mlaOption = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c}%'
+                },
+                series: [{
+                    name: 'MLA',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['50%', '50%'],
+                    data: [
+                        { value: 82.4, name: 'Satisfied', itemStyle: { color: '#28a745' } },
+                        { value: 9.0, name: 'Dissatisfied', itemStyle: { color: '#dc3545' } },
+                        { value: 8.5, name: 'Neutral', itemStyle: { color: '#00bfff' } }
+                    ],
+                    label: {
+                        show: false
+                    },
+                    labelLine: {
+                        show: false
+                    }
+                }]
+            };
+            mlaChart.setOption(mlaOption);
+
+            // Current PM Doughnut Chart
+            const currentPMChart = echarts.init(document.getElementById('mekliganj-currentPMChart'));
+            const currentPMOption = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c}%'
+                },
+                series: [{
+                    name: 'Current PM',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['50%', '50%'],
+                    data: [
+                        { value: 25.3, name: 'Satisfied', itemStyle: { color: '#28a745' } },
+                        { value: 56.5, name: 'Dissatisfied', itemStyle: { color: '#dc3545' } },
+                        { value: 18.2, name: 'Neutral', itemStyle: { color: '#00bfff' } }
+                    ],
+                    label: {
+                        show: false
+                    },
+                    labelLine: {
+                        show: false
+                    }
+                }]
+            };
+            currentPMChart.setOption(currentPMOption);
+
+            // Page 3 Charts - Additional Analysis
+            // Wisdom of Crowds Pie Chart
+            const wisdomChart = echarts.init(document.getElementById('mekliganj-wisdomChart'));
+            const wisdomOption = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c}% ({d}%)'
+                },
+                legend: {
+                    orient: 'vertical',
+                    right: 15,
+                    top: 'center',
+                    data: ['AITC', 'BJP', 'INC', 'LEFT', 'Others', 'DK/CS'],
+                    textStyle: {
+                        fontSize: 8,
+                        color: '#333'
+                    },
+                    itemWidth: 12,
+                    itemHeight: 8
+                },
+                series: [{
+                    name: 'Wisdom of Crowds',
+                    type: 'pie',
+                    radius: ['35%', '65%'],
+                    center: ['35%', '50%'],
+                    avoidLabelOverlap: false,
+                    label: {
+                        show: true,
+                        position: 'outside',
+                        fontSize: 10,
+                        formatter: '{b}: {c}%',
+                        color: '#333'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: '10',
+                            fontWeight: 'bold'
+                        }
+                    },
+                    labelLine: {
+                        show: true,
+                        length: 5,
+                        length2: 3,
+                        lineStyle: {
+                            width: 1
+                        }
+                    },
+                    data: [
+                        { value: 56.2, name: 'AITC', itemStyle: { color: '#4CAF50' } },
+                        { value: 30.3, name: 'BJP', itemStyle: { color: '#FF9800' } },
+                        { value: 5.2, name: 'INC', itemStyle: { color: '#2196F3' } },
+                        { value: 4.2, name: 'LEFT', itemStyle: { color: '#F44336' } },
+                        { value: 4.1, name: 'Others', itemStyle: { color: '#9E9E9E' } },
+                        { value: 0.0, name: 'DK/CS', itemStyle: { color: '#424242' } }
+                    ]
+                }]
+            };
+            wisdomChart.setOption(wisdomOption);
+
+            // Central Government Failures Bar Chart
+            const centralFailuresChart = echarts.init(document.getElementById('mekliganj-centralFailuresChart'));
+            const centralFailuresOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    },
+                    formatter: function(params) {
+                        const labels = [
+                            'Communal harmony',
+                            'Roads, infrastructure', 
+                            'Education',
+                            'Agriculture/ Helping farmers',
+                            'Employment'
+                        ];
+                        return labels[params[0].dataIndex] + '<br/>' + params[0].value + '%';
+                    }
+                },
+                grid: {
+                    left: '5%',
+                    right: '5%',
+                    bottom: '25%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['1', '2', '3', '4', '5'],
+                    axisLabel: {
+                        fontSize: 8,
+                        color: '#333',
+                        interval: 0,
+                        formatter: function(value, index) {
+                            const labels = [
+                                'Communal harmony',
+                                'Roads, infrastructure', 
+                                'Education',
+                                'Agriculture/ Helping farmers',
+                                'Employment'
+                            ];
+                            return labels[index] || value;
+                        }
+                    },
+                    axisLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 25,
+                    axisLabel: {
+                        fontSize: 8,
+                        color: '#333',
+                        formatter: '{value}'
+                    },
+                    axisLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    },
+                    splitLine: {
+                        show: true,
+                        lineStyle: {
+                            color: '#f0f0f0'
+                        }
+                    }
+                },
+                series: [{
+                    data: [19.8, 16.9, 14.5, 14.4, 12.6],
+                    type: 'bar',
+                    barWidth: '50%',
+                    itemStyle: {
+                        color: '#FFC107',
+                        borderRadius: [4, 4, 0, 0]
+                    },
+                    label: {
+                        show: true,
+                        position: 'top',
+                        fontSize: 8,
+                        color: '#333',
+                        formatter: '{c}'
+                    }
+                }]
+            };
+            centralFailuresChart.setOption(centralFailuresOption);
+
+            // Set global flag for PDF generation
+            window.reportReadyPromise = Promise.resolve();
+        }
+    </script>
+</body>
+</html>
