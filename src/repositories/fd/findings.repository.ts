@@ -688,12 +688,13 @@ export class FindingsRepository implements IFindingsRepository {
       // Get state level second choice data
       const stateLevelData = await this.getStateLevelSecondChoiceData();
       
-      // Get zone breakdown data
-      const zoneBreakdownData = await this.getZoneSecondChoiceData();
+      // Get zone breakdown data with pagination
+      const zoneBreakdownData = await this.getZoneSecondChoiceData(filters);
 
       return {
         state_level: stateLevelData,
-        zone_breakdown: zoneBreakdownData
+        zone_breakdown: zoneBreakdownData.zone_breakdown,
+        zone_pagination: zoneBreakdownData.zone_pagination
       };
 
     } catch (error) {
@@ -814,16 +815,28 @@ export class FindingsRepository implements IFindingsRepository {
   /**
    * Get zone breakdown second choice data - Simplified approach
    */
-  private async getZoneSecondChoiceData(): Promise<any> {
+  private async getZoneSecondChoiceData(filters: FindingsQueryParams): Promise<any> {
     try {
-      // Get all zones from master_region table (like PHP)
+      const { page = 1, per_page = 5 } = filters;
+      const offset = (page - 1) * per_page;
+
+      // Get zones from master_region table with pagination
       const zoneQuery = `
         SELECT DISTINCT mr.region_code, mr.region_name
         FROM master_region mr
         WHERE mr.region_code != 0
         ORDER BY mr.region_code
-        LIMIT 3
+        LIMIT ${per_page} OFFSET ${offset}
       `;
+
+      // Get total count for pagination
+      const countQuery = `
+        SELECT COUNT(DISTINCT mr.region_code) as total
+        FROM master_region mr
+        WHERE mr.region_code != 0
+      `;
+      const countResult = await executeAnalyticsQuery(countQuery) as any[];
+      const totalCount = countResult[0]?.total || 0;
 
       const zones = await executeAnalyticsQuery(zoneQuery) as any[];
 
@@ -941,7 +954,17 @@ export class FindingsRepository implements IFindingsRepository {
         }
       }
 
-      return zoneBreakdown;
+      const totalPages = Math.ceil(totalCount / per_page);
+
+      return {
+        zone_breakdown: zoneBreakdown,
+        zone_pagination: {
+          current_page: page,
+          per_page: per_page,
+          total_count: totalCount,
+          total_pages: totalPages
+        }
+      };
 
     } catch (error) {
       logger.error('Error in getZoneSecondChoiceData:', error);
