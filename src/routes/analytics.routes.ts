@@ -47,6 +47,9 @@ import {
 // Import interview log DTOs
 import { InterviewLogQueryDto } from '@/dto/interview-log.dto';
 
+// Import rejection report DTOs
+import { RejectionReportQueryDto, RejectionReportExportDto } from '@/dto/rejection-report.dto';
+
 // Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
 import {
@@ -63,6 +66,8 @@ import {
   getBroadcastLog
 } from '@/controllers/analytics/settings.controller';
 import { interviewLogController } from '@/controllers/analytics/interview-log.controller';
+import { rejectionReportController } from '@/controllers/analytics/rejection-report.controller';
+import { dropdownController } from '@/controllers/dropdown.controller';
 import fieldworkProgressRoutes from '@/routes/fd/fieldwork-progress.routes';
 import basicDemographicsRoutes from '@/routes/fd/basic-demographics.routes';
 import demographicsCasteRoutes from '@/routes/fd/demographics-caste.routes';
@@ -4973,6 +4978,68 @@ router.use('/demographics/caste', demographicsCasteRoutes);
  */
 
 /**
+ * ========================================
+ * DROPDOWN ROUTES
+ * ========================================
+ */
+
+/**
+ * GET /api/dropdown/agencies
+ * Get all agencies for agency filter dropdown
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/agencies', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getAgencies)
+);
+
+/**
+ * GET /api/dropdown/ac-list
+ * Get all Assembly Constituencies
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/ac-list', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getACList)
+);
+
+/**
+ * GET /api/dropdown/polling-stations
+ * Get polling stations for selected AC
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/polling-stations', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getPollingStations)
+);
+
+/**
+ * GET /api/dropdown/users
+ * Get users filtered by agency and AC
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/users', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getUsers)
+);
+
+/**
+ * GET /api/dropdown/interviewers
+ * Get interviewers filtered by agency and AC
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/interviewers', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getInterviewers)
+);
+
+/**
+ * ========================================
+ * REJECTION REPORT ROUTES
+ * ========================================
+ */
+
+/**
  * @swagger
  * /api/overview/interview-log:
  *   get:
@@ -4981,6 +5048,110 @@ router.use('/demographics/caste', demographicsCasteRoutes);
  *     tags: [Interview Log]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *         description: Number of records per page
+ *       - in: query
+ *         name: agency_id
+ *         required: false
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency ID
+ *       - in: query
+ *         name: ac_code
+ *         required: false
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code
+ *       - in: query
+ *         name: ps_code
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Filter by polling station code
+ *       - in: query
+ *         name: interviewer_id
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Filter by interviewer ID
+ *       - in: query
+ *         name: device_id
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Filter by device ID
+ *       - in: query
+ *         name: interview_date
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by interview date
+ *       - in: query
+ *         name: audio_qc_status
+ *         required: false
+ *         schema:
+ *           type: integer
+ *         description: Filter by audio QC status
+ *       - in: query
+ *         name: status
+ *         required: false
+ *         schema:
+ *           type: integer
+ *         description: Filter by interview status
+ *       - in: query
+ *         name: mobile_no
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Filter by mobile number
+ *     responses:
+ *       200:
+ *         description: Interview logs retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     interviews:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                     pagination:
+ *                       type: object
+ *                       properties:
+ *                         page:
+ *                           type: integer
+ *                         limit:
+ *                           type: integer
+ *                         total:
+ *                           type: integer
+ *                         totalPages:
+ *                           type: integer
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
  */
 
 /**
@@ -4994,5 +5165,64 @@ router.get('/overview/interview-log',
   asyncHandler(interviewLogController.getInterviewLogs)
 );
 
+/**
+ * ========================================
+ * REJECTION REPORT ROUTES
+ * ========================================
+ */
+
+/**
+ * @swagger
+ * /api/progress/rejectreport:
+ *   get:
+ *     summary: "Get rejection report with comprehensive filtering"
+ *     description: "PRIMARY USED IN PMT DASHBOARD - Rejection report monitoring and analysis with advanced filtering capabilities"
+ *     tags: [Rejection Report]
+ *     security:
+ *       - bearerAuth: []
+ */
+
+/**
+ * GET /api/progress/rejectreport
+ * Get rejection report with filtering and pagination
+ * PRIMARY USED IN PMT DASHBOARD - Rejection report monitoring and analysis
+ */
+router.get('/progress/rejectreport',
+  requireAuthMiddleware,
+  validateQuery(RejectionReportQueryDto),
+  asyncHandler(rejectionReportController.getRejectionReport)
+);
+
+/**
+ * GET /api/progress/rejectreport/export
+ * Export rejection report data to CSV/Excel
+ * PRIMARY USED IN PMT DASHBOARD - Rejection report data export
+ */
+router.get('/progress/rejectreport/export', 
+  requireAuthMiddleware,
+  validateQuery(RejectionReportExportDto),
+  asyncHandler(rejectionReportController.exportRejectionReport)
+);
+
+/**
+ * GET /api/progress/rejectreport/filter-options
+ * Get filter options for rejection report interface
+ * PRIMARY USED IN PMT DASHBOARD - Rejection report filter options
+ */
+router.get('/progress/rejectreport/filter-options', 
+  requireAuthMiddleware,
+  asyncHandler(rejectionReportController.getFilterOptions)
+);
+
+/**
+ * GET /api/overview/interview-log
+ * Get interview logs with filtering and pagination
+ * PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking
+ */
+router.get('/overview/interview-log', 
+  requireAuthMiddleware,
+  validateQuery(InterviewLogQueryDto),
+  asyncHandler(interviewLogController.getInterviewLogs)
+);
 
 export default router;
