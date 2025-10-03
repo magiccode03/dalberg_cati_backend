@@ -501,22 +501,6 @@ export class FindingsController {
    *     description: "Retrieve second choice preferences analysis by first choice"
    *     tags:
    *       - "Findings Dashboard"
-   *     parameters:
-   *       - in: query
-   *         name: progress_type
-   *         schema:
-   *           type: string
-   *           enum: [ac, pc, district, zone]
-   *         description: "Geographic level filtering"
-   *         example: "ac"
-   *       - in: query
-   *         name: weight_type
-   *         schema:
-   *           type: string
-   *           enum: [nonweight, weight_demographic, weight_voteshare]
-   *           default: nonweight
-   *         description: "Weight type for calculations"
-   *         example: "nonweight"
    *     responses:
    *       200:
    *         description: "Second choice preferences retrieved successfully"
@@ -527,9 +511,9 @@ export class FindingsController {
    */
   getSecondChoice = asyncHandler(async (req: Request, res: Response) => {
     try {
-      logger.info('Second Choice API called', { query: req.query });
+      logger.info('Second Choice API called');
 
-      const filters = { ...req.query, page_name: 'second-choice' } as any;
+      const filters = { page_name: 'second-choice' } as any;
       const result = await this.findingsService.getFindings(filters);
 
       return ResponseHelper.success(res, result, 'Second choice preferences retrieved successfully');
@@ -547,22 +531,6 @@ export class FindingsController {
    *     description: "Retrieve approval ratings including satisfaction with state government and preferred CM analysis"
    *     tags:
    *       - "Findings Dashboard"
-   *     parameters:
-   *       - in: query
-   *         name: progress_type
-   *         schema:
-   *           type: string
-   *           enum: [ac, pc, district, zone]
-   *         description: "Geographic level filtering"
-   *         example: "ac"
-   *       - in: query
-   *         name: weight_type
-   *         schema:
-   *           type: string
-   *           enum: [nonweight, weight_demographic, weight_voteshare]
-   *           default: nonweight
-   *         description: "Weight type for calculations"
-   *         example: "nonweight"
    *     responses:
    *       200:
    *         description: "Approval ratings retrieved successfully"
@@ -573,9 +541,9 @@ export class FindingsController {
    */
   getApprovalRatings = asyncHandler(async (req: Request, res: Response) => {
     try {
-      logger.info('Approval Ratings API called', { query: req.query });
+      logger.info('Approval Ratings API called');
 
-      const filters = { ...req.query, page_name: 'approval-ratings' } as any;
+      const filters = { page_name: 'approval-ratings' } as any;
       const result = await this.findingsService.getFindings(filters);
 
       return ResponseHelper.success(res, result, 'Approval ratings retrieved successfully');
