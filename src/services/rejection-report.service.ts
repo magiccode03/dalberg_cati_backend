@@ -57,6 +57,7 @@ export class RejectionReportService {
     
     // Set default values
     normalized.report_days = normalized.report_days || 'all';
+    normalized.report_level = normalized.report_level || '0'; // Default to '0' (all levels)
     
     // Validate custom date range
     if (normalized.report_days === 'custom') {
@@ -77,7 +78,7 @@ export class RejectionReportService {
     }
     
     // Validate level-based parameters
-    if (normalized.report_level) {
+    if (normalized.report_level && normalized.report_level !== '0') {
       switch (normalized.report_level) {
         case 'ac':
           if (!normalized.ac_code) {
@@ -123,9 +124,9 @@ export class RejectionReportService {
       },
       report_levels: {
         '0': 'All',
-        'ac': 'AC Level',
+        'ac': 'Ac Level',
         'interviewer': 'Interviewer Level',
-        'polingstation': 'Polling Station Level'
+        'polingstation': 'Poling Station Level'
       },
       quality_statuses: {
         'autorejectstatus': 'System Fail',

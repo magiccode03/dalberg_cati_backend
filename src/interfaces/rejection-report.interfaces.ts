@@ -11,7 +11,7 @@ export interface RejectionReportQueryParams {
   custom_date_end?: string; // End date for custom range (YYYY-MM-DD)
   
   // Level-based filters
-  report_level?: string; // 'ac', 'interviewer', 'polingstation'
+  report_level?: string; // '0', 'ac', 'interviewer', 'polingstation'
   ac_code?: number;
   interviewer_id?: string;
   
@@ -164,10 +164,10 @@ export const QUALITY_REPORT_STATUS = {
 
 // Report level options
 export const REPORT_LEVELS = {
-  0: 'All',
-  'ac': 'AC Level',
+  '0': 'All',
+  'ac': 'Ac Level',
   'interviewer': 'Interviewer Level',
-  'polingstation': 'Polling Station Level'
+  'polingstation': 'Poling Station Level'
 } as const;
 
 // Date range options

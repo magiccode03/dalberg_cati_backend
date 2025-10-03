@@ -63,11 +63,10 @@ export class RejectionReportRepository {
       LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
       LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
       LEFT JOIN agency a ON i.agency_id = a.id
-      WHERE i.status = ${REJECTION_STATUS.REJECT}
-        AND i.agency_id = ?
+      WHERE i.status = ?
     `;
 
-    const queryParams: any[] = [agencyId];
+    const queryParams: any[] = [REJECTION_STATUS.REJECT];
     const whereConditions: string[] = [];
 
     // Apply date range filters
@@ -101,7 +100,7 @@ export class RejectionReportRepository {
     // Add sorting
     query += ' ORDER BY i.interview_date DESC, i.server_id ASC';
 
-    // Execute main query
+      // Execute main query
     const results = await executeAnalyticsQuery(query, queryParams) as RejectionDBResult[];
 
     // Transform results
@@ -199,7 +198,10 @@ export class RejectionReportRepository {
    * Apply level-based filters to the query
    */
   private applyLevelFilters(filters: RejectionReportQueryParams, whereConditions: string[], queryParams: any[]): void {
-    if (!filters.report_level) return;
+    if (!filters.report_level || filters.report_level === '0') {
+      // No level filtering - show all data
+      return;
+    }
 
     switch (filters.report_level) {
       case 'ac':

@@ -39,8 +39,8 @@ export class RejectionReportQueryDto {
    */
   @IsOptional()
   @IsString({ message: 'Report level must be a string' })
-  @IsIn(['ac', 'interviewer', 'polingstation'], {
-    message: 'Report level must be one of: ac, interviewer, polingstation'
+  @IsIn(['0', 'ac', 'interviewer', 'polingstation'], {
+    message: 'Report level must be one of: 0, ac, interviewer, polingstation'
   })
   @Transform(({ value }) => value?.trim())
   report_level?: string;
