@@ -53,6 +53,12 @@ const router = Router();
  *         description: Filter by active status
  *         example: true
  *       - in: query
+ *         name: agency
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency ID
+ *         example: 1
+ *       - in: query
  *         name: search
  *         schema:
  *           type: string
@@ -152,7 +158,7 @@ router.get('/:id', requireAuthMiddleware, userController.getUserById);
  * /api/users:
  *   post:
  *     summary: Create new user
- *     description: Create a new user (Super Admin only)
+ *     description: Create a new user (Super Admin can create any role, PPM can only create SS role users)
  *     tags: [User Management]
  *     security:
  *       - bearerAuth: []

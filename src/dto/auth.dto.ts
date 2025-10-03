@@ -3,6 +3,7 @@
  * Data Transfer Objects for authentication and user management with validation
  */
 
+import 'reflect-metadata';
 import { IsString, IsEmail, IsNotEmpty, IsOptional, IsNumber, IsBoolean, MinLength, MaxLength, IsPositive, IsInt } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 
@@ -52,6 +53,18 @@ export class RegisterUserDto {
   @IsPositive({ message: 'Role ID must be a positive integer' })
   @Type(() => Number)
   roleId!: number;
+
+  @IsString()
+  @IsNotEmpty({ message: 'Mobile number is required' })
+  @MaxLength(15, { message: 'Mobile number too long' })
+  mobile!: string;
+
+  @IsNumber()
+  @IsInt()
+  @IsPositive({ message: 'Agency ID must be a positive integer' })
+  @Type(() => Number)
+  @IsOptional()
+  agency?: number;
 }
 
 export class RefreshTokenDto {
@@ -89,6 +102,18 @@ export class UpdateUserDto {
   @Type(() => Number)
   @IsOptional()
   roleId?: number;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(15, { message: 'Mobile number too long' })
+  mobile?: string;
+
+  @IsNumber()
+  @IsInt()
+  @IsPositive({ message: 'Agency ID must be a positive integer' })
+  @Type(() => Number)
+  @IsOptional()
+  agency?: number;
 
   @IsBoolean()
   @IsOptional()
@@ -230,6 +255,8 @@ export class UserResponseDto {
   lastName!: string;
   portalSlug!: string;
   roleId!: number;
+  mobile!: string;
+  agency?: number;
   isActive!: boolean;
   lastLoginAt?: string;
   createdAt!: string;

@@ -1,0 +1,310 @@
+import { CatiSurveyCallingInterviewRepository } from '@/repositories/cati-survey-calling-interview.repository';
+import { 
+  ICatiSurveyCallingInterviewWithAC, 
+  ICatiSurveyCallingInterviewFilters, 
+  ICatiSurveyCallingInterviewPagination,
+  ICatiSurveyCallingInterviewSummary 
+} from '@/interfaces/cati-survey-calling-interview.interfaces';
+import { logger } from '@/utils/logger';
+import { NotFoundError, ValidationError } from '@/utils/errors';
+import { MessageHelper } from '@/constants/messages';
+
+export class CatiSurveyCallingInterviewService {
+  private repository: CatiSurveyCallingInterviewRepository;
+
+  constructor() {
+    this.repository = new CatiSurveyCallingInterviewRepository();
+  }
+
+  /**
+   * Get all interviews with filters and pagination
+   */
+  async getAllInterviews(
+    filters: ICatiSurveyCallingInterviewFilters = {},
+    pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 },
+    orderByField: string = 'id',
+    sortBy: 'ASC' | 'DESC' = 'ASC'
+  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number; page: number; limit: number; totalPages: number }> {
+    try {
+      logger.info('Getting all CATI survey calling interviews with filters and pagination', { 
+        filters, 
+        pagination, 
+        orderByField, 
+        sortBy 
+      });
+
+      const { data, total } = await this.repository.findAll(filters, pagination, orderByField, sortBy);
+      const totalPages = Math.ceil(total / pagination.limit);
+
+      logger.info(`Successfully retrieved ${data.length} interviews (total: ${total})`);
+      return {
+        data,
+        total,
+        page: pagination.page,
+        limit: pagination.limit,
+        totalPages,
+      };
+    } catch (error) {
+      logger.error('Error getting all interviews:', { filters, pagination, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interviews by teleform user ID and status
+   */
+  async getInterviewsByTeleformUser(
+    teleformUserId: number,
+    status: number = 0,
+    pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
+  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number; page: number; limit: number; totalPages: number }> {
+    try {
+      logger.info('Getting interviews by teleform user and status', { 
+        teleformUserId, 
+        status, 
+        pagination 
+      });
+
+      if (!teleformUserId || isNaN(teleformUserId)) {
+        throw new ValidationError('Teleform user ID is required and must be a valid number');
+      }
+
+      const { data, total } = await this.repository.findByTeleformUserAndStatus(teleformUserId, status, pagination);
+      const totalPages = Math.ceil(total / pagination.limit);
+
+      logger.info(`Successfully retrieved ${data.length} interviews for teleform user ${teleformUserId} with status ${status} (total: ${total})`);
+      return {
+        data,
+        total,
+        page: pagination.page,
+        limit: pagination.limit,
+        totalPages,
+      };
+    } catch (error) {
+      logger.error('Error getting interviews by teleform user:', { teleformUserId, status, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interview by ID
+   */
+  async getInterviewById(id: number): Promise<ICatiSurveyCallingInterviewWithAC | null> {
+    try {
+      logger.info('Getting interview by ID', { id });
+
+      if (!id || isNaN(id)) {
+        throw new ValidationError('Interview ID is required and must be a valid number');
+      }
+
+      const interview = await this.repository.findById(id);
+
+      if (!interview) {
+        logger.info('Interview not found', { id });
+        return null;
+      }
+
+      logger.info('Interview retrieved successfully', {
+        id,
+        teleformUserId: interview.teleform_user_id,
+        status: interview.status,
+        acName: interview.ac_name,
+        phone: interview.phone
+      });
+
+      return interview;
+    } catch (error) {
+      logger.error('Error getting interview by ID:', { id, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get summary statistics for interviews
+   */
+  async getInterviewSummary(filters: ICatiSurveyCallingInterviewFilters = {}): Promise<ICatiSurveyCallingInterviewSummary> {
+    try {
+      logger.info('Getting interview summary');
+
+      const summary = await this.repository.getSummary(filters);
+
+      logger.info('Interview summary retrieved successfully', {
+        totalInterviews: summary.total_interviews,
+        completedInterviews: summary.completed_interviews,
+        pendingInterviews: summary.pending_interviews,
+        rejectedInterviews: summary.rejected_interviews,
+        qcPendingInterviews: summary.qc_pending_interviews,
+        qcCompletedInterviews: summary.qc_completed_interviews,
+        statusCount: Object.keys(summary.interviews_by_status).length,
+        acCount: Object.keys(summary.interviews_by_ac).length,
+        teleformUserCount: Object.keys(summary.interviews_by_teleform_user).length
+      });
+
+      return summary;
+    } catch (error) {
+      logger.error('Error getting interview summary:', { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Search interviews with AC details
+   */
+  async searchInterviews(
+    searchTerm: string,
+    filters: ICatiSurveyCallingInterviewFilters = {},
+    pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
+  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number; page: number; limit: number; totalPages: number }> {
+    try {
+      logger.info('Searching interviews', { searchTerm, filters, pagination });
+
+      if (!searchTerm || searchTerm.trim() === '') {
+        // If no search term, return regular filtered results
+        return this.getAllInterviews(filters, pagination);
+      }
+
+      const { data, total } = await this.repository.search(searchTerm.trim(), filters, pagination);
+      const totalPages = Math.ceil(total / pagination.limit);
+
+      logger.info('Interview search completed', {
+        searchTerm,
+        count: data.length,
+        total
+      });
+
+      return {
+        data,
+        total,
+        page: pagination.page,
+        limit: pagination.limit,
+        totalPages,
+      };
+    } catch (error) {
+      logger.error('Error searching interviews:', { searchTerm, filters, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interviews by status
+   */
+  async getInterviewsByStatus(
+    status: number,
+    filters: ICatiSurveyCallingInterviewFilters = {},
+    pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
+  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number; page: number; limit: number; totalPages: number }> {
+    try {
+      logger.info('Getting interviews by status', { status, filters, pagination });
+
+      if (status === undefined || status === null) {
+        throw new ValidationError('Status is required');
+      }
+
+      // Add status to filters
+      const statusFilters = { ...filters, status };
+
+      const result = await this.getAllInterviews(statusFilters, pagination);
+
+      logger.info('Interviews by status retrieved successfully', {
+        status,
+        count: result.data.length,
+        total: result.total
+      });
+
+      return result;
+    } catch (error) {
+      logger.error('Error getting interviews by status:', { status, filters, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interviews by AC code
+   */
+  async getInterviewsByAcCode(
+    acCode: number,
+    filters: ICatiSurveyCallingInterviewFilters = {},
+    pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
+  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number; page: number; limit: number; totalPages: number }> {
+    try {
+      logger.info('Getting interviews by AC code', { acCode, filters, pagination });
+
+      if (!acCode || isNaN(acCode)) {
+        throw new ValidationError('AC code is required and must be a valid number');
+      }
+
+      // Add AC code to filters
+      const acFilters = { ...filters, ac_code: acCode };
+
+      const result = await this.getAllInterviews(acFilters, pagination);
+
+      logger.info('Interviews by AC code retrieved successfully', {
+        acCode,
+        count: result.data.length,
+        total: result.total
+      });
+
+      return result;
+    } catch (error) {
+      logger.error('Error getting interviews by AC code:', { acCode, filters, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interviews with call statistics
+   */
+  async getInterviewsWithCallStats(
+    filters: ICatiSurveyCallingInterviewFilters = {},
+    pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
+  ): Promise<{ 
+    data: ICatiSurveyCallingInterviewWithAC[]; 
+    total: number; 
+    totalPages: number; 
+    callStats: any 
+  }> {
+    try {
+      logger.info('Getting interviews with call statistics', { filters, pagination });
+
+      const result = await this.getAllInterviews(filters, pagination, 'call_attempt', 'DESC');
+
+      // Calculate call statistics
+      const callStats = {
+        totalCallAttempts: result.data.reduce((sum, interview) => sum + (interview.call_attempt || 0), 0),
+        averageCallAttempts: result.data.length > 0 ? Math.round(result.data.reduce((sum, interview) => sum + (interview.call_attempt || 0), 0) / result.data.length * 100) / 100 : 0,
+        maxCallAttempts: result.data.length > 0 ? Math.max(...result.data.map(interview => interview.call_attempt || 0)) : 0,
+        minCallAttempts: result.data.length > 0 ? Math.min(...result.data.map(interview => interview.call_attempt || 0)) : 0,
+        totalCallsReceived: result.data.reduce((sum, interview) => sum + interview.call_received, 0),
+        completedInterviews: result.data.filter(interview => interview.status === 1).length,
+        pendingInterviews: result.data.filter(interview => interview.status === 0).length,
+        rejectedInterviews: result.data.filter(interview => interview.reject_reason !== null).length,
+        qcPendingInterviews: result.data.filter(interview => interview.qc === 0).length,
+        qcCompletedInterviews: result.data.filter(interview => interview.qc === 1).length,
+        interviewsByStatus: result.data.reduce((acc, interview) => {
+          acc[interview.status] = (acc[interview.status] || 0) + 1;
+          return acc;
+        }, {} as { [key: string]: number }),
+        interviewsByAC: result.data.reduce((acc, interview) => {
+          if (interview.ac_code) {
+            acc[interview.ac_code] = (acc[interview.ac_code] || 0) + 1;
+          }
+          return acc;
+        }, {} as { [key: string]: number })
+      };
+
+      logger.info('Interviews with call statistics retrieved successfully', {
+        total: result.total,
+        returned: result.data.length,
+        callStats
+      });
+
+      return {
+        ...result,
+        callStats
+      };
+    } catch (error) {
+      logger.error('Error getting interviews with call statistics:', { filters, pagination, error });
+      throw error;
+    }
+  }
+}

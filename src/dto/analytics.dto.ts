@@ -3,16 +3,21 @@
  * PRIMARY USED IN PMT DASHBOARD - Request/Response validation and transformation
  */
 
+import 'reflect-metadata';
 import { IsOptional, IsNumber, IsString, IsIn, Min, Max } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 // Dashboard DTOs
 export class DashboardOverviewDto {
-  // No query parameters needed for dashboard overview
+  @IsOptional()
+  @IsString()
+  test?: string;
 }
 
 export class StatusBreakdownDto {
-  // No query parameters needed for status breakdown
+  @IsOptional()
+  @IsString()
+  test?: string;
 }
 
 export class ACProgressDto {
@@ -50,15 +55,93 @@ export class SampleStatisticsDto {
 
 // QC DTOs
 export class QCFailReportDto {
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  @Min(1)
   agency_id?: number = 1;
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  @Min(1)
+  ac_code?: number;
+
+  @IsOptional()
+  @IsString()
+  ps_code?: string;
+
+  @IsOptional()
+  @IsString()
+  interviewer_id?: string;
+
+  @IsOptional()
+  @IsString()
+  start_date?: string;
+
+  @IsOptional()
+  @IsString()
+  end_date?: string;
 }
 
 export class ReQCFailReportDto {
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  @Min(1)
   agency_id?: number = 1;
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  @Min(1)
+  ac_code?: number;
+
+  @IsOptional()
+  @IsString()
+  ps_code?: string;
+
+  @IsOptional()
+  @IsString()
+  interviewer_id?: string;
+
+  @IsOptional()
+  @IsString()
+  start_date?: string;
+
+  @IsOptional()
+  @IsString()
+  end_date?: string;
 }
 
 export class CombinedQCReportDto {
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  @Min(1)
   agency_id?: number = 1;
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  @Min(1)
+  ac_code?: number;
+
+  @IsOptional()
+  @IsString()
+  ps_code?: string;
+
+  @IsOptional()
+  @IsString()
+  interviewer_id?: string;
+
+  @IsOptional()
+  @IsString()
+  start_date?: string;
+
+  @IsOptional()
+  @IsString()
+  end_date?: string;
 }
 
 // GPS DTOs
@@ -190,6 +273,10 @@ export class SupervisorListDto {
 }
 
 export class BroadcastLogDetailDto {
+  // No query parameters needed for broadcast log detail
+}
+
+export class BroadcastLogDto {
   // No query parameters needed for broadcast log detail
 }
 

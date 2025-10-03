@@ -11,6 +11,21 @@ import { RoleService } from '@/services/role.service';
 import { JWTService } from '@/services/jwt.service';
 import { UserRepository } from '@/repositories/user.repository';
 import { RoleRepository } from '@/repositories/role.repository';
+import { InterviewDetailService } from '@/services/interview-detail.service';
+import { InterviewDetailRepository } from '@/repositories/interview-detail.repository';
+import { InterviewDetailController } from '@/controllers/analytics/interview-detail.controller';
+import { MasterACService } from '@/services/master-ac.service';
+import { MasterACRepository } from '@/repositories/master-ac.repository';
+import { MasterACController } from '@/controllers/analytics/master-ac.controller';
+import { MasterACCasteService } from '@/services/master-ac-caste.service';
+import { MasterACCasteRepository } from '@/repositories/master-ac-caste.repository';
+import { MasterACCasteController } from '@/controllers/analytics/master-ac-caste.controller';
+import { MasterPollingStationService } from '@/services/master-polling-station.service';
+import { MasterPollingStationRepository } from '@/repositories/master-polling-station.repository';
+import { MasterPollingStationController } from '@/controllers/analytics/master-polling-station.controller';
+import { GPSMapService } from '@/services/gps-map.service';
+import { GPSMapRepository } from '@/repositories/gps-map.repository';
+import { GPSMapController } from '@/controllers/analytics/gps-map.controller';
 
 /**
  * Simple service container for dependency injection
@@ -76,6 +91,31 @@ export const container = new ServiceContainer();
 container.registerSingleton('AnalyticsRepository', () => new AnalyticsRepository());
 container.registerSingleton('AnalyticsService', () => new AnalyticsService());
 
+// Interview Detail Services
+container.registerSingleton('InterviewDetailRepository', () => new InterviewDetailRepository());
+container.registerSingleton('InterviewDetailService', () => new InterviewDetailService(container.get('InterviewDetailRepository')));
+container.registerSingleton('InterviewDetailController', () => new InterviewDetailController());
+
+// Master AC Services
+container.registerSingleton('MasterACRepository', () => new MasterACRepository());
+container.registerSingleton('MasterACService', () => new MasterACService());
+container.registerSingleton('MasterACController', () => new MasterACController());
+
+// Master AC Caste Services
+container.registerSingleton('MasterACCasteRepository', () => new MasterACCasteRepository());
+container.registerSingleton('MasterACCasteService', () => new MasterACCasteService(container.get('MasterACCasteRepository')));
+container.registerSingleton('MasterACCasteController', () => new MasterACCasteController());
+
+// Master Polling Station Services
+container.registerSingleton('MasterPollingStationRepository', () => new MasterPollingStationRepository());
+container.registerSingleton('MasterPollingStationService', () => new MasterPollingStationService(container.get('MasterPollingStationRepository')));
+container.registerSingleton('MasterPollingStationController', () => new MasterPollingStationController());
+
+// GPS Map Services
+container.registerSingleton('GPSMapRepository', () => new GPSMapRepository());
+container.registerSingleton('GPSMapService', () => new GPSMapService(container.get('GPSMapRepository')));
+container.registerSingleton('GPSMapController', () => new GPSMapController());
+
 // Auth and User Management Services
 container.registerSingleton('JWTService', () => new JWTService());
 container.registerSingleton('UserRepository', () => new UserRepository());
@@ -87,6 +127,26 @@ container.registerSingleton('RoleService', () => new RoleService());
 // Export convenience methods
 export const getAnalyticsService = (): AnalyticsService => container.get<AnalyticsService>('AnalyticsService');
 export const getAnalyticsRepository = (): AnalyticsRepository => container.get<AnalyticsRepository>('AnalyticsRepository');
+
+export const getInterviewDetailService = (): InterviewDetailService => container.get<InterviewDetailService>('InterviewDetailService');
+export const getInterviewDetailRepository = (): InterviewDetailRepository => container.get<InterviewDetailRepository>('InterviewDetailRepository');
+export const getInterviewDetailController = (): InterviewDetailController => container.get<InterviewDetailController>('InterviewDetailController');
+
+export const getMasterACService = (): MasterACService => container.get<MasterACService>('MasterACService');
+export const getMasterACRepository = (): MasterACRepository => container.get<MasterACRepository>('MasterACRepository');
+export const getMasterACController = (): MasterACController => container.get<MasterACController>('MasterACController');
+
+export const getMasterACCasteService = (): MasterACCasteService => container.get<MasterACCasteService>('MasterACCasteService');
+export const getMasterACCasteRepository = (): MasterACCasteRepository => container.get<MasterACCasteRepository>('MasterACCasteRepository');
+export const getMasterACCasteController = (): MasterACCasteController => container.get<MasterACCasteController>('MasterACCasteController');
+
+export const getMasterPollingStationService = (): MasterPollingStationService => container.get<MasterPollingStationService>('MasterPollingStationService');
+export const getMasterPollingStationRepository = (): MasterPollingStationRepository => container.get<MasterPollingStationRepository>('MasterPollingStationRepository');
+export const getMasterPollingStationController = (): MasterPollingStationController => container.get<MasterPollingStationController>('MasterPollingStationController');
+
+export const getGPSMapService = (): GPSMapService => container.get<GPSMapService>('GPSMapService');
+export const getGPSMapRepository = (): GPSMapRepository => container.get<GPSMapRepository>('GPSMapRepository');
+export const getGPSMapController = (): GPSMapController => container.get<GPSMapController>('GPSMapController');
 
 export const getAuthService = (): AuthService => container.get<AuthService>('AuthService');
 export const getUserService = (): UserService => container.get<UserService>('UserService');
