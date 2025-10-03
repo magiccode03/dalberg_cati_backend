@@ -100,20 +100,33 @@ export class RejectionReportRepository {
     // Add sorting
     query += ' ORDER BY i.interview_date DESC, i.server_id ASC';
 
-      // Execute main query
+    // Get total count first (without pagination)
+    const countQuery = query.replace(/SELECT[\s\S]*?FROM/, 'SELECT COUNT(*) as total FROM');
+    const countResult = await executeAnalyticsQuery(countQuery, queryParams) as any[];
+    const totalCount = countResult[0]?.total || 0;
+
+    // Apply pagination
+    const page = filters.page || 1;
+    const perPage = Math.min(filters.per_page || 25, 1000); // Default 25, max 1000
+    const offset = (page - 1) * perPage;
+    
+    query += ` LIMIT ${perPage} OFFSET ${offset}`;
+
+    // Execute main query
     const results = await executeAnalyticsQuery(query, queryParams) as RejectionDBResult[];
 
     // Transform results
     const interviews = results.map(row => this.transformRejectionRecord(row));
 
     // Build response
+    const totalPages = Math.ceil(totalCount / perPage);
     const response: RejectionReportResponse = {
       interviews,
       pagination: {
-        current_page: 1,
-        per_page: interviews.length,
-        total_count: interviews.length,
-        total_pages: 1
+        current_page: page,
+        per_page: perPage,
+        total_count: totalCount,
+        total_pages: totalPages
       },
       filters_applied: filters,
       sorting: {
