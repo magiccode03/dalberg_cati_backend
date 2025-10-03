@@ -38,7 +38,7 @@ const getUserById = async (userId: string): Promise<User | null> => {
   try {
     const user = await executeQueryOne<UserDBResult>(
       `SELECT u.*, r.name as role_name, r.display_name as role_display_name, r.level as role_level
-       FROM users u
+       FROM user u
        LEFT JOIN roles r ON u.role_id = r.id
        WHERE u.id = ? AND u.is_active = 1`,
       [userId]

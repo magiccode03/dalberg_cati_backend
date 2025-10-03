@@ -29,6 +29,14 @@ const environmentSchema = z.object({
   ANALYTICS_DB_DATABASE: z.string().min(1),
   ANALYTICS_DB_SSL: z.coerce.boolean().default(false),
 
+  // CATI Database Configuration
+  CATI_DB_HOST: z.string().min(1),
+  CATI_DB_PORT: z.coerce.number().min(1).max(65535).default(3306),
+  CATI_DB_USERNAME: z.string().min(1),
+  CATI_DB_PASSWORD: z.string().min(1),
+  CATI_DB_DATABASE: z.string().min(1),
+  CATI_DB_SSL: z.coerce.boolean().default(false),
+
   // JWT Configuration
   JWT_SECRET: z.string().min(32),
   JWT_EXPIRES_IN: z.string().default('7d'),
@@ -105,6 +113,14 @@ export const databaseConfig = {
     password: env.ANALYTICS_DB_PASSWORD,
     ssl: env.ANALYTICS_DB_SSL,
   },
+  cati: {
+    host: env.CATI_DB_HOST,
+    port: env.CATI_DB_PORT,
+    database: env.CATI_DB_DATABASE,
+    username: env.CATI_DB_USERNAME,
+    password: env.CATI_DB_PASSWORD,
+    ssl: env.CATI_DB_SSL,
+  },
 } as const;
 
 /**
@@ -127,7 +143,7 @@ export const uploadConfig = {
 
 /**
  * CORS configuration
- */
+*/
 export const corsConfig = {
   origin: env.CORS_ORIGIN,
   credentials: env.CORS_CREDENTIALS,
@@ -135,7 +151,7 @@ export const corsConfig = {
 
 /**
  * Rate limiting configuration
- */
+*/
 export const rateLimitConfig = {
   windowMs: env.RATE_LIMIT_WINDOW_MS,
   maxRequests: env.RATE_LIMIT_MAX_REQUESTS,

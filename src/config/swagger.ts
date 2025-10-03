@@ -129,6 +129,18 @@ const swaggerOptions: swaggerJsdoc.Options = {
               type: 'string',
               example: 'john-doe',
             },
+            mobile: {
+              type: 'string',
+              example: '+1234567890',
+              description: 'User mobile phone number (required)',
+              minLength: 1,
+              maxLength: 15,
+            },
+            agency: {
+              type: 'integer',
+              example: 1,
+              description: 'Agency ID (foreign key to agency table, required for specific roles)',
+            },
             role: {
               $ref: '#/components/schemas/Role',
             },
@@ -633,6 +645,639 @@ const swaggerOptions: swaggerJsdoc.Options = {
             },
           },
         },
+        SampleSizeSettings: {
+          type: 'object',
+          description: 'Sample size settings (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            id: {
+              type: 'integer',
+              example: 1,
+              description: 'Setting ID',
+            },
+            total_sample: {
+              type: 'integer',
+              example: 12000,
+              description: 'Total sample size',
+            },
+            ac_sample: {
+              type: 'integer',
+              example: 150,
+              description: 'AC sample size',
+            },
+            pollingstation_sample: {
+              type: 'integer',
+              example: 15,
+              description: 'Polling station sample size',
+            },
+            pollingstation_overdraft_limit: {
+              type: 'integer',
+              example: 5,
+              description: 'Polling station overdraft limit',
+            },
+            enumerator_sample: {
+              type: 'integer',
+              example: 20,
+              description: 'Enumerator sample size',
+            },
+            female_quota: {
+              type: 'integer',
+              example: 50,
+              description: 'Female quota percentage',
+            },
+            ps_cricle_radius: {
+              type: 'integer',
+              example: 100,
+              description: 'PS circle radius in meters',
+            },
+          },
+        },
+        SurveyDatesSettings: {
+          type: 'object',
+          description: 'Survey dates settings (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            id: {
+              type: 'integer',
+              example: 1,
+              description: 'Setting ID',
+            },
+            survey_start_date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-04-05',
+              description: 'Survey start date',
+            },
+            survey_end_date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-09-24',
+              description: 'Survey end date',
+            },
+          },
+        },
+        ProjectThemeSettings: {
+          type: 'object',
+          description: 'Project themes settings (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            id: {
+              type: 'integer',
+              example: 1,
+              description: 'Setting ID',
+            },
+            qc_theme: {
+              type: 'string',
+              example: 'Quality Control Theme',
+              description: 'QC theme',
+            },
+            client_theme: {
+              type: 'string',
+              example: 'Client Theme',
+              description: 'Client theme',
+            },
+            pmt_theme: {
+              type: 'string',
+              example: 'PMT Theme',
+              description: 'PMT theme',
+            },
+            quality_theme: {
+              type: 'string',
+              example: 'Quality Theme',
+              description: 'Quality theme',
+            },
+          },
+        },
+        QuestionTypeSettings: {
+          type: 'object',
+          description: 'Question type settings for SPSS file (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            id: {
+              type: 'integer',
+              example: 1,
+              description: 'Setting ID',
+            },
+            json_data: {
+              type: 'string',
+              example: '{"form_name": "Survey Form 2024", "question_types": {...}}',
+              description: 'Question type JSON data for SPSS file',
+            },
+          },
+        },
+        ReportDaysOptions: {
+          type: 'object',
+          description: 'Report days options (PRIMARY USED IN PMT DASHBOARD)',
+          additionalProperties: {
+            type: 'string',
+          },
+          example: {
+            'all': 'All',
+            'today': 'Today',
+            'yesterday': 'Yesterday',
+            'dby': 'Day Before Yesterday',
+            'l3': 'Last 3 Days',
+            'l7': 'Last 7 Days',
+            'l15': 'Last 15 Days',
+            'currentmonth': 'Current Month',
+            'custom': 'Custom Date',
+          },
+        },
+        ReportLevelOptions: {
+          type: 'object',
+          description: 'Report level options (PRIMARY USED IN PMT DASHBOARD)',
+          additionalProperties: {
+            type: 'string',
+          },
+          example: {
+            '0': 'All',
+            'ac': 'Ac Level',
+            'interviewer': 'Interviewer Level',
+            'polingstation': 'Poling Station Level',
+          },
+        },
+        QualityReportStatusListOptions: {
+          type: 'object',
+          description: 'Quality report status list options (PRIMARY USED IN PMT DASHBOARD)',
+          additionalProperties: {
+            type: 'string',
+          },
+          example: {
+            'autorejectstatus': 'System Fail',
+            'shortinterviewstatus': 'System Fail : Short Interview',
+            'duplicatemobilenumberstatus': 'System Fail: Duplicate Mobile Number',
+            'noaudionomobilestatus': 'System Fail: No Auido',
+            'gpsrejectedstatus': 'GPS Check Fail',
+            'autorejectedstatus': 'Audio QC Fail',
+            'rtastatus': 'N+W+RTA Rejected (Manually)',
+          },
+        },
+        InterviewersList: {
+          type: 'object',
+          description: 'Interviewers list (PRIMARY USED IN PMT DASHBOARD)',
+          additionalProperties: {
+            type: 'string',
+          },
+          example: {
+            'INT001': 'INT001',
+            'INT002': 'INT002',
+            'INT003': 'INT003',
+          },
+        },
+        SupervisorsList: {
+          type: 'object',
+          description: 'Supervisors list (PRIMARY USED IN PMT DASHBOARD)',
+          additionalProperties: {
+            type: 'string',
+          },
+          example: {
+            'SUP001': 'SUP001',
+            'SUP002': 'SUP002',
+            'SUP003': 'SUP003',
+          },
+        },
+        BroadcastLogDetail: {
+          type: 'object',
+          description: 'Broadcast log details (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            broadcast_logs: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: {
+                    type: 'integer',
+                    example: 1,
+                    description: 'Log ID',
+                  },
+                  broadcast_id: {
+                    type: 'string',
+                    example: 'BC001',
+                    description: 'Broadcast ID',
+                  },
+                  message: {
+                    type: 'string',
+                    example: 'Survey reminder message',
+                    description: 'Broadcast message',
+                  },
+                  sent_at: {
+                    type: 'string',
+                    format: 'date-time',
+                    example: '2025-01-25T10:30:00Z',
+                    description: 'Message sent timestamp',
+                  },
+                  status: {
+                    type: 'string',
+                    example: 'sent',
+                    description: 'Message status',
+                  },
+                  created_at: {
+                    type: 'string',
+                    format: 'date-time',
+                    example: '2025-01-25T10:30:00Z',
+                    description: 'Log creation timestamp',
+                  },
+                },
+              },
+            },
+            total_logs: {
+              type: 'integer',
+              example: 150,
+              description: 'Total number of broadcast logs',
+            },
+            date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-01-25',
+              description: 'Date of the logs',
+            },
+          },
+        },
+        MasterPollingStationDynamicResponse: {
+          type: 'object',
+          description: 'Master Polling Station Dynamic response (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            id: {
+              type: 'integer',
+              example: 1,
+              description: 'Record ID',
+            },
+            pc_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Parliamentary Constituency code',
+            },
+            ac_lot: {
+              type: 'string',
+              example: 'AC001-LOT01',
+              description: 'AC lot identifier',
+            },
+            week_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Week number',
+            },
+            lot_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Lot number',
+            },
+            ac_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Assembly Constituency code',
+            },
+            polling_station_no: {
+              type: 'string',
+              example: 'PS001',
+              description: 'Polling station number',
+            },
+            polling_station_name: {
+              type: 'string',
+              example: 'Central School',
+              description: 'Polling station name',
+            },
+            gps_lng: {
+              type: 'number',
+              example: 77.2090,
+              description: 'GPS longitude',
+            },
+            gps_lat: {
+              type: 'number',
+              example: 28.6139,
+              description: 'GPS latitude',
+            },
+            gps: {
+              type: 'string',
+              example: '28.6139,77.2090',
+              description: 'GPS coordinates',
+            },
+            polling_station_name_l2: {
+              type: 'string',
+              example: 'Main Campus',
+              description: 'Polling station name L2',
+            },
+            polling_station_name_l3: {
+              type: 'string',
+              example: 'Building A',
+              description: 'Polling station name L3',
+            },
+            polling_station_location: {
+              type: 'string',
+              example: 'Near Metro Station',
+              description: 'Polling station location',
+            },
+            booth_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Booth number',
+            },
+            ps_no_location: {
+              type: 'string',
+              example: 'PS001-LOC001',
+              description: 'PS number location',
+            },
+            valid_interview: {
+              type: 'integer',
+              example: 10,
+              description: 'Valid interview count',
+            },
+            valid_interview_limit: {
+              type: 'integer',
+              example: 15,
+              description: 'Valid interview limit',
+            },
+            gps_qc_required: {
+              type: 'boolean',
+              example: true,
+              description: 'GPS QC required flag',
+            },
+            booster: {
+              type: 'boolean',
+              example: false,
+              description: 'Booster flag',
+            },
+            created_at: {
+              type: 'string',
+              format: 'date-time',
+              example: '2025-01-25T10:30:00Z',
+              description: 'Creation timestamp',
+            },
+            updated_at: {
+              type: 'string',
+              format: 'date-time',
+              example: '2025-01-25T10:30:00Z',
+              description: 'Last update timestamp',
+            },
+            polling_station_full_name: {
+              type: 'string',
+              example: 'Central School (Main Campus)',
+              description: 'Computed full name',
+            },
+            ps_name_and_code: {
+              type: 'string',
+              example: 'Central School (PS001)',
+              description: 'Computed name and code',
+            },
+          },
+        },
+        CreateMasterPollingStationDynamic: {
+          type: 'object',
+          description: 'Create Master Polling Station Dynamic request',
+          properties: {
+            pc_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Parliamentary Constituency code',
+            },
+            ac_lot: {
+              type: 'string',
+              example: 'AC001-LOT01',
+              description: 'AC lot identifier',
+            },
+            week_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Week number',
+            },
+            lot_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Lot number',
+            },
+            ac_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Assembly Constituency code',
+            },
+            polling_station_no: {
+              type: 'string',
+              example: 'PS001',
+              description: 'Polling station number',
+            },
+            polling_station_name: {
+              type: 'string',
+              example: 'Central School',
+              description: 'Polling station name',
+            },
+            gps_lng: {
+              type: 'number',
+              example: 77.2090,
+              description: 'GPS longitude',
+            },
+            gps_lat: {
+              type: 'number',
+              example: 28.6139,
+              description: 'GPS latitude',
+            },
+            gps: {
+              type: 'string',
+              example: '28.6139,77.2090',
+              description: 'GPS coordinates',
+            },
+            polling_station_name_l2: {
+              type: 'string',
+              example: 'Main Campus',
+              description: 'Polling station name L2',
+            },
+            polling_station_name_l3: {
+              type: 'string',
+              example: 'Building A',
+              description: 'Polling station name L3',
+            },
+            polling_station_location: {
+              type: 'string',
+              example: 'Near Metro Station',
+              description: 'Polling station location',
+            },
+            booth_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Booth number',
+            },
+            ps_no_location: {
+              type: 'string',
+              example: 'PS001-LOC001',
+              description: 'PS number location',
+            },
+            valid_interview: {
+              type: 'integer',
+              example: 10,
+              description: 'Valid interview count',
+            },
+            valid_interview_limit: {
+              type: 'integer',
+              example: 15,
+              description: 'Valid interview limit',
+            },
+            gps_qc_required: {
+              type: 'boolean',
+              example: true,
+              description: 'GPS QC required flag',
+            },
+            booster: {
+              type: 'boolean',
+              example: false,
+              description: 'Booster flag',
+            },
+          },
+        },
+        UpdateMasterPollingStationDynamic: {
+          type: 'object',
+          description: 'Update Master Polling Station Dynamic request',
+          properties: {
+            pc_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Parliamentary Constituency code',
+            },
+            ac_lot: {
+              type: 'string',
+              example: 'AC001-LOT01',
+              description: 'AC lot identifier',
+            },
+            week_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Week number',
+            },
+            lot_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Lot number',
+            },
+            ac_code: {
+              type: 'integer',
+              example: 1,
+              description: 'Assembly Constituency code',
+            },
+            polling_station_no: {
+              type: 'string',
+              example: 'PS001',
+              description: 'Polling station number',
+            },
+            polling_station_name: {
+              type: 'string',
+              example: 'Central School',
+              description: 'Polling station name',
+            },
+            gps_lng: {
+              type: 'number',
+              example: 77.2090,
+              description: 'GPS longitude',
+            },
+            gps_lat: {
+              type: 'number',
+              example: 28.6139,
+              description: 'GPS latitude',
+            },
+            gps: {
+              type: 'string',
+              example: '28.6139,77.2090',
+              description: 'GPS coordinates',
+            },
+            polling_station_name_l2: {
+              type: 'string',
+              example: 'Main Campus',
+              description: 'Polling station name L2',
+            },
+            polling_station_name_l3: {
+              type: 'string',
+              example: 'Building A',
+              description: 'Polling station name L3',
+            },
+            polling_station_location: {
+              type: 'string',
+              example: 'Near Metro Station',
+              description: 'Polling station location',
+            },
+            booth_no: {
+              type: 'integer',
+              example: 1,
+              description: 'Booth number',
+            },
+            ps_no_location: {
+              type: 'string',
+              example: 'PS001-LOC001',
+              description: 'PS number location',
+            },
+            valid_interview: {
+              type: 'integer',
+              example: 10,
+              description: 'Valid interview count',
+            },
+            valid_interview_limit: {
+              type: 'integer',
+              example: 15,
+              description: 'Valid interview limit',
+            },
+            gps_qc_required: {
+              type: 'boolean',
+              example: true,
+              description: 'GPS QC required flag',
+            },
+            booster: {
+              type: 'boolean',
+              example: false,
+              description: 'Booster flag',
+            },
+          },
+        },
+        BulkUpdateMasterPollingStationDynamic: {
+          type: 'object',
+          description: 'Bulk update Master Polling Station Dynamic request',
+          required: ['ids', 'updateData'],
+          properties: {
+            ids: {
+              type: 'array',
+              items: {
+                type: 'integer',
+                minimum: 1,
+              },
+              example: [1, 2, 3, 4, 5],
+              description: 'Array of record IDs to update',
+            },
+            updateData: {
+              $ref: '#/components/schemas/UpdateMasterPollingStationDynamic',
+            },
+          },
+        },
+        BulkDeleteMasterPollingStationDynamic: {
+          type: 'object',
+          description: 'Bulk delete Master Polling Station Dynamic request',
+          required: ['ids'],
+          properties: {
+            ids: {
+              type: 'array',
+              items: {
+                type: 'integer',
+                minimum: 1,
+              },
+              example: [1, 2, 3, 4, 5],
+              description: 'Array of record IDs to delete',
+            },
+          },
+        },
+        UploadPSList: {
+          type: 'object',
+          description: 'Upload PS list request',
+          required: ['file_path'],
+          properties: {
+            file_path: {
+              type: 'string',
+              example: '/uploads/polling_stations.csv',
+              description: 'Path to the uploaded file',
+            },
+            skip_duplicates: {
+              type: 'boolean',
+              example: true,
+              description: 'Skip duplicate records',
+              default: true,
+            },
+            validate_gps: {
+              type: 'boolean',
+              example: true,
+              description: 'Validate GPS coordinates',
+              default: true,
+            },
+          },
+        },
       },
       parameters: {
         PageParam: {
@@ -766,7 +1411,7 @@ const swaggerOptions: swaggerJsdoc.Options = {
         },
         CreateUserInput: {
           type: 'object',
-          required: ['uniqueId', 'email', 'password', 'firstName', 'lastName', 'roleId'],
+          required: ['uniqueId', 'email', 'password', 'firstName', 'lastName', 'roleId', 'mobile'],
           properties: {
             uniqueId: {
               type: 'string',
@@ -812,6 +1457,20 @@ const swaggerOptions: swaggerJsdoc.Options = {
               description: 'Role ID for the user',
               minimum: 1,
             },
+            mobile: {
+              type: 'string',
+              example: '+1234567890',
+              description: 'User mobile phone number (required)',
+              pattern: '^[0-9+\\-\\s()]+$',
+              minLength: 1,
+              maxLength: 15,
+            },
+            agency: {
+              type: 'integer',
+              example: 1,
+              description: 'Agency ID (foreign key to agency table, required for specific roles)',
+              minimum: 1,
+            },
           },
         },
         UpdateUserInput: {
@@ -848,6 +1507,18 @@ const swaggerOptions: swaggerJsdoc.Options = {
               description: 'Role ID for the user',
               minimum: 1,
             },
+            mobile: {
+              type: 'string',
+              example: '+1234567890',
+              description: 'User mobile phone number',
+              pattern: '^[0-9+\\-\\s()]+$',
+            },
+            agency: {
+              type: 'integer',
+              example: 1,
+              description: 'Agency ID (foreign key to agency table, required for specific roles)',
+              minimum: 1,
+            },
             isActive: {
               type: 'boolean',
               example: true,
@@ -880,6 +1551,152 @@ const swaggerOptions: swaggerJsdoc.Options = {
             },
           },
         },
+        MasterAC: {
+          type: 'object',
+          properties: {
+            ac_code: { type: 'integer', example: 71 },
+            ac_name: { type: 'string', example: 'Bihariganj' },
+            district_code: { type: 'integer', example: 1 },
+            district_name: { type: 'string', example: 'Patna' },
+            pc_code: { type: 'integer', example: 1 },
+            pc_name: { type: 'string', example: 'Patna Sahib' },
+            agency_id: { type: 'integer', example: 1 },
+            agency_name: { type: 'string', example: 'Agency Name' },
+            acnameandcode: { type: 'string', example: 'Bihariganj (71)' },
+            male: { type: 'integer', example: 50000 },
+            female: { type: 'integer', example: 45000 },
+            total_electorate: { type: 'integer', example: 96000 },
+            rural: { type: 'integer', example: 60000 },
+            urban: { type: 'integer', example: 36000 },
+            sc: { type: 'integer', example: 15000 },
+            st: { type: 'integer', example: 5000 },
+            general_obc: { type: 'integer', example: 76000 },
+            hindu: { type: 'integer', example: 80000 },
+            muslim: { type: 'integer', example: 15000 },
+            christian: { type: 'integer', example: 1000 },
+            current_mla: { type: 'string', example: 'John Doe' },
+            ac_target: { type: 'integer', example: 1000 },
+            total_interviews: { type: 'integer', example: 500 },
+            valid_interviews: { type: 'integer', example: 400 },
+            rejected_interviews: { type: 'integer', example: 50 },
+            under_qc_interviews: { type: 'integer', example: 50 }
+          }
+        },
+        MasterACCreate: {
+          type: 'object',
+          required: ['ac_code', 'ac_name', 'district_code', 'district_name', 'pc_code', 'pc_name', 'agency_id'],
+          properties: {
+            ac_code: { type: 'integer', example: 71 },
+            ac_name: { type: 'string', example: 'Bihariganj' },
+            district_code: { type: 'integer', example: 1 },
+            district_name: { type: 'string', example: 'Patna' },
+            pc_code: { type: 'integer', example: 1 },
+            pc_name: { type: 'string', example: 'Patna Sahib' },
+            agency_id: { type: 'integer', example: 1 },
+            male: { type: 'integer', example: 50000 },
+            female: { type: 'integer', example: 45000 },
+            total_electorate: { type: 'integer', example: 96000 },
+            current_mla: { type: 'string', example: 'John Doe' },
+            ac_target: { type: 'integer', example: 1000 }
+          }
+        },
+        MasterACUpdate: {
+          type: 'object',
+          properties: {
+            ac_name: { type: 'string', example: 'Bihariganj' },
+            district_code: { type: 'integer', example: 1 },
+            district_name: { type: 'string', example: 'Patna' },
+            pc_code: { type: 'integer', example: 1 },
+            pc_name: { type: 'string', example: 'Patna Sahib' },
+            agency_id: { type: 'integer', example: 1 },
+            male: { type: 'integer', example: 50000 },
+            female: { type: 'integer', example: 45000 },
+            total_electorate: { type: 'integer', example: 96000 },
+            current_mla: { type: 'string', example: 'John Doe' },
+            ac_target: { type: 'integer', example: 1000 }
+          }
+        },
+        MasterACCaste: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer', example: 1 },
+            ac_code: { type: 'integer', example: 71 },
+            caste_name: { type: 'string', example: 'General' },
+            absoulte_caste: { type: 'string', example: 'General' },
+            caste: { type: 'string', example: 'General' },
+            rank: { type: 'integer', example: 1 },
+            caste_code: { type: 'string', example: 'GEN' },
+            castecode: { type: 'string', example: 'GEN' },
+            minsample: { type: 'integer', example: 100 }
+          }
+        },
+        MasterPollingStation: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer', example: 1 },
+            pc_code: { type: 'integer', example: 15 },
+            ac_code: { type: 'integer', example: 71 },
+            polling_station_no: { type: 'string', example: '111' },
+            polling_station_name: { type: 'string', example: 'Primary School, Rajani Milik' },
+            polling_station_name_l2: { type: 'string', example: 'प्राथमिक विद्यालय, राजनी मिलिक' },
+            gps_lng: { type: 'number', example: 85.123456 },
+            gps_lat: { type: 'number', example: 25.654321 },
+            gps: { type: 'string', example: '25.654321,85.123456' },
+            ac_name: { type: 'string', example: 'Bihariganj' },
+            district_name: { type: 'string', example: 'Patna' },
+            zone_name: { type: 'string', example: 'Tirhut' },
+            pc_name: { type: 'string', example: 'Patna Sahib' },
+            agency_name: { type: 'string', example: 'Agency Name' }
+          }
+        },
+        GPSMapData: {
+          type: 'object',
+          properties: {
+            server_id: { type: 'integer', example: 302275 },
+            gps: { type: 'string', example: '25.654321,85.123456' },
+            gps_lat: { type: 'number', example: 25.654321 },
+            gps_lng: { type: 'number', example: 85.123456 },
+            status: { type: 'integer', example: 10 },
+            app_instance_id: { type: 'string', example: '9b565985d11c4d77' },
+            start_time: { type: 'string', example: '2025-06-17 10:30:00' },
+            interviewer_id: { type: 'string', example: '935' },
+            interview_date: { type: 'string', example: '2025-06-17' },
+            ac_code: { type: 'integer', example: 141 },
+            ps_code: { type: 'integer', example: 111 },
+            sample_type: { type: 'integer', example: 1 },
+            ac_name: { type: 'string', example: 'Cheria Bariarpur' },
+            district_name: { type: 'string', example: 'Patna' },
+            polling_station_name: { type: 'string', example: 'Utkramit Madhya Vidyalaya, Shekha Tola' }
+          }
+        },
+        PollingStationGPS: {
+          type: 'object',
+          properties: {
+            polling_station_no: { type: 'integer', example: 111 },
+            polling_station_name: { type: 'string', example: 'Primary School, Rajani Milik' },
+            gps_lat: { type: 'number', example: 25.654321 },
+            gps_lng: { type: 'number', example: 85.123456 },
+            ac_code: { type: 'integer', example: 141 },
+            ac_name: { type: 'string', example: 'Cheria Bariarpur' }
+          }
+        },
+        InterviewDetail: {
+          type: 'object',
+          properties: {
+            server_id: { type: 'integer', example: 302275 },
+            gps: { type: 'string', example: '25.654321,85.123456' },
+            status: { type: 'integer', example: 10 },
+            start_time: { type: 'string', example: '2025-06-17 10:30:00' },
+            interviewer_id: { type: 'string', example: '935' },
+            interview_date: { type: 'string', example: '2025-06-17' },
+            ac_code: { type: 'integer', example: 141 },
+            ps_code: { type: 'integer', example: 111 },
+            sample_type: { type: 'integer', example: 1 },
+            ac_name: { type: 'string', example: 'Cheria Bariarpur' },
+            district_name: { type: 'string', example: 'Patna' },
+            polling_station_name: { type: 'string', example: 'Utkramit Madhya Vidyalaya, Shekha Tola' }
+          }
+        }
       },
     },
     security: [
@@ -909,17 +1726,34 @@ const swaggerOptions: swaggerJsdoc.Options = {
         description: 'Dashboard analytics and survey data (PRIMARY USED IN PMT DASHBOARD)',
       },
       {
+        name: 'CATI AC Details',
+        description: 'CATI Database - Assembly Constituency Details Management',
+      },
+      {
         name: 'QC Fail Report',
         description: 'Quality Control failure statistics and reporting (PRIMARY USED IN PMT DASHBOARD)',
+      },
+      {
+        name: 'Settings',
+        description: 'System settings, configuration, and utility endpoints (PRIMARY USED IN PMT DASHBOARD)',
+      },
+      {
+        name: 'Polling Station Dynamic',
+        description: 'Master Polling Station Dynamic management (PRIMARY USED IN PMT DASHBOARD)',
       },
       {
         name: 'Progress Reports',
         description: 'Comprehensive progress and quality reports for all levels (PRIMARY USED IN PMT DASHBOARD)',
       },
+      {
+        name: 'Master AC',
+        description: 'Assembly Constituency management with demographic data (PRIMARY USED IN PMT DASHBOARD)',
+      },
     ],
   },
   apis: [
     './src/routes/*.ts',
+    './src/controllers/*.ts',
     './src/controllers/**/*.ts',
     './src/index.ts',
   ],

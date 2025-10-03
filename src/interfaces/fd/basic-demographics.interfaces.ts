@@ -18,6 +18,7 @@ export interface IBasicDemographicsFilters {
   religion_met?: number; // 1=Low Muslim Coverage
   social_category_met?: number; // 1=Low G+O+E, 2=Low SC, 3=Low ST
   age_met?: number; // 1=Low 18-24, 2=Low 25-34, 3=Low 35-50, 4=Low 50+
+  psu_caste_met?: number; // PSU caste meeting criteria
   
 }
 

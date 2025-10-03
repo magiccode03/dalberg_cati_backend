@@ -13,10 +13,13 @@ const mysqlConfig = {
   database: databaseConfig.mysql.database,
   ssl: databaseConfig.mysql.ssl ? { rejectUnauthorized: false } : false,
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: 20,
   queueLimit: 0,
+  acquireTimeout: 60000,
+  timeout: 60000,
   charset: 'utf8mb4',
   timezone: 'Z',
+  idleTimeout: 300000,
 };
 
 /**
@@ -26,6 +29,21 @@ export const mysqlPool = mysql.createPool({
   ...mysqlConfig,
   ssl: mysqlConfig.ssl ? { rejectUnauthorized: false } : undefined
 });
+
+// Add connection event handlers for better monitoring
+mysqlPool.on('connection', (connection) => {
+  logger.info('New MySQL connection established', { threadId: connection.threadId });
+});
+
+// Test the connection pool
+mysqlPool.getConnection()
+  .then((connection) => {
+    logger.info('MySQL pool connection test successful', { threadId: connection.threadId });
+    connection.release();
+  })
+  .catch((err) => {
+    logger.error('Failed to get connection from pool:', { error: err.message });
+  });
 
 /**
  * Test MySQL connection
@@ -50,13 +68,34 @@ export const executeQuery = async <T = unknown>(
   query: string,
   params: unknown[] = []
 ): Promise<T[]> => {
-  try {
-    const [rows] = await mysqlPool.execute(query, params);
-    return rows as T[];
-  } catch (error) {
-    logger.error('MySQL query execution failed:', { query, params, error });
-    throw error;
+  const maxRetries = 3;
+  let lastError: any;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      // Use query instead of execute to avoid prepared statement issues
+      const [rows] = await mysqlPool.query(query, params);
+      return rows as T[];
+    } catch (error: any) {
+      lastError = error;
+      
+      // If it's a connection error and we have retries left, wait and retry
+      if ((error.code === 'ECONNRESET' || error.code === 'PROTOCOL_CONNECTION_LOST') && attempt < maxRetries) {
+        logger.warn(`MySQL query failed (attempt ${attempt}/${maxRetries}), retrying...`, { 
+          error: error.message, 
+          code: error.code,
+          query: query.substring(0, 100) + '...' 
+        });
+        await new Promise(resolve => setTimeout(resolve, 1000 * attempt)); // Exponential backoff
+        continue;
+      }
+      
+      logger.error('MySQL query execution failed:', { query, params, error, attempt });
+      throw error;
+    }
   }
+  
+  throw lastError;
 };
 
 /**
@@ -66,14 +105,35 @@ export const executeQueryOne = async <T = any>(
   query: string,
   params: unknown[] = []
 ): Promise<T | null> => {
-  try {
-    const [rows] = await mysqlPool.execute(query, params);
-    const results = rows as T[];
-    return results.length > 0 ? results[0] : null;
-  } catch (error) {
-    logger.error('MySQL query execution failed:', { query, params, error });
-    throw error;
+  const maxRetries = 3;
+  let lastError: any;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      // Use query instead of execute to avoid prepared statement issues
+      const [rows] = await mysqlPool.query(query, params);
+      const results = rows as T[];
+      return results.length > 0 ? results[0] : null;
+    } catch (error: any) {
+      lastError = error;
+      
+      // If it's a connection error and we have retries left, wait and retry
+      if ((error.code === 'ECONNRESET' || error.code === 'PROTOCOL_CONNECTION_LOST') && attempt < maxRetries) {
+        logger.warn(`MySQL query failed (attempt ${attempt}/${maxRetries}), retrying...`, { 
+          error: error.message, 
+          code: error.code,
+          query: query.substring(0, 100) + '...' 
+        });
+        await new Promise(resolve => setTimeout(resolve, 1000 * attempt)); // Exponential backoff
+        continue;
+      }
+      
+      logger.error('MySQL query execution failed:', { query, params, error, attempt });
+      throw error;
+    }
   }
+  
+  throw lastError;
 };
 
 

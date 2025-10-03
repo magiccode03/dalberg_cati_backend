@@ -17,10 +17,10 @@ export const MESSAGES = {
   AUTH: {
     // Success Messages
     SUCCESS: {
-      LOGIN: 'Login successful',
-      LOGOUT: 'Logout successful',
+      LOGIN_SUCCESS: 'Login successful',
+      LOGOUT_SUCCESS: 'Logout successful',
       REGISTER: 'User registered successfully',
-      TOKEN_REFRESH: 'Token refreshed successfully',
+      TOKEN_REFRESHED: 'Token refreshed successfully',
       PASSWORD_CHANGE: 'Password changed successfully',
       PASSWORD_RESET: 'Password reset email sent',
       PASSWORD_RESET_CONFIRM: 'Password reset completed successfully',
@@ -154,6 +154,47 @@ export const MESSAGES = {
       LEVEL_REQUIRED: 'Role level is required',
       LEVEL_INVALID: 'Role level must be between 1 and 3',
       DESCRIPTION_TOO_LONG: 'Description cannot exceed 500 characters',
+      VALIDATION_ERROR: 'Validation error',
+    },
+  },
+
+  // =============================================================================
+  // CATI AC DETAIL MESSAGES
+  // =============================================================================
+  CATI: {
+    // Success Messages
+    SUCCESS: {
+      AC_DETAIL_RETRIEVED: 'AC detail retrieved successfully',
+      AC_DETAILS_RETRIEVED: 'AC details retrieved successfully',
+      AC_DETAIL_SUMMARY_RETRIEVED: 'AC detail summary retrieved successfully',
+      AC_CODE_CHECK_COMPLETED: 'AC code existence check completed',
+      AC_DETAILS_BY_STATE_RETRIEVED: 'AC details by state retrieved successfully',
+      AC_DETAILS_BY_DISTRICT_RETRIEVED: 'AC details by district retrieved successfully',
+      AC_DETAILS_SEARCH_COMPLETED: 'AC details search completed successfully',
+         AC_DETAILS_WITH_VOTER_STATS_RETRIEVED: 'AC details with voter statistics retrieved successfully',
+         DATA_ASSIGNED_SUCCESSFULLY: 'Data assigned to telecaller successfully',
+         ASSIGNMENT_STATS_RETRIEVED: 'Assignment statistics retrieved successfully',
+         ASSIGNMENT_HISTORY_RETRIEVED: 'Telecaller assignment history retrieved successfully',
+         AVAILABLE_DATA_CHECK_COMPLETED: 'Available data check completed successfully',
+         ASSIGNMENT_VALIDATION_COMPLETED: 'Assignment validation completed',
+       },
+
+    // Error Messages
+    ERROR: {
+      AC_DETAIL_NOT_FOUND: 'AC detail not found',
+      AC_CODE_REQUIRED: 'AC code is required',
+      STATE_CODE_REQUIRED: 'State code is required',
+      DISTRICT_CODE_REQUIRED: 'District code is required',
+       SEARCH_TERM_REQUIRED: 'Search term is required',
+       INTERNAL_ERROR: 'Internal server error',
+       NO_AVAILABLE_DATA: 'No available data found for assignment',
+       TELEFORM_USER_ID_REQUIRED: 'Teleform user ID is required',
+       ASSIGNMENT_VALIDATION_FAILED: 'Assignment validation failed',
+       INVALID_ASSIGNMENT_REQUEST: 'Invalid assignment request',
+     },
+
+    // Validation Messages
+    VALIDATION: {
       VALIDATION_ERROR: 'Validation error',
     },
   },
@@ -392,6 +433,62 @@ export const MESSAGES = {
   },
 
   // =============================================================================
+  // POLLING STATION DYNAMIC MESSAGES
+  // =============================================================================
+  POLLING_STATION_DYNAMIC: {
+    // Success Messages
+    SUCCESS: {
+      CREATED: 'Polling station dynamic record created successfully',
+      UPDATED: 'Polling station dynamic record updated successfully',
+      DELETED: 'Polling station dynamic record deleted successfully',
+      LIST_RETRIEVED: 'Polling station dynamic records retrieved successfully',
+      RETRIEVED: 'Polling station dynamic record retrieved successfully',
+      BULK_UPDATE_SUCCESSFUL: 'Bulk update completed successfully',
+      BULK_DELETE_SUCCESSFUL: 'Bulk delete completed successfully',
+      VALID_INTERVIEW_CALCULATED: 'Valid interview calculation completed successfully',
+      PS_LIST_DOWNLOADED: 'PS list downloaded successfully',
+      PS_LIST_UPLOADED: 'PS list uploaded successfully',
+      FULL_NAME_RETRIEVED: 'Polling station full name retrieved successfully',
+      NAME_AND_CODE_RETRIEVED: 'PS name and code retrieved successfully',
+    },
+
+    // Error Messages
+    ERROR: {
+      NOT_FOUND: 'Polling station dynamic record not found',
+      ALREADY_EXISTS: 'Polling station dynamic record already exists',
+      CREATION_FAILED: 'Failed to create polling station dynamic record',
+      UPDATE_FAILED: 'Failed to update polling station dynamic record',
+      DELETION_FAILED: 'Failed to delete polling station dynamic record',
+      LIST_RETRIEVAL_FAILED: 'Failed to retrieve polling station dynamic records',
+      RETRIEVAL_FAILED: 'Failed to retrieve polling station dynamic record',
+      BULK_UPDATE_FAILED: 'Bulk update failed',
+      BULK_DELETE_FAILED: 'Bulk delete failed',
+      VALID_INTERVIEW_CALCULATION_FAILED: 'Valid interview calculation failed',
+      PS_LIST_DOWNLOAD_FAILED: 'PS list download failed',
+      PS_LIST_UPLOAD_FAILED: 'PS list upload failed',
+      FULL_NAME_RETRIEVAL_FAILED: 'Failed to retrieve polling station full name',
+      NAME_AND_CODE_RETRIEVAL_FAILED: 'Failed to retrieve PS name and code',
+      INVALID_GPS_FORMAT: 'Invalid GPS format. Expected format: "latitude,longitude"',
+      FILE_NOT_FOUND: 'File not found',
+      NO_RECORDS_FOUND: 'No polling station records found',
+      INVALID_FILE_FORMAT: 'Invalid file format',
+    },
+
+    // Validation Messages
+    VALIDATION: {
+      ID_REQUIRED: 'Polling station dynamic ID is required',
+      INVALID_ID_FORMAT: 'Invalid ID format',
+      GPS_REQUIRED: 'GPS coordinates are required',
+      GPS_INVALID: 'Invalid GPS coordinates format',
+      AC_CODE_REQUIRED: 'AC code is required',
+      POLLING_STATION_NO_REQUIRED: 'Polling station number is required',
+      FILE_PATH_REQUIRED: 'File path is required',
+      BULK_IDS_REQUIRED: 'IDs array is required for bulk operations',
+      BULK_UPDATE_DATA_REQUIRED: 'Update data is required for bulk update',
+    },
+  },
+
+  // =============================================================================
   // GENERAL MESSAGES
   // =============================================================================
   GENERAL: {
@@ -484,6 +581,42 @@ export class MessageHelper {
   static getGeneralSuccess(key: string, defaultValue?: string): string {
     return this.getSuccess('GENERAL', key, defaultValue);
   }
+
+  // =============================================================================
+  // POLLING STATION DYNAMIC MESSAGE HELPERS
+  // =============================================================================
+  
+  // Success Messages
+  static POLLING_STATION_DYNAMIC_CREATED_SUCCESSFULLY = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.CREATED;
+  static POLLING_STATION_DYNAMIC_UPDATED_SUCCESSFULLY = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.UPDATED;
+  static POLLING_STATION_DYNAMIC_DELETED_SUCCESSFULLY = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.DELETED;
+  static POLLING_STATION_DYNAMIC_LIST_RETRIEVED_SUCCESSFULLY = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.LIST_RETRIEVED;
+  static POLLING_STATION_DYNAMIC_RETRIEVED_SUCCESSFULLY = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.RETRIEVED;
+  static POLLING_STATION_DYNAMIC_BULK_UPDATE_SUCCESSFUL = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.BULK_UPDATE_SUCCESSFUL;
+  static POLLING_STATION_DYNAMIC_BULK_DELETE_SUCCESSFUL = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.BULK_DELETE_SUCCESSFUL;
+  static POLLING_STATION_DYNAMIC_VALID_INTERVIEW_CALCULATED = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.VALID_INTERVIEW_CALCULATED;
+  static POLLING_STATION_DYNAMIC_PS_LIST_DOWNLOADED = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.PS_LIST_DOWNLOADED;
+  static POLLING_STATION_DYNAMIC_PS_LIST_UPLOADED = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.PS_LIST_UPLOADED;
+  static POLLING_STATION_DYNAMIC_FULL_NAME_RETRIEVED = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.FULL_NAME_RETRIEVED;
+  static POLLING_STATION_DYNAMIC_NAME_AND_CODE_RETRIEVED = MESSAGES.POLLING_STATION_DYNAMIC.SUCCESS.NAME_AND_CODE_RETRIEVED;
+
+  // Error Messages
+  static POLLING_STATION_DYNAMIC_NOT_FOUND = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.NOT_FOUND;
+  static POLLING_STATION_DYNAMIC_CREATION_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.CREATION_FAILED;
+  static POLLING_STATION_DYNAMIC_UPDATE_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.UPDATE_FAILED;
+  static POLLING_STATION_DYNAMIC_DELETION_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.DELETION_FAILED;
+  static POLLING_STATION_DYNAMIC_LIST_RETRIEVAL_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.LIST_RETRIEVAL_FAILED;
+  static POLLING_STATION_DYNAMIC_RETRIEVAL_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.RETRIEVAL_FAILED;
+  static POLLING_STATION_DYNAMIC_BULK_UPDATE_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.BULK_UPDATE_FAILED;
+  static POLLING_STATION_DYNAMIC_BULK_DELETE_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.BULK_DELETE_FAILED;
+  static POLLING_STATION_DYNAMIC_VALID_INTERVIEW_CALCULATION_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.VALID_INTERVIEW_CALCULATION_FAILED;
+  static POLLING_STATION_DYNAMIC_PS_LIST_DOWNLOAD_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.PS_LIST_DOWNLOAD_FAILED;
+  static POLLING_STATION_DYNAMIC_PS_LIST_UPLOAD_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.PS_LIST_UPLOAD_FAILED;
+  static POLLING_STATION_DYNAMIC_FULL_NAME_RETRIEVAL_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.FULL_NAME_RETRIEVAL_FAILED;
+  static POLLING_STATION_DYNAMIC_NAME_AND_CODE_RETRIEVAL_FAILED = MESSAGES.POLLING_STATION_DYNAMIC.ERROR.NAME_AND_CODE_RETRIEVAL_FAILED;
+
+  // Validation Messages
+  static INVALID_ID_FORMAT = MESSAGES.POLLING_STATION_DYNAMIC.VALIDATION.INVALID_ID_FORMAT;
 }
 
 export default MESSAGES;
