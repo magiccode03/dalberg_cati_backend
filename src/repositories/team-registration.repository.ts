@@ -190,4 +190,43 @@ export class TeamRegistrationRepository implements ITeamRegistrationRepository {
       throw error;
     }
   }
+
+  /**
+   * Get total interview statistics across all agencies
+   */
+  async getTeamRegistrationTotals(): Promise<{
+    total_interview: number;
+    valid_interview: number;
+    reject_interview: number;
+    interview_under_qc: number;
+  }> {
+    try {
+      const totalsQuery = `
+        SELECT 
+          COUNT(server_id) as total_interview,
+          SUM(CASE WHEN status IN (${VALID_INTERVIEW_STATUSES.join(',')}) THEN 1 ELSE 0 END) as valid_interview,
+          SUM(CASE WHEN status IN (${REJECTED_INTERVIEW_STATUSES.join(',')}) THEN 1 ELSE 0 END) as reject_interview,
+          SUM(CASE WHEN status IN (${UNDER_QC_INTERVIEW_STATUSES.join(',')}) THEN 1 ELSE 0 END) as interview_under_qc
+        FROM interview
+      `;
+
+      const result = await executeAnalyticsQueryOne<{
+        total_interview: number;
+        valid_interview: number;
+        reject_interview: number;
+        interview_under_qc: number;
+      }>(totalsQuery, []);
+
+      return {
+        total_interview: result?.total_interview || 0,
+        valid_interview: result?.valid_interview || 0,
+        reject_interview: result?.reject_interview || 0,
+        interview_under_qc: result?.interview_under_qc || 0
+      };
+
+    } catch (error) {
+      logger.error('Error fetching team registration totals:', { error });
+      throw error;
+    }
+  }
 }

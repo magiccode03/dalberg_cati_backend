@@ -25,7 +25,17 @@ export class TeamRegistrationService implements ITeamRegistrationService {
         ...searchParams
       };
 
-      return await this.teamRegistrationRepository.getTeamRegistrationList(params);
+      // Get both the list data and totals in parallel
+      const [listResult, totals] = await Promise.all([
+        this.teamRegistrationRepository.getTeamRegistrationList(params),
+        this.teamRegistrationRepository.getTeamRegistrationTotals()
+      ]);
+
+      // Add totals to the result
+      return {
+        ...listResult,
+        totals
+      };
     } catch (error) {
       logger.error('Error in getTeamRegistrationList service:', { error, searchParams });
       throw error;
@@ -37,6 +47,20 @@ export class TeamRegistrationService implements ITeamRegistrationService {
       return await this.teamRegistrationRepository.getTeamRegistrationFilters();
     } catch (error) {
       logger.error('Error in getTeamRegistrationFilters service:', { error });
+      throw error;
+    }
+  }
+
+  async getTeamRegistrationTotals(): Promise<{
+    total_interview: number;
+    valid_interview: number;
+    reject_interview: number;
+    interview_under_qc: number;
+  }> {
+    try {
+      return await this.teamRegistrationRepository.getTeamRegistrationTotals();
+    } catch (error) {
+      logger.error('Error in getTeamRegistrationTotals service:', { error });
       throw error;
     }
   }
