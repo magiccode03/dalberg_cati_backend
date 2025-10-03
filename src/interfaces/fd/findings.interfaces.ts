@@ -234,7 +234,7 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
       { label_short: 'CPI(M)', label: 'CPI-MaLe', code: '5', text_color: 'black', color: '#ff0000' },
       { label_short: 'JSP', label: 'JSP', code: '19', text_color: 'black', color: '#ffff00' },
       { label_short: 'Others', label: 'Others', code: '7,8,9,11,12,13,14,15,16,18,99', text_color: 'black', color: '#aeaeae' },
-      { label_short: 'NWR', label: 'NOTA/NWR', code: '66,67,77,88,55,56,78', text_color: 'black', color: '#aeaeae' }
+      { label_short: 'NWR', label: 'NOTA/NWR', code: '44,66,67,77,88,55,56,78', text_color: 'black', color: '#aeaeae' }
     ]
   },
   'party_2020': {
@@ -251,7 +251,7 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
       { label_short: 'CPI(M)', label: 'CPI-MaLe', code: '5', text_color: 'black', color: '#ff0000' },
       { label_short: 'JSP', label: 'JSP', code: '19', text_color: 'black', color: '#ffff00' },
       { label_short: 'Others', label: 'Others', code: '7,8,9,11,12,13,14,15,16,18,99', text_color: 'black', color: '#aeaeae' },
-      { label_short: 'NWR', label: 'NOTA/NWR', code: '66,67,77,88,55,56,78', text_color: 'black', color: '#aeaeae' }
+      { label_short: 'NWR', label: 'NOTA/NWR', code: '44,66,67,77,88,55,56,78', text_color: 'black', color: '#aeaeae' }
     ]
   },
   'satisfaction_with_state_govt': {
@@ -281,9 +281,15 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
     options: [
       { label_short: 'BJP', label: 'Bhartiya Janta Party (BJP)', code: '3', text_color: 'black', color: '#e97132' },
       { label_short: 'JDU', label: 'Janta Dal (United) (JDU)', code: '4', text_color: 'black', color: '#92d050' },
-      { label_short: 'RJD', label: 'Rashtriya Janta Dal (RJD)', code: '1', text_color: 'white', color: '#548235' },
+      { label_short: 'HAMS', label: 'Hindustani Awam Morcha (Secular) (HAMS)', code: '17', text_color: 'black', color: '#dce119' },
+      { label_short: 'VSIP', label: 'Vikassheel Insaan Party (VSIP)', code: '10', text_color: 'white', color: '#275317' },
+      { label_short: 'LJP(RV)', label: 'Lok Janshakti Party (Ram Vilas)', code: '6', text_color: 'white', color: '#7030a0' },
       { label_short: 'INC', label: 'Indian National Congress (INC)', code: '2', text_color: 'black', color: '#00b0f0' },
-      { label_short: 'Others', label: 'Others', code: '7,8,9,11,12,13,14,15,16,18,99', text_color: 'black', color: '#aeaeae' }
+      { label_short: 'RJD', label: 'Rashtriya Janta Dal (RJD)', code: '1', text_color: 'white', color: '#548235' },
+      { label_short: 'CPI(M)', label: 'CPI-MaLe', code: '5', text_color: 'black', color: '#ff0000' },
+      { label_short: 'JSP', label: 'JSP', code: '19', text_color: 'black', color: '#ffff00' },
+      { label_short: 'Others', label: 'Others', code: '7,8,9,11,12,13,14,15,16,18,99', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'NWR', label: 'NOTA/NWR', code: '44,66,67,77,88,55,56,78', text_color: 'black', color: '#aeaeae' }
     ]
   }
 };

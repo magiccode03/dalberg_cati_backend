@@ -8,8 +8,7 @@ import { Request, Response } from 'express';
 import { asyncHandler } from '@/utils/error-handler';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
-import { FindingsService } from '@/services/fd/findings.service';
-import { FindingsDto } from '@/dto/fd/findings.dto';
+import { FindingsService } from '../../services/fd/findings.service';
 
 /**
  * @swagger
@@ -594,22 +593,6 @@ export class FindingsController {
    *     description: "Retrieve wisdom of crowds data including public perception of likely election winners"
    *     tags:
    *       - "Findings Dashboard"
-   *     parameters:
-   *       - in: query
-   *         name: progress_type
-   *         schema:
-   *           type: string
-   *           enum: [ac, pc, district, zone]
-   *         description: "Geographic level filtering"
-   *         example: "ac"
-   *       - in: query
-   *         name: weight_type
-   *         schema:
-   *           type: string
-   *           enum: [nonweight, weight_demographic, weight_voteshare]
-   *           default: nonweight
-   *         description: "Weight type for calculations"
-   *         example: "nonweight"
    *     responses:
    *       200:
    *         description: "Wisdom of crowds data retrieved successfully"
@@ -620,9 +603,9 @@ export class FindingsController {
    */
   getWisdomOfCrowds = asyncHandler(async (req: Request, res: Response) => {
     try {
-      logger.info('Wisdom of Crowds API called', { query: req.query });
+      logger.info('Wisdom of Crowds API called');
 
-      const filters = { ...req.query, page_name: 'wisdom-of-crowds' } as any;
+      const filters = { page_name: 'wisdom-of-crowds' } as any;
       const result = await this.findingsService.getFindings(filters);
 
       return ResponseHelper.success(res, result, 'Wisdom of crowds data retrieved successfully');
