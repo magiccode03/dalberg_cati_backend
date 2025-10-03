@@ -9,7 +9,7 @@ import { asyncHandler } from '@/utils/error-handler';
 import { validateQuery } from '@/middleware/validation';
 import { requireAuthMiddleware } from '@/middleware/auth';
 import { findingsController } from '@/controllers/fd/findings.controller';
-import { FindingsDto, ChartDataDto } from '@/dto/fd/findings.dto';
+import { FindingsDto, ChartDataDto, VoteShareEstimatesDto } from '@/dto/fd/findings.dto';
 
 const router = Router();
 
@@ -28,7 +28,7 @@ const router = Router();
  */
 router.get('/vote-share-estimates',
   requireAuthMiddleware,
-  validateQuery(FindingsDto),
+  validateQuery(VoteShareEstimatesDto),
   asyncHandler(findingsController.getVoteShareEstimates)
 );
 

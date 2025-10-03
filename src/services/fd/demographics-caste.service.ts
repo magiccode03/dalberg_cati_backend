@@ -12,7 +12,8 @@ import {
   ZoneCasteData,
   CasteData,
   DetailedCasteData,
-  CasteMapping
+  CasteMapping,
+  CasteCountsResponse
 } from '@/interfaces/fd/demographics-caste.interfaces';
 
 /**
@@ -24,6 +25,13 @@ export class DemographicsCasteService {
 
   constructor() {
     this.repository = new DemographicsCasteRepository();
+  }
+
+  /**
+   * Get caste counts for all administrative levels
+   */
+  async getCasteCounts(): Promise<CasteCountsResponse> {
+    return await this.repository.getNavigationCounts();
   }
 
   /**

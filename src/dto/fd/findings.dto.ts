@@ -123,6 +123,74 @@ export class FindingsDto {
 /**
  * DTO for Chart Data parameters
  */
+export class VoteShareEstimatesDto {
+  /**
+   * Geographic level filtering
+   */
+  @IsOptional()
+  @IsString()
+  @IsIn(['ac', 'pc', 'district', 'zone'], {
+    message: 'Progress type must be one of: ac, pc, district, zone'
+  })
+  @Transform(({ value }) => value?.trim())
+  progress_type?: string;
+
+  /**
+   * Assembly Constituency code for AC level filtering
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'AC code must be an integer' })
+  @Min(1, { message: 'AC code must be at least 1' })
+  ac_code?: number;
+
+  /**
+   * Parliamentary Constituency code for PC level filtering
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'PC code must be an integer' })
+  @Min(1, { message: 'PC code must be at least 1' })
+  pc_code?: number;
+
+  /**
+   * District code for district level filtering
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'District code must be an integer' })
+  @Min(1, { message: 'District code must be at least 1' })
+  district_code?: number;
+
+  /**
+   * Zone code for zone level filtering
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Zone code must be an integer' })
+  @Min(1, { message: 'Zone code must be at least 1' })
+  zone_code?: number;
+
+  /**
+   * Page number for pagination
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Page must be an integer' })
+  @Min(1, { message: 'Page must be at least 1' })
+  page?: number;
+
+  /**
+   * Records per page
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Per page must be an integer' })
+  @Min(1, { message: 'Per page must be at least 1' })
+  @Max(1000, { message: 'Per page cannot exceed 1000' })
+  per_page?: number;
+}
+
 export class ChartDataDto {
   /**
    * Question ID for chart data (required)
