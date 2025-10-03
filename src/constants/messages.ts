@@ -159,6 +159,47 @@ export const MESSAGES = {
   },
 
   // =============================================================================
+  // CATI AC DETAIL MESSAGES
+  // =============================================================================
+  CATI: {
+    // Success Messages
+    SUCCESS: {
+      AC_DETAIL_RETRIEVED: 'AC detail retrieved successfully',
+      AC_DETAILS_RETRIEVED: 'AC details retrieved successfully',
+      AC_DETAIL_SUMMARY_RETRIEVED: 'AC detail summary retrieved successfully',
+      AC_CODE_CHECK_COMPLETED: 'AC code existence check completed',
+      AC_DETAILS_BY_STATE_RETRIEVED: 'AC details by state retrieved successfully',
+      AC_DETAILS_BY_DISTRICT_RETRIEVED: 'AC details by district retrieved successfully',
+      AC_DETAILS_SEARCH_COMPLETED: 'AC details search completed successfully',
+         AC_DETAILS_WITH_VOTER_STATS_RETRIEVED: 'AC details with voter statistics retrieved successfully',
+         DATA_ASSIGNED_SUCCESSFULLY: 'Data assigned to telecaller successfully',
+         ASSIGNMENT_STATS_RETRIEVED: 'Assignment statistics retrieved successfully',
+         ASSIGNMENT_HISTORY_RETRIEVED: 'Telecaller assignment history retrieved successfully',
+         AVAILABLE_DATA_CHECK_COMPLETED: 'Available data check completed successfully',
+         ASSIGNMENT_VALIDATION_COMPLETED: 'Assignment validation completed',
+       },
+
+    // Error Messages
+    ERROR: {
+      AC_DETAIL_NOT_FOUND: 'AC detail not found',
+      AC_CODE_REQUIRED: 'AC code is required',
+      STATE_CODE_REQUIRED: 'State code is required',
+      DISTRICT_CODE_REQUIRED: 'District code is required',
+       SEARCH_TERM_REQUIRED: 'Search term is required',
+       INTERNAL_ERROR: 'Internal server error',
+       NO_AVAILABLE_DATA: 'No available data found for assignment',
+       TELEFORM_USER_ID_REQUIRED: 'Teleform user ID is required',
+       ASSIGNMENT_VALIDATION_FAILED: 'Assignment validation failed',
+       INVALID_ASSIGNMENT_REQUEST: 'Invalid assignment request',
+     },
+
+    // Validation Messages
+    VALIDATION: {
+      VALIDATION_ERROR: 'Validation error',
+    },
+  },
+
+  // =============================================================================
   // FEATURE MANAGEMENT MESSAGES
   // =============================================================================
   FEATURE: {
