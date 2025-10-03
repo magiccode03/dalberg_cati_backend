@@ -54,7 +54,7 @@ export const registerUser = async (
 
     // Check if user already exists (by unique_id or email)
     const existingUser = await executeQueryOne<UserDBResult>(
-      'SELECT id FROM users WHERE unique_id = ? OR email = ?',
+      'SELECT id FROM user WHERE unique_id = ? OR email = ?',
       [validatedInput.uniqueId, validatedInput.email]
     );
 
@@ -67,7 +67,7 @@ export const registerUser = async (
 
     // Create user
     const result = await executeInsert(
-      `INSERT INTO users (unique_id, email, password, first_name, last_name, portal_slug, role_id, is_active, created_by, created_at, updated_at)
+      `INSERT INTO user (unique_id, email, password, first_name, last_name, portal_slug, role_id, is_active, created_by, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
       [
         validatedInput.uniqueId,
@@ -88,7 +88,7 @@ export const registerUser = async (
     const user = await executeQueryOne<UserDBResult>(
       `SELECT u.id, u.unique_id, u.email, u.first_name, u.last_name, u.portal_slug, u.role_id, u.is_active, u.created_at, u.updated_at,
               r.name as role_name, r.display_name as role_display_name, r.level as role_level
-       FROM users u
+       FROM user u
        LEFT JOIN roles r ON u.role_id = r.id
        WHERE u.id = ?`,
       [userId]
@@ -149,7 +149,7 @@ export const loginUser = async (
     const user = await executeQueryOne<UserDBResult>(
       `SELECT u.id, u.unique_id, u.email, u.password, u.first_name, u.last_name, u.portal_slug, u.role_id, u.is_active, u.created_at, u.updated_at,
               r.name as role_name, r.display_name as role_display_name, r.level as role_level
-       FROM users u
+       FROM user u
        LEFT JOIN roles r ON u.role_id = r.id
        WHERE u.unique_id = ?`,
       [validatedInput.uniqueId]
@@ -220,7 +220,7 @@ export const refreshToken = async (
     const user = await executeQueryOne<UserDBResult>(
       `SELECT u.id, u.unique_id, u.email, u.first_name, u.last_name, u.portal_slug, u.role_id, u.is_active, u.created_at, u.updated_at,
               r.name as role_name, r.display_name as role_display_name, r.level as role_level
-       FROM users u
+       FROM user u
        LEFT JOIN roles r ON u.role_id = r.id
        WHERE u.id = ?`,
       [decoded.userId]
@@ -308,7 +308,7 @@ export const changePassword = async (
 
     // Get user with password
     const user = await executeQueryOne<UserDBResult>(
-      'SELECT id, password FROM users WHERE id = ?',
+      'SELECT id, password FROM user WHERE id = ?',
       [context.user.id]
     );
 
@@ -327,7 +327,7 @@ export const changePassword = async (
 
     // Update password
     await executeQuery(
-      'UPDATE users SET password = ?, updated_at = NOW() WHERE id = ?',
+      'UPDATE user SET password = ?, updated_at = NOW() WHERE id = ?',
       [hashedPassword, context.user.id]
     );
 

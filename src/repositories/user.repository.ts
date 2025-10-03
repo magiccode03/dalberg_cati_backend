@@ -37,6 +37,11 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         params.push(filters.isActive);
       }
       
+      if (filters.agency) {
+        whereConditions.push('u.agency = ?');
+        params.push(filters.agency);
+      }
+      
       if (filters.search) {
         whereConditions.push('(u.first_name LIKE ? OR u.last_name LIKE ? OR u.email LIKE ?)');
         const searchTerm = `%${filters.search}%`;
@@ -46,7 +51,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
       const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
 
       // Get total count
-      let countQuery = `SELECT COUNT(*) as total FROM users u LEFT JOIN roles r ON u.role_id = r.id`;
+      let countQuery = `SELECT COUNT(*) as total FROM user u LEFT JOIN roles r ON u.role_id = r.id`;
       
       if (whereClause) {
         countQuery += ` ${whereClause}`;
@@ -56,7 +61,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
       const total = countResult?.total || 0;
 
       // Get users with pagination
-      let usersQuery = `SELECT u.id, u.unique_id as uniqueId, u.email, u.first_name as firstName, u.last_name as lastName, u.portal_slug as portalSlug, u.role_id as roleId, u.is_active as isActive, u.last_login_at as lastLoginAt, u.created_at as createdAt, u.updated_at as updatedAt, r.name as roleName, r.display_name as roleDisplayName, r.level as roleLevel FROM users u LEFT JOIN roles r ON u.role_id = r.id`;
+      let usersQuery = `SELECT u.id, u.unique_id as uniqueId, u.email, u.first_name as firstName, u.last_name as lastName, u.portal_slug as portalSlug, u.role_id as roleId, u.mobile, u.agency, u.is_active as isActive, u.last_login_at as lastLoginAt, u.created_at as createdAt, u.updated_at as updatedAt, r.name as roleName, r.display_name as roleDisplayName, r.level as roleLevel FROM user u LEFT JOIN roles r ON u.role_id = r.id`;
       
       if (whereClause) {
         usersQuery += ` ${whereClause}`;
@@ -98,6 +103,8 @@ export class UserRepository extends BaseRepository implements IUserRepository {
           u.last_name as lastName,
           u.portal_slug as portalSlug,
           u.role_id as roleId,
+          u.mobile,
+          u.agency,
           u.is_active as isActive,
           u.last_login_at as lastLoginAt,
           u.created_at as createdAt,
@@ -105,7 +112,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
           r.name as roleName,
           r.display_name as roleDisplayName,
           r.level as roleLevel
-        FROM users u
+        FROM user u
         LEFT JOIN roles r ON u.role_id = r.id
         WHERE u.id = ?
       `, [id]);
@@ -132,6 +139,8 @@ export class UserRepository extends BaseRepository implements IUserRepository {
           u.last_name as lastName,
           u.portal_slug as portalSlug,
           u.role_id as roleId,
+          u.mobile,
+          u.agency,
           u.is_active as isActive,
           u.last_login_at as lastLoginAt,
           u.created_at as createdAt,
@@ -139,7 +148,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
           r.name as roleName,
           r.display_name as roleDisplayName,
           r.level as roleLevel
-        FROM users u
+        FROM user u
         LEFT JOIN roles r ON u.role_id = r.id
         WHERE u.email = ?
       `, [email]);
@@ -166,6 +175,8 @@ export class UserRepository extends BaseRepository implements IUserRepository {
           u.last_name as lastName,
           u.portal_slug as portalSlug,
           u.role_id as roleId,
+          u.mobile,
+          u.agency,
           u.is_active as isActive,
           u.last_login_at as lastLoginAt,
           u.created_at as createdAt,
@@ -173,7 +184,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
           r.name as roleName,
           r.display_name as roleDisplayName,
           r.level as roleLevel
-        FROM users u
+        FROM user u
         LEFT JOIN roles r ON u.role_id = r.id
         WHERE u.unique_id = ? AND u.is_active = true
       `, [uniqueId]);
@@ -199,10 +210,10 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         `${userData.firstName.toLowerCase()}-${userData.lastName.toLowerCase()}`.replace(/[^a-z0-9-]/g, '');
 
       const result = await this.executeInsert(`
-        INSERT INTO users (
+        INSERT INTO user (
           unique_id, email, password, first_name, last_name, 
-          portal_slug, role_id, is_active, created_by, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, true, ?, NOW(), NOW())
+          portal_slug, role_id, mobile, agency, is_active, created_by, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, true, ?, NOW(), NOW())
       `, [
         userData.uniqueId,
         userData.email,
@@ -211,6 +222,8 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         userData.lastName,
         portalSlug,
         userData.roleId,
+        userData.mobile || null,
+        userData.agency || null,
         createdBy
       ]);
 
@@ -260,6 +273,14 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         updateFields.push('is_active = ?');
         updateValues.push(userData.isActive);
       }
+      if (userData.mobile !== undefined) {
+        updateFields.push('mobile = ?');
+        updateValues.push(userData.mobile);
+      }
+      if (userData.agency !== undefined) {
+        updateFields.push('agency = ?');
+        updateValues.push(userData.agency);
+      }
 
       if (updateFields.length === 0) {
         throw new Error('No fields to update');
@@ -269,7 +290,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
       updateValues.push(id);
 
       await this.executeUpdate(`
-        UPDATE users 
+        UPDATE user 
         SET ${updateFields.join(', ')}
         WHERE id = ?
       `, updateValues);
@@ -292,7 +313,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
    */
   async delete(id: number): Promise<void> {
     try {
-      await this.executeDelete('DELETE FROM users WHERE id = ?', [id]);
+      await this.executeDelete('DELETE FROM user WHERE id = ?', [id]);
     } catch (error) {
       this.logError('Error deleting user', { error, id });
       throw error;
@@ -318,6 +339,11 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         params.push(filters.isActive);
       }
       
+      if (filters.agency) {
+        whereConditions.push('agency = ?');
+        params.push(filters.agency);
+      }
+      
       if (filters.search) {
         whereConditions.push('(first_name LIKE ? OR last_name LIKE ? OR email LIKE ?)');
         const searchTerm = `%${filters.search}%`;
@@ -327,7 +353,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
       const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
 
       const result = await this.executeQueryOne<{ count: number }>(
-        `SELECT COUNT(*) as count FROM users ${whereClause}`,
+        `SELECT COUNT(*) as count FROM user ${whereClause}`,
         params
       );
 
@@ -344,7 +370,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
   async updateLastLogin(userId: number): Promise<void> {
     try {
       await this.executeUpdate(
-        'UPDATE users SET last_login_at = NOW() WHERE id = ?',
+        'UPDATE user SET last_login_at = NOW() WHERE id = ?',
         [userId]
       );
     } catch (error) {
