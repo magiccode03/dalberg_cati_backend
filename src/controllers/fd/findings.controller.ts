@@ -210,14 +210,6 @@ export class FindingsController {
    *           enum: [ac, pc, district, zone]
    *         description: "Geographic level filtering"
    *         example: "ac"
-   *       - in: query
-   *         name: weight_type
-   *         schema:
-   *           type: string
-   *           enum: [nonweight, weight_demographic, weight_voteshare]
-   *           default: nonweight
-   *         description: "Weight type for calculations"
-   *         example: "nonweight"
    *     responses:
    *       200:
    *         description: "Vote share estimates retrieved successfully"
@@ -356,55 +348,8 @@ export class FindingsController {
     try {
       logger.info('Gain and Losses API called');
 
-      // Return mock data directly for testing
-      const result = {
-        page_info: {
-          page_name: 'gain-and-losses',
-          page_title: 'Gain and Losses',
-          total_interviews: 50025,
-          progress_type: undefined
-        },
-        state_level: {
-          title: 'State Level',
-          data: [
-            {
-              '2020_party': 'BJP',
-              '2020_vote_share': 25.6,
-              '2025_preference': {
-                'BJP': 0.0, 'JDU': 42.1, 'HAMS': 0.2, 'VSIP': 0.2, 'LJP(RV)': 5.1, 'INC': 6.6, 'RJD': 12.3, 'CPI(M)': 1.2, 'JSP': 1.9, 'Others': 1.4, 'NWR': 28.8
-              }
-            },
-            {
-              '2020_party': 'JDU',
-              '2020_vote_share': 24.1,
-              '2025_preference': {
-                'BJP': 57.7, 'JDU': 0.0, 'HAMS': 0.3, 'VSIP': 0.0, 'LJP(RV)': 2.5, 'INC': 3.9, 'RJD': 10.3, 'CPI(M)': 1.4, 'JSP': 1.4, 'Others': 1.3, 'NWR': 20.3
-              }
-            }
-          ]
-        },
-        zone_breakdown: [
-          {
-            zone_code: 53,
-            zone_name: 'Tirhut',
-            data: [
-              {
-                '2020_party': 'BJP',
-                '2020_vote_share': 26.8,
-                '2025_preference': {
-                  'BJP': 0.0, 'JDU': 45.7, 'HAMS': 0.1, 'VSIP': 0.2, 'LJP(RV)': 5.9, 'INC': 4.5, 'RJD': 9.1, 'CPI(M)': 0.4, 'JSP': 1.4, 'Others': 0.3, 'NWR': 31.1
-                }
-              }
-            ]
-          }
-        ],
-        zone_pagination: {
-          current_page: 1,
-          per_page: 5,
-          total_count: 9,
-          total_pages: 2
-        }
-      };
+      const filters = { page_name: 'gain-and-losses' } as any;
+      const result = await this.findingsService.getGainAndLosses(filters);
 
       return ResponseHelper.success(res, result, 'Gain and losses analysis retrieved successfully');
     } catch (error) {

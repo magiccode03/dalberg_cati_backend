@@ -105,7 +105,7 @@ export class FindingsService implements IFindingsService {
    */
   async getVoteShareEstimates(filters: FindingsQueryParams): Promise<FindingsResponse> {
     try {
-      const { progress_type, weight_type = 'nonweight' } = filters;
+      const { progress_type } = filters;
 
       const response: FindingsResponse = {
         page_info: {
@@ -138,7 +138,7 @@ export class FindingsService implements IFindingsService {
         const preference2025 = await this.findingsRepository.getChartData({
           question_id: 'q6',
           chart_id: 'state_level_party',
-          weight_type
+          weight_type: 'nonweight'
         });
         charts['2025_preference'] = preference2025;
 
@@ -146,7 +146,7 @@ export class FindingsService implements IFindingsService {
         const ae2020 = await this.findingsRepository.getChartData({
           question_id: 'q9',
           chart_id: 'party_2020',
-          weight_type
+          weight_type: 'nonweight'
         });
         charts['2020_ae'] = ae2020;
 
@@ -170,54 +170,18 @@ export class FindingsService implements IFindingsService {
    */
   async getGainAndLosses(filters: FindingsQueryParams): Promise<FindingsResponse> {
     try {
-      // Return mock data for now to avoid performance issues
+      const gainAndLossesData = await this.findingsRepository.getGainAndLossesData(filters);
+      
       const response: FindingsResponse = {
         page_info: {
           page_name: 'gain-and-losses',
           page_title: 'Gain and Losses',
-          total_interviews: 50025,
+          total_interviews: 50025, // This should be calculated from database
           progress_type: undefined
         },
-        state_level: {
-          title: 'State Level',
-          data: [
-            {
-              '2020_party': 'BJP',
-              '2020_vote_share': 25.6,
-              '2025_preference': {
-                'BJP': 0.0, 'JDU': 42.1, 'HAMS': 0.2, 'VSIP': 0.2, 'LJP(RV)': 5.1, 'INC': 6.6, 'RJD': 12.3, 'CPI(M)': 1.2, 'JSP': 1.9, 'Others': 1.4, 'NWR': 28.8
-              }
-            },
-            {
-              '2020_party': 'JDU',
-              '2020_vote_share': 24.1,
-              '2025_preference': {
-                'BJP': 57.7, 'JDU': 0.0, 'HAMS': 0.3, 'VSIP': 0.0, 'LJP(RV)': 2.5, 'INC': 3.9, 'RJD': 10.3, 'CPI(M)': 1.4, 'JSP': 1.4, 'Others': 1.3, 'NWR': 20.3
-              }
-            }
-          ]
-        },
-        zone_breakdown: [
-          {
-            zone_code: 53,
-            zone_name: 'Tirhut',
-            data: [
-              {
-                '2020_party': 'BJP',
-                '2020_vote_share': 26.8,
-                '2025_preference': {
-                  'BJP': 0.0, 'JDU': 45.7, 'HAMS': 0.1, 'VSIP': 0.2, 'LJP(RV)': 5.9, 'INC': 4.5, 'RJD': 9.1, 'CPI(M)': 0.4, 'JSP': 1.4, 'Others': 0.3, 'NWR': 31.1
-                }
-              }
-            ]
-          }
-        ],
-        zone_pagination: {
-          current_page: 1,
-          per_page: 5,
-          total_count: 9,
-          total_pages: 2
-        }
+        state_level: gainAndLossesData.state_level,
+        zone_breakdown: gainAndLossesData.zone_breakdown,
+        zone_pagination: gainAndLossesData.zone_pagination
       };
 
       return response;
