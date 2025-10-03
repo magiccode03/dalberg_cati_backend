@@ -363,9 +363,27 @@ export class FindingsController {
    * /api/dashboard/findings/second-choice:
    *   get:
    *     summary: "Get second choice preferences"
-   *     description: "Retrieve second choice preferences analysis by first choice"
+   *     description: "Retrieve second choice preferences analysis by first choice with paginated zone breakdown"
    *     tags:
    *       - "Findings Dashboard"
+   *     parameters:
+   *       - in: query
+   *         name: page
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           default: 1
+   *         description: "Page number for zone breakdown pagination"
+   *         example: 1
+   *       - in: query
+   *         name: per_page
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           maximum: 100
+   *           default: 5
+   *         description: "Number of zones per page"
+   *         example: 5
    *     responses:
    *       200:
    *         description: "Second choice preferences retrieved successfully"
@@ -376,9 +394,13 @@ export class FindingsController {
    */
   getSecondChoice = asyncHandler(async (req: Request, res: Response) => {
     try {
-      logger.info('Second Choice API called');
+      logger.info('Second Choice API called', { query: req.query });
 
-      const filters = { page_name: 'second-choice' } as any;
+      const filters = { 
+        page_name: 'second-choice',
+        page: req.query.page ? parseInt(req.query.page as string) : 1,
+        per_page: req.query.per_page ? parseInt(req.query.per_page as string) : 5
+      } as any;
       const result = await this.findingsService.getSecondChoice(filters);
 
       return ResponseHelper.success(res, result, 'Second choice preferences retrieved successfully');
