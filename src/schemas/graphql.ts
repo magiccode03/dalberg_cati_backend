@@ -15,6 +15,8 @@ export const typeDefs = gql`
     firstName: String!
     lastName: String!
     portalSlug: String!
+    mobile: String!
+    agency: Int
     role: Role
     profile: UserProfile
     isActive: Boolean!
@@ -253,6 +255,8 @@ export const typeDefs = gql`
     lastName: String!
     portalSlug: String!
     roleId: ID!
+    mobile: String!
+    agency: Int
   }
 
   input UserUpdateInput {
@@ -261,6 +265,8 @@ export const typeDefs = gql`
     lastName: String
     portalSlug: String
     roleId: ID
+    mobile: String
+    agency: Int
     isActive: Boolean
   }
 

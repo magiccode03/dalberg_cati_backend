@@ -28,7 +28,7 @@ export class MasterACCasteController {
       const errors = await validate(queryDto);
       
       if (errors.length > 0) {
-        return ResponseHelper.error(res, 'Validation failed', 400);
+        return ResponseHelper.validationError(res, 'Validation failed');
       }
 
       const { page = 1, limit = 20, ...filters } = queryDto;

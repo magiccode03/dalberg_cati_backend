@@ -129,6 +129,18 @@ const swaggerOptions: swaggerJsdoc.Options = {
               type: 'string',
               example: 'john-doe',
             },
+            mobile: {
+              type: 'string',
+              example: '+1234567890',
+              description: 'User mobile phone number (required)',
+              minLength: 1,
+              maxLength: 15,
+            },
+            agency: {
+              type: 'integer',
+              example: 1,
+              description: 'Agency ID (foreign key to agency table, required for specific roles)',
+            },
             role: {
               $ref: '#/components/schemas/Role',
             },
@@ -1399,7 +1411,7 @@ const swaggerOptions: swaggerJsdoc.Options = {
         },
         CreateUserInput: {
           type: 'object',
-          required: ['uniqueId', 'email', 'password', 'firstName', 'lastName', 'roleId'],
+          required: ['uniqueId', 'email', 'password', 'firstName', 'lastName', 'roleId', 'mobile'],
           properties: {
             uniqueId: {
               type: 'string',
@@ -1445,6 +1457,20 @@ const swaggerOptions: swaggerJsdoc.Options = {
               description: 'Role ID for the user',
               minimum: 1,
             },
+            mobile: {
+              type: 'string',
+              example: '+1234567890',
+              description: 'User mobile phone number (required)',
+              pattern: '^[0-9+\\-\\s()]+$',
+              minLength: 1,
+              maxLength: 15,
+            },
+            agency: {
+              type: 'integer',
+              example: 1,
+              description: 'Agency ID (foreign key to agency table, required for specific roles)',
+              minimum: 1,
+            },
           },
         },
         UpdateUserInput: {
@@ -1479,6 +1505,18 @@ const swaggerOptions: swaggerJsdoc.Options = {
               type: 'integer',
               example: 3,
               description: 'Role ID for the user',
+              minimum: 1,
+            },
+            mobile: {
+              type: 'string',
+              example: '+1234567890',
+              description: 'User mobile phone number',
+              pattern: '^[0-9+\\-\\s()]+$',
+            },
+            agency: {
+              type: 'integer',
+              example: 1,
+              description: 'Agency ID (foreign key to agency table, required for specific roles)',
               minimum: 1,
             },
             isActive: {
@@ -1686,6 +1724,10 @@ const swaggerOptions: swaggerJsdoc.Options = {
       {
         name: 'Analytics',
         description: 'Dashboard analytics and survey data (PRIMARY USED IN PMT DASHBOARD)',
+      },
+      {
+        name: 'CATI AC Details',
+        description: 'CATI Database - Assembly Constituency Details Management',
       },
       {
         name: 'QC Fail Report',

@@ -28,14 +28,20 @@ export class InterviewDetailController {
       const errors = await validate(queryDto);
       
       if (errors.length > 0) {
-        return ResponseHelper.error(res, 'Validation failed', 400);
+        return ResponseHelper.validationError(res, 'Validation failed');
       }
 
       const { page = 1, limit = 50, ...filters } = queryDto;
       const agency_id = 1; // Hardcoded for now
 
       const result = await this.interviewDetailService.getInterviewList(
-        { ...filters, agency_id, page: Number(page), limit: Number(limit) }
+        { 
+          ...filters, 
+          agency_id, 
+          page: Number(page), 
+          limit: Number(limit),
+          ac_code: filters.ac_code ? Number(filters.ac_code) : undefined
+        }
       );
 
       return ResponseHelper.success(res, result, 'Interview detail list retrieved successfully');
@@ -56,7 +62,8 @@ export class InterviewDetailController {
         return ResponseHelper.error(res, 'Invalid server ID', 400);
       }
 
-      const interview = await this.interviewDetailService.getInterviewById(Number(server_id));
+      const agency_id = 1; // Hardcoded for now
+      const interview = await this.interviewDetailService.getInterviewById(Number(server_id), agency_id);
       
       if (!interview) {
         return ResponseHelper.error(res, 'Interview not found', 404);
@@ -74,7 +81,8 @@ export class InterviewDetailController {
    */
   getInterviewFilters = asyncHandler(async (req: Request, res: Response) => {
     try {
-      const filters = await this.interviewDetailService.getInterviewFilters();
+      const agency_id = 1; // Hardcoded for now
+      const filters = await this.interviewDetailService.getInterviewFilters(agency_id);
       return ResponseHelper.success(res, filters, 'Interview filters retrieved successfully');
     } catch (error) {
       console.error('Error in getInterviewFilters controller:', error);

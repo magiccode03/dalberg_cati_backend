@@ -15,14 +15,9 @@ const mysqlConfig = {
   waitForConnections: true,
   connectionLimit: 20,
   queueLimit: 0,
-  acquireTimeout: 60000,
-  timeout: 60000,
-  reconnect: true,
   charset: 'utf8mb4',
   timezone: 'Z',
   idleTimeout: 300000,
-  maxReconnects: 3,
-  reconnectDelay: 2000,
 };
 
 /**
