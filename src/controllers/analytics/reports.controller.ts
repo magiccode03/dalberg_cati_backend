@@ -58,17 +58,6 @@ const reportsService = new ReportsService();
  *         description: End date for custom period (YYYY-MM-DD) - Required when report_days=custom
  *         example: "2024-01-31"
  *       - in: query
- *         name: agency_id
- *         required: false
- *         schema:
- *           oneOf:
- *             - type: integer
- *             - type: array
- *               items:
- *                 type: integer
- *         description: Filter by agency ID(s) - single integer or array of integers
- *         example: 1
- *       - in: query
  *         name: ac_code
  *         required: false
  *         schema:
@@ -248,11 +237,6 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
       level: req.query.level as string,
       custom_date: req.query.custom_date as string,
       custom_date_end: req.query.custom_date_end as string,
-      agency_id: req.query.agency_id ? 
-        (Array.isArray(req.query.agency_id) ? 
-          (req.query.agency_id as string[]).map(id => parseInt(id)) : 
-          parseInt(req.query.agency_id as string)) : 
-        undefined,
       ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined
     };
 
