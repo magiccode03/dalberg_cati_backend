@@ -25,6 +25,7 @@ import analyticsRoutes from '@/routes/analytics.routes';
 import pollingStationDynamicRoutes from '@/routes/polling-station-dynamic.routes';
 import catiAcDetailRoutes from '@/routes/cati-ac-detail.routes';
 import catiSurveyCallingInterviewRoutes from '@/routes/cati-survey-calling-interview.routes';
+import findingsRoutes from '@/routes/fd/findings.routes';
 
 /**
  * Create Express app
@@ -97,6 +98,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/roles', roleManagementRoutes);
     app.use('/api/users', userManagementRoutes);
     app.use('/api', analyticsRoutes); // PRIMARY USED IN PMT DASHBOARD - Analytics and QC Reports
+    app.use('/api/dashboard/findings', findingsRoutes); // PRIMARY USED IN FINDINGS DASHBOARD - Survey findings and analysis
     app.use('/api/polling-station-dynamic', pollingStationDynamicRoutes); // PRIMARY USED IN PMT DASHBOARD - Polling Station Dynamic Management
     app.use('/api/cati/ac-details', catiAcDetailRoutes); // CATI Database - AC Details Management
     app.use('/api/cati/interviews', catiSurveyCallingInterviewRoutes); // CATI Database - Survey Calling Interview Management
