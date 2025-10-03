@@ -1,0 +1,47 @@
+/**
+ * Master AC Index Service - Simplified Version
+ * Business logic for Master AC Index management with interview statistics
+ * Returns only 6 fields: ac_code, ac_name, agency_id, agency_name, total_interview, valid_interview
+ */
+
+import { 
+  IMasterACIndexService, 
+  IMasterACIndexRepository, 
+  IMasterACIndex, 
+  IMasterACIndexSearch, 
+  IMasterACIndexList, 
+  IMasterACIndexFilters
+} from '@/interfaces/master-ac-index.interfaces';
+import { logger } from '@/utils/logger';
+
+export class MasterACIndexService implements IMasterACIndexService {
+  constructor(private masterACIndexRepository: IMasterACIndexRepository) {}
+
+  async getMasterACIndexList(searchParams: IMasterACIndexSearch): Promise<IMasterACIndexList> {
+    try {
+      const result = await this.masterACIndexRepository.getMasterACIndexList(searchParams);
+      return result;
+    } catch (error) {
+      logger.error('Error in getMasterACIndexList service:', { error, searchParams });
+      throw error;
+    }
+  }
+
+  async getMasterACIndexFilters(): Promise<IMasterACIndexFilters> {
+    try {
+      return await this.masterACIndexRepository.getMasterACIndexFilters();
+    } catch (error) {
+      logger.error('Error in getMasterACIndexFilters service:', { error });
+      throw error;
+    }
+  }
+
+  async getMasterACIndexSearch(searchParams: { agency_id?: number, ac_code?: number, page: number, limit: number }): Promise<IMasterACIndexList> {
+    try {
+      return await this.masterACIndexRepository.getMasterACIndexSearch(searchParams);
+    } catch (error) {
+      logger.error('Error in getMasterACIndexSearch service:', { error, searchParams });
+      throw error;
+    }
+  }
+}

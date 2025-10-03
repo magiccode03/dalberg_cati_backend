@@ -193,4 +193,44 @@ export class MasterACCasteController {
       });
     }
   });
+
+  getMasterACCasteSearch = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { ac_code, caste_name, caste_code, page = 1, limit = 20 } = req.query;
+      
+      if (ac_code && isNaN(Number(ac_code))) {
+        return res.status(400).json({
+          success: false,
+          error: 'AC code must be a number',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterACCasteService.getMasterACCasteSearch({
+        ac_code: ac_code ? Number(ac_code) : undefined,
+        caste_name: caste_name as string,
+        caste_code: caste_code as string,
+        page: Number(page),
+        limit: Number(limit)
+      });
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master AC Caste search results retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterACCasteSearch controller:', { error, query: req.query });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
 }

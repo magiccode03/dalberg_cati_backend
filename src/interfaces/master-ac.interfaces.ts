@@ -61,6 +61,7 @@ export interface IMasterACFilter {
 
 export interface IMasterACList {
   acs: IMasterAC[];
+  master_ac?: IMasterAC[]; // For search API compatibility
   total_count: number;
   current_page: number;
   total_pages: number;
@@ -115,6 +116,7 @@ export interface IMasterACRepository {
   getMasterACByAgency(agency_id: number): Promise<IMasterAC[]>;
   getAgencyList(): Promise<Array<{id: number, agency_name: string}>>;
   getMasterACWithInterviewStats(search: IMasterACSearch, page: number, limit: number): Promise<IMasterACList>;
+  getMasterACSearch(searchParams: { ac_code?: number, ac_name?: string, page: number, limit: number }): Promise<IMasterACList>;
 }
 
 export interface IMasterACService {
@@ -127,4 +129,5 @@ export interface IMasterACService {
   getMasterACByAgency(agency_id: number): Promise<IMasterAC[]>;
   getAgencyList(): Promise<Array<{id: number, agency_name: string}>>;
   getMasterACWithInterviewStats(search: IMasterACSearch, page: number, limit: number): Promise<IMasterACList>;
+  getMasterACSearch(searchParams: { ac_code?: number, ac_name?: string, page: number, limit: number }): Promise<IMasterACList>;
 }

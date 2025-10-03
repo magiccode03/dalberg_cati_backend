@@ -250,4 +250,75 @@ export class MasterACCasteRepository implements IMasterACCasteRepository {
     const result = await executeAnalyticsQuery<IMasterACCaste>(query, [caste_code]);
     return result || [];
   }
+
+  async getMasterACCasteSearch(searchParams: { ac_code?: number, caste_name?: string, caste_code?: string, page: number, limit: number }): Promise<IMasterACCasteList> {
+    try {
+      const { ac_code, caste_name, caste_code, page, limit } = searchParams;
+      const offset = (page - 1) * limit;
+
+      const whereConditions: string[] = [];
+      const queryParams: any[] = [];
+
+      if (ac_code) {
+        whereConditions.push('mac.ac_code = ?');
+        queryParams.push(ac_code);
+      }
+
+      if (caste_name) {
+        whereConditions.push('mac.caste_name LIKE ?');
+        queryParams.push(`%${caste_name}%`);
+      }
+
+      if (caste_code) {
+        whereConditions.push('mac.caste_code LIKE ?');
+        queryParams.push(`%${caste_code}%`);
+      }
+
+      const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+
+      const countQuery = `
+        SELECT COUNT(*) as total
+        FROM master_ac_caste mac
+        ${whereClause}
+      `;
+
+      const dataQuery = `
+        SELECT 
+          mac.id,
+          mac.ac_code,
+          mac.caste_name,
+          mac.absoulte_caste,
+          mac.caste,
+          mac.\`rank\`,
+          mac.caste_code,
+          mac.\`castecode\`,
+          mac.minsample
+        FROM master_ac_caste mac
+        ${whereClause}
+        ORDER BY mac.\`rank\` ASC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+
+      const [countResult, dataResult] = await Promise.all([
+        executeAnalyticsQueryOne<{total: number}>(countQuery, queryParams),
+        executeAnalyticsQuery<IMasterACCaste>(dataQuery, queryParams)
+      ]);
+
+      const totalCount = countResult?.total || 0;
+      const totalPages = Math.ceil(totalCount / limit);
+
+      return {
+        castes: dataResult || [],
+        total_count: totalCount,
+        current_page: page,
+        total_pages: totalPages,
+        has_next: page < totalPages,
+        has_previous: page > 1
+      };
+
+    } catch (error) {
+      logger.error('Error fetching master AC caste search results:', { error, searchParams });
+      throw error;
+    }
+  }
 }

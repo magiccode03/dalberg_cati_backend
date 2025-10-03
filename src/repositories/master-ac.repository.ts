@@ -573,4 +573,77 @@ export class MasterACRepository implements IMasterACRepository {
       throw error;
     }
   }
+
+  async getMasterACSearch(searchParams: { ac_code?: number, ac_name?: string, page: number, limit: number }): Promise<IMasterACList> {
+    try {
+      const { ac_code, ac_name, page, limit } = searchParams;
+      const offset = (page - 1) * limit;
+
+      // Build WHERE conditions for simple search
+      const whereConditions: string[] = [];
+      const queryParams: any[] = [];
+
+      if (ac_code) {
+        whereConditions.push('ma.ac_code = ?');
+        queryParams.push(ac_code);
+      }
+
+      if (ac_name) {
+        whereConditions.push('ma.ac_name LIKE ?');
+        queryParams.push(`%${ac_name}%`);
+      }
+
+      const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+
+      // Count query
+      const countQuery = `
+        SELECT COUNT(*) as total
+        FROM master_ac ma
+        LEFT JOIN agency a ON ma.agency_id = a.id
+        ${whereClause}
+      `;
+
+      // Data query
+      const dataQuery = `
+        SELECT 
+          ma.ac_code,
+          ma.ac_name,
+          ma.district_code,
+          ma.district_name,
+          ma.pc_code,
+          ma.pc_name,
+          ma.zone_code,
+          ma.zone_name,
+          ma.current_mla,
+          COALESCE(a.agency_name, '') as agency_name
+        FROM master_ac ma
+        LEFT JOIN agency a ON ma.agency_id = a.id
+        ${whereClause}
+        ORDER BY ma.ac_name ASC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+
+      const [countResult, dataResult] = await Promise.all([
+        executeAnalyticsQueryOne<{total: number}>(countQuery, queryParams),
+        executeAnalyticsQuery<IMasterAC>(dataQuery, queryParams)
+      ]);
+
+      const totalCount = countResult?.total || 0;
+      const totalPages = Math.ceil(totalCount / limit);
+
+      return {
+        master_ac: dataResult || [],
+        acs: dataResult || [],
+        total_count: totalCount,
+        current_page: page,
+        total_pages: totalPages,
+        has_next: page < totalPages,
+        has_previous: page > 1
+      };
+
+    } catch (error) {
+      logger.error('Error fetching master AC search results:', { error, searchParams });
+      throw error;
+    }
+  }
 }

@@ -294,4 +294,84 @@ export class MasterPollingStationRepository implements IMasterPollingStationRepo
     const result = await executeAnalyticsQuery<IMasterPollingStation>(query, [polling_station_no]);
     return result || [];
   }
+
+  async getMasterPollingStationSearch(searchParams: { ac_code?: number, polling_station_no?: string, polling_station_name?: string, page: number, limit: number }): Promise<IMasterPollingStationList> {
+    try {
+      const { ac_code, polling_station_no, polling_station_name, page, limit } = searchParams;
+      const offset = (page - 1) * limit;
+
+      const whereConditions: string[] = [];
+      const queryParams: any[] = [];
+
+      if (ac_code) {
+        whereConditions.push('mps.ac_code = ?');
+        queryParams.push(ac_code);
+      }
+
+      if (polling_station_no) {
+        whereConditions.push('mps.polling_station_no LIKE ?');
+        queryParams.push(`%${polling_station_no}%`);
+      }
+
+      if (polling_station_name) {
+        whereConditions.push('mps.polling_station_name LIKE ?');
+        queryParams.push(`%${polling_station_name}%`);
+      }
+
+      const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+
+      const countQuery = `
+        SELECT COUNT(*) as total
+        FROM master_polling_station mps
+        LEFT JOIN master_ac ma ON mps.ac_code = ma.ac_code
+        LEFT JOIN agency a ON ma.agency_id = a.id
+        ${whereClause}
+      `;
+
+      const dataQuery = `
+        SELECT 
+          mps.id,
+          mps.pc_code,
+          mps.ac_code,
+          mps.polling_station_no,
+          mps.polling_station_name,
+          mps.polling_station_name_l2,
+          mps.gps_lng,
+          mps.gps_lat,
+          mps.gps,
+          ma.ac_name,
+          ma.district_name,
+          ma.zone_name,
+          ma.pc_name,
+          a.agency_name
+        FROM master_polling_station mps
+        LEFT JOIN master_ac ma ON mps.ac_code = ma.ac_code
+        LEFT JOIN agency a ON ma.agency_id = a.id
+        ${whereClause}
+        ORDER BY mps.polling_station_no ASC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+
+      const [countResult, dataResult] = await Promise.all([
+        executeAnalyticsQueryOne<{total: number}>(countQuery, queryParams),
+        executeAnalyticsQuery<IMasterPollingStation>(dataQuery, queryParams)
+      ]);
+
+      const totalCount = countResult?.total || 0;
+      const totalPages = Math.ceil(totalCount / limit);
+
+      return {
+        polling_stations: dataResult || [],
+        total_count: totalCount,
+        current_page: page,
+        total_pages: totalPages,
+        has_next: page < totalPages,
+        has_previous: page > 1
+      };
+
+    } catch (error) {
+      logger.error('Error fetching master polling station search results:', { error, searchParams });
+      throw error;
+    }
+  }
 }

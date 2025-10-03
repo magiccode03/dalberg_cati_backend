@@ -26,6 +26,19 @@ import { MasterPollingStationController } from '@/controllers/analytics/master-p
 import { GPSMapService } from '@/services/gps-map.service';
 import { GPSMapRepository } from '@/repositories/gps-map.repository';
 import { GPSMapController } from '@/controllers/analytics/gps-map.controller';
+import { MasterACIndexService } from '@/services/master-ac-index.service';
+import { MasterACIndexRepository } from '@/repositories/master-ac-index.repository';
+import { MasterACIndexController } from '@/controllers/analytics/master-ac-index.controller';
+
+// Team Registration imports
+import { TeamRegistrationService } from '@/services/team-registration.service';
+import { TeamRegistrationRepository } from '@/repositories/team-registration.repository';
+import { TeamRegistrationController } from '@/controllers/analytics/team-registration.controller';
+
+// Master Polling Station Dynamic imports
+import { MasterPollingStationDynamicService } from '@/services/master-polling-station-dynamic.service';
+import { MasterPollingStationDynamicRepository } from '@/repositories/master-polling-station-dynamic.repository';
+import { MasterPollingStationDynamicController } from '@/controllers/analytics/master-polling-station-dynamic.controller';
 
 /**
  * Simple service container for dependency injection
@@ -116,6 +129,21 @@ container.registerSingleton('GPSMapRepository', () => new GPSMapRepository());
 container.registerSingleton('GPSMapService', () => new GPSMapService(container.get('GPSMapRepository')));
 container.registerSingleton('GPSMapController', () => new GPSMapController());
 
+// Master AC Index Services
+container.registerSingleton('MasterACIndexRepository', () => new MasterACIndexRepository());
+container.registerSingleton('MasterACIndexService', () => new MasterACIndexService(container.get('MasterACIndexRepository')));
+container.registerSingleton('MasterACIndexController', () => new MasterACIndexController(container.get('MasterACIndexService')));
+
+// Team Registration Services
+container.registerSingleton('TeamRegistrationRepository', () => new TeamRegistrationRepository());
+container.registerSingleton('TeamRegistrationService', () => new TeamRegistrationService(container.get('TeamRegistrationRepository')));
+container.registerSingleton('TeamRegistrationController', () => new TeamRegistrationController(container.get('TeamRegistrationService')));
+
+// Master Polling Station Dynamic Services
+container.registerSingleton('MasterPollingStationDynamicRepository', () => new MasterPollingStationDynamicRepository());
+container.registerSingleton('MasterPollingStationDynamicService', () => new MasterPollingStationDynamicService(container.get('MasterPollingStationDynamicRepository')));
+container.registerSingleton('MasterPollingStationDynamicController', () => new MasterPollingStationDynamicController(container.get('MasterPollingStationDynamicService')));
+
 // Auth and User Management Services
 container.registerSingleton('JWTService', () => new JWTService());
 container.registerSingleton('UserRepository', () => new UserRepository());
@@ -147,6 +175,18 @@ export const getMasterPollingStationController = (): MasterPollingStationControl
 export const getGPSMapService = (): GPSMapService => container.get<GPSMapService>('GPSMapService');
 export const getGPSMapRepository = (): GPSMapRepository => container.get<GPSMapRepository>('GPSMapRepository');
 export const getGPSMapController = (): GPSMapController => container.get<GPSMapController>('GPSMapController');
+
+export const getMasterACIndexService = (): MasterACIndexService => container.get<MasterACIndexService>('MasterACIndexService');
+export const getMasterACIndexRepository = (): MasterACIndexRepository => container.get<MasterACIndexRepository>('MasterACIndexRepository');
+export const getMasterACIndexController = (): MasterACIndexController => container.get<MasterACIndexController>('MasterACIndexController');
+
+export const getTeamRegistrationService = (): TeamRegistrationService => container.get<TeamRegistrationService>('TeamRegistrationService');
+export const getTeamRegistrationRepository = (): TeamRegistrationRepository => container.get<TeamRegistrationRepository>('TeamRegistrationRepository');
+export const getTeamRegistrationController = (): TeamRegistrationController => container.get<TeamRegistrationController>('TeamRegistrationController');
+
+export const getMasterPollingStationDynamicService = (): MasterPollingStationDynamicService => container.get<MasterPollingStationDynamicService>('MasterPollingStationDynamicService');
+export const getMasterPollingStationDynamicRepository = (): MasterPollingStationDynamicRepository => container.get<MasterPollingStationDynamicRepository>('MasterPollingStationDynamicRepository');
+export const getMasterPollingStationDynamicController = (): MasterPollingStationDynamicController => container.get<MasterPollingStationDynamicController>('MasterPollingStationDynamicController');
 
 export const getAuthService = (): AuthService => container.get<AuthService>('AuthService');
 export const getUserService = (): UserService => container.get<UserService>('UserService');

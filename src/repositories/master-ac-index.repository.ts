@@ -1,0 +1,244 @@
+/**
+ * Master AC Index Repository - Simplified Version
+ * Database operations for Master AC Index management with interview statistics
+ * Returns only 6 fields: ac_code, ac_name, agency_id, agency_name, total_interview, valid_interview
+ */
+
+import { 
+  IMasterACIndexRepository, 
+  IMasterACIndex, 
+  IMasterACIndexSearch, 
+  IMasterACIndexList, 
+  IMasterACIndexFilters,
+  VALID_INTERVIEW_STATUSES 
+} from '@/interfaces/master-ac-index.interfaces';
+import { executeAnalyticsQuery, executeAnalyticsQueryOne } from '@/database/analytics';
+import { logger } from '@/utils/logger';
+
+export class MasterACIndexRepository implements IMasterACIndexRepository {
+
+  async getMasterACIndexList(searchParams: IMasterACIndexSearch): Promise<IMasterACIndexList> {
+    try {
+      const { 
+        ac_code, 
+        ac_name, 
+        agency_id, 
+        page = 1, 
+        limit = 20
+      } = searchParams;
+
+      const offset = (page - 1) * limit;
+      const whereConditions: string[] = ['ma.ac_code != 0']; // Exclude invalid AC codes
+      const queryParams: any[] = [];
+
+      // Build WHERE conditions dynamically
+      if (ac_code) {
+        whereConditions.push('ma.ac_code = ?');
+        queryParams.push(ac_code);
+      }
+
+      if (ac_name) {
+        whereConditions.push('ma.ac_name LIKE ?');
+        queryParams.push(`%${ac_name}%`);
+      }
+
+      if (agency_id) {
+        whereConditions.push('ma.agency_id = ?');
+        queryParams.push(agency_id);
+      }
+
+      const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+
+      // Count query
+      const countQuery = `
+        SELECT COUNT(*) as total
+        FROM master_ac ma
+        LEFT JOIN agency a ON ma.agency_id = a.id
+        ${whereClause}
+      `;
+
+      // Main data query with interview statistics - ONLY 6 FIELDS
+      const dataQuery = `
+        SELECT 
+          ma.ac_code,
+          ma.ac_name,
+          ma.agency_id,
+          a.agency_name,
+          
+          -- Total interviews count (all statuses)
+          COALESCE((
+            SELECT COUNT(server_id) 
+            FROM interview i 
+            WHERE i.ac_code = ma.ac_code
+          ), 0) as total_interview,
+          
+          -- Valid interviews count (specific statuses: 10,30,40,50,60,70,80)
+          COALESCE((
+            SELECT COUNT(server_id) 
+            FROM interview i 
+            WHERE i.ac_code = ma.ac_code 
+            AND i.status IN (10, 30, 40, 50, 60, 70, 80)
+          ), 0) as valid_interview
+          
+        FROM master_ac ma
+        LEFT JOIN agency a ON ma.agency_id = a.id
+        ${whereClause}
+        ORDER BY ma.ac_code ASC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+
+      const [countResult, dataResult] = await Promise.all([
+        executeAnalyticsQueryOne<{total: number}>(countQuery, queryParams),
+        executeAnalyticsQuery<IMasterACIndex>(dataQuery, queryParams)
+      ]);
+
+      const totalCount = countResult?.total || 0;
+      const totalPages = Math.ceil(totalCount / limit);
+
+      return {
+        master_acs: dataResult || [],
+        total_count: totalCount,
+        current_page: page,
+        total_pages: totalPages,
+        has_next: page < totalPages,
+        has_previous: page > 1
+      };
+
+    } catch (error) {
+      logger.error('Error fetching master AC index list:', { error, searchParams });
+      throw error;
+    }
+  }
+
+  async getMasterACIndexFilters(): Promise<IMasterACIndexFilters> {
+    try {
+      // Get all filter options in parallel
+      const [agenciesResult, acCodesResult] = await Promise.all([
+        // Active agencies for dropdown
+        executeAnalyticsQuery<{id: number, agency_name: string}>(
+          'SELECT id, agency_name FROM agency WHERE status = 1 ORDER BY agency_name ASC'
+        ),
+        
+        // AC codes with names for dropdown (excluding ac_code = 0) - formatted as "AC Name (AC Code)"
+        executeAnalyticsQuery<{ac_code: number, ac_name: string, display_name: string}>(
+          'SELECT ac_code, ac_name, CONCAT(ac_name, " (", ac_code, ")") as display_name FROM master_ac WHERE ac_code != 0 ORDER BY ac_code ASC'
+        )
+      ]);
+
+      return {
+        agencies: agenciesResult || [],
+        ac_codes: acCodesResult || []
+      };
+
+    } catch (error) {
+      logger.error('Error fetching master AC index filters:', { error });
+      throw error;
+    }
+  }
+
+  async getMasterACIndexSearch(searchParams: { agency_id?: number, ac_code?: number, page: number, limit: number }): Promise<IMasterACIndexList> {
+    try {
+      const { agency_id, ac_code, page, limit } = searchParams;
+      const offset = (page - 1) * limit;
+      
+      const whereConditions: string[] = ['ma.ac_code != 0']; // Exclude invalid AC codes
+      const queryParams: any[] = [];
+
+      // Build WHERE conditions for search filters only
+      if (agency_id) {
+        whereConditions.push('ma.agency_id = ?');
+        queryParams.push(agency_id);
+      }
+
+      if (ac_code) {
+        whereConditions.push('ma.ac_code = ?');
+        queryParams.push(ac_code);
+      }
+
+      const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+
+      // Count query
+      const countQuery = `
+        SELECT COUNT(*) as total
+        FROM master_ac ma
+        LEFT JOIN agency a ON ma.agency_id = a.id
+        ${whereClause}
+      `;
+
+      // Main data query with interview statistics - ONLY 6 FIELDS (same as list API)
+      const dataQuery = `
+        SELECT 
+          ma.ac_code,
+          ma.ac_name,
+          ma.agency_id,
+          a.agency_name,
+          
+          -- Total interviews count (all statuses)
+          COALESCE((
+            SELECT COUNT(server_id) 
+            FROM interview i 
+            WHERE i.ac_code = ma.ac_code
+          ), 0) as total_interview,
+          
+          -- Valid interviews count (specific statuses: 10,30,40,50,60,70,80)
+          COALESCE((
+            SELECT COUNT(server_id) 
+            FROM interview i 
+            WHERE i.ac_code = ma.ac_code 
+            AND i.status IN (10, 30, 40, 50, 60, 70, 80)
+          ), 0) as valid_interview
+          
+        FROM master_ac ma
+        LEFT JOIN agency a ON ma.agency_id = a.id
+        ${whereClause}
+        ORDER BY ma.ac_code ASC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+
+      // Get filter options for dropdowns
+      const agenciesQuery = `
+        SELECT id, agency_name 
+        FROM agency 
+        WHERE status = 1 
+        ORDER BY agency_name ASC
+      `;
+
+      const acCodesQuery = `
+        SELECT 
+          ac_code, 
+          ac_name,
+          CONCAT(ac_name, " (", ac_code, ")") as display_name
+        FROM master_ac 
+        WHERE ac_code != 0
+        ORDER BY ac_code ASC
+      `;
+
+      const [countResult, dataResult, agenciesResult, acCodesResult] = await Promise.all([
+        executeAnalyticsQueryOne<{total: number}>(countQuery, queryParams),
+        executeAnalyticsQuery<IMasterACIndex>(dataQuery, queryParams),
+        executeAnalyticsQuery<{id: number, agency_name: string}>(agenciesQuery),
+        executeAnalyticsQuery<{ac_code: number, ac_name: string, display_name: string}>(acCodesQuery)
+      ]);
+
+      const totalCount = countResult?.total || 0;
+      const totalPages = Math.ceil(totalCount / limit);
+
+      return {
+        master_acs: dataResult || [],
+        total_count: totalCount,
+        current_page: page,
+        total_pages: totalPages,
+        has_next: page < totalPages,
+        has_previous: page > 1,
+        filters: {
+          agencies: agenciesResult || [],
+          ac_codes: acCodesResult || []
+        }
+      };
+
+    } catch (error) {
+      logger.error('Error fetching master AC index search results:', { error, searchParams });
+      throw error;
+    }
+  }
+}

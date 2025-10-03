@@ -193,4 +193,44 @@ export class MasterPollingStationController {
       });
     }
   });
+
+  getMasterPollingStationSearch = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { ac_code, polling_station_no, polling_station_name, page = 1, limit = 20 } = req.query;
+      
+      if (ac_code && isNaN(Number(ac_code))) {
+        return res.status(400).json({
+          success: false,
+          error: 'AC code must be a number',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterPollingStationService.getMasterPollingStationSearch({
+        ac_code: ac_code ? Number(ac_code) : undefined,
+        polling_station_no: polling_station_no as string,
+        polling_station_name: polling_station_name as string,
+        page: Number(page),
+        limit: Number(limit)
+      });
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master Polling Station search results retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterPollingStationSearch controller:', { error, query: req.query });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
 }
