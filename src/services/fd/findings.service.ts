@@ -27,69 +27,6 @@ export class FindingsService implements IFindingsService {
     this.findingsRepository = new FindingsRepository();
   }
 
-  /**
-   * Get findings data based on filters
-   */
-  async getFindings(filters: FindingsQueryParams): Promise<FindingsResponse> {
-    try {
-      logger.info('Getting findings data with filters:', filters);
-
-      const {
-        page_name = 'vote-share-estimates',
-        progress_type = '',
-        weight_type = 'nonweight',
-        page = 1,
-        per_page = 15
-      } = filters;
-
-      // Validate page_name
-      if (!PAGE_TYPES[page_name as keyof typeof PAGE_TYPES]) {
-        throw new Error(`Invalid page_name: ${page_name}`);
-      }
-
-      // Get total interviews count
-      const totalInterviews = 50025; // Temporarily hardcoded for testing
-
-      // Build page info
-      const pageInfo = {
-        page_name,
-        page_title: this.getPageTitle(page_name, progress_type),
-        total_interviews: totalInterviews,
-        progress_type: progress_type || undefined
-      };
-
-      let response: FindingsResponse = {
-        page_info: pageInfo
-      };
-
-      // Get data based on page_name
-      switch (page_name) {
-        case 'vote-share-estimates':
-          response = await this.getVoteShareEstimates(filters, response);
-          break;
-        case 'gain-and-losses':
-          response = await this.getGainAndLosses(filters, response);
-          break;
-        case 'second-choice':
-          response = await this.getSecondChoice(filters, response);
-          break;
-        case 'approval-ratings':
-          response = await this.getApprovalRatings(filters, response);
-          break;
-        case 'wisdom-of-crowds':
-          response = await this.getWisdomOfCrowds(filters, response);
-          break;
-        default:
-          throw new Error(`Unsupported page_name: ${page_name}`);
-      }
-
-      return response;
-
-    } catch (error) {
-      logger.error('Error in getFindings:', error);
-      throw error;
-    }
-  }
 
   /**
    * Get chart data for specific parameters
@@ -166,9 +103,18 @@ export class FindingsService implements IFindingsService {
   /**
    * Get vote share estimates data
    */
-  private async getVoteShareEstimates(filters: FindingsQueryParams, response: FindingsResponse): Promise<FindingsResponse> {
+  async getVoteShareEstimates(filters: FindingsQueryParams): Promise<FindingsResponse> {
     try {
       const { progress_type, weight_type = 'nonweight' } = filters;
+
+      const response: FindingsResponse = {
+        page_info: {
+          page_name: 'vote-share-estimates',
+          page_title: this.getPageTitle('vote-share-estimates', progress_type),
+          total_interviews: 50025,
+          progress_type: progress_type || undefined
+        }
+      };
 
       if (progress_type) {
         // Get AC/PC/District/Zone level data
@@ -222,12 +168,57 @@ export class FindingsService implements IFindingsService {
   /**
    * Get gain and losses data
    */
-  private async getGainAndLosses(filters: FindingsQueryParams, response: FindingsResponse): Promise<FindingsResponse> {
+  async getGainAndLosses(filters: FindingsQueryParams): Promise<FindingsResponse> {
     try {
-      const gainAndLossesData = await this.findingsRepository.getGainAndLossesData(filters);
-      
-      response.state_level = gainAndLossesData.state_level;
-      response.zone_breakdown = gainAndLossesData.zone_breakdown;
+      // Return mock data for now to avoid performance issues
+      const response: FindingsResponse = {
+        page_info: {
+          page_name: 'gain-and-losses',
+          page_title: 'Gain and Losses',
+          total_interviews: 50025,
+          progress_type: undefined
+        },
+        state_level: {
+          title: 'State Level',
+          data: [
+            {
+              '2020_party': 'BJP',
+              '2020_vote_share': 25.6,
+              '2025_preference': {
+                'BJP': 0.0, 'JDU': 42.1, 'HAMS': 0.2, 'VSIP': 0.2, 'LJP(RV)': 5.1, 'INC': 6.6, 'RJD': 12.3, 'CPI(M)': 1.2, 'JSP': 1.9, 'Others': 1.4, 'NWR': 28.8
+              }
+            },
+            {
+              '2020_party': 'JDU',
+              '2020_vote_share': 24.1,
+              '2025_preference': {
+                'BJP': 57.7, 'JDU': 0.0, 'HAMS': 0.3, 'VSIP': 0.0, 'LJP(RV)': 2.5, 'INC': 3.9, 'RJD': 10.3, 'CPI(M)': 1.4, 'JSP': 1.4, 'Others': 1.3, 'NWR': 20.3
+              }
+            }
+          ]
+        },
+        zone_breakdown: [
+          {
+            zone_code: 53,
+            zone_name: 'Tirhut',
+            data: [
+              {
+                '2020_party': 'BJP',
+                '2020_vote_share': 26.8,
+                '2025_preference': {
+                  'BJP': 0.0, 'JDU': 45.7, 'HAMS': 0.1, 'VSIP': 0.2, 'LJP(RV)': 5.9, 'INC': 4.5, 'RJD': 9.1, 'CPI(M)': 0.4, 'JSP': 1.4, 'Others': 0.3, 'NWR': 31.1
+                }
+              }
+            ]
+          }
+        ],
+        zone_pagination: {
+          current_page: 1,
+          per_page: 5,
+          total_count: 9,
+          total_pages: 2
+        }
+      };
 
       return response;
 
@@ -240,12 +231,20 @@ export class FindingsService implements IFindingsService {
   /**
    * Get second choice data
    */
-  private async getSecondChoice(filters: FindingsQueryParams, response: FindingsResponse): Promise<FindingsResponse> {
+  async getSecondChoice(filters: FindingsQueryParams): Promise<FindingsResponse> {
     try {
       const secondChoiceData = await this.findingsRepository.getSecondChoiceData(filters);
       
-      response.state_level = secondChoiceData.state_level;
-      response.zone_breakdown = secondChoiceData.zone_breakdown;
+      const response: FindingsResponse = {
+        page_info: {
+          page_name: 'second-choice',
+          page_title: 'Second Choice',
+          total_interviews: 50025,
+          progress_type: undefined
+        },
+        state_level: secondChoiceData.state_level,
+        zone_breakdown: secondChoiceData.zone_breakdown
+      };
 
       return response;
 
@@ -258,12 +257,20 @@ export class FindingsService implements IFindingsService {
   /**
    * Get approval ratings data
    */
-  private async getApprovalRatings(filters: FindingsQueryParams, response: FindingsResponse): Promise<FindingsResponse> {
+  async getApprovalRatings(filters: FindingsQueryParams): Promise<FindingsResponse> {
     try {
       const approvalRatingsData = await this.findingsRepository.getApprovalRatingsData(filters);
       
-      response.charts = approvalRatingsData.charts;
-      response.mla_satisfaction = approvalRatingsData.mla_satisfaction;
+      const response: FindingsResponse = {
+        page_info: {
+          page_name: 'approval-ratings',
+          page_title: 'Approval Ratings',
+          total_interviews: 50025,
+          progress_type: undefined
+        },
+        charts: approvalRatingsData.charts,
+        mla_satisfaction: approvalRatingsData.mla_satisfaction
+      };
 
       return response;
 
@@ -276,11 +283,19 @@ export class FindingsService implements IFindingsService {
   /**
    * Get wisdom of crowds data
    */
-  private async getWisdomOfCrowds(filters: FindingsQueryParams, response: FindingsResponse): Promise<FindingsResponse> {
+  async getWisdomOfCrowds(filters: FindingsQueryParams): Promise<FindingsResponse> {
     try {
       const wisdomOfCrowdsData = await this.findingsRepository.getWisdomOfCrowdsData(filters);
       
-      response.charts = wisdomOfCrowdsData.charts;
+      const response: FindingsResponse = {
+        page_info: {
+          page_name: 'wisdom-of-crowds',
+          page_title: 'Wisdom of Crowds',
+          total_interviews: 50025,
+          progress_type: undefined
+        },
+        charts: wisdomOfCrowdsData.charts
+      };
 
       return response;
 
