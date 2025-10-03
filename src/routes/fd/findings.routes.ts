@@ -82,7 +82,6 @@ router.get('/approval-ratings',
  */
 router.get('/wisdom-of-crowds',
   requireAuthMiddleware,
-  validateQuery(FindingsDto),
   asyncHandler(findingsController.getWisdomOfCrowds)
 );
 

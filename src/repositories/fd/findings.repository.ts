@@ -179,11 +179,11 @@ export class FindingsRepository implements IFindingsRepository {
             mp.pc_code as ac_code,
             mp.pc_name as ac_name,
             COUNT(CASE WHEN i.status IN (10, 30, 50, 40, 60, 70, 80) THEN 1 END) as sample_achieved,
-            0 as sample_target
+            COALESCE(mp.sample_target, 1800) as sample_target
           FROM master_pc mp
           LEFT JOIN interview i ON mp.pc_code = i.pc_code
           WHERE mp.pc_code != 0
-          GROUP BY mp.pc_code, mp.pc_name
+          GROUP BY mp.pc_code, mp.pc_name, mp.sample_target
           ORDER BY mp.pc_code ASC
           LIMIT ${per_page} OFFSET ${(page - 1) * per_page}
         `;
@@ -198,13 +198,13 @@ export class FindingsRepository implements IFindingsRepository {
         query = `
           SELECT 
             md.district_code as ac_code,
-            md.district_name as ac_name,
+            md.district as ac_name,
             COUNT(CASE WHEN i.status IN (10, 30, 50, 40, 60, 70, 80) THEN 1 END) as sample_achieved,
-            0 as sample_target
+            COALESCE(md.sample_target, 0) as sample_target
           FROM master_district md
           LEFT JOIN interview i ON md.district_code = i.district_code
           WHERE md.district_code != 0
-          GROUP BY md.district_code, md.district_name
+          GROUP BY md.district_code, md.district, md.sample_target
           ORDER BY md.district_code ASC
           LIMIT ${per_page} OFFSET ${(page - 1) * per_page}
         `;
@@ -221,11 +221,11 @@ export class FindingsRepository implements IFindingsRepository {
             mr.region_code as ac_code,
             mr.region_name as ac_name,
             COUNT(CASE WHEN i.status IN (10, 30, 50, 40, 60, 70, 80) THEN 1 END) as sample_achieved,
-            0 as sample_target
+            COALESCE(mr.sample_target, 0) as sample_target
           FROM master_region mr
-          LEFT JOIN interview i ON mr.region_code = i.zone_code
+          LEFT JOIN interview i ON mr.region_code = i.region_code
           WHERE mr.region_code != 0
-          GROUP BY mr.region_code, mr.region_name
+          GROUP BY mr.region_code, mr.region_name, mr.sample_target
           ORDER BY mr.region_code ASC
           LIMIT ${per_page} OFFSET ${(page - 1) * per_page}
         `;
@@ -248,11 +248,11 @@ export class FindingsRepository implements IFindingsRepository {
       const acData: ACData[] = [];
       
       for (const row of results) {
-        // Get 2020 AE data for this AC
-        const data2020 = await this.getACVoteShareData(row.ac_code, 'q9', 'party_2020');
+        // Get 2020 AE data for this AC/PC
+        const data2020 = await this.getACVoteShareData(row.ac_code, 'q9', 'party_2020', progress_type);
         
-        // Get 2025 preference data for this AC
-        const data2025 = await this.getACVoteShareData(row.ac_code, 'q6', 'state_level_party');
+        // Get 2025 preference data for this AC/PC
+        const data2025 = await this.getACVoteShareData(row.ac_code, 'q6', 'state_level_party', progress_type);
         
         acData.push({
           ac_code: row.ac_code,
@@ -505,9 +505,9 @@ export class FindingsRepository implements IFindingsRepository {
   }
 
   /**
-   * Get vote share data for a specific AC
+   * Get vote share data for a specific AC/PC
    */
-  private async getACVoteShareData(acCode: number, questionId: string, chartId: string): Promise<{ [party: string]: number }> {
+  private async getACVoteShareData(acCode: number, questionId: string, chartId: string, progressType: string = 'ac'): Promise<{ [party: string]: number }> {
     try {
       const chartConfig = DEFAULT_CHART_CONFIGS[chartId];
       if (!chartConfig) {
@@ -532,8 +532,17 @@ export class FindingsRepository implements IFindingsRepository {
       selectClause += ` count(\`${weightType}\`) as \`server_id\`, count(1) as total_sample`;
 
       // Build WHERE conditions
+      let codeColumn = 'ac_code';
+      if (progressType === 'pc') {
+        codeColumn = 'pc_code';
+      } else if (progressType === 'district') {
+        codeColumn = 'district_code';
+      } else if (progressType === 'zone') {
+        codeColumn = 'region_code';
+      }
+      
       const whereConditions = [
-        `interview.\`ac_code\` = ${acCode}`,
+        `interview.\`${codeColumn}\` = ${acCode}`,
         `(\`${questionId}\`!='' AND \`${questionId}\` IS NOT NULL)`,
         `(\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80))`,
         `\`${questionId}\` IN (${optionCodes.map(code => `'${code}'`).join(',')})`
