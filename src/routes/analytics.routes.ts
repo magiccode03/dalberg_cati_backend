@@ -4875,5 +4875,124 @@ router.get('/dashboard/master-polling-station-dynamic/search',
   }
 );
 
+/**
+ * GET /api/report/acwisereport
+ * Get AC wise report and statistics
+ * PRIMARY USED IN PMT DASHBOARD - AC wise report and statistics
+ */
+router.get('/report/acwisereport', 
+  requireAuthMiddleware,
+  asyncHandler(getAcWiseReport)
+);
+
+router.get('/report/assigned-ac',
+  requireAuthMiddleware,
+  validateQuery(AssignedAcReportDto),
+  asyncHandler(getAssignedAcReport)
+);
+
+/**
+ * GET /api/demographicpc/genderwise
+ * Get gender-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/genderwise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getGenderWise
+);
+
+/**
+ * GET /api/demographicpc/agewise
+ * Get age-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/agewise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getAgeWise
+);
+
+/**
+ * GET /api/demographicpc/localitywise
+ * Get locality-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/localitywise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getLocalityWise
+);
+
+/**
+ * GET /api/demographicpc/religionwise
+ * Get religion-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/religionwise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getReligionWise
+);
+
+/**
+ * GET /api/demographicpc/socialcategorywise
+ * Get social category-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/socialcategorywise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getSocialCategoryWise
+);
+
+/**
+ * GET /api/demographicpc/castewise
+ * Get caste-wise demographic analysis for all PCs
+ */
+router.get(
+  '/demographicpc/castewise',
+  requireAuthMiddleware,
+  validateQuery(DemographicPCDto),
+  demographicPCController.getCasteWise
+);
+
+// Fieldwork Progress Routes
+router.use('/fieldwork-progress', fieldworkProgressRoutes);
+
+// Basic Demographics Routes
+router.use('/demographics', basicDemographicsRoutes);
+
+// Demographics Caste Routes
+router.use('/demographics/caste', demographicsCasteRoutes);
+
+/**
+ * ========================================
+ * INTERVIEW LOG ROUTES
+ * ========================================
+ */
+
+/**
+ * @swagger
+ * /api/overview/interview-log:
+ *   get:
+ *     summary: "Get interview logs with comprehensive filtering"
+ *     description: "PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking with advanced filtering capabilities"
+ *     tags: [Interview Log]
+ *     security:
+ *       - bearerAuth: []
+ */
+
+/**
+ * GET /api/overview/interview-log
+ * Get interview logs with filtering and pagination
+ * PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking
+ */
+router.get('/overview/interview-log', 
+  requireAuthMiddleware,
+  validateQuery(InterviewLogQueryDto),
+  asyncHandler(interviewLogController.getInterviewLogs)
+);
+
 
 export default router;

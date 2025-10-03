@@ -48,6 +48,13 @@ export class MasterPollingStationDynamicController {
       res.json({
         success: true,
         data: result.polling_stations, // Return array directly as per sample response
+        pagination: {
+          total: result.total_count,
+          page: result.current_page,
+          total_pages: result.total_pages,
+          has_next: result.has_next,
+          has_previous: result.has_previous
+        },
         message: 'Master Polling Station Dynamic list retrieved successfully',
         timestamp: new Date().toISOString(),
         requestId: req.headers['x-request-id'] || 'unknown'
