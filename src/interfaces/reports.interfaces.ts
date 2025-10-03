@@ -361,7 +361,6 @@ export interface IProgressReportFilters {
   level?: string;
   custom_date?: string;
   custom_date_end?: string;
-  agency_id?: number | number[];
   ac_code?: number;
 }
 
