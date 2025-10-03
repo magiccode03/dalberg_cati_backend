@@ -232,6 +232,39 @@ export const MESSAGES = {
   },
 
   // =============================================================================
+  // WEBHOOK MESSAGES
+  // =============================================================================
+  WEBHOOK: {
+    // Success Messages
+    SUCCESS: {
+      WEBHOOK_VERIFIED: 'Webhook verified successfully',
+      CALL_REPORT_PROCESSED: 'Call report processed successfully',
+      CALL_REPORTS_RETRIEVED: 'Call reports retrieved successfully',
+      CALL_REPORT_RETRIEVED: 'Call report retrieved successfully',
+      CALL_STATUS_SUMMARY_RETRIEVED: 'Call status summary retrieved successfully',
+      AGENT_PERFORMANCE_RETRIEVED: 'Agent performance data retrieved successfully',
+      CAMPAIGN_ANALYSIS_RETRIEVED: 'Campaign analysis data retrieved successfully',
+      HEALTH_CHECK_PASSED: 'Webhook service is healthy',
+    },
+
+    // Error Messages
+    ERROR: {
+      WEBHOOK_VERIFICATION_FAILED: 'Webhook verification failed',
+      CALL_REPORT_PROCESSING_FAILED: 'Call report processing failed',
+      CALL_REPORT_NOT_FOUND: 'Call report not found',
+      INVALID_PAYLOAD: 'Invalid webhook payload',
+      INTERNAL_ERROR: 'Internal server error',
+      DATABASE_ERROR: 'Database error occurred',
+      VALIDATION_ERROR: 'Validation error',
+    },
+
+    // Validation Messages
+    VALIDATION: {
+      VALIDATION_ERROR: 'Validation error',
+    },
+  },
+
+  // =============================================================================
   // PAGE MANAGEMENT MESSAGES
   // =============================================================================
   PAGE: {

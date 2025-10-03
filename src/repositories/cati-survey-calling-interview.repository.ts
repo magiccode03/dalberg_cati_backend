@@ -1,10 +1,9 @@
 import { executeCatiQuery, executeCatiQueryOne } from '@/database/cati';
-import { 
-  ICatiSurveyCallingInterview, 
-  ICatiSurveyCallingInterviewWithAC, 
-  ICatiSurveyCallingInterviewFilters, 
+import {
+  ICatiSurveyCallingInterview,
+  ICatiSurveyCallingInterviewFilters,
   ICatiSurveyCallingInterviewPagination,
-  ICatiSurveyCallingInterviewSummary 
+  ICatiSurveyCallingInterviewSummary
 } from '@/interfaces/cati-survey-calling-interview.interfaces';
 import { logger } from '@/utils/logger';
 
@@ -13,9 +12,9 @@ export class CatiSurveyCallingInterviewRepository {
   private readonly AC_TABLE_NAME = 'survey_master_ac';
 
   /**
-   * Maps database row to ICatiSurveyCallingInterviewWithAC interface
+   * Maps database row to ICatiSurveyCallingInterview interface
    */
-  private mapRowToInterviewWithAC(row: any): ICatiSurveyCallingInterviewWithAC {
+  private mapRowToCatiSurveyCallingInterview(row: any): ICatiSurveyCallingInterview {
     return {
       // Main interview fields
       id: row.id,
@@ -243,12 +242,59 @@ export class CatiSurveyCallingInterviewRepository {
       q30a_4_5: row.q30a_4_5,
       q30a_4_other: row.q30a_4_other,
       
-      // AC Details from JOIN
+      // Joined fields from survey_master_ac table
+      zone_code_custom: row.zone_code_custom,
+      zone_name_custom: row.zone_name_custom,
+      zone_code: row.zone_code,
+      zone_name: row.zone_name,
+      district_code: row.district_code,
+      district_name: row.district_name,
+      pc_code: row.pc_code,
+      pc_name: row.pc_name,
       ac_name: row.ac_name,
-      ac_district_name: row.district_name,
-      ac_zone_name: row.zone_name,
-      ac_mla_name: row.mla_name,
-      ac_electorate: row.electorate,
+      mla_name: row.mla_name,
+      electorate: row.electorate,
+      winner_2014: row.winner_2014,
+      tdp_2014: row.tdp_2014,
+      bjp_2014: row.bjp_2014,
+      ysrcp_2014: row.ysrcp_2014,
+      inc_2014: row.inc_2014,
+      jsp_2014: row.jsp_2014,
+      others_2014: row.others_2014,
+      nota_2014: row.nota_2014,
+      total_count: row.total_count,
+      winner_2019_ae: row.winner_2019_ae,
+      tdp_margin_2019_ae: row.tdp_margin_2019_ae,
+      tdp_2019_ae: row.tdp_2019_ae,
+      ysrcp_2019_ae: row.ysrcp_2019_ae,
+      inc_2019_ae: row.inc_2019_ae,
+      jsp_2019_ae: row.jsp_2019_ae,
+      bjp_2019_ae: row.bjp_2019_ae,
+      others_2019_ae: row.others_2019_ae,
+      nota_2019_ae: row.nota_2019_ae,
+      calling_data: row.calling_data,
+      total_data: row.total_data,
+      assigned_data: row.assigned_data,
+      pending_data: row.pending_data,
+      complete_data: row.complete_data,
+      call_status1: row.call_status1,
+      call_status2: row.call_status2,
+      call_status3: row.call_status3,
+      call_status4: row.call_status4,
+      data_maharastra1: row.data_maharastra1,
+      data_maharastra2: row.data_maharastra2,
+      reject_call: row.reject_call,
+      incomplete_call: row.incomplete_call,
+      success_interview: row.success_interview,
+      success_interview_below_18: row.success_interview_below_18,
+      data_in_file: row.data_in_file,
+      data_available: row.data_available,
+      date_of_election: row.date_of_election ? new Date(row.date_of_election) : null,
+      last_date_of_cati: row.last_date_of_cati ? new Date(row.last_date_of_cati) : null,
+      tdp_margin_weight: row.tdp_margin_weight,
+      tdp_margin_nonweight: row.tdp_margin_nonweight,
+      tdp_margin_weight_2019: row.tdp_margin_weight_2019,
+      tdp_margin_nonweight_2019: row.tdp_margin_nonweight_2019,
     };
   }
 
@@ -368,7 +414,7 @@ export class CatiSurveyCallingInterviewRepository {
     pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 },
     orderByField: string = 'id',
     sortBy: 'ASC' | 'DESC' = 'ASC'
-  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number }> {
+  ): Promise<{ data: ICatiSurveyCallingInterview[]; total: number }> {
     logger.debug('Fetching all CATI survey calling interviews with filters and pagination', { 
       filters, 
       pagination, 
@@ -382,11 +428,59 @@ export class CatiSurveyCallingInterviewRepository {
     const dataQuery = `
       SELECT 
         i.*,
-        ac.ac_name,
-        ac.district_name,
+        ac.zone_code_custom,
+        ac.zone_name_custom,
+        ac.zone_code,
         ac.zone_name,
+        ac.district_code,
+        ac.district_name,
+        ac.pc_code,
+        ac.pc_name,
+        ac.ac_name,
         ac.mla_name,
-        ac.electorate
+        ac.electorate,
+        ac.winner_2014,
+        ac.tdp_2014,
+        ac.bjp_2014,
+        ac.ysrcp_2014,
+        ac.inc_2014,
+        ac.jsp_2014,
+        ac.others_2014,
+        ac.nota_2014,
+        ac.total_count,
+        ac.winner_2019_ae,
+        ac.tdp_margin_2019_ae,
+        ac.tdp_2019_ae,
+        ac.ysrcp_2019_ae,
+        ac.inc_2019_ae,
+        ac.jsp_2019_ae,
+        ac.bjp_2019_ae,
+        ac.others_2019_ae,
+        ac.nota_2019_ae,
+        ac.agency_id,
+        ac.calling_data,
+        ac.total_data,
+        ac.assigned_data,
+        ac.pending_data,
+        ac.complete_data,
+        ac.call_status1,
+        ac.call_status2,
+        ac.call_status3,
+        ac.call_status4,
+        ac.data_maharastra1,
+        ac.data_maharastra2,
+        ac.reject_call,
+        ac.incomplete_call,
+        ac.success_interview,
+        ac.success_interview_below_18,
+        ac.data_in_file,
+        ac.data_available,
+        ac.date_of_election,
+        ac.last_date_of_cati,
+        ac.tdp_margin_weight,
+        ac.tdp_margin_nonweight,
+        ac.tdp_margin_weight_2019,
+        ac.tdp_margin_nonweight_2019
       FROM ${this.TABLE_NAME} i
       LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       ${clause}
@@ -408,7 +502,7 @@ export class CatiSurveyCallingInterviewRepository {
 
     const total = countResult?.total || 0;
     return {
-      data: data.map(row => this.mapRowToInterviewWithAC(row)),
+      data: data.map(row => this.mapRowToCatiSurveyCallingInterview(row)),
       total,
     };
   }
@@ -420,7 +514,7 @@ export class CatiSurveyCallingInterviewRepository {
     teleformUserId: number,
     status: number = 0,
     pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
-  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number }> {
+  ): Promise<{ data: ICatiSurveyCallingInterview[]; total: number }> {
     logger.debug(`Fetching CATI survey calling interviews for teleform user: ${teleformUserId}, status: ${status}`);
 
     const { limit, offset } = pagination;
@@ -428,11 +522,59 @@ export class CatiSurveyCallingInterviewRepository {
     const dataQuery = `
       SELECT 
         i.*,
-        ac.ac_name,
-        ac.district_name,
+        ac.zone_code_custom,
+        ac.zone_name_custom,
+        ac.zone_code,
         ac.zone_name,
+        ac.district_code,
+        ac.district_name,
+        ac.pc_code,
+        ac.pc_name,
+        ac.ac_name,
         ac.mla_name,
-        ac.electorate
+        ac.electorate,
+        ac.winner_2014,
+        ac.tdp_2014,
+        ac.bjp_2014,
+        ac.ysrcp_2014,
+        ac.inc_2014,
+        ac.jsp_2014,
+        ac.others_2014,
+        ac.nota_2014,
+        ac.total_count,
+        ac.winner_2019_ae,
+        ac.tdp_margin_2019_ae,
+        ac.tdp_2019_ae,
+        ac.ysrcp_2019_ae,
+        ac.inc_2019_ae,
+        ac.jsp_2019_ae,
+        ac.bjp_2019_ae,
+        ac.others_2019_ae,
+        ac.nota_2019_ae,
+        ac.agency_id,
+        ac.calling_data,
+        ac.total_data,
+        ac.assigned_data,
+        ac.pending_data,
+        ac.complete_data,
+        ac.call_status1,
+        ac.call_status2,
+        ac.call_status3,
+        ac.call_status4,
+        ac.data_maharastra1,
+        ac.data_maharastra2,
+        ac.reject_call,
+        ac.incomplete_call,
+        ac.success_interview,
+        ac.success_interview_below_18,
+        ac.data_in_file,
+        ac.data_available,
+        ac.date_of_election,
+        ac.last_date_of_cati,
+        ac.tdp_margin_weight,
+        ac.tdp_margin_nonweight,
+        ac.tdp_margin_weight_2019,
+        ac.tdp_margin_nonweight_2019
       FROM ${this.TABLE_NAME} i
       LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       WHERE i.teleform_user_id = ? AND i.status = ?
@@ -453,7 +595,7 @@ export class CatiSurveyCallingInterviewRepository {
 
     const total = countResult?.total || 0;
     return {
-      data: data.map(row => this.mapRowToInterviewWithAC(row)),
+      data: data.map(row => this.mapRowToCatiSurveyCallingInterview(row)),
       total,
     };
   }
@@ -461,17 +603,65 @@ export class CatiSurveyCallingInterviewRepository {
   /**
    * Get interview by ID with AC details
    */
-  async findById(id: number): Promise<ICatiSurveyCallingInterviewWithAC | null> {
+  async findById(id: number): Promise<ICatiSurveyCallingInterview | null> {
     logger.debug(`Fetching CATI survey calling interview by ID: ${id}`);
 
     const query = `
       SELECT 
         i.*,
-        ac.ac_name,
-        ac.district_name,
+        ac.zone_code_custom,
+        ac.zone_name_custom,
+        ac.zone_code,
         ac.zone_name,
+        ac.district_code,
+        ac.district_name,
+        ac.pc_code,
+        ac.pc_name,
+        ac.ac_name,
         ac.mla_name,
-        ac.electorate
+        ac.electorate,
+        ac.winner_2014,
+        ac.tdp_2014,
+        ac.bjp_2014,
+        ac.ysrcp_2014,
+        ac.inc_2014,
+        ac.jsp_2014,
+        ac.others_2014,
+        ac.nota_2014,
+        ac.total_count,
+        ac.winner_2019_ae,
+        ac.tdp_margin_2019_ae,
+        ac.tdp_2019_ae,
+        ac.ysrcp_2019_ae,
+        ac.inc_2019_ae,
+        ac.jsp_2019_ae,
+        ac.bjp_2019_ae,
+        ac.others_2019_ae,
+        ac.nota_2019_ae,
+        ac.agency_id,
+        ac.calling_data,
+        ac.total_data,
+        ac.assigned_data,
+        ac.pending_data,
+        ac.complete_data,
+        ac.call_status1,
+        ac.call_status2,
+        ac.call_status3,
+        ac.call_status4,
+        ac.data_maharastra1,
+        ac.data_maharastra2,
+        ac.reject_call,
+        ac.incomplete_call,
+        ac.success_interview,
+        ac.success_interview_below_18,
+        ac.data_in_file,
+        ac.data_available,
+        ac.date_of_election,
+        ac.last_date_of_cati,
+        ac.tdp_margin_weight,
+        ac.tdp_margin_nonweight,
+        ac.tdp_margin_weight_2019,
+        ac.tdp_margin_nonweight_2019
       FROM ${this.TABLE_NAME} i
       LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       WHERE i.id = ?
@@ -479,7 +669,7 @@ export class CatiSurveyCallingInterviewRepository {
     `;
 
     const result = await executeCatiQueryOne<any>(query, [id]);
-    return result ? this.mapRowToInterviewWithAC(result) : null;
+    return result ? this.mapRowToCatiSurveyCallingInterview(result) : null;
   }
 
   /**
@@ -545,7 +735,7 @@ export class CatiSurveyCallingInterviewRepository {
     searchTerm: string,
     filters: ICatiSurveyCallingInterviewFilters = {},
     pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
-  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number }> {
+  ): Promise<{ data: ICatiSurveyCallingInterview[]; total: number }> {
     logger.debug('Searching CATI survey calling interviews', { searchTerm, filters, pagination });
 
     const { clause, params } = this.buildWhereClause(filters);
@@ -568,11 +758,59 @@ export class CatiSurveyCallingInterviewRepository {
     const dataQuery = `
       SELECT 
         i.*,
-        ac.ac_name,
-        ac.district_name,
+        ac.zone_code_custom,
+        ac.zone_name_custom,
+        ac.zone_code,
         ac.zone_name,
+        ac.district_code,
+        ac.district_name,
+        ac.pc_code,
+        ac.pc_name,
+        ac.ac_name,
         ac.mla_name,
-        ac.electorate
+        ac.electorate,
+        ac.winner_2014,
+        ac.tdp_2014,
+        ac.bjp_2014,
+        ac.ysrcp_2014,
+        ac.inc_2014,
+        ac.jsp_2014,
+        ac.others_2014,
+        ac.nota_2014,
+        ac.total_count,
+        ac.winner_2019_ae,
+        ac.tdp_margin_2019_ae,
+        ac.tdp_2019_ae,
+        ac.ysrcp_2019_ae,
+        ac.inc_2019_ae,
+        ac.jsp_2019_ae,
+        ac.bjp_2019_ae,
+        ac.others_2019_ae,
+        ac.nota_2019_ae,
+        ac.agency_id,
+        ac.calling_data,
+        ac.total_data,
+        ac.assigned_data,
+        ac.pending_data,
+        ac.complete_data,
+        ac.call_status1,
+        ac.call_status2,
+        ac.call_status3,
+        ac.call_status4,
+        ac.data_maharastra1,
+        ac.data_maharastra2,
+        ac.reject_call,
+        ac.incomplete_call,
+        ac.success_interview,
+        ac.success_interview_below_18,
+        ac.data_in_file,
+        ac.data_available,
+        ac.date_of_election,
+        ac.last_date_of_cati,
+        ac.tdp_margin_weight,
+        ac.tdp_margin_nonweight,
+        ac.tdp_margin_weight_2019,
+        ac.tdp_margin_nonweight_2019
       FROM ${this.TABLE_NAME} i
       LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       ${searchClause}
@@ -594,7 +832,7 @@ export class CatiSurveyCallingInterviewRepository {
 
     const total = countResult?.total || 0;
     return {
-      data: data.map(row => this.mapRowToInterviewWithAC(row)),
+      data: data.map(row => this.mapRowToCatiSurveyCallingInterview(row)),
       total,
     };
   }

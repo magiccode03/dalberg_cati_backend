@@ -45,6 +45,11 @@ export interface ILoginCredentials {
   password: string;
 }
 
+export interface IMobileLoginCredentials {
+  uniqueId: string;
+  mobile: string;
+}
+
 export interface ILoginResponse {
   accessToken: string;
   refreshToken: string;
@@ -93,6 +98,7 @@ export interface IUpdateRoleData {
 // Service interfaces
 export interface IAuthService {
   login(credentials: ILoginCredentials): Promise<ILoginResponse>;
+  mobileLogin(credentials: IMobileLoginCredentials): Promise<ILoginResponse>;
   registerUser(userData: IRegisterUserData, createdBy: number): Promise<ILoginResponse>;
   refreshToken(refreshToken: string): Promise<ILoginResponse>;
   logout(userId: number): Promise<void>;

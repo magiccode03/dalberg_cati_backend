@@ -11,6 +11,7 @@ import { AuthService } from '@/services/auth.service';
 import { getAuthService } from '@/container/service-container';
 import { 
   LoginDto,
+  MobileLoginDto,
   RegisterUserDto,
   RefreshTokenDto,
   LoginResponseDto
@@ -62,6 +63,61 @@ export class AuthController {
   public login = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await this.authService.login(req.body as LoginDto);
+      
+      return ResponseHelper.success(res, result, MessageHelper.getSuccess('AUTH', 'LOGIN_SUCCESS'));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * @swagger
+   * /api/auth/mobile-login:
+   *   post:
+   *     summary: User login with mobile number
+   *     description: Authenticate user using unique ID and mobile number instead of password
+   *     tags: [Authentication]
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - uniqueId
+   *               - mobile
+   *             properties:
+   *               uniqueId:
+   *                 type: string
+   *                 example: "USER001"
+   *                 description: "User's unique identifier"
+   *               mobile:
+   *                 type: string
+   *                 example: "+1234567890"
+   *                 description: "User's mobile phone number"
+   *     responses:
+   *       200:
+   *         description: Mobile login successful
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/LoginResponse'
+   *       401:
+   *         description: Invalid credentials
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       400:
+   *         description: Validation error
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   */
+  public mobileLogin = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.authService.mobileLogin(req.body as MobileLoginDto);
       
       return ResponseHelper.success(res, result, MessageHelper.getSuccess('AUTH', 'LOGIN_SUCCESS'));
     } catch (error) {
@@ -264,6 +320,7 @@ export const authController = new AuthController();
 
 // Export individual methods for backward compatibility
 export const login = authController.login;
+export const mobileLogin = authController.mobileLogin;
 export const registerUser = authController.registerUser;
 export const refreshToken = authController.refreshToken;
 export const logout = authController.logout;
