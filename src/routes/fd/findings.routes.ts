@@ -60,7 +60,6 @@ router.get('/gain-and-losses',
  */
 router.get('/second-choice',
   requireAuthMiddleware,
-  validateQuery(FindingsDto),
   asyncHandler(findingsController.getSecondChoice)
 );
 
@@ -71,7 +70,6 @@ router.get('/second-choice',
  */
 router.get('/approval-ratings',
   requireAuthMiddleware,
-  validateQuery(FindingsDto),
   asyncHandler(findingsController.getApprovalRatings)
 );
 

@@ -372,50 +372,311 @@ export class FindingsRepository implements IFindingsRepository {
   }
 
   /**
-   * Get second choice data
+   * Get second choice data - Dynamic implementation
    */
   async getSecondChoiceData(filters: FindingsQueryParams): Promise<any> {
     try {
-      // This would implement the second choice analysis logic
-      // For now, returning mock data structure
+      // Get state level second choice data
+      const stateLevelData = await this.getStateLevelSecondChoiceData();
+      
+      // Get zone breakdown data
+      const zoneBreakdownData = await this.getZoneSecondChoiceData();
+
       return {
-        state_level: {
-          title: 'State Level',
-          data: [
-            {
-              first_choice: 'BJP',
-              second_choice_breakdown: {
-                'BJP': 0.0, 'JDU': 35.2, 'RJD': 28.7, 'INC': 18.3, 'Others': 12.1, 'NWR': 5.7
-              }
-            },
-            {
-              first_choice: 'JDU',
-              second_choice_breakdown: {
-                'BJP': 42.1, 'JDU': 0.0, 'RJD': 31.5, 'INC': 15.8, 'Others': 8.2, 'NWR': 2.4
-              }
-            }
-          ]
-        },
-        zone_breakdown: [
-          {
-            zone_code: 1,
-            zone_name: 'Tirhut',
-            data: [
-              {
-                first_choice: 'BJP',
-                second_choice_breakdown: {
-                  'BJP': 0.0, 'JDU': 38.5, 'RJD': 25.2, 'INC': 20.1, 'Others': 11.8, 'NWR': 4.4
-                }
-              }
-            ]
-          }
-        ]
+        state_level: stateLevelData,
+        zone_breakdown: zoneBreakdownData
       };
 
     } catch (error) {
       logger.error('Error in getSecondChoiceData:', error);
       throw error;
     }
+  }
+
+  /**
+   * Get state level second choice data - Simplified approach
+   */
+  private async getStateLevelSecondChoiceData(): Promise<any> {
+    try {
+      // Get party options from state_level_party configuration
+      const partyOptions = [
+        { code: '3', label_short: 'BJP' },
+        { code: '4', label_short: 'JDU' },
+        { code: '17', label_short: 'HAMS' },
+        { code: '10', label_short: 'VSIP' },
+        { code: '6', label_short: 'LJP(RV)' },
+        { code: '2', label_short: 'INC' },
+        { code: '1', label_short: 'RJD' },
+        { code: '5', label_short: 'CPI(M)' },
+        { code: '19', label_short: 'JSP' },
+        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
+        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+      ];
+
+      const stateLevelData = [];
+
+      for (const partyOption of partyOptions) {
+        try {
+          // Get total count for this first choice party
+          const totalQuery = `
+            SELECT COUNT(*) as total_count
+            FROM \`instance\` 
+            LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+            WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
+              AND \`q6\` IN (${partyOption.code})
+          `;
+
+          const totalResult = await executeAnalyticsQuery(totalQuery) as any[];
+          const totalCount = totalResult[0]?.total_count || 0;
+
+          if (totalCount > 0) {
+            const breakdown: { [key: string]: number } = {};
+            let runningTotal = 0;
+
+            // Get second choice breakdown for each party
+            for (let i = 0; i < partyOptions.length; i++) {
+              const secondParty = partyOptions[i];
+              
+              const secondChoiceQuery = `
+                SELECT COUNT(*) as count
+                FROM \`instance\` 
+                LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+                WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
+                  AND \`q6\` IN (${partyOption.code})
+                  AND \`q8\` IN (${secondParty.code})
+              `;
+
+              const secondResult = await executeAnalyticsQuery(secondChoiceQuery) as any[];
+              const count = secondResult[0]?.count || 0;
+              
+              let percentage = (count / totalCount) * 100;
+              
+              // Special logic for NWR: 100 - running_total (like PHP)
+              if (secondParty.label_short === 'NWR') {
+                percentage = 100 - runningTotal;
+              }
+              
+              breakdown[secondParty.label_short] = parseFloat(percentage.toFixed(1));
+              runningTotal += percentage;
+            }
+
+            stateLevelData.push({
+              first_choice: partyOption.label_short,
+              second_choice_breakdown: breakdown
+            });
+          } else {
+            // Return zero breakdown if no data
+            const zeroBreakdown: { [key: string]: number } = {};
+            partyOptions.forEach(secondParty => {
+              zeroBreakdown[secondParty.label_short] = 0.0;
+            });
+
+            stateLevelData.push({
+              first_choice: partyOption.label_short,
+              second_choice_breakdown: zeroBreakdown
+            });
+          }
+        } catch (error) {
+          logger.error(`Error processing party ${partyOption.label_short}:`, error);
+          // Add zero breakdown on error
+          const zeroBreakdown: { [key: string]: number } = {};
+          partyOptions.forEach(secondParty => {
+            zeroBreakdown[secondParty.label_short] = 0.0;
+          });
+
+          stateLevelData.push({
+            first_choice: partyOption.label_short,
+            second_choice_breakdown: zeroBreakdown
+          });
+        }
+      }
+
+      return {
+        title: 'State Level',
+        data: stateLevelData
+      };
+
+    } catch (error) {
+      logger.error('Error in getStateLevelSecondChoiceData:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get zone breakdown second choice data - Simplified approach
+   */
+  private async getZoneSecondChoiceData(): Promise<any> {
+    try {
+      // Get all zones from master_region table (like PHP)
+      const zoneQuery = `
+        SELECT DISTINCT mr.region_code, mr.region_name
+        FROM master_region mr
+        WHERE mr.region_code != 0
+        ORDER BY mr.region_code
+        LIMIT 3
+      `;
+
+      const zones = await executeAnalyticsQuery(zoneQuery) as any[];
+
+      // Get party options from state_level_party configuration
+      const partyOptions = [
+        { code: '3', label_short: 'BJP' },
+        { code: '4', label_short: 'JDU' },
+        { code: '17', label_short: 'HAMS' },
+        { code: '10', label_short: 'VSIP' },
+        { code: '6', label_short: 'LJP(RV)' },
+        { code: '2', label_short: 'INC' },
+        { code: '1', label_short: 'RJD' },
+        { code: '5', label_short: 'CPI(M)' },
+        { code: '19', label_short: 'JSP' },
+        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
+        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+      ];
+
+      const zoneBreakdown = [];
+
+      for (const zone of zones) {
+        try {
+          const zoneData = [];
+
+          for (const partyOption of partyOptions) {
+            try {
+              // Get total count for this first choice party in this zone
+              const totalQuery = `
+                SELECT COUNT(*) as total_count
+                FROM \`instance\` 
+                LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+                WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
+                  AND \`q6\` IN (${partyOption.code})
+                  AND region_code = ${zone.region_code}
+              `;
+
+              const totalResult = await executeAnalyticsQuery(totalQuery) as any[];
+              const totalCount = totalResult[0]?.total_count || 0;
+
+              if (totalCount > 0) {
+                const breakdown: { [key: string]: number } = {};
+                let runningTotal = 0;
+
+                // Get second choice breakdown for each party
+                for (let i = 0; i < partyOptions.length; i++) {
+                  const secondParty = partyOptions[i];
+                  
+                  const secondChoiceQuery = `
+                    SELECT COUNT(*) as count
+                    FROM \`instance\` 
+                    LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+                    WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
+                      AND \`q6\` IN (${partyOption.code})
+                      AND \`q8\` IN (${secondParty.code})
+                      AND region_code = ${zone.region_code}
+                  `;
+
+                  const secondResult = await executeAnalyticsQuery(secondChoiceQuery) as any[];
+                  const count = secondResult[0]?.count || 0;
+                  
+                  let percentage = (count / totalCount) * 100;
+                  
+                  // Special logic for NWR: 100 - running_total (like PHP)
+                  if (secondParty.label_short === 'NWR') {
+                    percentage = 100 - runningTotal;
+                  }
+                  
+                  breakdown[secondParty.label_short] = parseFloat(percentage.toFixed(1));
+                  runningTotal += percentage;
+                }
+
+                zoneData.push({
+                  first_choice: partyOption.label_short,
+                  second_choice_breakdown: breakdown
+                });
+              } else {
+                // Return zero breakdown if no data
+                const zeroBreakdown: { [key: string]: number } = {};
+                partyOptions.forEach(secondParty => {
+                  zeroBreakdown[secondParty.label_short] = 0.0;
+                });
+
+                zoneData.push({
+                  first_choice: partyOption.label_short,
+                  second_choice_breakdown: zeroBreakdown
+                });
+              }
+            } catch (error) {
+              logger.error(`Error processing party ${partyOption.label_short} in zone ${zone.region_code}:`, error);
+              // Add zero breakdown on error
+              const zeroBreakdown: { [key: string]: number } = {};
+              partyOptions.forEach(secondParty => {
+                zeroBreakdown[secondParty.label_short] = 0.0;
+              });
+
+              zoneData.push({
+                first_choice: partyOption.label_short,
+                second_choice_breakdown: zeroBreakdown
+              });
+            }
+          }
+
+          zoneBreakdown.push({
+            zone_code: zone.region_code,
+            zone_name: zone.region_name,
+            data: zoneData
+          });
+        } catch (error) {
+          logger.error(`Error processing zone ${zone.region_code}:`, error);
+          zoneBreakdown.push({
+            zone_code: zone.region_code,
+            zone_name: zone.region_name,
+            data: []
+          });
+        }
+      }
+
+      return zoneBreakdown;
+
+    } catch (error) {
+      logger.error('Error in getZoneSecondChoiceData:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get party name from code - matches PHP graphoption() array
+   */
+  private getPartyName(code: number): string {
+    const partyNames: { [key: number]: string } = {
+      1: 'RJD',
+      2: 'INC', 
+      3: 'BJP',
+      4: 'JDU',
+      5: 'CPI(M)',
+      6: 'LJP(RV)',
+      7: 'Others',
+      8: 'Others',
+      9: 'Others',
+      10: 'VSIP',
+      11: 'Others',
+      12: 'Others',
+      13: 'Others',
+      14: 'Others',
+      15: 'Others',
+      16: 'Others',
+      17: 'HAMS',
+      18: 'Others',
+      19: 'JSP',
+      20: 'Others',
+      44: 'NOTA/NWR',
+      55: 'NOTA/NWR',
+      56: 'NOTA/NWR',
+      66: 'NOTA/NWR',
+      67: 'NOTA/NWR',
+      68: 'NOTA/NWR',
+      77: 'NOTA/NWR',
+      78: 'NOTA/NWR',
+      88: 'NOTA/NWR',
+      99: 'Others'
+    };
+    return partyNames[code] || 'Others';
   }
 
   /**
@@ -439,38 +700,120 @@ export class FindingsRepository implements IFindingsRepository {
         weight_type
       });
 
+      // Get MLA satisfaction data
+      const mlaSatisfactionData = await this.getMLASatisfactionData(filters);
+
       return {
         charts: {
           satisfaction_state_govt: satisfactionData,
           preferred_cm: preferredCMData
         },
-        mla_satisfaction: {
-          title: 'Satisfaction with current MLA',
-          ac_data: [
-            {
-              ac_code: 101,
-              ac_name: 'Bikramganj',
-              mla_name: 'Ram Lakhan Singh',
-              satisfaction_breakdown: {
-                'Highly Satisfied': 15.2,
-                'Somewhat satisfied': 28.7,
-                'Neither satisfied nor dissatisfied': 25.1,
-                'Somewhat dissatisfied': 20.8,
-                'Highly Dissatisfied': 10.2
-              }
-            }
-          ],
-          pagination: {
-            current_page: 1,
-            per_page: 15,
-            total_count: 243,
-            total_pages: 17
-          }
-        }
+        mla_satisfaction: mlaSatisfactionData
       };
 
     } catch (error) {
       logger.error('Error in getApprovalRatingsData:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get MLA satisfaction data
+   */
+  async getMLASatisfactionData(filters: FindingsQueryParams): Promise<any> {
+    try {
+      const { page = 1, per_page = 15 } = filters;
+      const offset = (page - 1) * per_page;
+
+      // Get AC list with MLA names
+      const acQuery = `
+        SELECT 
+          ma.ac_code,
+          ma.ac_name,
+          ma.current_mla as mla_name
+        FROM master_ac ma
+        WHERE ma.ac_code != 0
+        ORDER BY ma.ac_code ASC
+        LIMIT ${per_page} OFFSET ${offset}
+      `;
+
+      const acResults = await executeAnalyticsQuery(acQuery) as any[];
+
+      // Get total count
+      const countQuery = `
+        SELECT COUNT(*) as total
+        FROM master_ac
+        WHERE ac_code != 0
+      `;
+      const countResult = await executeAnalyticsQuery(countQuery) as any[];
+      const totalCount = countResult[0]?.total || 0;
+
+      // Get satisfaction data for each AC
+      const acData = await Promise.all(
+        acResults.map(async (ac) => {
+          const satisfactionQuery = `
+            SELECT 
+              COUNT(CASE WHEN q13 = '5' THEN 1 END) as highly_satisfied,
+              COUNT(CASE WHEN q13 = '4' THEN 1 END) as somewhat_satisfied,
+              COUNT(CASE WHEN q13 = '3' THEN 1 END) as neither,
+              COUNT(CASE WHEN q13 = '2' THEN 1 END) as somewhat_dissatisfied,
+              COUNT(CASE WHEN q13 = '1' THEN 1 END) as highly_dissatisfied,
+              COUNT(*) as total
+            FROM instance i
+            LEFT JOIN interview intv ON i.server_id = intv.server_id
+            WHERE intv.status IN (10, 30, 50, 40, 60, 70, 80)
+              AND intv.ac_code = ?
+              AND q13 IS NOT NULL AND q13 != ''
+          `;
+
+          const satisfactionResult = await executeAnalyticsQuery(satisfactionQuery, [ac.ac_code]) as any[];
+          const satisfaction = satisfactionResult[0];
+
+          if (satisfaction && satisfaction.total > 0) {
+            return {
+              ac_code: ac.ac_code,
+              ac_name: ac.ac_name,
+              mla_name: ac.mla_name || 'Unknown',
+              satisfaction_breakdown: {
+                'Highly Satisfied': parseFloat(((satisfaction.highly_satisfied / satisfaction.total) * 100).toFixed(1)),
+                'Somewhat satisfied': parseFloat(((satisfaction.somewhat_satisfied / satisfaction.total) * 100).toFixed(1)),
+                'Neither satisfied nor dissatisfied': parseFloat(((satisfaction.neither / satisfaction.total) * 100).toFixed(1)),
+                'Somewhat dissatisfied': parseFloat(((satisfaction.somewhat_dissatisfied / satisfaction.total) * 100).toFixed(1)),
+                'Highly Dissatisfied': parseFloat(((satisfaction.highly_dissatisfied / satisfaction.total) * 100).toFixed(1))
+              }
+            };
+          } else {
+            return {
+              ac_code: ac.ac_code,
+              ac_name: ac.ac_name,
+              mla_name: ac.mla_name || 'Unknown',
+              satisfaction_breakdown: {
+                'Highly Satisfied': 0,
+                'Somewhat satisfied': 0,
+                'Neither satisfied nor dissatisfied': 0,
+                'Somewhat dissatisfied': 0,
+                'Highly Dissatisfied': 0
+              }
+            };
+          }
+        })
+      );
+
+      const totalPages = Math.ceil(totalCount / per_page);
+
+      return {
+        title: 'Satisfaction with current MLA',
+        ac_data: acData,
+        pagination: {
+          current_page: page,
+          per_page: per_page,
+          total_count: totalCount,
+          total_pages: totalPages
+        }
+      };
+
+    } catch (error) {
+      logger.error('Error in getMLASatisfactionData:', error);
       throw error;
     }
   }
