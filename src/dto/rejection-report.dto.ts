@@ -99,6 +99,25 @@ export class RejectionReportQueryDto {
   @Transform(({ value }) => value?.trim())
   mobile_no?: string;
 
+  /**
+   * Page number for pagination (1-based)
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Page must be an integer' })
+  @Min(1, { message: 'Page must be at least 1' })
+  page?: number;
+
+  /**
+   * Number of records per page
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Per page must be an integer' })
+  @Min(1, { message: 'Per page must be at least 1' })
+  @Max(1000, { message: 'Per page cannot exceed 1000' })
+  per_page?: number;
+
 }
 
 /**

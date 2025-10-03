@@ -112,6 +112,23 @@ export class RejectionReportController {
    *           maxLength: 15
    *         description: "Mobile number search"
    *         example: "9876543210"
+   *       - in: query
+   *         name: page
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           default: 1
+   *         description: "Page number for pagination (1-based)"
+   *         example: 1
+   *       - in: query
+   *         name: per_page
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           maximum: 1000
+   *           default: 25
+   *         description: "Number of records per page (max 1000)"
+   *         example: 25
    *     responses:
    *       200:
    *         description: "Rejection report retrieved successfully"
@@ -137,10 +154,10 @@ export class RejectionReportController {
    *                           example: 25
    *                         total_count:
    *                           type: integer
-   *                           example: 25
+   *                           example: 55747
    *                         total_pages:
    *                           type: integer
-   *                           example: 1
+   *                           example: 2230
    *                     filters_applied:
    *                       type: object
    *                       example:

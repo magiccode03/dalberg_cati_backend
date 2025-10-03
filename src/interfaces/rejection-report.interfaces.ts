@@ -22,6 +22,9 @@ export interface RejectionReportQueryParams {
   server_id?: number;
   mobile_no?: string;
   
+  // Pagination
+  page?: number;
+  per_page?: number;
 }
 
 // Main rejection interview record interface
