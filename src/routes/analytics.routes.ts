@@ -4216,7 +4216,7 @@ router.get('/dropdown/interviewers',
  * Get rejection report with filtering and pagination
  * PRIMARY USED IN PMT DASHBOARD - Rejection report monitoring and analysis
  */
-router.get('/progress/rejectreport', 
+router.get('/progress/rejectreport',
   requireAuthMiddleware,
   validateQuery(RejectionReportQueryDto),
   asyncHandler(rejectionReportController.getRejectionReport)

@@ -42,7 +42,7 @@ export class RejectionReportController {
    * /api/progress/rejectreport:
    *   get:
    *     summary: "Get rejection report with comprehensive filtering"
-   *     description: "Retrieve rejected interview records with advanced filtering, search, and quality analysis capabilities. Supports all parameters from rejection_report_api.md specifications."
+   *     description: "Retrieve rejected interview records with advanced filtering, search, and quality analysis capabilities. Shows all data across all agencies. Supports all parameters from rejection_report_api.md specifications."
    *     tags:
    *       - Rejection Report
    *     security:
@@ -73,9 +73,9 @@ export class RejectionReportController {
    *         name: report_level
    *         schema:
    *           type: string
-   *           enum: [ac, interviewer, polingstation]
-   *         description: "Report level filtering"
-   *         example: "ac"
+   *           enum: [0, ac, interviewer, polingstation]
+   *         description: "Report level filtering - 0=All, ac=Ac Level, interviewer=Interviewer Level, polingstation=Poling Station Level"
+   *         example: "0"
    *       - in: query
    *         name: ac_code
    *         schema:
@@ -335,8 +335,8 @@ export class RejectionReportController {
    *         name: report_level
    *         schema:
    *           type: string
-   *           enum: [ac, interviewer, polingstation, district, supervisor, enumeratoruser, pc]
-   *         description: "Report level filtering"
+   *           enum: [0, ac, interviewer, polingstation]
+   *         description: "Report level filtering - 0=All, ac=Ac Level, interviewer=Interviewer Level, polingstation=Poling Station Level"
    *       - in: query
    *         name: ac_code
    *         schema:
@@ -440,9 +440,9 @@ export class RejectionReportController {
    *                         type: string
    *                       example:
    *                         "0": "All"
-   *                         ac: "AC Level"
+   *                         ac: "Ac Level"
    *                         interviewer: "Interviewer Level"
-   *                         polingstation: "Polling Station Level"
+   *                         polingstation: "Poling Station Level"
    *                     quality_statuses:
    *                       type: object
    *                       additionalProperties:
