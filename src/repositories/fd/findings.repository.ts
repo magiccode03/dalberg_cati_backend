@@ -322,51 +322,376 @@ export class FindingsRepository implements IFindingsRepository {
   }
 
   /**
-   * Get gain and losses data
+   * Get gain and losses data - Dynamic implementation matching PHP logic
    */
   async getGainAndLossesData(filters: FindingsQueryParams): Promise<any> {
     try {
-      // This would implement the cross-tabulation logic for 2020 vs 2025 preferences
-      // For now, returning mock data structure
+      // Get state level gain and losses data
+      const stateLevelData = await this.getStateLevelGainAndLossesData();
+      
+      // Get zone breakdown data with pagination
+      const zoneBreakdownData = await this.getZoneGainAndLossesData(filters);
+
       return {
-        state_level: {
-          title: 'State Level',
-          data: [
-            {
-              '2020_party': 'JDU',
-              '2020_vote_share': 43.1,
-              '2025_preference': {
-                'BJP': 8.2, 'JDU': 28.5, 'RJD': 12.3, 'INC': 3.1, 'Others': 2.8, 'NWR': 1.2
-              }
-            },
-            {
-              '2020_party': 'BJP',
-              '2020_vote_share': 19.3,
-              '2025_preference': {
-                'BJP': 15.8, 'JDU': 1.2, 'RJD': 0.8, 'INC': 0.5, 'Others': 0.7, 'NWR': 0.3
-              }
-            }
-          ]
-        },
-        zone_breakdown: [
-          {
-            zone_code: 1,
-            zone_name: 'Tirhut',
-            data: [
-              {
-                '2020_party': 'JDU',
-                '2020_vote_share': 45.2,
-                '2025_preference': {
-                  'BJP': 7.8, 'JDU': 30.1, 'RJD': 10.5, 'INC': 2.8, 'Others': 2.5, 'NWR': 1.3
-                }
-              }
-            ]
-          }
-        ]
+        state_level: stateLevelData,
+        zone_breakdown: zoneBreakdownData
       };
 
     } catch (error) {
       logger.error('Error in getGainAndLossesData:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get state level gain and losses data - Matches PHP logic exactly
+   */
+  private async getStateLevelGainAndLossesData(): Promise<any> {
+    try {
+      // Get party options from party_2020 configuration (rows) and state_level_party (columns)
+      const party2020Options = [
+        { code: '3', label_short: 'BJP' },
+        { code: '4', label_short: 'JDU' },
+        { code: '17', label_short: 'HAMS' },
+        { code: '10', label_short: 'VSIP' },
+        { code: '6', label_short: 'LJP(RV)' },
+        { code: '2', label_short: 'INC' },
+        { code: '1', label_short: 'RJD' },
+        { code: '5', label_short: 'CPI(M)' },
+        { code: '19', label_short: 'JSP' },
+        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
+        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+      ];
+
+      const partyOptions = [
+        { code: '3', label_short: 'BJP' },
+        { code: '4', label_short: 'JDU' },
+        { code: '17', label_short: 'HAMS' },
+        { code: '10', label_short: 'VSIP' },
+        { code: '6', label_short: 'LJP(RV)' },
+        { code: '2', label_short: 'INC' },
+        { code: '1', label_short: 'RJD' },
+        { code: '5', label_short: 'CPI(M)' },
+        { code: '19', label_short: 'JSP' },
+        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
+        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+      ];
+
+      const stateLevelData = [];
+
+      for (const party2020Option of party2020Options) {
+        try {
+          // Get total count for this 2020 party
+          const totalQuery = `
+            SELECT COUNT(*) as total_count
+            FROM \`instance\` 
+            LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+            WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
+              AND \`q9\` IN (${party2020Option.code})
+          `;
+
+          const totalResult = await executeAnalyticsQuery(totalQuery) as any[];
+          const totalCount = totalResult[0]?.total_count || 0;
+
+          if (totalCount > 0) {
+            const breakdown: { [key: string]: number } = {};
+            let runningTotal = 0;
+
+            // Get 2025 preference breakdown for each party
+            for (let i = 0; i < partyOptions.length; i++) {
+              const partyOption = partyOptions[i];
+              
+              const preferenceQuery = `
+                SELECT COUNT(*) as count
+                FROM \`instance\` 
+                LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+                WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
+                  AND \`q9\` IN (${party2020Option.code})
+                  AND \`q6\` IN (${partyOption.code})
+              `;
+
+              const preferenceResult = await executeAnalyticsQuery(preferenceQuery) as any[];
+              const count = preferenceResult[0]?.count || 0;
+              
+              let percentage = (count / totalCount) * 100;
+              
+              // Special logic for NWR: 100 - running_total (like PHP)
+              if (partyOption.label_short === 'NWR') {
+                percentage = 100 - runningTotal;
+              }
+              
+              breakdown[partyOption.label_short] = parseFloat(percentage.toFixed(1));
+              runningTotal += percentage;
+            }
+
+            // Get 2020 vote share for this party
+            const voteShareQuery = `
+              SELECT COUNT(*) as count
+              FROM \`instance\` 
+              LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+              WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
+                AND \`q9\` IN (${party2020Option.code})
+            `;
+
+            const voteShareResult = await executeAnalyticsQuery(voteShareQuery) as any[];
+            const voteShareCount = voteShareResult[0]?.count || 0;
+
+            // Get total sample for percentage calculation
+            const totalSampleQuery = `
+              SELECT COUNT(*) as total_sample
+              FROM \`instance\` 
+              LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+              WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80))
+            `;
+
+            const totalSampleResult = await executeAnalyticsQuery(totalSampleQuery) as any[];
+            const totalSample = totalSampleResult[0]?.total_sample || 1;
+            const voteSharePercentage = (voteShareCount / totalSample) * 100;
+
+            stateLevelData.push({
+              '2020_party': party2020Option.label_short,
+              '2020_vote_share': parseFloat(voteSharePercentage.toFixed(1)),
+              '2025_preference': breakdown
+            });
+          } else {
+            // Return zero breakdown if no data
+            const zeroBreakdown: { [key: string]: number } = {};
+            partyOptions.forEach(partyOption => {
+              zeroBreakdown[partyOption.label_short] = 0.0;
+            });
+
+            stateLevelData.push({
+              '2020_party': party2020Option.label_short,
+              '2020_vote_share': 0.0,
+              '2025_preference': zeroBreakdown
+            });
+          }
+        } catch (error) {
+          logger.error(`Error processing 2020 party ${party2020Option.label_short}:`, error);
+          // Add zero breakdown on error
+          const zeroBreakdown: { [key: string]: number } = {};
+          partyOptions.forEach(partyOption => {
+            zeroBreakdown[partyOption.label_short] = 0.0;
+          });
+
+          stateLevelData.push({
+            '2020_party': party2020Option.label_short,
+            '2020_vote_share': 0.0,
+            '2025_preference': zeroBreakdown
+          });
+        }
+      }
+
+      return {
+        title: 'State Level',
+        data: stateLevelData
+      };
+
+    } catch (error) {
+      logger.error('Error in getStateLevelGainAndLossesData:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get zone breakdown gain and losses data with pagination - Matches PHP logic exactly
+   */
+  private async getZoneGainAndLossesData(filters: FindingsQueryParams): Promise<any> {
+    try {
+      const { page = 1, per_page = 5 } = filters;
+      const offset = (page - 1) * per_page;
+
+      // Get zones from master_region table with pagination
+      const zoneQuery = `
+        SELECT DISTINCT mr.region_code, mr.region_name
+        FROM master_region mr
+        WHERE mr.region_code != 0
+        ORDER BY mr.region_code
+        LIMIT ${per_page} OFFSET ${offset}
+      `;
+
+      const zones = await executeAnalyticsQuery(zoneQuery) as any[];
+
+      // Get total count for pagination
+      const countQuery = `
+        SELECT COUNT(DISTINCT mr.region_code) as total
+        FROM master_region mr
+        WHERE mr.region_code != 0
+      `;
+      const countResult = await executeAnalyticsQuery(countQuery) as any[];
+      const totalCount = countResult[0]?.total || 0;
+
+      // Get party options from party_2020 configuration (rows) and state_level_party (columns)
+      const party2020Options = [
+        { code: '3', label_short: 'BJP' },
+        { code: '4', label_short: 'JDU' },
+        { code: '17', label_short: 'HAMS' },
+        { code: '10', label_short: 'VSIP' },
+        { code: '6', label_short: 'LJP(RV)' },
+        { code: '2', label_short: 'INC' },
+        { code: '1', label_short: 'RJD' },
+        { code: '5', label_short: 'CPI(M)' },
+        { code: '19', label_short: 'JSP' },
+        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
+        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+      ];
+
+      const partyOptions = [
+        { code: '3', label_short: 'BJP' },
+        { code: '4', label_short: 'JDU' },
+        { code: '17', label_short: 'HAMS' },
+        { code: '10', label_short: 'VSIP' },
+        { code: '6', label_short: 'LJP(RV)' },
+        { code: '2', label_short: 'INC' },
+        { code: '1', label_short: 'RJD' },
+        { code: '5', label_short: 'CPI(M)' },
+        { code: '19', label_short: 'JSP' },
+        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
+        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+      ];
+
+      const zoneBreakdown = [];
+
+      for (const zone of zones) {
+        try {
+          const zoneData = [];
+
+          for (const party2020Option of party2020Options) {
+            try {
+              // Get total count for this 2020 party in this zone
+              const totalQuery = `
+                SELECT COUNT(*) as total_count
+                FROM \`instance\` 
+                LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+                WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
+                  AND \`q9\` IN (${party2020Option.code})
+                  AND region_code = ${zone.region_code}
+              `;
+
+              const totalResult = await executeAnalyticsQuery(totalQuery) as any[];
+              const totalCount = totalResult[0]?.total_count || 0;
+
+              if (totalCount > 0) {
+                const breakdown: { [key: string]: number } = {};
+                let runningTotal = 0;
+
+                // Get 2025 preference breakdown for each party
+                for (let i = 0; i < partyOptions.length; i++) {
+                  const partyOption = partyOptions[i];
+                  
+                  const preferenceQuery = `
+                    SELECT COUNT(*) as count
+                    FROM \`instance\` 
+                    LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+                    WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
+                      AND \`q9\` IN (${party2020Option.code})
+                      AND \`q6\` IN (${partyOption.code})
+                      AND region_code = ${zone.region_code}
+                  `;
+
+                  const preferenceResult = await executeAnalyticsQuery(preferenceQuery) as any[];
+                  const count = preferenceResult[0]?.count || 0;
+                  
+                  let percentage = (count / totalCount) * 100;
+                  
+                  // Special logic for NWR: 100 - running_total (like PHP)
+                  if (partyOption.label_short === 'NWR') {
+                    percentage = 100 - runningTotal;
+                  }
+                  
+                  breakdown[partyOption.label_short] = parseFloat(percentage.toFixed(1));
+                  runningTotal += percentage;
+                }
+
+                // Get 2020 vote share for this party in this zone
+                const voteShareQuery = `
+                  SELECT COUNT(*) as count
+                  FROM \`instance\` 
+                  LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+                  WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
+                    AND \`q9\` IN (${party2020Option.code})
+                    AND region_code = ${zone.region_code}
+                `;
+
+                const voteShareResult = await executeAnalyticsQuery(voteShareQuery) as any[];
+                const voteShareCount = voteShareResult[0]?.count || 0;
+
+                // Get total sample for this zone for percentage calculation
+                const totalSampleQuery = `
+                  SELECT COUNT(*) as total_sample
+                  FROM \`instance\` 
+                  LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+                  WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80))
+                    AND region_code = ${zone.region_code}
+                `;
+
+                const totalSampleResult = await executeAnalyticsQuery(totalSampleQuery) as any[];
+                const totalSample = totalSampleResult[0]?.total_sample || 1;
+                const voteSharePercentage = (voteShareCount / totalSample) * 100;
+
+                zoneData.push({
+                  '2020_party': party2020Option.label_short,
+                  '2020_vote_share': parseFloat(voteSharePercentage.toFixed(1)),
+                  '2025_preference': breakdown
+                });
+              } else {
+                // Return zero breakdown if no data
+                const zeroBreakdown: { [key: string]: number } = {};
+                partyOptions.forEach(partyOption => {
+                  zeroBreakdown[partyOption.label_short] = 0.0;
+                });
+
+                zoneData.push({
+                  '2020_party': party2020Option.label_short,
+                  '2020_vote_share': 0.0,
+                  '2025_preference': zeroBreakdown
+                });
+              }
+            } catch (error) {
+              logger.error(`Error processing 2020 party ${party2020Option.label_short} in zone ${zone.region_code}:`, error);
+              // Add zero breakdown on error
+              const zeroBreakdown: { [key: string]: number } = {};
+              partyOptions.forEach(partyOption => {
+                zeroBreakdown[partyOption.label_short] = 0.0;
+              });
+
+              zoneData.push({
+                '2020_party': party2020Option.label_short,
+                '2020_vote_share': 0.0,
+                '2025_preference': zeroBreakdown
+              });
+            }
+          }
+
+          zoneBreakdown.push({
+            zone_code: zone.region_code,
+            zone_name: zone.region_name,
+            data: zoneData
+          });
+        } catch (error) {
+          logger.error(`Error processing zone ${zone.region_code}:`, error);
+          zoneBreakdown.push({
+            zone_code: zone.region_code,
+            zone_name: zone.region_name,
+            data: []
+          });
+        }
+      }
+
+      const totalPages = Math.ceil(totalCount / per_page);
+
+      return {
+        data: zoneBreakdown,
+        pagination: {
+          current_page: page,
+          per_page: per_page,
+          total_count: totalCount,
+          total_pages: totalPages
+        }
+      };
+
+    } catch (error) {
+      logger.error('Error in getZoneGainAndLossesData:', error);
       throw error;
     }
   }
