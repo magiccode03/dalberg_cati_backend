@@ -38,6 +38,12 @@ export interface ITeamRegistrationList {
   total_pages: number;
   has_next: boolean;
   has_previous: boolean;
+  totals?: {
+    total_interview: number;
+    valid_interview: number;
+    reject_interview: number;
+    interview_under_qc: number;
+  };
 }
 
 // Filter options for dropdowns
@@ -51,12 +57,24 @@ export interface ITeamRegistrationFilters {
 export interface ITeamRegistrationRepository {
   getTeamRegistrationList(searchParams: ITeamRegistrationSearch): Promise<ITeamRegistrationList>;
   getTeamRegistrationFilters(): Promise<ITeamRegistrationFilters>;
+  getTeamRegistrationTotals(): Promise<{
+    total_interview: number;
+    valid_interview: number;
+    reject_interview: number;
+    interview_under_qc: number;
+  }>;
 }
 
 // Service interface
 export interface ITeamRegistrationService {
   getTeamRegistrationList(searchParams: ITeamRegistrationSearch): Promise<ITeamRegistrationList>;
   getTeamRegistrationFilters(): Promise<ITeamRegistrationFilters>;
+  getTeamRegistrationTotals(): Promise<{
+    total_interview: number;
+    valid_interview: number;
+    reject_interview: number;
+    interview_under_qc: number;
+  }>;
 }
 
 // Interview Status Constants (from PHP documentation)
