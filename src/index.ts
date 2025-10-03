@@ -25,6 +25,9 @@ import analyticsRoutes from '@/routes/analytics.routes';
 import pollingStationDynamicRoutes from '@/routes/polling-station-dynamic.routes';
 import catiAcDetailRoutes from '@/routes/cati-ac-detail.routes';
 import catiSurveyCallingInterviewRoutes from '@/routes/cati-survey-calling-interview.routes';
+import internalDashboardRoutes from '@/routes/fd/internal-dashboard.routes';
+import interviewAudioRoutes from '@/routes/fd/interviewaudio.routes';
+import debugRoutes from '@/routes/debug.routes';
 
 /**
  * Create Express app
@@ -100,6 +103,9 @@ const startServer = async (): Promise<void> => {
     app.use('/api/polling-station-dynamic', pollingStationDynamicRoutes); // PRIMARY USED IN PMT DASHBOARD - Polling Station Dynamic Management
     app.use('/api/cati/ac-details', catiAcDetailRoutes); // CATI Database - AC Details Management
     app.use('/api/cati/interviews', catiSurveyCallingInterviewRoutes); // CATI Database - Survey Calling Interview Management
+    app.use('/api/fd/internal-dashboard', internalDashboardRoutes); // Internal Dashboard - PMT vs Client Portal Data Comparison
+    app.use('/api/fd/interviewaudio', interviewAudioRoutes); // Interview Audio - Audio QC Management
+    app.use('/api/debug', debugRoutes); // Debug routes for testing
     app.use('/', systemRoutes);
 
     // Swagger Documentation
