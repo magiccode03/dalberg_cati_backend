@@ -38,17 +38,6 @@ export class ProgressReportDto {
   @Transform(({ value }) => value ? new Date(value).toISOString().split('T')[0] : undefined)
   custom_date_end?: string;
 
-  @IsOptional()
-  @Transform(({ value }) => {
-    if (Array.isArray(value)) {
-      return value.map(v => parseInt(v));
-    }
-    return value ? parseInt(value) : undefined;
-  })
-  @IsNumber({}, { each: true })
-  @Min(1, { each: true })
-  @Max(10, { each: true })
-  agency_id?: number | number[];
 
   @IsOptional()
   @Transform(({ value }) => parseInt(value))
