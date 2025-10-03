@@ -20,16 +20,6 @@ const router = Router();
  *     description: "Comprehensive survey findings and analysis data for Bihar Poll 2025"
  */
 
-/**
- * GET /api/dashboard/findings
- * Get findings dashboard data
- * PRIMARY USED IN FINDINGS DASHBOARD - Main findings interface
- */
-router.get('/',
-  requireAuthMiddleware,
-  validateQuery(FindingsDto),
-  asyncHandler(findingsController.getFindings)
-);
 
 /**
  * GET /api/dashboard/findings/vote-share-estimates
@@ -49,7 +39,6 @@ router.get('/vote-share-estimates',
  */
 router.get('/gain-and-losses',
   requireAuthMiddleware,
-  validateQuery(FindingsDto),
   asyncHandler(findingsController.getGainAndLosses)
 );
 

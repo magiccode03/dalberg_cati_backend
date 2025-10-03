@@ -120,6 +120,12 @@ export interface FindingsResponse {
     zone_name: string;
     data: any[];
   }[];
+  zone_pagination?: {
+    current_page: number;
+    per_page: number;
+    total_count: number;
+    total_pages: number;
+  };
   mla_satisfaction?: {
     title: string;
     ac_data: any[];
@@ -187,7 +193,6 @@ export interface FilterOptionsResponse {
 
 // Service interfaces
 export interface IFindingsService {
-  getFindings(filters: FindingsQueryParams): Promise<FindingsResponse>;
   getChartData(params: ChartDataQueryParams): Promise<ChartData>;
   getFilterOptions(): Promise<FilterOptionsResponse>;
   getTotalInterviews(): Promise<number>;
