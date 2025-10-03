@@ -4,6 +4,7 @@
  */
 
 import { executeAnalyticsQuery, executeAnalyticsQueryOne } from '@/database/analytics';
+import { logger } from '@/utils/logger';
 import { IMasterPollingStationRepository, IMasterPollingStation, IMasterPollingStationList, IMasterPollingStationFilter, IMasterPollingStationSearch } from '@/interfaces/master-polling-station.interfaces';
 
 export class MasterPollingStationRepository implements IMasterPollingStationRepository {

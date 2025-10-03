@@ -1,0 +1,457 @@
+/**
+ * CATI Survey Calling Interview Interface
+ * Represents the structure of survey calling interview data from CATI database
+ */
+export interface ICatiSurveyCallingInterview {
+  /** Primary key */
+  id: number;
+
+  /** Survey data ID */
+  survey_data_id: number;
+
+  /** Agency ID */
+  agency_id: number | null;
+
+  /** Supervisor ID */
+  supervisor_id: number | null;
+
+  /** Teleform user ID */
+  teleform_user_id: number | null;
+
+  /** Generate date */
+  generate_date: Date | null;
+
+  /** Track */
+  track: number;
+
+  /** Calling group */
+  calling_group: number | null;
+
+  /** Priority */
+  priority: number;
+
+  /** Status (0 = pending, 1 = completed, etc.) */
+  status: number;
+
+  /** AC Code */
+  ac_code: number | null;
+
+  /** Part number */
+  part_no: number | null;
+
+  /** Phone number */
+  phone: string;
+
+  /** Name */
+  name: string | null;
+
+  /** Q Name */
+  q_name: string | null;
+
+  /** Call attempt */
+  call_attempt: number | null;
+
+  /** Call received */
+  call_received: number;
+
+  /** Call date */
+  call_date: Date | null;
+
+  /** Call ID */
+  callid: string | null;
+
+  /** Start time */
+  starttime: number | null;
+
+  /** End time */
+  endtime: number | null;
+
+  /** Survey complete date */
+  survey_complete_date: Date | null;
+
+  /** Q Call status */
+  q_call_status: number | null;
+
+  /** Q Consent */
+  q_consent: number | null;
+
+  /** Q Age */
+  q_age: number | null;
+
+  /** Q Locality */
+  q_locality: number | null;
+
+  /** Q Register voter */
+  q_register_voter: number | null;
+
+  /** Q Gender */
+  q_gender: number | null;
+
+  /** Survey questions q1_1 to q1_5 */
+  q1_1: number | null;
+  q1_2: number | null;
+  q1_3: number | null;
+  q1_4: number | null;
+  q1_5: number | null;
+  q1_44: number | null;
+  q1_other: string | null;
+
+  /** Survey questions q2 to q15 */
+  q2: number | null;
+  q2_other: string | null;
+  q3: number | null;
+  q3_other: string | null;
+  q4: number | null;
+  q5: number | null;
+  q6: number | null;
+  q11: number | null;
+  q11_other: string | null;
+  q12: number | null;
+  q12_other: string | null;
+  q13: number | null;
+  q13_other: string | null;
+  q13_a: number | null;
+  q13_a_other: string | null;
+  q14: number | null;
+  q14_other: string | null;
+  q15: number | null;
+  q15_other: string | null;
+
+  /** Survey questions q7_3 to q7_13 */
+  q7_3: number | null;
+  q7_4: number | null;
+  q7_5: number | null;
+  q7_6: number | null;
+  q7_7: number | null;
+  q7_8: number | null;
+  q7_10: number | null;
+  q7_11: number | null;
+  q7_12: number | null;
+  q7_13: number | null;
+  q7_44: number | null;
+  q7_99: number | null;
+  q7_other: string | null;
+
+  /** Survey questions q8_3 to q8_14 */
+  q8_3: number | null;
+  q8_4: number | null;
+  q8_5: number | null;
+  q8_7: number | null;
+  q8_9: number | null;
+  q8_10: number | null;
+  q8_11: number | null;
+  q8_12: number | null;
+  q8_13: number | null;
+  q8_14: number | null;
+  q8_44: number | null;
+  q8_99: number | null;
+  q8_other: string | null;
+
+  /** Survey questions q9_1 to q9_13 */
+  q9_1: number | null;
+  q9_2: number | null;
+  q9_3: number | null;
+  q9_4: number | null;
+  q9_5: number | null;
+  q9_6: number | null;
+  q9_7: number | null;
+  q9_8: number | null;
+  q9_9: number | null;
+  q9_10: number | null;
+  q9_11: number | null;
+  q9_12: number | null;
+  q9_13: number | null;
+  q9_44: number | null;
+  q9_99: number | null;
+
+  /** Survey questions q10_1 to q10_14 */
+  q10_1: number | null;
+  q10_2: number | null;
+  q10_3: number | null;
+  q10_4: number | null;
+  q10_5: number | null;
+  q10_6: number | null;
+  q10_7: number | null;
+  q10_8: number | null;
+  q10_9: number | null;
+  q10_10: number | null;
+  q10_11: number | null;
+  q10_12: number | null;
+  q10_13: number | null;
+  q10_14: number | null;
+  q10_44: number | null;
+  q10_99: number | null;
+
+  /** Additional questions q8a, q8b, q8c */
+  q8a: number | null;
+  q8b: number | null;
+  q8c: number | null;
+
+  /** Religion and social category questions */
+  q_religion: number | null;
+  q_religion_other: string | null;
+  q_social_category: number | null;
+  q_caste_jati: number | null;
+  q_caste_jati_other: string | null;
+  q_female_education: number | null;
+  resp_education: number | null;
+  q_occupation: number | null;
+  q_future_contact: number | null;
+  q_interview_status: number | null;
+
+  /** Cloud API and calling request */
+  cloud_api_id: number | null;
+  calling_request_id: number | null;
+
+  /** Phone validation */
+  invalid_phone: number;
+  invalid_phone_verify_by: number | null;
+  invalid_phone_verify_date: Date | null;
+
+  /** Rejection handling */
+  reject_reason: number | null;
+  reject_date: Date | null;
+
+  /** Recomplete handling */
+  recomplete: number | null;
+  recomplete_date: Date | null;
+  recomplete_by: number | null;
+  pre_survey_calling_id: number | null;
+  re_sent_for_calling: number | null;
+
+  /** QC (Quality Control) fields */
+  qc_teleform_user_id: number | null;
+  qc: number | null;
+  qc_assign_date: Date | null;
+  qc_q_intro: number | null;
+  qc_q12: number | null;
+  qc_q11: number | null;
+  qc_q16: number | null;
+  qc_q14: number | null;
+  qc_q28: number | null;
+  qc_remark: number | null;
+  qc_complete_date: Date | null;
+  qc_status: number | null;
+
+  /** Re-QC fields */
+  re_qc_teleform_user_id: number | null;
+  re_qc: number | null;
+  re_qc_assign_date: Date | null;
+  re_qc_q_intro: number | null;
+  re_qc_q12: number | null;
+  re_qc_q11: number | null;
+  re_qc_q16: number | null;
+  re_qc_q14: number | null;
+  re_qc_q28: number | null;
+  re_qc_remark: string | null;
+  re_qc_complete_date: Date | null;
+  re_qc_status: number | null;
+
+  /** Weight and non-weight */
+  weight: number | null;
+  non_weight: number;
+
+  /** Timestamps and user tracking */
+  created_at: number | null;
+  created_by: number | null;
+  updated_at: number | null;
+  updated_by: number | null;
+
+  /** Additional fields for q30a series (1-4) */
+  q30a_1_1: number | null;
+  q30a_1_2: number | null;
+  q30a_1_3: number | null;
+  q30a_1_4: number | null;
+  q30a_1_5: number | null;
+  q30a_1_other: string | null;
+  q30a_2_1: number | null;
+  q30a_2_2: number | null;
+  q30a_2_3: number | null;
+  q30a_2_4: number | null;
+  q30a_2_5: number | null;
+  q30a_2_other: string | null;
+  q30a_3_1: number | null;
+  q30a_3_2: number | null;
+  q30a_3_3: number | null;
+  q30a_3_4: number | null;
+  q30a_3_5: number | null;
+  q30a_3_other: string | null;
+  q30a_4_1: number | null;
+  q30a_4_2: number | null;
+  q30a_4_3: number | null;
+  q30a_4_4: number | null;
+  q30a_4_5: number | null;
+  q30a_4_other: string | null;
+}
+
+/**
+ * CATI Survey Calling Interview with AC Details Interface
+ * Extended interface that includes AC details from survey_master_ac table
+ */
+export interface ICatiSurveyCallingInterviewWithAC extends ICatiSurveyCallingInterview {
+  /** AC Details from survey_master_ac table */
+  ac_name: string | null;
+  ac_district_name: string | null;
+  ac_zone_name: string | null;
+  ac_mla_name: string | null;
+  ac_electorate: number | null;
+}
+
+/**
+ * CATI Survey Calling Interview Query Parameters Interface
+ * For filtering and searching interview data
+ */
+export interface ICatiSurveyCallingInterviewFilters {
+  /** Filter by teleform user ID */
+  teleform_user_id?: number;
+
+  /** Filter by status */
+  status?: number;
+
+  /** Filter by agency ID */
+  agency_id?: number;
+
+  /** Filter by supervisor ID */
+  supervisor_id?: number;
+
+  /** Filter by AC code */
+  ac_code?: number;
+
+  /** Filter by AC name (partial match) */
+  ac_name?: string;
+
+  /** Filter by district name (partial match) */
+  district_name?: string;
+
+  /** Filter by zone name (partial match) */
+  zone_name?: string;
+
+  /** Filter by phone number (partial match) */
+  phone?: string;
+
+  /** Filter by name (partial match) */
+  name?: string;
+
+  /** Filter by call attempt range */
+  min_call_attempt?: number;
+  max_call_attempt?: number;
+
+  /** Filter by call received */
+  call_received?: number;
+
+  /** Filter by QC status */
+  qc?: number;
+
+  /** Filter by QC status */
+  qc_status?: number;
+
+  /** Filter by generate date range */
+  generate_date_from?: Date;
+  generate_date_to?: Date;
+
+  /** Filter by call date range */
+  call_date_from?: Date;
+  call_date_to?: Date;
+
+  /** Filter by survey complete date range */
+  survey_complete_date_from?: Date;
+  survey_complete_date_to?: Date;
+
+  /** Filter by invalid phone status */
+  invalid_phone?: number;
+
+  /** Filter by reject reason */
+  reject_reason?: number;
+
+  /** Filter by recomplete status */
+  recomplete?: number;
+}
+
+/**
+ * CATI Survey Calling Interview Pagination Interface
+ * For pagination parameters
+ */
+export interface ICatiSurveyCallingInterviewPagination {
+  /** Page number */
+  page: number;
+
+  /** Number of items per page */
+  limit: number;
+
+  /** Offset for pagination */
+  offset: number;
+
+  /** Field to order by */
+  orderBy?: string;
+
+  /** Sort order (ASC or DESC) */
+  sortBy?: 'ASC' | 'DESC';
+}
+
+/**
+ * CATI Survey Calling Interview Response Interface
+ * Standardized response format for API endpoints
+ */
+export interface ICatiSurveyCallingInterviewResponse {
+  /** Success status */
+  success: boolean;
+
+  /** Data payload */
+  data: ICatiSurveyCallingInterviewWithAC | ICatiSurveyCallingInterviewWithAC[];
+
+  /** Message */
+  message: string;
+
+  /** Pagination details */
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+/**
+ * CATI Survey Calling Interview Summary Interface
+ * For dashboard and summary views
+ */
+export interface ICatiSurveyCallingInterviewSummary {
+  /** Total number of interviews */
+  total_interviews: number;
+
+  /** Interviews by status */
+  interviews_by_status: {
+    [key: string]: number;
+  };
+
+  /** Interviews by AC code */
+  interviews_by_ac: {
+    [key: string]: number;
+  };
+
+  /** Interviews by teleform user */
+  interviews_by_teleform_user: {
+    [key: string]: number;
+  };
+
+  /** Total call attempts */
+  total_call_attempts: number;
+
+  /** Average call attempts per interview */
+  avg_call_attempts: number;
+
+  /** Completed interviews */
+  completed_interviews: number;
+
+  /** Pending interviews */
+  pending_interviews: number;
+
+  /** Rejected interviews */
+  rejected_interviews: number;
+
+  /** QC pending interviews */
+  qc_pending_interviews: number;
+
+  /** QC completed interviews */
+  qc_completed_interviews: number;
+}

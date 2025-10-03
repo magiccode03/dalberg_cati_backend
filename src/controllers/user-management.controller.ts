@@ -7,7 +7,9 @@ import { Response, NextFunction } from 'express';
 import { ResponseHelper } from '@/utils/response';
 import { MessageHelper } from '@/constants/messages';
 import { UserService } from '@/services/user.service';
+import { RoleService } from '@/services/role.service';
 import { getUserService } from '@/container/service-container';
+import { container } from '@/container/service-container';
 import { 
   RegisterUserDto,
   UpdateUserDto,
@@ -91,12 +93,14 @@ export class UserManagementController {
         limit = 10, 
         roleId, 
         isActive, 
+        agency,
         search 
       } = req.query as any;
 
       const filters = {
         roleId: roleId ? Number(roleId) : undefined,
         isActive: isActive !== undefined ? isActive === 'true' : undefined,
+        agency: agency ? Number(agency) : undefined,
         search
       };
 
@@ -220,9 +224,24 @@ export class UserManagementController {
    */
   public createUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      // Check if user has permission to create users (Super Admin only)
-      if (!req.user || req.user.role?.name !== 'super_admin') {
+      // Check if user has permission to create users (Super Admin or PPM)
+      const allowedRoles = ['super_admin', 'ppm'];
+      if (!req.user || !allowedRoles.includes(req.user.role?.name || '')) {
         return ResponseHelper.forbidden(res, MessageHelper.getError('USER', 'INSUFFICIENT_PERMISSIONS'));
+      }
+
+      // If user is PPM, they can only create SS role users
+      if (req.user.role?.name === 'ppm') {
+        // First, we need to check what role they're trying to create
+        const { roleId } = req.body;
+        
+        // Get the role details to check if it's SS role
+        const roleService = container.get<RoleService>('RoleService');
+        const targetRole = await roleService.getRoleById(roleId);
+        
+        if (!targetRole || targetRole.name !== 'ss') {
+          return ResponseHelper.forbidden(res, 'PPM users can only create SS (Survey Specialist) role users');
+        }
       }
 
       const newUser = await this.userService.createUser(

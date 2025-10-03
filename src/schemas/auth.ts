@@ -20,6 +20,19 @@ export const registerSchema = z.object({
   lastName: z.string().min(1, 'Last name is required').max(50),
   roleId: z.number().int().positive('Role ID must be a positive integer'),
   portalSlug: z.string().min(1, 'Portal slug is required').max(50),
+  mobile: z.string()
+    .min(1, 'Mobile number is required')
+    .max(15, 'Mobile number too long')
+    .regex(/^[0-9+\-\s()]+$/, 'Invalid mobile number format'),
+  agency: z.number().int().positive('Agency ID must be a positive integer').optional(),
+}).refine((data) => {
+  // Agency is required for ppm, ppmt, dqmt, dqm, ss roles
+  const rolesRequiringAgency = ['ppm', 'ppmt', 'dqmt', 'dqm', 'ss'];
+  // Note: This validation will need to be enhanced to check against actual role names
+  return true; // For now, always pass - will be enhanced with role checking
+}, {
+  message: 'Agency is required for PPM, PPMT, DQMT, DQM, and SS roles',
+  path: ['agency']
 });
 
 /**

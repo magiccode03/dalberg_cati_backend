@@ -15,6 +15,8 @@ export interface IUser {
   lastName: string;
   portalSlug: string;
   roleId: number;
+  mobile: string;
+  agency?: number;
   isActive: boolean;
   lastLoginAt?: string;
   createdAt: string;
@@ -57,6 +59,8 @@ export interface IRegisterUserData {
   lastName: string;
   portalSlug?: string;
   roleId: number;
+  mobile: string;
+  agency?: number;
 }
 
 export interface IUpdateUserData {
@@ -65,6 +69,8 @@ export interface IUpdateUserData {
   lastName?: string;
   portalSlug?: string;
   roleId?: number;
+  mobile?: string;
+  agency?: number;
   isActive?: boolean;
 }
 
@@ -113,6 +119,7 @@ export interface IRoleService {
 export interface IUserFilters {
   roleId?: number;
   isActive?: boolean;
+  agency?: number;
   search?: string;
 }
 

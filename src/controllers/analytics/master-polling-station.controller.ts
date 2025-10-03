@@ -28,7 +28,7 @@ export class MasterPollingStationController {
       const errors = await validate(queryDto);
       
       if (errors.length > 0) {
-        return ResponseHelper.error(res, 'Validation failed', 400, errors);
+        return ResponseHelper.validationError(res, 'Validation failed');
       }
 
       const { page = 1, limit = 20, ...filters } = queryDto;
