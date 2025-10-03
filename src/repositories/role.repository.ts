@@ -30,7 +30,7 @@ export class RoleRepository extends BaseRepository implements IRoleRepository {
           r.updated_at as updatedAt,
           COUNT(u.id) as userCount
         FROM roles r
-        LEFT JOIN users u ON r.id = u.role_id AND u.is_active = true
+        LEFT JOIN user u ON r.id = u.role_id AND u.is_active = true
       `;
 
       const params: any[] = [];
@@ -68,7 +68,7 @@ export class RoleRepository extends BaseRepository implements IRoleRepository {
           r.updated_at as updatedAt,
           COUNT(u.id) as userCount
         FROM roles r
-        LEFT JOIN users u ON r.id = u.role_id AND u.is_active = true
+        LEFT JOIN user u ON r.id = u.role_id AND u.is_active = true
         WHERE r.id = ?
         GROUP BY r.id
       `, [id]);
@@ -209,7 +209,7 @@ export class RoleRepository extends BaseRepository implements IRoleRepository {
   async getUserCount(roleId: number): Promise<number> {
     try {
       const result = await this.executeQueryOne<{ count: number }>(
-        'SELECT COUNT(*) as count FROM users WHERE role_id = ? AND is_active = true',
+        'SELECT COUNT(*) as count FROM user WHERE role_id = ? AND is_active = true',
         [roleId]
       );
 

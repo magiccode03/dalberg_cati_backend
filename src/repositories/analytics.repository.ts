@@ -597,7 +597,9 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
           ma.female_min_sample,
           COUNT(CASE WHEN i.gender = 1 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as male_covered,
           COUNT(CASE WHEN i.gender = 2 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END) as female_covered,
-          COUNT(CASE WHEN i.status IN (10,30,40,50,60,70,80) THEN 1 END) as sample_achieved
+          COUNT(CASE WHEN i.status IN (10,30,40,50,60,70,80) THEN 1 END) as sample_achieved,
+          (ma.male_min_sample - COUNT(CASE WHEN i.gender = 1 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END)) as male_balance,
+          (ma.female_min_sample - COUNT(CASE WHEN i.gender = 2 AND i.status IN (10,30,40,50,60,70,80) THEN 1 END)) as female_balance
         FROM master_ac ma
         LEFT JOIN interview i ON ma.ac_code = i.ac_code
         WHERE ma.ac_code != 0
@@ -607,8 +609,21 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
 
       const results = await executeAnalyticsQuery<any>(query);
 
+      // Process results to ensure balance calculations are correct
+      const processedResults = results.map((row: any) => ({
+        ac_code: row.ac_code,
+        ac_name: row.ac_name,
+        male_min_sample: row.male_min_sample || 0,
+        female_min_sample: row.female_min_sample || 0,
+        male_covered: row.male_covered || 0,
+        female_covered: row.female_covered || 0,
+        male_balance: (row.male_min_sample || 0) - (row.male_covered || 0),
+        female_balance: (row.female_min_sample || 0) - (row.female_covered || 0),
+        sample_achieved: row.sample_achieved || 0
+      }));
+
       // Calculate summary totals
-      const summary = results.reduce((acc, row) => {
+      const summary = processedResults.reduce((acc, row) => {
         acc.total_sample_achieved += row.sample_achieved;
         acc.total_male_quota += row.male_min_sample;
         acc.total_female_quota += row.female_min_sample;
@@ -625,11 +640,12 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
         total_female_balance: 0
       });
 
+      // Calculate summary balances
       summary.total_male_balance = summary.total_male_quota - summary.total_male_covered;
       summary.total_female_balance = summary.total_female_quota - summary.total_female_covered;
 
       return {
-        constituencies: results,
+        constituencies: processedResults,
         summary
       };
     } catch (error) {

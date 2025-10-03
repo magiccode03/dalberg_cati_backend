@@ -1,0 +1,739 @@
+import { Router } from 'express';
+import { CatiSurveyCallingInterviewController } from '@/controllers/cati-survey-calling-interview.controller';
+import { requireAuthMiddleware } from '@/middleware/auth';
+import { validateQuery } from '@/middleware/validation';
+import { CatiSurveyCallingInterviewQueryDto } from '@/dto/cati-survey-calling-interview.dto';
+
+const router = Router();
+const catiSurveyCallingInterviewController = new CatiSurveyCallingInterviewController();
+
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     CatiSurveyCallingInterview:
+ *       type: object
+ *       properties:
+ *         id: { type: integer, description: "Primary key" }
+ *         survey_data_id: { type: integer, description: "Survey data ID" }
+ *         agency_id: { type: integer, nullable: true, description: "Agency ID" }
+ *         supervisor_id: { type: integer, nullable: true, description: "Supervisor ID" }
+ *         teleform_user_id: { type: integer, nullable: true, description: "Teleform user ID" }
+ *         generate_date: { type: string, format: date, nullable: true, description: "Generate date" }
+ *         track: { type: integer, description: "Track" }
+ *         calling_group: { type: integer, nullable: true, description: "Calling group" }
+ *         priority: { type: integer, description: "Priority" }
+ *         status: { type: integer, description: "Status (0=pending, 1=completed, etc.)" }
+ *         ac_code: { type: integer, nullable: true, description: "AC Code" }
+ *         part_no: { type: integer, nullable: true, description: "Part number" }
+ *         phone: { type: string, description: "Phone number" }
+ *         name: { type: string, nullable: true, description: "Name" }
+ *         q_name: { type: string, nullable: true, description: "Q Name" }
+ *         call_attempt: { type: integer, nullable: true, description: "Call attempt" }
+ *         call_received: { type: integer, description: "Call received" }
+ *         call_date: { type: string, format: date, nullable: true, description: "Call date" }
+ *         callid: { type: string, nullable: true, description: "Call ID" }
+ *         starttime: { type: integer, nullable: true, description: "Start time" }
+ *         endtime: { type: integer, nullable: true, description: "End time" }
+ *         survey_complete_date: { type: string, format: date-time, nullable: true, description: "Survey complete date" }
+ *         q_call_status: { type: integer, nullable: true, description: "Q Call status" }
+ *         q_consent: { type: integer, nullable: true, description: "Q Consent" }
+ *         q_age: { type: integer, nullable: true, description: "Q Age" }
+ *         q_locality: { type: integer, nullable: true, description: "Q Locality" }
+ *         q_register_voter: { type: integer, nullable: true, description: "Q Register voter" }
+ *         q_gender: { type: integer, nullable: true, description: "Q Gender" }
+ *         ac_name: { type: string, nullable: true, description: "AC Name (from JOIN)" }
+ *         ac_district_name: { type: string, nullable: true, description: "District Name (from JOIN)" }
+ *         ac_zone_name: { type: string, nullable: true, description: "Zone Name (from JOIN)" }
+ *         ac_mla_name: { type: string, nullable: true, description: "MLA Name (from JOIN)" }
+ *         ac_electorate: { type: integer, nullable: true, description: "Electorate (from JOIN)" }
+ *       required:
+ *         - id
+ *         - track
+ *         - priority
+ *         - status
+ *         - phone
+ *         - call_received
+ *     CatiSurveyCallingInterviewSummary:
+ *       type: object
+ *       properties:
+ *         total_interviews: { type: integer, example: 1000 }
+ *         interviews_by_status: { type: object, additionalProperties: { type: integer } }
+ *         interviews_by_ac: { type: object, additionalProperties: { type: integer } }
+ *         interviews_by_teleform_user: { type: object, additionalProperties: { type: integer } }
+ *         total_call_attempts: { type: integer, example: 5000 }
+ *         avg_call_attempts: { type: number, format: float, example: 5.5 }
+ *         completed_interviews: { type: integer, example: 800 }
+ *         pending_interviews: { type: integer, example: 150 }
+ *         rejected_interviews: { type: integer, example: 50 }
+ *         qc_pending_interviews: { type: integer, example: 100 }
+ *         qc_completed_interviews: { type: integer, example: 700 }
+ *     CatiSurveyCallingInterviewCallStats:
+ *       type: object
+ *       properties:
+ *         totalCallAttempts: { type: integer, example: 5000 }
+ *         averageCallAttempts: { type: number, format: float, example: 5.5 }
+ *         maxCallAttempts: { type: integer, example: 20 }
+ *         minCallAttempts: { type: integer, example: 0 }
+ *         totalCallsReceived: { type: integer, example: 3000 }
+ *         completedInterviews: { type: integer, example: 800 }
+ *         pendingInterviews: { type: integer, example: 150 }
+ *         rejectedInterviews: { type: integer, example: 50 }
+ *         qcPendingInterviews: { type: integer, example: 100 }
+ *         qcCompletedInterviews: { type: integer, example: 700 }
+ *         interviewsByStatus: { type: object, additionalProperties: { type: integer } }
+ *         interviewsByAC: { type: object, additionalProperties: { type: integer } }
+ */
+
+/**
+ * @swagger
+ * tags:
+ *   name: CATI Survey Calling Interview
+ *   description: CATI Database - Survey Calling Interview Management
+ */
+
+/**
+ * @swagger
+ * /api/cati/interviews:
+ *   get:
+ *     summary: Get all survey calling interviews with filters and pagination
+ *     description: Retrieve all survey calling interviews with optional filtering and pagination. Includes AC details via JOIN with survey_master_ac table.
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by teleform user ID
+ *         example: 123
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: integer
+ *         description: Filter by status (0=pending, 1=completed, etc.)
+ *         example: 0
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency ID
+ *         example: 1
+ *       - in: query
+ *         name: supervisor_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by supervisor ID
+ *         example: 456
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code
+ *         example: 1
+ *       - in: query
+ *         name: ac_name
+ *         schema:
+ *           type: string
+ *         description: Filter by AC name (partial match)
+ *         example: "Mekliganj"
+ *       - in: query
+ *         name: district_name
+ *         schema:
+ *           type: string
+ *         description: Filter by district name (partial match)
+ *         example: "Cooch Behar"
+ *       - in: query
+ *         name: zone_name
+ *         schema:
+ *           type: string
+ *         description: Filter by zone name (partial match)
+ *         example: "North Bengal"
+ *       - in: query
+ *         name: phone
+ *         schema:
+ *           type: string
+ *         description: Filter by phone number (partial match)
+ *         example: "9876543210"
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *         description: Filter by name (partial match)
+ *         example: "John Doe"
+ *       - in: query
+ *         name: min_call_attempt
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *         description: Minimum call attempts
+ *         example: 1
+ *       - in: query
+ *         name: max_call_attempt
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *         description: Maximum call attempts
+ *         example: 10
+ *       - in: query
+ *         name: call_received
+ *         schema:
+ *           type: integer
+ *         description: Filter by call received status
+ *         example: 1
+ *       - in: query
+ *         name: qc
+ *         schema:
+ *           type: integer
+ *         description: Filter by QC status
+ *         example: 0
+ *       - in: query
+ *         name: qc_status
+ *         schema:
+ *           type: integer
+ *         description: Filter by QC status
+ *         example: 1
+ *       - in: query
+ *         name: generate_date_from
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by generate date from
+ *         example: "2024-01-01"
+ *       - in: query
+ *         name: generate_date_to
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by generate date to
+ *         example: "2024-12-31"
+ *       - in: query
+ *         name: call_date_from
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by call date from
+ *         example: "2024-01-01"
+ *       - in: query
+ *         name: call_date_to
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by call date to
+ *         example: "2024-12-31"
+ *       - in: query
+ *         name: survey_complete_date_from
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by survey complete date from
+ *         example: "2024-01-01"
+ *       - in: query
+ *         name: survey_complete_date_to
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by survey complete date to
+ *         example: "2024-12-31"
+ *       - in: query
+ *         name: invalid_phone
+ *         schema:
+ *           type: integer
+ *         description: Filter by invalid phone status
+ *         example: 0
+ *       - in: query
+ *         name: reject_reason
+ *         schema:
+ *           type: integer
+ *         description: Filter by reject reason
+ *         example: 1
+ *       - in: query
+ *         name: recomplete
+ *         schema:
+ *           type: integer
+ *         description: Filter by recomplete status
+ *         example: 0
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 500
+ *           default: 50
+ *         description: Number of items per page (default 50 when no filters, 10 when filters applied)
+ *         example: 50
+ *       - in: query
+ *         name: sort_by
+ *         schema:
+ *           type: string
+ *           default: id
+ *         description: Field to sort by
+ *         example: "id"
+ *       - in: query
+ *         name: sort_order
+ *         schema:
+ *           type: string
+ *           enum: [ASC, DESC]
+ *           default: ASC
+ *         description: Sort order
+ *         example: "ASC"
+ *     responses:
+ *       200:
+ *         description: Interviews retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/CatiSurveyCallingInterview'
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 message:
+ *                   type: string
+ *                   example: "AC details retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/', 
+  requireAuthMiddleware,
+  validateQuery(CatiSurveyCallingInterviewQueryDto),
+  catiSurveyCallingInterviewController.getAllInterviews
+);
+
+/**
+ * @swagger
+ * /api/cati/interviews/teleform-user/{teleformUserId}:
+ *   get:
+ *     summary: Get interviews by teleform user ID and status
+ *     description: Retrieve interviews assigned to a specific teleform user with optional status filter
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: teleformUserId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Teleform user ID
+ *         example: 123
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *         description: Filter by status (0=pending, 1=completed, etc.)
+ *         example: 0
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *         description: Number of items per page
+ *         example: 10
+ *     responses:
+ *       200:
+ *         description: Interviews retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/CatiSurveyCallingInterview'
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 message:
+ *                   type: string
+ *                   example: "Interviews retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/teleform-user/:teleformUserId', 
+  requireAuthMiddleware,
+  catiSurveyCallingInterviewController.getInterviewsByTeleformUser
+);
+
+/**
+ * @swagger
+ * /api/cati/interviews/{id}:
+ *   get:
+ *     summary: Get interview by ID
+ *     description: Retrieve a specific interview by its ID with AC details
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Interview ID
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: Interview retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/CatiSurveyCallingInterview'
+ *                 message:
+ *                   type: string
+ *                   example: "Interview retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid ID
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Interview not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/:id', 
+  requireAuthMiddleware,
+  catiSurveyCallingInterviewController.getInterviewById
+);
+
+/**
+ * @swagger
+ * /api/cati/interviews/summary:
+ *   get:
+ *     summary: Get interview summary statistics
+ *     description: Retrieve summary statistics for interviews with optional filters
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by teleform user ID
+ *         example: 123
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency ID
+ *         example: 1
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code
+ *         example: 1
+ *       - in: query
+ *         name: generate_date_from
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by generate date from
+ *         example: "2024-01-01"
+ *       - in: query
+ *         name: generate_date_to
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by generate date to
+ *         example: "2024-12-31"
+ *     responses:
+ *       200:
+ *         description: Interview summary retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/CatiSurveyCallingInterviewSummary'
+ *                 message:
+ *                   type: string
+ *                   example: "Interview summary retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/summary', 
+  requireAuthMiddleware,
+  catiSurveyCallingInterviewController.getInterviewSummary
+);
+
+/**
+ * @swagger
+ * /api/cati/interviews/search:
+ *   get:
+ *     summary: Search interviews
+ *     description: Search interviews by name, phone, AC name, district name, or zone name
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Search term
+ *         example: "John"
+ *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by teleform user ID
+ *         example: 123
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: integer
+ *         description: Filter by status
+ *         example: 0
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *         description: Number of items per page
+ *         example: 10
+ *     responses:
+ *       200:
+ *         description: Interview search completed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/CatiSurveyCallingInterview'
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 message:
+ *                   type: string
+ *                   example: "Interview search completed successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Search term required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/search', 
+  requireAuthMiddleware,
+  catiSurveyCallingInterviewController.searchInterviews
+);
+
+/**
+ * @swagger
+ * /api/cati/interviews/call-stats:
+ *   get:
+ *     summary: Get interviews with call statistics
+ *     description: Retrieve interviews with detailed call statistics and analytics
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by teleform user ID
+ *         example: 123
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: integer
+ *         description: Filter by status
+ *         example: 0
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *         description: Number of items per page
+ *         example: 10
+ *     responses:
+ *       200:
+ *         description: Interviews with call statistics retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/CatiSurveyCallingInterview'
+ *                 callStats:
+ *                   $ref: '#/components/schemas/CatiSurveyCallingInterviewCallStats'
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 message:
+ *                   type: string
+ *                   example: "Interviews with call statistics retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/call-stats', 
+  requireAuthMiddleware,
+  catiSurveyCallingInterviewController.getInterviewsWithCallStats
+);
+
+export default router;

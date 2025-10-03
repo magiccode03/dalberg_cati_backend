@@ -1,5 +1,6 @@
 import { testMySQLConnection, closeMySQLConnection } from './mysql';
 import { testAnalyticsConnection, closeAnalyticsConnection } from './analytics';
+import { testCatiConnection, closeCatiConnection } from './cati';
 import { logger } from '@/utils/logger';
 
 /**
@@ -9,13 +10,15 @@ export const initializeDatabases = async (): Promise<boolean> => {
   try {
     logger.info('Initializing database connections...');
     
-    const [mysqlConnected, analyticsConnected] = await Promise.allSettled([
+    const [mysqlConnected, analyticsConnected, catiConnected] = await Promise.allSettled([
       testMySQLConnection(),
       testAnalyticsConnection(),
+      testCatiConnection(),
     ]);
 
     const mysqlSuccess = mysqlConnected.status === 'fulfilled' && mysqlConnected.value;
     const analyticsSuccess = analyticsConnected.status === 'fulfilled' && analyticsConnected.value;
+    const catiSuccess = catiConnected.status === 'fulfilled' && catiConnected.value;
 
     if (!mysqlSuccess) {
       logger.error('Failed to connect to MySQL');
@@ -23,8 +26,11 @@ export const initializeDatabases = async (): Promise<boolean> => {
     if (!analyticsSuccess) {
       logger.error('Failed to connect to Analytics database');
     }
+    if (!catiSuccess) {
+      logger.error('Failed to connect to CATI database');
+    }
 
-    const allConnected = mysqlSuccess && analyticsSuccess;
+    const allConnected = mysqlSuccess && analyticsSuccess && catiSuccess;
     
     if (allConnected) {
       logger.info('All database connections established successfully');
@@ -49,6 +55,7 @@ export const closeDatabases = async (): Promise<void> => {
     await Promise.allSettled([
       closeMySQLConnection(),
       closeAnalyticsConnection(),
+      closeCatiConnection(),
     ]);
     
     logger.info('All database connections closed');
@@ -63,21 +70,25 @@ export const closeDatabases = async (): Promise<void> => {
 export const healthCheckDatabases = async (): Promise<{
   mysql: boolean;
   analytics: boolean;
+  cati: boolean;
   overall: boolean;
 }> => {
   try {
-    const [mysqlHealth, analyticsHealth] = await Promise.allSettled([
+    const [mysqlHealth, analyticsHealth, catiHealth] = await Promise.allSettled([
       testMySQLConnection(),
       testAnalyticsConnection(),
+      testCatiConnection(),
     ]);
 
     const mysql = mysqlHealth.status === 'fulfilled' && mysqlHealth.value;
     const analytics = analyticsHealth.status === 'fulfilled' && analyticsHealth.value;
-    const overall = mysql && analytics;
+    const cati = catiHealth.status === 'fulfilled' && catiHealth.value;
+    const overall = mysql && analytics && cati;
 
     return {
       mysql,
       analytics,
+      cati,
       overall,
     };
   } catch (error) {
@@ -85,6 +96,7 @@ export const healthCheckDatabases = async (): Promise<{
     return {
       mysql: false,
       analytics: false,
+      cati: false,
       overall: false,
     };
   }
@@ -93,3 +105,4 @@ export const healthCheckDatabases = async (): Promise<{
 // Re-export all database utilities
 export * from './mysql';
 export * from './analytics';
+export * from './cati';
