@@ -322,4 +322,60 @@ export class MasterACCasteController {
       });
     }
   });
+
+  /**
+   * Get Master AC Caste data for update form
+   */
+  getMasterACCasteForUpdate = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid ID',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const masterACCaste = await this.masterACCasteService.getMasterACCasteById(id);
+      
+      if (!masterACCaste) {
+        return res.status(404).json({
+          success: false,
+          error: 'Master AC Caste not found',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      // Return only the fields that can be updated
+      const updateFormData = {
+        id: masterACCaste.id,
+        caste_name: masterACCaste.caste_name,
+        absoulte_caste: masterACCaste.absoulte_caste,
+        caste: masterACCaste.caste,
+        caste_code: masterACCaste.caste_code,
+        castecode: masterACCaste.castecode,
+        minsample: masterACCaste.minsample
+      };
+
+      res.json({
+        success: true,
+        data: updateFormData,
+        message: 'Master AC Caste data retrieved for update form',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    } catch (error) {
+      console.error('Error in getMasterACCasteForUpdate controller:', { error, id: req.params.id });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
 }

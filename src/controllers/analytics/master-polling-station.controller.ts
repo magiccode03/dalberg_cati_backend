@@ -281,4 +281,38 @@ export class MasterPollingStationController {
       return ResponseHelper.error(res, 'Internal server error', 500);
     }
   });
+
+  /**
+   * Get Master Polling Station data for update form
+   */
+  getMasterPollingStationForUpdate = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      
+      if (!id || isNaN(Number(id))) {
+        return ResponseHelper.error(res, 'Invalid ID', 400);
+      }
+
+      const pollingStation = await this.masterPollingStationService.getMasterPollingStationById(Number(id));
+      
+      if (!pollingStation) {
+        return ResponseHelper.error(res, 'Master Polling Station not found', 404);
+      }
+
+      // Return only the fields that can be updated
+      const updateFormData = {
+        id: pollingStation.id,
+        polling_station_name: pollingStation.polling_station_name,
+        polling_station_name_l2: pollingStation.polling_station_name_l2,
+        gps: pollingStation.gps,
+        gps_lat: pollingStation.gps_lat,
+        gps_lng: pollingStation.gps_lng
+      };
+
+      return ResponseHelper.success(res, updateFormData, 'Master Polling Station data retrieved for update form');
+    } catch (error) {
+      console.error('Error in getMasterPollingStationForUpdate controller:', error);
+      return ResponseHelper.error(res, 'Internal server error', 500);
+    }
+  });
 }
