@@ -2649,6 +2649,113 @@ router.get('/dashboard/master-ac/agency/:agency_id',
 /**
  * @swagger
  * /api/dashboard/master-ac/update/{ac_code}:
+ *   get:
+ *     summary: Get Master AC data for update form
+ *     description: Retrieve Master AC demographic data for populating the update form
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ac_code
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Assembly Constituency code to retrieve for update
+ *     responses:
+ *       200:
+ *         description: Master AC data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     ac_code:
+ *                       type: integer
+ *                       example: 1
+ *                     ac_name:
+ *                       type: string
+ *                       example: "Sample AC"
+ *                     male:
+ *                       type: number
+ *                       example: 52.5
+ *                     female:
+ *                       type: number
+ *                       example: 47.5
+ *                     rural:
+ *                       type: number
+ *                       example: 60.0
+ *                     urban:
+ *                       type: number
+ *                       example: 40.0
+ *                     sc:
+ *                       type: number
+ *                       example: 15.0
+ *                     st:
+ *                       type: number
+ *                       example: 8.0
+ *                     obc:
+ *                       type: number
+ *                       example: 35.0
+ *                     general:
+ *                       type: number
+ *                       example: 42.0
+ *                     hindu:
+ *                       type: number
+ *                       example: 80.0
+ *                     muslim:
+ *                       type: number
+ *                       example: 15.0
+ *                     christian:
+ *                       type: number
+ *                       example: 2.0
+ *                     sikh:
+ *                       type: number
+ *                       example: 1.5
+ *                     buddhist:
+ *                       type: number
+ *                       example: 0.5
+ *                     jain:
+ *                       type: number
+ *                       example: 0.5
+ *                     other_religion:
+ *                       type: number
+ *                       example: 0.5
+ *                     age_18_25:
+ *                       type: number
+ *                       example: 20.0
+ *                     age_26_35:
+ *                       type: number
+ *                       example: 25.0
+ *                     age_36_45:
+ *                       type: number
+ *                       example: 22.0
+ *                     age_46_55:
+ *                       type: number
+ *                       example: 18.0
+ *                     age_56_65:
+ *                       type: number
+ *                       example: 10.0
+ *                     age_66_plus:
+ *                       type: number
+ *                       example: 5.0
+ *                 message:
+ *                   type: string
+ *                   example: "Master AC data retrieved for update form"
+ *       400:
+ *         description: Bad request - Invalid AC code
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master AC not found
+ *       500:
+ *         description: Internal server error
  *   put:
  *     summary: Update Master AC demographic data
  *     description: Updates demographic data for a specific Assembly Constituency including gender, locality, social category, religion, and age group percentages
@@ -2832,6 +2939,11 @@ router.get('/dashboard/master-ac/agency/:agency_id',
  *       500:
  *         description: Server error
  */
+router.get('/dashboard/master-ac/update/:ac_code', 
+  requireAuthMiddleware,
+  masterACController.getMasterACForUpdate
+);
+
 router.put('/dashboard/master-ac/update/:ac_code', 
   requireAuthMiddleware,
   masterACController.updateMasterAC
@@ -3410,6 +3522,65 @@ router.get('/dashboard/master-ac-caste/code/:caste_code',
 /**
  * @swagger
  * /api/dashboard/master-ac-caste/update/{id}:
+ *   get:
+ *     summary: Get Master AC Caste data for update form
+ *     description: Retrieve Master AC Caste data for populating the update form
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Master AC Caste record ID to retrieve for update
+ *     responses:
+ *       200:
+ *         description: Master AC Caste data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     caste_name:
+ *                       type: string
+ *                       example: "General"
+ *                     absoulte_caste:
+ *                       type: number
+ *                       example: 100
+ *                     caste:
+ *                       type: number
+ *                       example: 25.5
+ *                     caste_code:
+ *                       type: number
+ *                       example: 1
+ *                     castecode:
+ *                       type: string
+ *                       example: "GEN"
+ *                     minsample:
+ *                       type: number
+ *                       example: 50
+ *                 message:
+ *                   type: string
+ *                   example: "Master AC Caste data retrieved for update form"
+ *       400:
+ *         description: Bad request - Invalid ID
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master AC Caste not found
+ *       500:
+ *         description: Internal server error
  *   put:
  *     summary: Update Master AC Caste data
  *     description: Updates caste-specific demographic data for a specific Master AC Caste record including caste names, absolute caste values, caste percentages, caste codes, and minimum sample requirements
@@ -3537,6 +3708,11 @@ router.get('/dashboard/master-ac-caste/code/:caste_code',
  *       500:
  *         description: Server error
  */
+router.get('/dashboard/master-ac-caste/update/:id', 
+  requireAuthMiddleware,
+  masterACCasteController.getMasterACCasteForUpdate
+);
+
 router.put('/dashboard/master-ac-caste/update/:id', 
   requireAuthMiddleware,
   masterACCasteController.updateMasterACCaste
@@ -4469,6 +4645,62 @@ router.get('/overview/interview-log',
 /**
  * @swagger
  * /api/dashboard/master-polling-station/update/{id}:
+ *   get:
+ *     summary: Get Master Polling Station data for update form
+ *     description: Retrieve polling station data for populating the update form
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Master Polling Station record ID to retrieve for update
+ *     responses:
+ *       200:
+ *         description: Master Polling Station data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     polling_station_name:
+ *                       type: string
+ *                       example: "Government School No. 1"
+ *                     polling_station_name_l2:
+ *                       type: string
+ *                       example: "Government School No. 1 L2"
+ *                     gps:
+ *                       type: string
+ *                       example: "28.6139 77.2090"
+ *                     gps_lat:
+ *                       type: number
+ *                       example: 28.6139
+ *                     gps_lng:
+ *                       type: number
+ *                       example: 77.2090
+ *                 message:
+ *                   type: string
+ *                   example: "Master Polling Station data retrieved for update form"
+ *       400:
+ *         description: Bad request - Invalid ID
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master Polling Station not found
+ *       500:
+ *         description: Internal server error
  *   put:
  *     summary: Update Master Polling Station by ID
  *     description: Update polling station information including station names, GPS coordinates, and location details
@@ -4565,6 +4797,11 @@ router.get('/overview/interview-log',
  *       500:
  *         description: Internal server error
  */
+router.get('/dashboard/master-polling-station/update/:id', 
+  requireAuthMiddleware,
+  asyncHandler(masterPollingStationController.getMasterPollingStationForUpdate)
+);
+
 router.put('/dashboard/master-polling-station/update/:id', 
   requireAuthMiddleware,
   asyncHandler(masterPollingStationController.updateMasterPollingStation)

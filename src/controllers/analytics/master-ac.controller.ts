@@ -554,4 +554,59 @@ export class MasterACController {
     }
   });
 
+  /**
+   * Get Master AC data for update form
+   */
+  getMasterACForUpdate = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const ac_code = parseInt(req.params.ac_code);
+      
+      if (isNaN(ac_code)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid AC code',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const masterAC = await this.masterACService.getMasterACById(ac_code);
+      
+      if (!masterAC) {
+        return res.status(404).json({
+          success: false,
+          error: 'Master AC not found',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      // Get demographic data for the update form
+      const demographics = await this.masterACService.getMasterACDemographics(ac_code);
+
+      // Return only the fields that can be updated
+      const updateFormData = {
+        ac_code: masterAC.ac_code,
+        ac_name: masterAC.ac_name,
+        ...demographics
+      };
+
+      res.json({
+        success: true,
+        data: updateFormData,
+        message: 'Master AC data retrieved for update form',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    } catch (error) {
+      logger.error('Error in getMasterACForUpdate controller:', { error, ac_code: req.params.ac_code });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
 }
