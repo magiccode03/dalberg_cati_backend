@@ -5002,8 +5002,8 @@ router.put('/dashboard/team-registration/newregistration/update/:agencyId',
  *               data_send_for_reqc:
  *                 type: integer
  *                 example: 1
- *                 description: "1 = Enable Re-QC, 2 = Disable Re-QC"
- *                 enum: [1, 2]
+ *                 description: "1 = Enable Re-QC, 0 = Disable Re-QC"
+ *                 enum: [0, 1]
  *     responses:
  *       200:
  *         description: Re-QC status updated successfully

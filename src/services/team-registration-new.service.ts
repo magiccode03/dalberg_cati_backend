@@ -63,8 +63,8 @@ export class TeamRegistrationNewService implements ITeamRegistrationNewService {
   async toggleReQCStatus(agencyId: number, dataSendForReQC: number): Promise<IReQCToggleResult> {
     try {
       // Validate Re-QC status value
-      if (![1, 2].includes(dataSendForReQC)) {
-        throw new Error('Invalid Re-QC status value. Must be 1 (Enable) or 2 (Disable)');
+      if (![0, 1].includes(dataSendForReQC)) {
+        throw new Error('Invalid Re-QC status value. Must be 1 (Enable) or 0 (Disable)');
       }
 
       return await this.teamRegistrationNewRepository.toggleReQCStatus(agencyId, dataSendForReQC);
