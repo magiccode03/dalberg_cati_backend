@@ -325,11 +325,11 @@ export class DemographicsCasteService {
         casteMapping[casteCount] = {
           label: caste.caste_name || '',
           code: caste.castecode || '0',
-          minsample: caste.minsample || 0,
-          universal_per: caste.caste || 0,
-          achievement: caste.achievement || 0,
-          difference: caste.difference || 0,
-          achievement_count: caste.achievement_count || 0
+          minsample: parseFloat(caste.minsample) || 0,
+          universal_per: parseFloat(caste.caste) || 0,
+          achievement: parseFloat(caste.achievement) || 0,
+          difference: parseFloat(caste.difference) || 0,
+          achievement_count: parseInt(caste.achievement_count) || 0
         };
       } else {
         // Aggregate remaining castes into "Others" slot
@@ -339,11 +339,11 @@ export class DemographicsCasteService {
           casteMapping[othersIndex].code = casteMapping[othersIndex].code === '0' 
             ? caste.castecode 
             : `${casteMapping[othersIndex].code},${caste.castecode}`;
-          casteMapping[othersIndex].minsample += caste.minsample || 0;
-          casteMapping[othersIndex].universal_per += caste.caste || 0;
-          casteMapping[othersIndex].achievement += caste.achievement || 0;
-          casteMapping[othersIndex].difference += caste.difference || 0;
-          casteMapping[othersIndex].achievement_count += caste.achievement_count || 0;
+          casteMapping[othersIndex].minsample += parseFloat(caste.minsample) || 0;
+          casteMapping[othersIndex].universal_per += parseFloat(caste.caste) || 0;
+          casteMapping[othersIndex].achievement += parseFloat(caste.achievement) || 0;
+          casteMapping[othersIndex].difference += parseFloat(caste.difference) || 0;
+          casteMapping[othersIndex].achievement_count += parseInt(caste.achievement_count) || 0;
         }
       }
       casteCount++;
@@ -360,11 +360,11 @@ export class DemographicsCasteService {
       rank,
       caste_name: mapping.label,
       castecode: mapping.code,
-      caste: mapping.universal_per,
+      caste: parseFloat(mapping.universal_per.toFixed(1)),
       minsample: mapping.minsample,
       achievement_count: mapping.achievement_count,
-      achievement: mapping.achievement,
-      difference: mapping.difference,
+      achievement: parseFloat(mapping.achievement.toFixed(1)),
+      difference: parseFloat(mapping.difference.toFixed(1)),
       status: mapping.difference > 0 ? 'met' : 'not_met',
       color_class: mapping.difference > 0 ? 'bg-castesuccess' : 'bg-castedanger'
     };
