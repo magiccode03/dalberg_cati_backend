@@ -3892,8 +3892,11 @@ router.get('/dashboard/gps-map/data',
  *                         properties:
  *                           status:
  *                             type: integer
+ *                             example: 10
  *                           status_name:
  *                             type: string
+ *                             example: "Valid"
+ *                       description: Available interview statuses with proper names
  *                     server_ids:
  *                       type: array
  *                       items:
