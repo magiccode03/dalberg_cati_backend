@@ -95,6 +95,24 @@ export const executeAnalyticsInsert = async (
 };
 
 /**
+ * Execute an update query
+ */
+export const executeAnalyticsUpdate = async (
+  query: string,
+  params: unknown[] = []
+): Promise<{ affectedRows: number }> => {
+  try {
+    const [result] = await analyticsPool.execute(query, params) as any;
+    return {
+      affectedRows: result.affectedRows
+    };
+  } catch (error) {
+    logger.error('Analytics update execution failed:', { query, params, error });
+    throw error;
+  }
+};
+
+/**
  * Execute a transaction
  */
 export const executeAnalyticsTransaction = async <T>(

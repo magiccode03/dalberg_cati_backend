@@ -84,3 +84,14 @@ export class MasterACIndexSearchQueryDto {
   @Max(100)
   limit?: number = 20;
 }
+
+// Update DTO for agency assignment
+export class MasterACIndexUpdateDto {
+  @Type(() => Number)
+  @IsNumber()
+  ac_code!: number;
+
+  @Type(() => Number)
+  @IsNumber()
+  agency_id!: number;
+}
