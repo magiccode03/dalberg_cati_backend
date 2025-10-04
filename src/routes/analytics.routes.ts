@@ -4467,6 +4467,110 @@ router.get('/overview/interview-log',
 );
 
 /**
+ * @swagger
+ * /api/dashboard/master-polling-station/update/{id}:
+ *   put:
+ *     summary: Update Master Polling Station by ID
+ *     description: Update polling station information including station names, GPS coordinates, and location details
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Master Polling Station record ID to update
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               polling_station_name:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Primary polling station name
+ *                 example: "Government School No. 1"
+ *               polling_station_name_l2:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Secondary polling station name (can be empty)
+ *                 example: "Government School No. 1 L2"
+ *               gps:
+ *                 type: string
+ *                 maxLength: 65
+ *                 description: GPS coordinates string
+ *                 example: "28.6139 77.2090"
+ *               gps_lat:
+ *                 type: number
+ *                 description: GPS latitude coordinate
+ *                 example: 28.6139
+ *               gps_lng:
+ *                 type: number
+ *                 description: GPS longitude coordinate
+ *                 example: 77.2090
+ *     responses:
+ *       200:
+ *         description: Master Polling Station updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Master Polling Station updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid input or validation errors
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                   example: ["Polling station name must be between 1 and 255 characters"]
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master Polling Station not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Master Polling Station not found"
+ *       500:
+ *         description: Internal server error
+ */
+router.put('/dashboard/master-polling-station/update/:id', 
+  requireAuthMiddleware,
+  asyncHandler(masterPollingStationController.updateMasterPollingStation)
+);
+
+/**
  * ========================================
  * DROPDOWN ROUTES
  * ========================================
