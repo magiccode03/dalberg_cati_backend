@@ -2648,6 +2648,197 @@ router.get('/dashboard/master-ac/agency/:agency_id',
 
 /**
  * @swagger
+ * /api/dashboard/master-ac/update/{ac_code}:
+ *   put:
+ *     summary: Update Master AC demographic data
+ *     description: Updates demographic data for a specific Assembly Constituency including gender, locality, social category, religion, and age group percentages
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ac_code
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Assembly Constituency code to update
+ *         example: 123
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               ac_name:
+ *                 type: string
+ *                 maxLength: 30
+ *                 description: AC name
+ *                 example: "Sample AC Name"
+ *               total_electorate:
+ *                 type: integer
+ *                 description: Total electorate count
+ *                 example: 150000
+ *               male:
+ *                 type: number
+ *                 description: Male percentage
+ *                 example: 52.5
+ *               female:
+ *                 type: number
+ *                 description: Female percentage
+ *                 example: 47.5
+ *               rural:
+ *                 type: number
+ *                 description: Rural percentage
+ *                 example: 65.0
+ *               urban:
+ *                 type: number
+ *                 description: Urban percentage
+ *                 example: 35.0
+ *               sc:
+ *                 type: number
+ *                 description: Scheduled Caste percentage
+ *                 example: 15.0
+ *               st:
+ *                 type: number
+ *                 description: Scheduled Tribe percentage
+ *                 example: 8.0
+ *               general_obc:
+ *                 type: number
+ *                 description: General/OBC percentage
+ *                 example: 77.0
+ *               hindu:
+ *                 type: number
+ *                 description: Hindu percentage
+ *                 example: 80.0
+ *               muslim:
+ *                 type: number
+ *                 description: Muslim percentage
+ *                 example: 15.0
+ *               christian:
+ *                 type: number
+ *                 description: Christian percentage
+ *                 example: 2.0
+ *               sikh:
+ *                 type: number
+ *                 description: Sikh percentage
+ *                 example: 1.0
+ *               buddhist:
+ *                 type: number
+ *                 description: Buddhist percentage
+ *                 example: 0.5
+ *               jain:
+ *                 type: number
+ *                 description: Jain percentage
+ *                 example: 0.5
+ *               religion_others:
+ *                 type: number
+ *                 description: Other religions percentage
+ *                 example: 0.5
+ *               religion_not_stated:
+ *                 type: number
+ *                 description: Religion not stated percentage
+ *                 example: 0.5
+ *               age_18_24:
+ *                 type: number
+ *                 description: Age 18-24 percentage
+ *                 example: 20.0
+ *               age_25_34:
+ *                 type: number
+ *                 description: Age 25-34 percentage
+ *                 example: 25.0
+ *               age_35_50:
+ *                 type: number
+ *                 description: Age 35-50 percentage
+ *                 example: 30.0
+ *               age_50_above:
+ *                 type: number
+ *                 description: Age 50+ percentage
+ *                 example: 25.0
+ *     responses:
+ *       200:
+ *         description: Master AC updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     ac_code:
+ *                       type: integer
+ *                       example: 123
+ *                     updated:
+ *                       type: boolean
+ *                       example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Master AC updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *                   example: "req-123"
+ *       400:
+ *         description: Validation error or invalid AC code
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       property:
+ *                         type: string
+ *                         example: "male"
+ *                       constraints:
+ *                         type: object
+ *                         example: {"isNumber": "male must be a number"}
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       404:
+ *         description: Master AC not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Master AC with code 123 not found"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.put('/dashboard/master-ac/update/:ac_code', 
+  requireAuthMiddleware,
+  masterACController.updateMasterAC
+);
+
+/**
+ * @swagger
  * /api/dashboard/master-ac/agencies:
  *   get:
  *     summary: Get Agency List (PRIMARY USED IN PMT DASHBOARD)

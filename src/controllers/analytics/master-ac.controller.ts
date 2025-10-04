@@ -10,7 +10,8 @@ import {
   MasterACListQueryDto,
   MasterACStatsQueryDto,
   MasterACDemographicsQueryDto,
-  MasterACByAgencyQueryDto
+  MasterACByAgencyQueryDto,
+  MasterACUpdateDto
 } from '@/dto/master-ac.dto';
 import { asyncHandler } from '@/utils/async-handler';
 import { logger } from '@/utils/logger';
@@ -455,6 +456,95 @@ export class MasterACController {
 
     } catch (error) {
       logger.error('Error in getMasterACSearch controller:', { error, query: req.query });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Update Master AC demographic data
+   * PUT /api/dashboard/master-ac/update/:ac_code
+   */
+  updateMasterAC = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const ac_code = parseInt(req.params.ac_code);
+      
+      if (isNaN(ac_code)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid AC code',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      // Validate request body
+      const updateDto = plainToClass(MasterACUpdateDto, req.body);
+      const errors = await validate(updateDto);
+      
+      if (errors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Validation failed',
+          details: errors.map(error => ({
+            property: error.property,
+            constraints: error.constraints
+          })),
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      // Check if at least one field is provided for update
+      const updateData = req.body;
+      const hasValidFields = Object.keys(updateData).some(key => 
+        updateData[key] !== undefined && updateData[key] !== null && updateData[key] !== ''
+      );
+
+      if (!hasValidFields) {
+        return res.status(400).json({
+          success: false,
+          error: 'At least one field must be provided for update',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterACService.updateMasterAC(ac_code, updateData);
+
+      if (result) {
+        res.json({
+          success: true,
+          data: { ac_code, updated: true },
+          message: 'Master AC updated successfully',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      } else {
+        res.status(404).json({
+          success: false,
+          error: 'Master AC not found or no changes made',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+    } catch (error) {
+      logger.error('Error in updateMasterAC controller:', { error, ac_code: req.params.ac_code, body: req.body });
+      
+      if (error.message && error.message.includes('not found')) {
+        return res.status(404).json({
+          success: false,
+          error: error.message,
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
       res.status(500).json({
         success: false,
         error: 'Internal server error',
