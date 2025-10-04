@@ -4523,6 +4523,46 @@ router.get('/dropdown/interviewers',
 );
 
 /**
+ * @swagger
+ * /api/dropdown/qc-agency:
+ *   get:
+ *     summary: Get all QC agencies for QC agency filter dropdown
+ *     description: Retrieve all active QC agencies for the QC agency filter dropdown with formatted display text
+ *     tags:
+ *       - Dropdown APIs
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: QC agencies retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: "success"
+ *                 data:
+ *                   type: object
+ *                   additionalProperties:
+ *                     type: string
+ *                   example:
+ *                     "1": "QC Agency A (supervisor1)"
+ *                     "2": "QC Agency B (supervisor2)"
+ *                     "3": "QC Agency C"
+ *                     "4": "Field QC Agency (field_supervisor)"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/dropdown/qc-agency', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getQCAgencies)
+);
+
+/**
  * ========================================
  * REJECTION REPORT ROUTES
  * ========================================
