@@ -53,10 +53,14 @@ export interface IMasterACIndexRepository {
   getMasterACIndexList(searchParams: IMasterACIndexSearch): Promise<IMasterACIndexList>;
   getMasterACIndexFilters(): Promise<IMasterACIndexFilters>;
   getMasterACIndexSearch(searchParams: { agency_id?: number, ac_code?: number, page: number, limit: number }): Promise<IMasterACIndexList>;
+  getMasterACForUpdate(ac_code: number): Promise<IMasterACIndex | null>;
+  updateMasterAC(ac_code: number, agency_id: number): Promise<boolean>;
 }
 
 export interface IMasterACIndexService {
   getMasterACIndexList(searchParams: IMasterACIndexSearch): Promise<IMasterACIndexList>;
   getMasterACIndexFilters(): Promise<IMasterACIndexFilters>;
   getMasterACIndexSearch(searchParams: { agency_id?: number, ac_code?: number, page: number, limit: number }): Promise<IMasterACIndexList>;
+  getMasterACForUpdate(ac_code: number): Promise<IMasterACIndex | null>;
+  updateMasterAC(ac_code: number, agency_id: number): Promise<boolean>;
 }

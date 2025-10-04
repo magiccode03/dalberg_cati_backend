@@ -4797,6 +4797,182 @@ router.get('/dashboard/master-ac-index/search',
   }
 );
 
+/**
+ * @swagger
+ * /api/dashboard/master-ac-index/acupdate:
+ *   get:
+ *     summary: Get Master AC data for update form (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve Master AC data for populating the agency assignment update form
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Assembly Constituency code to retrieve for update
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: Master AC data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     ac_code:
+ *                       type: integer
+ *                       example: 1
+ *                     ac_name:
+ *                       type: string
+ *                       example: "Sample AC"
+ *                     agency_id:
+ *                       type: integer
+ *                       example: 1
+ *                     agency_name:
+ *                       type: string
+ *                       example: "XYZ Agency"
+ *                     total_interview:
+ *                       type: integer
+ *                       example: 120
+ *                     valid_interview:
+ *                       type: integer
+ *                       example: 100
+ *                 message:
+ *                   type: string
+ *                   example: "Master AC data retrieved for update form"
+ *       400:
+ *         description: Bad request - Invalid AC code
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master AC not found
+ *       500:
+ *         description: Internal server error
+ *   put:
+ *     summary: Update Master AC agency assignment (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Updates the agency assignment for a specific Assembly Constituency
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Assembly Constituency code to update
+ *         example: 123
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - agency_id
+ *             properties:
+ *               agency_id:
+ *                 type: integer
+ *                 description: Agency ID to assign to the AC
+ *                 example: 5
+ *           examples:
+ *             example1:
+ *               summary: Update AC agency assignment
+ *               value:
+ *                 agency_id: 5
+ *     responses:
+ *       200:
+ *         description: Master AC agency updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     ac_code:
+ *                       type: integer
+ *                       example: 123
+ *                     agency_id:
+ *                       type: integer
+ *                       example: 5
+ *                     updated:
+ *                       type: boolean
+ *                       example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Master AC agency updated successfully"
+ *       400:
+ *         description: Bad request - Invalid AC code or validation failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       property:
+ *                         type: string
+ *                         example: "agency_id"
+ *                       constraints:
+ *                         type: object
+ *                         example: {"isInt": "Agency ID must be an integer"}
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master AC not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Master AC not found"
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-ac-index/acupdate', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterACIndexController();
+    await controller.getMasterACForUpdate(req, res, next);
+  }
+);
+
+router.put('/dashboard/master-ac-index/acupdate', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterACIndexController();
+    await controller.updateMasterAC(req, res, next);
+  }
+);
+
 
 // ==================== TEAM REGISTRATION ROUTES ====================
 
