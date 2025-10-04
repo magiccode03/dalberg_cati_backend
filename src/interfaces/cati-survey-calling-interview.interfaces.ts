@@ -282,20 +282,63 @@ export interface ICatiSurveyCallingInterview {
   q30a_4_4: number | null;
   q30a_4_5: number | null;
   q30a_4_other: string | null;
+
+  // Joined fields from survey_master_ac table
+  zone_code_custom?: number | null;
+  zone_name_custom?: string | null;
+  zone_code?: number | null;
+  zone_name?: string | null;
+  district_code?: number | null;
+  district_name?: string | null;
+  pc_code?: number | null;
+  pc_name?: string | null;
+  ac_name?: string | null;
+  mla_name?: string | null;
+  electorate?: number | null;
+  winner_2014?: string | null;
+  tdp_2014?: number | null;
+  bjp_2014?: number | null;
+  ysrcp_2014?: number | null;
+  inc_2014?: number | null;
+  jsp_2014?: number | null;
+  others_2014?: number | null;
+  nota_2014?: number | null;
+  total_count?: number | null;
+  winner_2019_ae?: string | null;
+  tdp_margin_2019_ae?: number | null;
+  tdp_2019_ae?: number | null;
+  ysrcp_2019_ae?: number | null;
+  inc_2019_ae?: number | null;
+  jsp_2019_ae?: number | null;
+  bjp_2019_ae?: number | null;
+      others_2019_ae?: number | null;
+      nota_2019_ae?: number | null;
+      calling_data?: number | null;
+  total_data?: number | null;
+  assigned_data?: number | null;
+  pending_data?: number | null;
+  complete_data?: number | null;
+  call_status1?: number | null;
+  call_status2?: number | null;
+  call_status3?: number | null;
+  call_status4?: number | null;
+  data_maharastra1?: number | null;
+  data_maharastra2?: number | null;
+  reject_call?: number | null;
+  incomplete_call?: number | null;
+  success_interview?: number | null;
+  success_interview_below_18?: number | null;
+  data_in_file?: number | null;
+  data_available?: number | null;
+  date_of_election?: Date | null;
+  last_date_of_cati?: Date | null;
+  tdp_margin_weight?: number | null;
+  tdp_margin_nonweight?: number | null;
+  tdp_margin_weight_2019?: number | null;
+  tdp_margin_nonweight_2019?: number | null;
 }
 
-/**
- * CATI Survey Calling Interview with AC Details Interface
- * Extended interface that includes AC details from survey_master_ac table
- */
-export interface ICatiSurveyCallingInterviewWithAC extends ICatiSurveyCallingInterview {
-  /** AC Details from survey_master_ac table */
-  ac_name: string | null;
-  ac_district_name: string | null;
-  ac_zone_name: string | null;
-  ac_mla_name: string | null;
-  ac_electorate: number | null;
-}
+// Note: ICatiSurveyCallingInterviewWithAC interface removed - all AC fields now included in main ICatiSurveyCallingInterview interface
 
 /**
  * CATI Survey Calling Interview Query Parameters Interface
@@ -397,7 +440,7 @@ export interface ICatiSurveyCallingInterviewResponse {
   success: boolean;
 
   /** Data payload */
-  data: ICatiSurveyCallingInterviewWithAC | ICatiSurveyCallingInterviewWithAC[];
+  data: ICatiSurveyCallingInterview | ICatiSurveyCallingInterview[];
 
   /** Message */
   message: string;

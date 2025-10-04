@@ -51,6 +51,11 @@ const environmentSchema = z.object({
   EXTERNAL_API_BASE_URL: z.string().url().optional(),
   EXTERNAL_API_KEY: z.string().optional(),
 
+  // Sarv Click-to-Call Configuration
+  SARV_CTC_BASE_URL: z.string().url(),
+  SARV_CTC_USER_ID: z.string().min(1),
+  SARV_CTC_TOKEN: z.string().min(1),
+
   // CORS Configuration
   CORS_ORIGIN: z.string().default('http://localhost:3000'),
   CORS_CREDENTIALS: z.coerce.boolean().default(true),
@@ -120,6 +125,17 @@ export const databaseConfig = {
     username: env.CATI_DB_USERNAME,
     password: env.CATI_DB_PASSWORD,
     ssl: env.CATI_DB_SSL,
+  },
+} as const;
+
+/**
+ * External API configurations
+ */
+export const externalApiConfig = {
+  sarvCtc: {
+    baseUrl: env.SARV_CTC_BASE_URL,
+    userId: env.SARV_CTC_USER_ID,
+    token: env.SARV_CTC_TOKEN,
   },
 } as const;
 
