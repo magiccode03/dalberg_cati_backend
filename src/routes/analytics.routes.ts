@@ -104,6 +104,8 @@ import { InterviewDateWiseDto } from '@/dto/dataquality/interview-date-wise.dto'
 import { EnumeratorWiseDto } from '@/dto/dataquality/enumerator-wise.dto';
 import { AssignedAcReportDto } from '@/dto/dataquality/assigned-ac-report.dto';
 import { DemographicPCDto } from '@/dto/dataquality/demographic-pc.dto';
+import { gpsMapController as dataQualityGpsController } from '@/controllers/dataquality/gps-map.controller';
+import { GpsMapQueryDto } from '@/dto/dataquality/gps-map.dto';
 import {
   getProgressReport
 } from '@/controllers/analytics/reports.controller';
@@ -5223,6 +5225,27 @@ router.get('/overview/interview-log',
   requireAuthMiddleware,
   validateQuery(InterviewLogQueryDto),
   asyncHandler(interviewLogController.getInterviewLogs)
+);
+
+/**
+ * GET /api/progress/gpsmap
+ * Get GPS map data with interview markers
+ * PRIMARY USED IN PMT DASHBOARD - GPS mapping functionality
+ */
+router.get('/progress/gpsmap', 
+  requireAuthMiddleware,
+  validateQuery(GpsMapQueryDto),
+  asyncHandler(dataQualityGpsController.getGpsMapData)
+);
+
+/**
+ * GET /api/progress/gpsmap/interviewdetail
+ * Get detailed interview information for map info window
+ * PRIMARY USED IN PMT DASHBOARD - GPS mapping functionality
+ */
+router.get('/progress/gpsmap/interviewdetail', 
+  requireAuthMiddleware,
+  asyncHandler(dataQualityGpsController.getInterviewDetail)
 );
 
 export default router;
