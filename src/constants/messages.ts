@@ -232,6 +232,76 @@ export const MESSAGES = {
   },
 
   // =============================================================================
+  // WEBHOOK MESSAGES
+  // =============================================================================
+  WEBHOOK: {
+    // Success Messages
+    SUCCESS: {
+      WEBHOOK_VERIFIED: 'Webhook verified successfully',
+      CALL_REPORT_PROCESSED: 'Call report processed successfully',
+      CALL_REPORTS_RETRIEVED: 'Call reports retrieved successfully',
+      CALL_REPORT_RETRIEVED: 'Call report retrieved successfully',
+      CALL_STATUS_SUMMARY_RETRIEVED: 'Call status summary retrieved successfully',
+      AGENT_PERFORMANCE_RETRIEVED: 'Agent performance data retrieved successfully',
+      CAMPAIGN_ANALYSIS_RETRIEVED: 'Campaign analysis data retrieved successfully',
+      HEALTH_CHECK_PASSED: 'Webhook service is healthy',
+    },
+
+    // Error Messages
+    ERROR: {
+      WEBHOOK_VERIFICATION_FAILED: 'Webhook verification failed',
+      CALL_REPORT_PROCESSING_FAILED: 'Call report processing failed',
+      CALL_REPORT_NOT_FOUND: 'Call report not found',
+      INVALID_PAYLOAD: 'Invalid webhook payload',
+      INTERNAL_ERROR: 'Internal server error',
+      DATABASE_ERROR: 'Database error occurred',
+      VALIDATION_ERROR: 'Validation error',
+    },
+
+    // Validation Messages
+    VALIDATION: {
+      VALIDATION_ERROR: 'Validation error',
+    },
+  },
+
+  // =============================================================================
+  // CLICK-TO-CALL MESSAGES
+  // =============================================================================
+  CLICK_TO_CALL: {
+    // Success Messages
+    SUCCESS: {
+      CALL_INITIATED: 'Click-to-call initiated successfully',
+      PHONE_VALIDATED: 'Phone number validated successfully',
+      STATS_RETRIEVED: 'Click-to-call statistics retrieved successfully',
+      HISTORY_RETRIEVED: 'Call history retrieved successfully',
+      PHONE_FORMATTED: 'Phone number formatted successfully',
+    },
+
+    // Error Messages
+    ERROR: {
+      CALL_INITIATION_FAILED: 'Failed to initiate click-to-call',
+      INVALID_PHONE_FORMAT: 'Invalid phone number format',
+      EXTERNAL_SERVICE_ERROR: 'External service error',
+      PHONE_VALIDATION_FAILED: 'Phone validation failed',
+      STATS_RETRIEVAL_FAILED: 'Failed to retrieve statistics',
+      HISTORY_RETRIEVAL_FAILED: 'Failed to retrieve call history',
+      INTERNAL_ERROR: 'Internal server error',
+      MISSING_CREDENTIALS: 'Missing API credentials',
+      NETWORK_ERROR: 'Network error occurred',
+      TIMEOUT_ERROR: 'Request timeout',
+    },
+
+    // Validation Messages
+    VALIDATION: {
+      FROM_PHONE_REQUIRED: 'From phone number is required',
+      TO_PHONE_REQUIRED: 'To phone number is required',
+      INVALID_PHONE_FORMAT: 'Invalid phone number format',
+      PHONE_TOO_SHORT: 'Phone number is too short',
+      PHONE_TOO_LONG: 'Phone number is too long',
+    },
+  },
+
+  // =============================================================================
   // PAGE MANAGEMENT MESSAGES
   // =============================================================================
   PAGE: {
