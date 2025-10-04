@@ -255,4 +255,39 @@ export class TeamRegistrationNewController {
       });
     }
   });
+
+  /**
+   * Get dropdown options for team registration form
+   */
+  getDropdownOptions = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const dropdownOptions = {
+        show_second_level_column: [
+          { value: 1, label: 'Yes' },
+          { value: 0, label: 'No' }
+        ],
+        status: [
+          { value: 1, label: 'Active' },
+          { value: 2, label: 'Inactive' }
+        ]
+      };
+
+      res.json({
+        success: true,
+        data: dropdownOptions,
+        message: 'Dropdown options retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getDropdownOptions controller:', { error });
+      res.status(500).json({
+        success: false,
+        error: error instanceof Error ? error.message : 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
 }

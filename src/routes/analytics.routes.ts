@@ -4716,6 +4716,71 @@ router.get('/dashboard/team-registration/qc-agencies',
 
 /**
  * @swagger
+ * /api/dashboard/team-registration/newregistration/dropdown-options:
+ *   get:
+ *     summary: Get dropdown options for team registration form (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Dropdown options retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     show_second_level_column:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           value:
+ *                             type: integer
+ *                             example: 1
+ *                           label:
+ *                             type: string
+ *                             example: "Yes"
+ *                     status:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           value:
+ *                             type: integer
+ *                             example: 1
+ *                           label:
+ *                             type: string
+ *                             example: "Active"
+ *                 message:
+ *                   type: string
+ *                   example: "Dropdown options retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/team-registration/newregistration/dropdown-options',
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationNewController();
+    await controller.getDropdownOptions(req, res, next);
+  }
+);
+
+/**
+ * @swagger
  * /api/dashboard/team-registration/newregistration/{agencyId}:
  *   get:
  *     summary: Get team registration by agency ID (PRIMARY USED IN PMT DASHBOARD)
@@ -5008,6 +5073,7 @@ router.post('/dashboard/team-registration/newregistration/toggle-reqc',
     await controller.toggleReQCStatus(req, res, next);
   }
 );
+
 
 /**
  * @swagger
