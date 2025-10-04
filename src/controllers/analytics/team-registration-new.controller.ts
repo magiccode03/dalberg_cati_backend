@@ -6,7 +6,7 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '@/utils/async-handler';
 import { ITeamRegistrationNewService } from '@/interfaces/team-registration-new.interfaces';
-import { TeamRegistrationNewDto } from '@/dto/team-registration-new.dto';
+import { TeamRegistrationNewDto, TeamRegistrationUpdateDto, ReQCToggleDto } from '@/dto/team-registration-new.dto';
 import { validate } from 'class-validator';
 import { plainToClass } from 'class-transformer';
 
@@ -102,6 +102,151 @@ export class TeamRegistrationNewController {
 
     } catch (error) {
       console.error('Error in getQCAgencies controller:', { error });
+      res.status(500).json({
+        success: false,
+        error: error instanceof Error ? error.message : 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Get team registration by agency ID
+   */
+  getTeamRegistrationById = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { agencyId } = req.params;
+      const agencyIdNum = parseInt(agencyId, 10);
+
+      if (isNaN(agencyIdNum)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid agency ID',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const registration = await this.teamRegistrationNewService.getTeamRegistrationById(agencyIdNum);
+
+      if (!registration) {
+        return res.status(404).json({
+          success: false,
+          error: 'Team registration not found',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      res.json({
+        success: true,
+        data: registration,
+        message: 'Team registration retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getTeamRegistrationById controller:', { error, params: req.params });
+      res.status(500).json({
+        success: false,
+        error: error instanceof Error ? error.message : 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Update team registration
+   */
+  updateTeamRegistration = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { agencyId } = req.params;
+      const agencyIdNum = parseInt(agencyId, 10);
+
+      if (isNaN(agencyIdNum)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid agency ID',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const updateDto = plainToClass(TeamRegistrationUpdateDto, req.body);
+      const validationErrors = await validate(updateDto);
+
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Validation failed',
+          details: validationErrors.map(err => ({
+            field: err.property,
+            errors: Object.values(err.constraints || {})
+          })),
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.teamRegistrationNewService.updateTeamRegistration(agencyIdNum, updateDto);
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Team registration updated successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in updateTeamRegistration controller:', { error, body: req.body, params: req.params });
+      res.status(500).json({
+        success: false,
+        error: error instanceof Error ? error.message : 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Toggle Re-QC status for agency
+   */
+  toggleReQCStatus = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const toggleDto = plainToClass(ReQCToggleDto, req.body);
+      const validationErrors = await validate(toggleDto);
+
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Validation failed',
+          details: validationErrors.map(err => ({
+            field: err.property,
+            errors: Object.values(err.constraints || {})
+          })),
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const { agency_id, data_send_for_reqc } = toggleDto;
+
+      const result = await this.teamRegistrationNewService.toggleReQCStatus(agency_id, data_send_for_reqc);
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Re-QC status updated successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in toggleReQCStatus controller:', { error, body: req.body });
       res.status(500).json({
         success: false,
         error: error instanceof Error ? error.message : 'Internal server error',
