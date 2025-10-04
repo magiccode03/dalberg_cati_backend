@@ -4716,6 +4716,301 @@ router.get('/dashboard/team-registration/qc-agencies',
 
 /**
  * @swagger
+ * /api/dashboard/team-registration/newregistration/{agencyId}:
+ *   get:
+ *     summary: Get team registration by agency ID (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: agencyId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Agency ID
+ *     responses:
+ *       200:
+ *         description: Team registration retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agency_name:
+ *                       type: string
+ *                       example: "Kadence"
+ *                     qc_agency_id:
+ *                       type: integer
+ *                       example: 10
+ *                     show_second_level_column:
+ *                       type: integer
+ *                       example: 1
+ *                     status:
+ *                       type: integer
+ *                       example: 1
+ *                     qa_id:
+ *                       type: integer
+ *                       example: 11
+ *                     unique_id:
+ *                       type: string
+ *                       example: "kadence_user"
+ *                     first_name:
+ *                       type: string
+ *                       example: "John"
+ *                     last_name:
+ *                       type: string
+ *                       example: "Doe"
+ *                     email:
+ *                       type: string
+ *                       example: "john.doe@example.com"
+ *                 message:
+ *                   type: string
+ *                   example: "Team registration retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       404:
+ *         description: Team registration not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/team-registration/newregistration/:agencyId',
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationNewController();
+    await controller.getTeamRegistrationById(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/team-registration/newregistration/update/{agencyId}:
+ *   put:
+ *     summary: Update team registration by agency ID (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: agencyId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Agency ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - agency_name
+ *               - qc_agency_id
+ *               - show_second_level_column
+ *               - status
+ *               - qa_id
+ *               - unique_id
+ *               - first_name
+ *               - last_name
+ *               - email
+ *             properties:
+ *               agency_name:
+ *                 type: string
+ *                 example: "Updated Agency"
+ *               qc_agency_id:
+ *                 type: integer
+ *                 example: 10
+ *               show_second_level_column:
+ *                 type: integer
+ *                 example: 1
+ *                 description: "1 = Yes, 2 = No"
+ *               status:
+ *                 type: integer
+ *                 example: 1
+ *                 description: "1 = Active, 0 = Inactive"
+ *               qa_id:
+ *                 type: integer
+ *                 example: 11
+ *               unique_id:
+ *                 type: string
+ *                 example: "updated_user"
+ *               first_name:
+ *                 type: string
+ *                 example: "Jane"
+ *               last_name:
+ *                 type: string
+ *                 example: "Smith"
+ *               email:
+ *                 type: string
+ *                 example: "jane.smith@example.com"
+ *               password:
+ *                 type: string
+ *                 example: "newpassword123"
+ *                 description: "Optional - only include if updating password"
+ *     responses:
+ *       200:
+ *         description: Team registration updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agencyId:
+ *                       type: integer
+ *                       example: 10
+ *                     userId:
+ *                       type: integer
+ *                       example: 6
+ *                     agency_name:
+ *                       type: string
+ *                       example: "Updated Agency"
+ *                     unique_id:
+ *                       type: string
+ *                       example: "updated_user"
+ *                     message:
+ *                       type: string
+ *                       example: "Team registration updated successfully"
+ *                 message:
+ *                   type: string
+ *                   example: "Team registration updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Validation error or invalid agency ID
+ *       404:
+ *         description: Team registration not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.put('/dashboard/team-registration/newregistration/update/:agencyId',
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationNewController();
+    await controller.updateTeamRegistration(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/team-registration/newregistration/toggle-reqc:
+ *   post:
+ *     summary: Toggle Re-QC status for agency (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - agency_id
+ *               - data_send_for_reqc
+ *             properties:
+ *               agency_id:
+ *                 type: integer
+ *                 example: 10
+ *                 description: Agency ID
+ *               data_send_for_reqc:
+ *                 type: integer
+ *                 example: 1
+ *                 description: "1 = Enable Re-QC, 2 = Disable Re-QC"
+ *                 enum: [1, 2]
+ *     responses:
+ *       200:
+ *         description: Re-QC status updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agencyId:
+ *                       type: integer
+ *                       example: 10
+ *                     data_send_for_reqc:
+ *                       type: integer
+ *                       example: 1
+ *                     message:
+ *                       type: string
+ *                       example: "Re-QC status enabled for agency: Test Agency"
+ *                 message:
+ *                   type: string
+ *                   example: "Re-QC status updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Validation error or invalid parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       field:
+ *                         type: string
+ *                       errors:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *       404:
+ *         description: Agency not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.post('/dashboard/team-registration/newregistration/toggle-reqc',
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationNewController();
+    await controller.toggleReQCStatus(req, res, next);
+  }
+);
+
+/**
+ * @swagger
  * /api/dashboard/team-registration/filters:
  *   get:
  *     summary: Get Team Registration filter options for dropdowns (PRIMARY USED IN PMT DASHBOARD)
