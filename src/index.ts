@@ -30,6 +30,7 @@ import clickToCallRoutes from '@/routes/click-to-call.routes';
 import findingsRoutes from '@/routes/fd/findings.routes';
 import internalDashboardRoutes from '@/routes/fd/internal-dashboard.routes';
 import interviewAudioRoutes from '@/routes/fd/interviewaudio.routes';
+import dataqualityRoutes from '@/routes/dataquality/dataquality.routes';
 import debugRoutes from '@/routes/debug.routes';
 
 /**
@@ -111,6 +112,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/click-to-call', clickToCallRoutes); // Sarv Click-to-Call Integration - Phone Call Management
     app.use('/api/fd/internal-dashboard', internalDashboardRoutes); // Internal Dashboard - PMT vs Client Portal Data Comparison
     app.use('/api/fd/interviewaudio', interviewAudioRoutes); // Interview Audio - Audio QC Management
+    app.use('/api', dataqualityRoutes); // Data Quality Analytics - QC User Registration and Management
     app.use('/api/debug', debugRoutes); // Debug routes for testing
     app.use('/', systemRoutes);
 

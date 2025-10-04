@@ -3,10 +3,12 @@ import { AuthenticatedRequest } from '@/types';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 import { QCUserRegistrationService } from '@/services/dataquality/qc-user-registration.service';
-import { IQCUserRegistrationResponse, IQCUserFilters } from '@/interfaces/dataquality/qc-user-registration.interfaces';
+import { IQCUserRegistrationResponse, IQCUserFilters, IQCUserUpdateResult } from '@/interfaces/dataquality/qc-user-registration.interfaces';
+import { QCUserUpdateDto } from '@/dto/dataquality/qc-user-registration.dto';
+import { validate } from 'class-validator';
 
 const qcUserRegistrationService = new QCUserRegistrationService();
-
+  
 /**
  * @swagger
  * /api/qc-user-registration:
@@ -281,6 +283,415 @@ export const getQCUserRegistration = async (req: AuthenticatedRequest, res: Resp
     return ResponseHelper.success(res, response, 'QC user registration data retrieved successfully');
   } catch (error) {
     logger.error('Error fetching QC user registration data:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/qc-user-registration/{qcUserId}:
+ *   put:
+ *     summary: Update QC user registration information (PRIMARY USED IN PMT DASHBOARD)
+ *     description: |
+ *       Updates an existing Quality Control (QC) user's information including permissions and status.
+ *       
+ *       **Required Fields:**
+ *       - `qc_id`: Unique QC identifier
+ *       - `name`: QC user name
+ *       - `mobile_number`: Contact number (10 digits)
+ *       - `status`: User status (1=Active, 2=Inactive)
+ *       
+ *       **Optional Permission Fields:**
+ *       - `audio`: Audio QC permission (0=Disabled, 1=Enabled)
+ *       - `gps`: GPS QC permission (0=Disabled, 1=Enabled)
+ *       - `clientaudiocheck`: Re-checking permission (0=Disabled, 1=Enabled)
+ *       - `tele`: Tele QC permission (0=Disabled, 1=Enabled)
+ *       
+ *       **Validation Rules:**
+ *       - QC ID must be unique across all users
+ *       - Mobile number must be exactly 10 digits
+ *       - Status must be 1 (Active) or 2 (Inactive)
+ *       - Permission fields default to 0 (Disabled) if not provided
+ *       
+ *       **Database Updates:**
+ *       - Updates `qc_user` table with new information
+ *       - Validates QC ID uniqueness
+ *       - Updates timestamp automatically
+ *     tags: [QC User Registration]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: qcUserId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: QC user ID to update
+ *         example: 1
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - qc_id
+ *               - name
+ *               - mobile_number
+ *               - status
+ *             properties:
+ *               qc_id:
+ *                 type: integer
+ *                 example: 101
+ *                 description: Unique QC identifier
+ *               name:
+ *                 type: string
+ *                 example: "John Doe"
+ *                 description: QC user name (max 60 characters)
+ *               mobile_number:
+ *                 type: string
+ *                 example: "9876543210"
+ *                 description: Mobile number (exactly 10 digits)
+ *               status:
+ *                 type: integer
+ *                 example: 1
+ *                 description: User status (1=Active, 2=Inactive)
+ *                 enum: [1, 2]
+ *               audio:
+ *                 type: integer
+ *                 example: 1
+ *                 description: Audio QC permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *               gps:
+ *                 type: integer
+ *                 example: 1
+ *                 description: GPS QC permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *               clientaudiocheck:
+ *                 type: integer
+ *                 example: 0
+ *                 description: Re-checking permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *               tele:
+ *                 type: integer
+ *                 example: 0
+ *                 description: Tele QC permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *     responses:
+ *       200:
+ *         description: QC user updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: number
+ *                       example: 1
+ *                     qc_id:
+ *                       type: number
+ *                       example: 101
+ *                     name:
+ *                       type: string
+ *                       example: "John Doe"
+ *                     mobile_number:
+ *                       type: string
+ *                       example: "9876543210"
+ *                     status:
+ *                       type: number
+ *                       example: 1
+ *                     audio:
+ *                       type: number
+ *                       example: 1
+ *                     gps:
+ *                       type: number
+ *                       example: 1
+ *                     tele:
+ *                       type: number
+ *                       example: 0
+ *                     clientaudiocheck:
+ *                       type: number
+ *                       example: 0
+ *                     updated_at:
+ *                       type: string
+ *                       format: date-time
+ *                       example: "2024-01-15T10:30:00Z"
+ *                 message:
+ *                   type: string
+ *                   example: "QC user updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - validation errors
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 errors:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       field:
+ *                         type: string
+ *                         example: "mobile_number"
+ *                       message:
+ *                         type: string
+ *                         example: "Mobile number must be exactly 10 digits"
+ *       404:
+ *         description: QC user not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: "QC user not found"
+ *       409:
+ *         description: Conflict - QC ID already exists
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: "QC ID already exists. Please choose a different QC ID."
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const updateQCUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const qcUserId = parseInt(req.params.qcUserId, 10);
+    
+    // Validate QC user ID
+    if (!qcUserId || qcUserId <= 0) {
+      return ResponseHelper.badRequest(res, 'Invalid QC user ID');
+    }
+
+    logger.info('Updating QC user', { qcUserId, userId: req.user?.id });
+
+    // Create DTO and validate
+    const updateDto = new QCUserUpdateDto();
+    Object.assign(updateDto, req.body);
+
+    const validationErrors = await validate(updateDto);
+    if (validationErrors.length > 0) {
+      const errorMessages = validationErrors.map(error => ({
+        field: error.property,
+        message: Object.values(error.constraints || {}).join(', ')
+      }));
+
+      return ResponseHelper.badRequest(res, 'Validation failed');
+    }
+
+    // Call service to update QC user
+    const result: IQCUserUpdateResult = await qcUserRegistrationService.updateQCUser(qcUserId, updateDto);
+
+    if (!result.success) {
+      if (result.message.includes('not found')) {
+        return ResponseHelper.notFound(res, result.message);
+      } else if (result.message.includes('already exists')) {
+        return ResponseHelper.conflict(res, result.message);
+      } else {
+        return ResponseHelper.badRequest(res, result.message);
+      }
+    }
+
+    logger.info('QC user updated successfully', { 
+      qcUserId, 
+      userId: req.user?.id,
+      updatedData: result.data
+    });
+
+    return ResponseHelper.success(res, result.data, result.message);
+  } catch (error) {
+    logger.error('Error updating QC user:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/qc-user-registration/{qcUserId}:
+ *   get:
+ *     summary: Get QC user by ID (PRIMARY USED IN PMT DASHBOARD)
+ *     description: |
+ *       Retrieves a single Quality Control (QC) user's information by their ID.
+ *       This endpoint is used to fetch existing QC user data for editing/updating purposes.
+ *       
+ *       **Use Cases:**
+ *       - Load existing QC user data for editing
+ *       - Display current QC user information
+ *       - Pre-populate update forms with current values
+ *       
+ *       **Response includes:**
+ *       - Basic user information (ID, QC ID, name, mobile number)
+ *       - Status and permissions (audio, GPS, tele, re-checking)
+ *       - AC assignments and interviewer details
+ *       - Access permissions breakdown
+ *     tags: [QC User Registration]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: qcUserId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: QC user ID to retrieve
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: QC user data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: number
+ *                       example: 1
+ *                     qc_id:
+ *                       type: number
+ *                       example: 101
+ *                     name:
+ *                       type: string
+ *                       example: "John Doe"
+ *                     mobile_number:
+ *                       type: string
+ *                       example: "9876543210"
+ *                     audio:
+ *                       type: number
+ *                       example: 1
+ *                     gps:
+ *                       type: number
+ *                       example: 1
+ *                     tele:
+ *                       type: number
+ *                       example: 0
+ *                     agency_id:
+ *                       type: number
+ *                       example: 1
+ *                     status:
+ *                       type: string
+ *                       example: "Active"
+ *                     clientaudiocheck:
+ *                       type: number
+ *                       example: 0
+ *                     access_permissions:
+ *                       type: object
+ *                       properties:
+ *                         audio_qc:
+ *                           type: boolean
+ *                           example: true
+ *                         gps_qc:
+ *                           type: boolean
+ *                           example: true
+ *                         tele_qc:
+ *                           type: boolean
+ *                           example: false
+ *                         rechecking:
+ *                           type: boolean
+ *                           example: false
+ *                     assigned_ac_count:
+ *                       type: number
+ *                       example: 3
+ *                     assigned_ac_interviewers:
+ *                       type: string
+ *                       example: "101:1,102:2,103:3"
+ *                     created_at:
+ *                       type: string
+ *                       format: date-time
+ *                       example: "2024-01-15T10:30:00Z"
+ *                     updated_at:
+ *                       type: string
+ *                       format: date-time
+ *                       example: "2024-01-15T10:30:00Z"
+ *                 message:
+ *                   type: string
+ *                   example: "QC user data retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       404:
+ *         description: QC user not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: "QC user not found"
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const getQCUserById = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const qcUserId = parseInt(req.params.qcUserId, 10);
+    
+    // Validate QC user ID
+    if (!qcUserId || qcUserId <= 0) {
+      return ResponseHelper.badRequest(res, 'Invalid QC user ID');
+    }
+
+    logger.info('Fetching QC user by ID', { qcUserId, userId: req.user?.id });
+
+    const qcUser = await qcUserRegistrationService.getQCUserById(qcUserId);
+
+    if (!qcUser) {
+      return ResponseHelper.notFound(res, 'QC user not found');
+    }
+
+    logger.info('QC user data retrieved successfully', { 
+      qcUserId, 
+      userId: req.user?.id,
+      qcId: qcUser.qc_id,
+      name: qcUser.name
+    });
+
+    return ResponseHelper.success(res, qcUser, 'QC user data retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching QC user by ID:', { error, userId: req.user?.id });
     next(error);
   }
 };

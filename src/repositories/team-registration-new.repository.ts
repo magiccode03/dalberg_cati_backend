@@ -35,7 +35,7 @@ export class TeamRegistrationNewRepository implements ITeamRegistrationNewReposi
 
       // First, create user in main database
       const userInsertQuery = `
-        INSERT INTO users (
+        INSERT INTO user (
           unique_id,
           first_name,
           last_name,
@@ -143,7 +143,7 @@ export class TeamRegistrationNewRepository implements ITeamRegistrationNewReposi
           u.last_name,
           u.email
         FROM agency a
-        LEFT JOIN users u ON a.user_id = u.id
+        LEFT JOIN user u ON a.user_id = u.id
         WHERE a.id = ?
       `;
 
@@ -199,7 +199,7 @@ export class TeamRegistrationNewRepository implements ITeamRegistrationNewReposi
         // If password is provided, hash it and include in update
         const hashedPassword = await bcrypt.hash(password, 10);
         userUpdateQuery = `
-          UPDATE users SET
+          UPDATE user SET
             unique_id = ?,
             first_name = ?,
             last_name = ?,
@@ -220,7 +220,7 @@ export class TeamRegistrationNewRepository implements ITeamRegistrationNewReposi
       } else {
         // Update without password
         userUpdateQuery = `
-          UPDATE users SET
+          UPDATE user SET
             unique_id = ?,
             first_name = ?,
             last_name = ?,

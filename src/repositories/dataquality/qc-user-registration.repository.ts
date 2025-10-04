@@ -8,9 +8,11 @@ import {
   IQCUserRegistrationResponse,
   IQCUser,
   IQCUserStatistics,
-  IQCUserFilters
+  IQCUserFilters,
+  IQCUserUpdate,
+  IQCUserUpdateResult
 } from '@/interfaces/dataquality/qc-user-registration.interfaces';
-import { executeAnalyticsQuery, executeAnalyticsQueryOne } from '@/database/analytics';
+import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate } from '@/database/analytics';
 import { BaseRepository } from '../base.repository';
 
 export class QCUserRegistrationRepository extends BaseRepository implements IQCUserRegistrationRepository {
@@ -207,6 +209,176 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
       };
     } catch (error) {
       this.logError('getQCUserRegistration', error);
+      throw error;
+    }
+  }
+
+  async getQCUserById(qcUserId: number): Promise<IQCUser | null> {
+    try {
+      // Get QC user by ID with AC assignments
+      const query = `
+        SELECT 
+          qu.id,
+          qu.qc_id,
+          qu.name,
+          qu.mobile_number,
+          qu.audio,
+          qu.gps,
+          qu.tele,
+          qu.agency_id,
+          qu.status,
+          qu.clientaudiocheck,
+          qu.created_at,
+          qu.updated_at,
+          qa.agency_name,
+          GROUP_CONCAT(DISTINCT CONCAT(quai.ac_code, ':', quai.interviewer_id) SEPARATOR ',') as assigned_ac_interviewers,
+          COUNT(DISTINCT quai.ac_code) as assigned_ac_count
+        FROM qc_user qu
+        LEFT JOIN qc_agency qa ON qu.agency_id = qa.id
+        LEFT JOIN qc_user_ac_interviewer quai ON qu.qc_id = quai.qc_user_id AND quai.status = 1
+        WHERE qu.id = ?
+        GROUP BY qu.id, qu.qc_id, qu.name, qu.mobile_number, qu.audio, qu.gps, qu.tele, qu.agency_id, qu.status, qu.clientaudiocheck, qu.created_at, qu.updated_at, qa.agency_name
+      `;
+
+      const result = await executeAnalyticsQueryOne<any>(query, [qcUserId]);
+
+      if (!result) {
+        return null;
+      }
+
+      // Create access permissions object
+      const accessPermissions = {
+        audio_qc: result.audio === 1,
+        gps_qc: result.gps === 1,
+        tele_qc: result.tele === 1,
+        rechecking: result.clientaudiocheck === 1
+      };
+
+      // Create QC user object
+      const qcUser: IQCUser = {
+        id: result.id,
+        qc_id: result.qc_id,
+        name: result.name || '',
+        mobile_number: result.mobile_number || '',
+        audio: result.audio || 0,
+        gps: result.gps || 0,
+        tele: result.tele || 0,
+        agency_id: result.agency_id || 0,
+        status: result.status === 1 ? 'Active' : 'Inactive',
+        clientaudiocheck: result.clientaudiocheck || 0,
+        access_permissions: accessPermissions,
+        assigned_ac_count: result.assigned_ac_count || 0,
+        assigned_ac_interviewers: result.assigned_ac_interviewers || '',
+        created_at: result.created_at || '',
+        updated_at: result.updated_at || ''
+      };
+
+      return qcUser;
+    } catch (error) {
+      this.logError('getQCUserById', error);
+      throw error;
+    }
+  }
+
+  async updateQCUser(qcUserId: number, updateData: IQCUserUpdate): Promise<IQCUserUpdateResult> {
+    try {
+      // First, check if QC user exists
+      const checkQuery = `
+        SELECT id, qc_id, name, mobile_number, status, audio, gps, tele, clientaudiocheck
+        FROM qc_user 
+        WHERE id = ?
+      `;
+      
+      const existingUser = await executeAnalyticsQueryOne<any>(checkQuery, [qcUserId]);
+      
+      if (!existingUser) {
+        return {
+          success: false,
+          message: 'QC user not found'
+        };
+      }
+
+      // Check if QC ID is being changed and if the new QC ID already exists
+      if (updateData.qc_id !== existingUser.qc_id) {
+        const qcIdCheckQuery = `
+          SELECT COUNT(*) as count 
+          FROM qc_user 
+          WHERE qc_id = ? AND id != ?
+        `;
+        
+        const qcIdCheck = await executeAnalyticsQueryOne<any>(qcIdCheckQuery, [updateData.qc_id, qcUserId]);
+        
+        if (qcIdCheck.count > 0) {
+          return {
+            success: false,
+            message: 'QC ID already exists. Please choose a different QC ID.'
+          };
+        }
+      }
+
+      // Update QC user
+      const updateQuery = `
+        UPDATE qc_user 
+        SET 
+          qc_id = ?,
+          name = ?,
+          mobile_number = ?,
+          status = ?,
+          audio = ?,
+          gps = ?,
+          tele = ?,
+          clientaudiocheck = ?
+        WHERE id = ?
+      `;
+
+      const updateParams = [
+        updateData.qc_id,
+        updateData.name,
+        updateData.mobile_number,
+        updateData.status,
+        updateData.audio || 0,
+        updateData.gps || 0,
+        updateData.tele || 0,
+        updateData.clientaudiocheck || 0,
+        qcUserId
+      ];
+
+      const updateResult = await executeAnalyticsUpdate(updateQuery, updateParams);
+
+      if (updateResult.affectedRows === 0) {
+        return {
+          success: false,
+          message: 'Failed to update QC user'
+        };
+      }
+
+      // Get updated user data
+      const updatedUserQuery = `
+        SELECT 
+          id, qc_id, name, mobile_number, status, audio, gps, tele, clientaudiocheck
+        FROM qc_user 
+        WHERE id = ?
+      `;
+      
+      const updatedUser = await executeAnalyticsQueryOne<any>(updatedUserQuery, [qcUserId]);
+
+      return {
+        success: true,
+        message: 'QC user updated successfully',
+        data: {
+          id: updatedUser.id,
+          qc_id: updatedUser.qc_id,
+          name: updatedUser.name,
+          mobile_number: updatedUser.mobile_number,
+          status: updatedUser.status,
+          audio: updatedUser.audio,
+          gps: updatedUser.gps,
+          tele: updatedUser.tele,
+          clientaudiocheck: updatedUser.clientaudiocheck
+        }
+      };
+    } catch (error) {
+      this.logError('updateQCUser', error);
       throw error;
     }
   }
