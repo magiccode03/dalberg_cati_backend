@@ -16,10 +16,10 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
   
   async getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport> {
     try {
-      const { report_level = 'ac', report_days, type = 'progress', level = 'ac', custom_date, custom_date_end, agency_id, ac_code } = filters;
+      const { report_level = 'ac', report_days, type = 'progress', level = 'ac', custom_date, custom_date_end, ac_code } = filters;
 
       // Build base WHERE conditions
-      const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end, agency_id);
+      const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end);
       
       // Get sample sizes from survey_setting table
       const { acSample, pcSample, pollingStationSample, enumeratorSample } = await this.getSampleSizesFromSettings();
@@ -69,18 +69,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     }
   }
 
-  private buildBaseConditions(report_days?: string, custom_date?: string, custom_date_end?: string, agency_id?: number | number[]): string {
+  private buildBaseConditions(report_days?: string, custom_date?: string, custom_date_end?: string): string {
     let conditions = '1=1';
-
-    // Agency ID filtering
-    if (agency_id) {
-      if (Array.isArray(agency_id)) {
-        const agencies = agency_id.join(',');
-        conditions += ` AND agency_id IN (${agencies})`;
-      } else {
-        conditions += ` AND agency_id = ${agency_id}`;
-      }
-    }
 
     // Date filtering based on report_days
     if (report_days && report_days !== 'all') {

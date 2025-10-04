@@ -206,8 +206,13 @@ export class UserRepository extends BaseRepository implements IUserRepository {
       const hashedPassword = await bcrypt.hash(userData.password, 12);
 
       // Generate portal slug if not provided
-      const portalSlug = userData.portalSlug || 
-        `${userData.firstName.toLowerCase()}-${userData.lastName.toLowerCase()}`.replace(/[^a-z0-9-]/g, '');
+      let portalSlug = userData.portalSlug;
+      if (!portalSlug) {
+        const baseSlug = `${userData.firstName.toLowerCase()}-${userData.lastName.toLowerCase()}`.replace(/[^a-z0-9-]/g, '');
+        // Add timestamp to ensure uniqueness
+        const timestamp = Date.now();
+        portalSlug = `${baseSlug}-${timestamp}`;
+      }
 
       const result = await this.executeInsert(`
         INSERT INTO user (

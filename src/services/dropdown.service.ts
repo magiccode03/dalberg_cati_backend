@@ -1,0 +1,103 @@
+import { DropdownRepository } from '@/repositories/dropdown.repository';
+import {
+  AgencyDropdownResponse,
+  ACListDropdownResponse,
+  PollingStationDropdownResponse,
+  UserDropdownResponse,
+  InterviewerDropdownResponse
+} from '@/interfaces/dropdown.interfaces';
+import { logger } from '@/utils/logger';
+
+/**
+ * Dropdown Service
+ * Business logic for dropdown operations
+ * Based on interview_log_related_api.md specifications
+ */
+export class DropdownService {
+  private repository: DropdownRepository;
+
+  constructor() {
+    this.repository = new DropdownRepository();
+  }
+
+  /**
+   * Get all agencies for agency filter dropdown
+   */
+  async getAgencies(): Promise<AgencyDropdownResponse> {
+    try {
+      logger.info('DropdownService: Getting agencies');
+      const result = await this.repository.getAgencies();
+      logger.info('DropdownService: Successfully retrieved agencies', { count: Object.keys(result.data).length });
+      return result;
+    } catch (error) {
+      logger.error('DropdownService: Error getting agencies', { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get all Assembly Constituencies
+   */
+  async getACList(): Promise<ACListDropdownResponse> {
+    try {
+      logger.info('DropdownService: Getting AC list');
+      const result = await this.repository.getACList();
+      logger.info('DropdownService: Successfully retrieved AC list', { count: Object.keys(result.data).length });
+      return result;
+    } catch (error) {
+      logger.error('DropdownService: Error getting AC list', { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get all polling stations
+   */
+  async getPollingStations(): Promise<PollingStationDropdownResponse> {
+    try {
+      logger.info('DropdownService: Getting all polling stations');
+      const result = await this.repository.getPollingStations();
+      logger.info('DropdownService: Successfully retrieved all polling stations', { 
+        count: Object.keys(result.data).length 
+      });
+      return result;
+    } catch (error) {
+      logger.error('DropdownService: Error getting polling stations', { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get all users
+   */
+  async getUsers(): Promise<UserDropdownResponse> {
+    try {
+      logger.info('DropdownService: Getting all users');
+      const result = await this.repository.getUsers();
+      logger.info('DropdownService: Successfully retrieved all users', { 
+        count: Object.keys(result.data).length 
+      });
+      return result;
+    } catch (error) {
+      logger.error('DropdownService: Error getting users', { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get all interviewers
+   */
+  async getInterviewers(): Promise<InterviewerDropdownResponse> {
+    try {
+      logger.info('DropdownService: Getting all interviewers');
+      const result = await this.repository.getInterviewers();
+      logger.info('DropdownService: Successfully retrieved all interviewers', { 
+        count: Object.keys(result.data).length 
+      });
+      return result;
+    } catch (error) {
+      logger.error('DropdownService: Error getting interviewers', { error });
+      throw error;
+    }
+  }
+}
