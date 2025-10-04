@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { IsOptional, IsInt, IsString, IsDateString, Min, Max, Length } from 'class-validator';
+import { IsOptional, IsInt, IsString, IsDateString, Min, Max, Length, IsIn } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 /**
@@ -54,23 +54,22 @@ export class GpsMapQueryDto {
 
   /**
    * Interview status filter
-   * -1: Dummy, 0: Invalid, 10: Valid, 20: Rejected, 30: GPS Check Pending,
-   * 40: Under QC, 50: GPS Pass, 60: QC Completed, 70: Under RE-QC, 80: RE-QC Completed, 90: Remove From QC
+   * 0: Terminated, 10: Valid, 20: Rejected, 40: Under QC, 60: QC Completed, 70: Under Re-QC, 80: Re-QC Completed
    */
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'Status must be an integer' })
-  @Min(-1, { message: 'Status must be at least -1' })
-  @Max(90, { message: 'Status must be at most 90' })
+  @IsIn([0, 10, 20, 40, 60, 70, 80], { message: 'Status must be one of: 0 (Terminated), 10 (Valid), 20 (Rejected), 40 (Under QC), 60 (QC Completed), 70 (Under Re-QC), 80 (Re-QC Completed)' })
   status?: number;
 
   /**
    * Status reason reject filter
+   * 21: Short Interview, 22: Duplicate Mobile, 25: Audio Rejected, 26: GPS Rejected, 27: GPS Bulk Rejected, 32: Tele Rejected (Wrong Name), 33: Tele Rejected (No Interview), 39: N+W+RTA, 61: Tele Rejected (NNW)
    */
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'Status reason reject must be an integer' })
-  @Min(0, { message: 'Status reason reject must be at least 0' })
+  @IsIn([21, 22, 25, 26, 27, 32, 33, 39, 61], { message: 'Status reason reject must be one of: 21 (Short Interview), 22 (Duplicate Mobile), 25 (Audio Rejected), 26 (GPS Rejected), 27 (GPS Bulk Rejected), 32 (Tele Rejected - Wrong Name), 33 (Tele Rejected - No Interview), 39 (N+W+RTA), 61 (Tele Rejected - NNW)' })
   status_reason_reject?: number;
 
   /**
@@ -82,62 +81,6 @@ export class GpsMapQueryDto {
   @Min(1, { message: 'Server ID must be at least 1' })
   server_id?: number;
 
-  /**
-   * Server date filter (LIKE search)
-   */
-  @IsOptional()
-  @IsString({ message: 'Server date must be a string' })
-  @Length(1, 50, { message: 'Server date must be between 1 and 50 characters' })
-  @Transform(({ value }) => value?.trim())
-  server_date?: string;
-
-  /**
-   * Collect device ID filter (LIKE search)
-   */
-  @IsOptional()
-  @IsString({ message: 'Collect device ID must be a string' })
-  @Length(1, 100, { message: 'Collect device ID must be between 1 and 100 characters' })
-  @Transform(({ value }) => value?.trim())
-  collect_device_id?: string;
-
-  /**
-   * Device ID filter (LIKE search)
-   */
-  @IsOptional()
-  @IsString({ message: 'Device ID must be a string' })
-  @Length(1, 100, { message: 'Device ID must be between 1 and 100 characters' })
-  @Transform(({ value }) => value?.trim())
-  device_id?: string;
-
-  /**
-   * Over achievement filter
-   */
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt({ message: 'Over achievement must be an integer' })
-  @Min(0, { message: 'Over achievement must be at least 0' })
-  @Max(1, { message: 'Over achievement must be at most 1' })
-  over_achievement?: number;
-
-  /**
-   * Polling station photo filter
-   */
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt({ message: 'Photo PS must be an integer' })
-  @Min(0, { message: 'Photo PS must be at least 0' })
-  @Max(1, { message: 'Photo PS must be at most 1' })
-  photo_ps?: number;
-
-  /**
-   * Selfie photo filter
-   */
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt({ message: 'Photo selfie must be an integer' })
-  @Min(0, { message: 'Photo selfie must be at least 0' })
-  @Max(1, { message: 'Photo selfie must be at most 1' })
-  photo_selfie?: number;
 
   /**
    * Agency ID (automatically set by middleware)

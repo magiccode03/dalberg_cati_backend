@@ -83,15 +83,16 @@ export class GpsMapController {
    *         name: status
    *         schema:
    *           type: integer
-   *           enum: [-1, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
-   *         description: "Filter by interview status"
+   *           enum: [0, 10, 20, 40, 60, 70, 80]
+   *         description: "Filter by interview status (0: Terminated, 10: Valid, 20: Rejected, 40: Under QC, 60: QC Completed, 70: Under Re-QC, 80: Re-QC Completed)"
    *         example: 10
    *       - in: query
    *         name: status_reason_reject
    *         schema:
    *           type: integer
-   *         description: "Filter by rejection reason"
-   *         example: 1
+   *           enum: [21, 22, 25, 26, 27, 32, 33, 39, 61]
+   *         description: "Filter by rejection reason (21: Short Interview, 22: Duplicate Mobile, 25: Audio Rejected, 26: GPS Rejected, 27: GPS Bulk Rejected, 32: Tele Rejected - Wrong Name, 33: Tele Rejected - No Interview, 39: N+W+RTA, 61: Tele Rejected - NNW)"
+   *         example: 21
    *       - in: query
    *         name: server_id
    *         schema:
@@ -99,42 +100,6 @@ export class GpsMapController {
    *           minimum: 1
    *         description: "Filter by specific Server ID"
    *         example: 12345
-   *       - in: query
-   *         name: server_date
-   *         schema:
-   *           type: string
-   *         description: "Filter by server date (LIKE search)"
-   *         example: "2024-01"
-   *       - in: query
-   *         name: collect_device_id
-   *         schema:
-   *           type: string
-   *         description: "Filter by collect device ID (LIKE search)"
-   *         example: "DEV001"
-   *       - in: query
-   *         name: device_id
-   *         schema:
-   *           type: string
-   *         description: "Filter by device ID (LIKE search)"
-   *         example: "MOBILE001"
-   *       - in: query
-   *         name: over_achievement
-   *         schema:
-   *           type: integer
-   *         description: "Filter by over achievement flag"
-   *         example: 0
-   *       - in: query
-   *         name: photo_ps
-   *         schema:
-   *           type: integer
-   *         description: "Filter by polling station photo flag"
-   *         example: 1
-   *       - in: query
-   *         name: photo_selfie
-   *         schema:
-   *           type: integer
-   *         description: "Filter by selfie photo flag"
-   *         example: 1
    *     responses:
    *       200:
    *         description: "GPS map data retrieved successfully"
