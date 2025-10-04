@@ -2647,6 +2647,197 @@ router.get('/dashboard/master-ac/agency/:agency_id',
 
 /**
  * @swagger
+ * /api/dashboard/master-ac/update/{ac_code}:
+ *   put:
+ *     summary: Update Master AC demographic data
+ *     description: Updates demographic data for a specific Assembly Constituency including gender, locality, social category, religion, and age group percentages
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ac_code
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Assembly Constituency code to update
+ *         example: 123
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               ac_name:
+ *                 type: string
+ *                 maxLength: 30
+ *                 description: AC name
+ *                 example: "Sample AC Name"
+ *               total_electorate:
+ *                 type: integer
+ *                 description: Total electorate count
+ *                 example: 150000
+ *               male:
+ *                 type: number
+ *                 description: Male percentage
+ *                 example: 52.5
+ *               female:
+ *                 type: number
+ *                 description: Female percentage
+ *                 example: 47.5
+ *               rural:
+ *                 type: number
+ *                 description: Rural percentage
+ *                 example: 65.0
+ *               urban:
+ *                 type: number
+ *                 description: Urban percentage
+ *                 example: 35.0
+ *               sc:
+ *                 type: number
+ *                 description: Scheduled Caste percentage
+ *                 example: 15.0
+ *               st:
+ *                 type: number
+ *                 description: Scheduled Tribe percentage
+ *                 example: 8.0
+ *               general_obc:
+ *                 type: number
+ *                 description: General/OBC percentage
+ *                 example: 77.0
+ *               hindu:
+ *                 type: number
+ *                 description: Hindu percentage
+ *                 example: 80.0
+ *               muslim:
+ *                 type: number
+ *                 description: Muslim percentage
+ *                 example: 15.0
+ *               christian:
+ *                 type: number
+ *                 description: Christian percentage
+ *                 example: 2.0
+ *               sikh:
+ *                 type: number
+ *                 description: Sikh percentage
+ *                 example: 1.0
+ *               buddhist:
+ *                 type: number
+ *                 description: Buddhist percentage
+ *                 example: 0.5
+ *               jain:
+ *                 type: number
+ *                 description: Jain percentage
+ *                 example: 0.5
+ *               religion_others:
+ *                 type: number
+ *                 description: Other religions percentage
+ *                 example: 0.5
+ *               religion_not_stated:
+ *                 type: number
+ *                 description: Religion not stated percentage
+ *                 example: 0.5
+ *               age_18_24:
+ *                 type: number
+ *                 description: Age 18-24 percentage
+ *                 example: 20.0
+ *               age_25_34:
+ *                 type: number
+ *                 description: Age 25-34 percentage
+ *                 example: 25.0
+ *               age_35_50:
+ *                 type: number
+ *                 description: Age 35-50 percentage
+ *                 example: 30.0
+ *               age_50_above:
+ *                 type: number
+ *                 description: Age 50+ percentage
+ *                 example: 25.0
+ *     responses:
+ *       200:
+ *         description: Master AC updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     ac_code:
+ *                       type: integer
+ *                       example: 123
+ *                     updated:
+ *                       type: boolean
+ *                       example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Master AC updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *                   example: "req-123"
+ *       400:
+ *         description: Validation error or invalid AC code
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       property:
+ *                         type: string
+ *                         example: "male"
+ *                       constraints:
+ *                         type: object
+ *                         example: {"isNumber": "male must be a number"}
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       404:
+ *         description: Master AC not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Master AC with code 123 not found"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.put('/dashboard/master-ac/update/:ac_code', 
+  requireAuthMiddleware,
+  masterACController.updateMasterAC
+);
+
+/**
+ * @swagger
  * /api/dashboard/master-ac/agencies:
  *   get:
  *     summary: Get Agency List (PRIMARY USED IN PMT DASHBOARD)
@@ -3213,6 +3404,141 @@ router.get('/dashboard/master-ac-caste/caste/:caste_name',
 router.get('/dashboard/master-ac-caste/code/:caste_code', 
   requireAuthMiddleware,
   masterACCasteController.getMasterACCasteByCasteCode
+);
+
+/**
+ * @swagger
+ * /api/dashboard/master-ac-caste/update/{id}:
+ *   put:
+ *     summary: Update Master AC Caste data
+ *     description: Updates caste-specific demographic data for a specific Master AC Caste record including caste names, absolute caste values, caste percentages, caste codes, and minimum sample requirements
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Master AC Caste record ID to update
+ *         example: 123
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               caste_name:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Caste name
+ *                 example: "Scheduled Caste"
+ *               absoulte_caste:
+ *                 type: integer
+ *                 minimum: 0
+ *                 maximum: 999
+ *                 description: Absolute caste value (0-999)
+ *                 example: 150
+ *               caste:
+ *                 type: number
+ *                 description: Caste percentage
+ *                 example: 25.5
+ *               caste_code:
+ *                 type: integer
+ *                 description: Caste code
+ *                 example: 101
+ *               castecode:
+ *                 type: string
+ *                 maxLength: 30
+ *                 description: Caste code string
+ *                 example: "SC001"
+ *               minsample:
+ *                 type: integer
+ *                 minimum: 0
+ *                 description: Minimum sample requirement
+ *                 example: 50
+ *     responses:
+ *       200:
+ *         description: Master AC Caste updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 123
+ *                     updated:
+ *                       type: boolean
+ *                       example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Master AC Caste updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *                   example: "req-123"
+ *       400:
+ *         description: Validation error or invalid ID
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       property:
+ *                         type: string
+ *                         example: "absoulte_caste"
+ *                       constraints:
+ *                         type: object
+ *                         example: {"max": "absoulte_caste must not be greater than 999"}
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       404:
+ *         description: Master AC Caste not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Master AC Caste with ID 123 not found"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.put('/dashboard/master-ac-caste/update/:id', 
+  requireAuthMiddleware,
+  masterACCasteController.updateMasterACCaste
 );
 
 // ============================================================================
@@ -4980,6 +5306,110 @@ router.use('/demographics/caste', demographicsCasteRoutes);
  */
 
 /**
+ * @swagger
+ * /api/dashboard/master-polling-station/update/{id}:
+ *   put:
+ *     summary: Update Master Polling Station by ID
+ *     description: Update polling station information including station names, GPS coordinates, and location details
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Master Polling Station record ID to update
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               polling_station_name:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Primary polling station name
+ *                 example: "Government School No. 1"
+ *               polling_station_name_l2:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Secondary polling station name (can be empty)
+ *                 example: "Government School No. 1 L2"
+ *               gps:
+ *                 type: string
+ *                 maxLength: 65
+ *                 description: GPS coordinates string
+ *                 example: "28.6139 77.2090"
+ *               gps_lat:
+ *                 type: number
+ *                 description: GPS latitude coordinate
+ *                 example: 28.6139
+ *               gps_lng:
+ *                 type: number
+ *                 description: GPS longitude coordinate
+ *                 example: 77.2090
+ *     responses:
+ *       200:
+ *         description: Master Polling Station updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Master Polling Station updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid input or validation errors
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                   example: ["Polling station name must be between 1 and 255 characters"]
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master Polling Station not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Master Polling Station not found"
+ *       500:
+ *         description: Internal server error
+ */
+router.put('/dashboard/master-polling-station/update/:id', 
+  requireAuthMiddleware,
+  asyncHandler(masterPollingStationController.updateMasterPollingStation)
+);
+
+/**
  * ========================================
  * DROPDOWN ROUTES
  * ========================================
@@ -5033,6 +5463,46 @@ router.get('/dropdown/users',
 router.get('/dropdown/interviewers', 
   requireAuthMiddleware,
   asyncHandler(dropdownController.getInterviewers)
+);
+
+/**
+ * @swagger
+ * /api/dropdown/qc-agency:
+ *   get:
+ *     summary: Get all QC agencies for QC agency filter dropdown
+ *     description: Retrieve all active QC agencies for the QC agency filter dropdown with formatted display text
+ *     tags:
+ *       - Dropdown APIs
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: QC agencies retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: "success"
+ *                 data:
+ *                   type: object
+ *                   additionalProperties:
+ *                     type: string
+ *                   example:
+ *                     "1": "QC Agency A (supervisor1)"
+ *                     "2": "QC Agency B (supervisor2)"
+ *                     "3": "QC Agency C"
+ *                     "4": "Field QC Agency (field_supervisor)"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/dropdown/qc-agency', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getQCAgencies)
 );
 
 /**
