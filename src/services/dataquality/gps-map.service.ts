@@ -40,8 +40,8 @@ export class GpsMapService {
           app_instance_id: interview.app_instance_id,
           start_time: interview.start_time,
           status_label: this.getStatusLabel(interview.status),
-          marker_color: this.getMarkerColor(interview.status, interview.over_achievement),
-          sample_type: interview.over_achievement || 1 // 1: Sample, 2: Booster
+          marker_color: this.getMarkerColor(interview.status, 1),
+          sample_type: 1 // 1: Sample, 2: Booster
         };
       });
 
@@ -83,11 +83,6 @@ export class GpsMapService {
         google_maps_url: this.buildGoogleMapsUrl(interviewRecord.gps),
         start_time: interviewRecord.start_time,
         end_time: interviewRecord.end_time,
-        device_id: interviewRecord.device_id,
-        collect_device_id: interviewRecord.collect_device_id,
-        over_achievement: interviewRecord.over_achievement,
-        photo_ps: interviewRecord.photo_ps,
-        photo_selfie: interviewRecord.photo_selfie
       };
 
       return {

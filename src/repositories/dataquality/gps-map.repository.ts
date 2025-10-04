@@ -38,11 +38,6 @@ export class GpsMapRepository {
           \`interview_date\`,
           \`ac_code\`,
           \`ps_code\`,
-          \`device_id\`,
-          \`collect_device_id\`,
-          \`over_achievement\`,
-          \`photo_ps\`,
-          \`photo_selfie\`,
           \`status_reason_reject\`,
           \`server_date\`,
           \`agency_id\`
@@ -63,10 +58,6 @@ export class GpsMapRepository {
         queryParams.push(params.agency_id);
       }
       
-      if (params.over_achievement !== undefined) {
-        conditions.push('`over_achievement` = ?');
-        queryParams.push(params.over_achievement);
-      }
       
       if (params.ac_code) {
         conditions.push('`ac_code` = ?');
@@ -83,15 +74,6 @@ export class GpsMapRepository {
         queryParams.push(params.status_reason_reject);
       }
       
-      if (params.photo_ps !== undefined) {
-        conditions.push('`photo_ps` = ?');
-        queryParams.push(params.photo_ps);
-      }
-      
-      if (params.photo_selfie !== undefined) {
-        conditions.push('`photo_selfie` = ?');
-        queryParams.push(params.photo_selfie);
-      }
       
       if (params.interviewer_id) {
         conditions.push('`interviewer_id` = ?');
@@ -114,20 +96,6 @@ export class GpsMapRepository {
         queryParams.push(`%${params.interview_date}%`);
       }
       
-      if (params.server_date) {
-        conditions.push('`server_date` LIKE ?');
-        queryParams.push(`%${params.server_date}%`);
-      }
-      
-      if (params.collect_device_id) {
-        conditions.push('`collect_device_id` LIKE ?');
-        queryParams.push(`%${params.collect_device_id}%`);
-      }
-      
-      if (params.device_id) {
-        conditions.push('`device_id` LIKE ?');
-        queryParams.push(`%${params.device_id}%`);
-      }
       
       // Add WHERE clause if conditions exist
       if (conditions.length > 0) {
@@ -146,7 +114,7 @@ export class GpsMapRepository {
       
       // Get total count for pagination
       const countQuery = this.buildCountQuery(params);
-      const countResult = await executeAnalyticsQuery(countQuery, queryParams.slice(0, -2)); // Remove limit/offset params
+      const countResult = await executeAnalyticsQuery(countQuery, queryParams);
       const totalCount = (countResult as any[])[0]?.total || 0;
       
       return {
@@ -179,11 +147,6 @@ export class GpsMapRepository {
           i.gps,
           i.start_time,
           i.end_time,
-          i.device_id,
-          i.collect_device_id,
-          i.over_achievement,
-          i.photo_ps,
-          i.photo_selfie,
           i.status_reason_reject,
           i.server_date,
           i.agency_id,
@@ -372,9 +335,6 @@ export class GpsMapRepository {
       conditions.push('`agency_id` = ?');
     }
     
-    if (params.over_achievement !== undefined) {
-      conditions.push('`over_achievement` = ?');
-    }
     
     if (params.ac_code) {
       conditions.push('`ac_code` = ?');
@@ -388,13 +348,6 @@ export class GpsMapRepository {
       conditions.push('`status_reason_reject` = ?');
     }
     
-    if (params.photo_ps !== undefined) {
-      conditions.push('`photo_ps` = ?');
-    }
-    
-    if (params.photo_selfie !== undefined) {
-      conditions.push('`photo_selfie` = ?');
-    }
     
     if (params.interviewer_id) {
       conditions.push('`interviewer_id` = ?');
@@ -412,17 +365,6 @@ export class GpsMapRepository {
       conditions.push('`interview_date` LIKE ?');
     }
     
-    if (params.server_date) {
-      conditions.push('`server_date` LIKE ?');
-    }
-    
-    if (params.collect_device_id) {
-      conditions.push('`collect_device_id` LIKE ?');
-    }
-    
-    if (params.device_id) {
-      conditions.push('`device_id` LIKE ?');
-    }
     
     if (conditions.length > 0) {
       query += ` WHERE ${conditions.join(' AND ')}`;

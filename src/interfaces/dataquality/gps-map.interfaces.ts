@@ -73,11 +73,6 @@ export interface InterviewDetail {
   start_time?: string;
   end_time?: string;
   duration?: number;
-  device_id?: string;
-  collect_device_id?: string;
-  over_achievement?: number;
-  photo_ps?: number;
-  photo_selfie?: number;
 }
 
 // GPS Map search parameters
@@ -90,12 +85,6 @@ export interface GpsMapQueryParams {
   status?: number;
   status_reason_reject?: number;
   server_id?: number;
-  server_date?: string;
-  collect_device_id?: string;
-  device_id?: string;
-  over_achievement?: number;
-  photo_ps?: number;
-  photo_selfie?: number;
   agency_id?: number;
   limit?: number;
   offset?: number;
@@ -127,11 +116,6 @@ export interface InterviewRecord {
   interview_date: string;
   ac_code: number;
   ps_code: string;
-  device_id: string;
-  collect_device_id: string;
-  over_achievement: number;
-  photo_ps: number;
-  photo_selfie: number;
   status_reason_reject: number;
   server_date: string;
   agency_id: number;
