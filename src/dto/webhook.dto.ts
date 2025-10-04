@@ -217,41 +217,53 @@ export class DeepcallWebhookPayloadDto {
   userId!: string;
 
   // Time fields
+  @IsOptional()
   @IsString()
-  ivrSTime!: string;
+  ivrSTime?: string;
 
+  @IsOptional()
   @IsString()
-  ivrETime!: string;
+  ivrETime?: string;
 
+  @IsOptional()
   @IsNumber()
-  ivrDuration!: number;
+  ivrDuration?: number;
 
+  @IsOptional()
   @IsString()
-  firstAnswerTime!: string;
+  firstAnswerTime?: string;
 
+  @IsOptional()
   @IsString()
-  lastHangupTime!: string;
+  lastHangupTime?: string;
 
+  @IsOptional()
   @IsNumber()
-  lastFirstDuration!: number;
+  lastFirstDuration?: number;
 
+  @IsOptional()
   @IsNumber()
-  talkDuration!: number;
+  talkDuration?: number;
 
+  @IsOptional()
   @IsString()
-  custAnswerSTime!: string;
+  custAnswerSTime?: string;
 
+  @IsOptional()
   @IsString()
-  custAnswerETime!: string;
+  custAnswerETime?: string;
 
+  @IsOptional()
   @IsNumber()
-  custAnswerDuration!: number;
+  custAnswerDuration?: number;
 
+  @IsOptional()
   @IsNumber()
-  agentOnCallDuration!: number;
+  agentOnCallDuration?: number;
 
+  @IsOptional()
   @IsNumber()
-  totalHoldDuration!: number;
+  totalHoldDuration?: number;
 
   // Call participants
   @IsOptional()

@@ -346,47 +346,12 @@ router.get('/verify', webhookController.verifyWebhookGet);
  *                   "customer": ["9190000XXXXX"]
  *     responses:
  *       200:
- *         description: Call report processed successfully
+ *         description: Webhook verification successful - Returns GODBLESSYOU
  *         content:
- *           application/json:
+ *           text/plain:
  *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: "Call report processed successfully"
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- *       400:
- *         description: Bad request - Invalid payload
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 message:
- *                   type: string
- *                   example: "Invalid payload"
- *       500:
- *         description: Internal server error
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 message:
- *                   type: string
- *                   example: "Error processing call report"
+ *               type: string
+ *               example: "GODBLESSYOU"
  */
 router.post('/reports', webhookController.processCallReport);
 

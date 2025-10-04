@@ -1,0 +1,136 @@
+/**
+ * Master AC Index Controller - Simplified Version
+ * Handles Master AC Index related API endpoints with interview statistics
+ * Returns only 6 fields: ac_code, ac_name, agency_id, agency_name, total_interview, valid_interview
+ */
+
+import { Request, Response } from 'express';
+import { asyncHandler } from '@/utils/async-handler';
+import { IMasterACIndexService } from '@/interfaces/master-ac-index.interfaces';
+import { MasterACIndexSearchDto, MasterACIndexSearchQueryDto } from '@/dto/master-ac-index.dto';
+import { validate } from 'class-validator';
+import { plainToClass } from 'class-transformer';
+
+export class MasterACIndexController {
+  constructor(private masterACIndexService: IMasterACIndexService) {}
+
+  /**
+   * Get Master AC Index list with search filters and pagination
+   * Returns only 6 fields: ac_code, ac_name, agency_id, agency_name, total_interview, valid_interview
+   */
+  getMasterACIndexList = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      // Validate query parameters
+      const searchDto = plainToClass(MasterACIndexSearchDto, req.query);
+      const validationErrors = await validate(searchDto);
+
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Validation failed',
+          details: validationErrors.map(err => ({
+            field: err.property,
+            errors: Object.values(err.constraints || {})
+          })),
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterACIndexService.getMasterACIndexList(searchDto);
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master AC Index list retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterACIndexList controller:', { error, query: req.query });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Get filter options for Master AC Index
+   * Provides dropdown data for agencies and ACs
+   */
+  getMasterACIndexFilters = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const result = await this.masterACIndexService.getMasterACIndexFilters();
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master AC Index filters retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterACIndexFilters controller:', { error });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Get Master AC Index search results with specific filters (agency and AC only)
+   * Returns only 6 fields: ac_code, ac_name, agency_id, agency_name, total_interview, valid_interview
+   */
+  getMasterACIndexSearch = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      // Validate query parameters
+      const searchDto = plainToClass(MasterACIndexSearchQueryDto, req.query);
+      const validationErrors = await validate(searchDto);
+
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Validation failed',
+          details: validationErrors.map(err => ({
+            field: err.property,
+            errors: Object.values(err.constraints || {})
+          })),
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterACIndexService.getMasterACIndexSearch({
+        agency_id: searchDto.agency_id,
+        ac_code: searchDto.ac_code,
+        page: searchDto.page || 1,
+        limit: searchDto.limit || 20
+      });
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master AC Index search results retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterACIndexSearch controller:', { error, query: req.query });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+}

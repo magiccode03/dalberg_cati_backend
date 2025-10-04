@@ -64,6 +64,25 @@ export class UserService extends BaseService implements IUserService {
   }
 
   /**
+   * Get user by unique ID
+   */
+  async getUserByUniqueId(uniqueId: string): Promise<IUserWithRole> {
+    this.logInfo('Getting user by unique ID', { uniqueId });
+
+    const user = await this.userRepository.findByUniqueId(uniqueId);
+    if (!user) {
+      throw new AppError('User not found', 404);
+    }
+
+    this.logInfo('User retrieved successfully by unique ID', { 
+      userId: user.id,
+      uniqueId: user.uniqueId
+    });
+
+    return user;
+  }
+
+  /**
    * Create new user
    */
   async createUser(userData: IRegisterUserData, createdBy: number): Promise<IUserWithRole> {

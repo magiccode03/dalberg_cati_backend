@@ -276,6 +276,16 @@ export class CacheConnectionError extends ServiceUnavailableError {
   }
 }
 
+export class ExternalServiceError extends AppError {
+  public readonly details?: any;
+
+  constructor(message: string, statusCode: number = 502, details?: any, requestId?: string) {
+    super(message, statusCode, true, requestId);
+    this.name = 'ExternalServiceError';
+    this.details = details;
+  }
+}
+
 // =============================================================================
 // UTILITY FUNCTIONS
 // =============================================================================

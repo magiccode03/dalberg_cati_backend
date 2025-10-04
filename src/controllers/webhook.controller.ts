@@ -79,6 +79,7 @@ export class WebhookController {
 
   /**
    * Process call report from Deepcall webhook
+   * Responds with 'GODBLESSYOU' for Deepcall verification
    */
   processCallReport = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -89,30 +90,27 @@ export class WebhookController {
         ip: req.ip
       });
 
-      // Validate request body
-      if (!req.body || Object.keys(req.body).length === 0) {
-        logger.error('Empty request body received');
-        ResponseHelper.badRequest(res, 'Request body is required');
-        return;
+      // Process the call report (if needed)
+      // Note: We still process the data but respond with GODBLESSYOU for verification
+      try {
+        await this.service.processCallReport(req.body);
+      } catch (processingError) {
+        logger.warn('Error processing call report data, but continuing with verification response', {
+          error: processingError instanceof Error ? processingError.message : 'Unknown error'
+        });
       }
 
-      // Process the call report
-      await this.service.processCallReport(req.body);
-
-      // Send success response
-      ResponseHelper.success(res, null, 'Call report processed successfully', 200);
+      // Always respond with GODBLESSYOU for verification
+      res.status(200).send('GODBLESSYOU');
     } catch (error) {
-      logger.error('Error processing call report webhook', {
+      logger.error('Error in call report webhook processing', {
         error: error instanceof Error ? error.message : 'Unknown error',
         body: req.body,
-        stack: error instanceof Error ? error.stack : undefined
+        ip: req.ip
       });
-
-      if (error instanceof ValidationError) {
-        ResponseHelper.badRequest(res, error.message);
-      } else {
-        ResponseHelper.internalError(res, 'Error processing call report');
-      }
+      
+      // Still respond with GODBLESSYOU even on error for verification
+      res.status(200).send('GODBLESSYOU');
     }
   };
 
