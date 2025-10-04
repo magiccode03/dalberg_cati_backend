@@ -4,7 +4,7 @@
  * Data Transfer Objects for Master Polling Station Dynamic API request/response validation
  */
 
-import { IsOptional, IsNumber, IsString, Min, Max } from 'class-validator';
+import { IsOptional, IsNumber, IsString, Min, Max, Length } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class MasterPollingStationDynamicListQueryDto {
@@ -86,4 +86,31 @@ export class MasterPollingStationDynamicSearchQueryDto {
   @Min(1)
   @Max(100)
   limit?: number = 20;
+}
+
+/**
+ * Master Polling Station Dynamic Update DTO
+ * For updating polling station data
+ */
+export class MasterPollingStationDynamicUpdateDto {
+  @IsOptional()
+  @IsString()
+  @Length(1, 255, { message: 'Polling station name must be between 1 and 255 characters' })
+  polling_station_name?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 255, { message: 'Polling station name L2 must not exceed 255 characters' })
+  polling_station_name_l2?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 255, { message: 'Polling station location must not exceed 255 characters' })
+  polling_station_location?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'Valid interview limit must be a number' })
+  @Min(0, { message: 'Valid interview limit must be at least 0' })
+  valid_interview_limit?: number;
 }
