@@ -206,18 +206,22 @@ export class WebhookService implements IWebhookService {
       throw new ValidationError('Invalid userId');
     }
 
-    // Validate time fields
-    if (!payload.ivrSTime || !this.isValidDateTime(payload.ivrSTime)) {
+    // Validate time fields (optional - only validate if present)
+    if (payload.ivrSTime && !this.isValidDateTime(payload.ivrSTime)) {
       throw new ValidationError('Invalid ivrSTime');
     }
 
-    if (!payload.ivrETime || !this.isValidDateTime(payload.ivrETime)) {
+    if (payload.ivrETime && !this.isValidDateTime(payload.ivrETime)) {
       throw new ValidationError('Invalid ivrETime');
     }
 
-    // Validate durations are non-negative
-    if (payload.ivrDuration < 0 || payload.talkDuration < 0) {
-      throw new ValidationError('Invalid duration values');
+    // Validate durations are non-negative (only if present)
+    if (payload.ivrDuration !== undefined && payload.ivrDuration < 0) {
+      throw new ValidationError('Invalid ivrDuration value');
+    }
+
+    if (payload.talkDuration !== undefined && payload.talkDuration < 0) {
+      throw new ValidationError('Invalid talkDuration value');
     }
 
     logger.debug('Call report payload validation passed', { callId: payload.callId });

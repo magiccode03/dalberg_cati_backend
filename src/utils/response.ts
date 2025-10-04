@@ -283,6 +283,31 @@ export class ResponseHelper {
       requestId
     );
   }
+
+  /**
+   * Send external service error response
+   */
+  static externalServiceError(
+    res: Response,
+    message: string,
+    statusCode: number = 502,
+    details?: any,
+    requestId?: string
+  ): void {
+    const response: ApiResponse = {
+      success: false,
+      error: message,
+      message: 'External service error',
+      timestamp: new Date().toISOString(),
+      requestId
+    };
+
+    if (details) {
+      response.data = { details };
+    }
+
+    res.status(statusCode).json(response);
+  }
 }
 
 /**
