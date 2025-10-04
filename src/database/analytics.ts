@@ -95,7 +95,7 @@ export const executeAnalyticsInsert = async (
 };
 
 /**
- * Execute an update query and return the affected rows
+ * Execute an update query
  */
 export const executeAnalyticsUpdate = async (
   query: string,

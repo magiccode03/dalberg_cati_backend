@@ -9,7 +9,7 @@ import { validateQuery } from '@/middleware/validation';
 import { asyncHandler } from '@/utils/error-handler';
 import { getDataQuality } from '@/controllers/dataquality/dataquality.controller';
 import { getQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
-import { getQCUserRegistration } from '@/controllers/dataquality/qc-user-registration.controller';
+import { getQCUserRegistration, getQCUserById, updateQCUser } from '@/controllers/dataquality/qc-user-registration.controller';
 import { getQCUserProgress } from '@/controllers/dataquality/qc-user-progress.controller';
 import { getInterviewList } from '@/controllers/dataquality/interview-list.controller';
 import { getQCUserPendingData } from '@/controllers/dataquality/qc-user-pending-data.controller';
@@ -92,6 +92,26 @@ router.get(
   requireAuthMiddleware,
   validateQuery(QCUserRegistrationQueryDto),
   asyncHandler(getQCUserRegistration)
+);
+
+/**
+ * GET /api/qc-user-registration/{qcUserId}
+ * Get QC user by ID for editing
+ */
+router.get(
+  '/qc-user-registration/:qcUserId',
+  requireAuthMiddleware,
+  asyncHandler(getQCUserById)
+);
+
+/**
+ * PUT /api/qc-user-registration/{qcUserId}
+ * Update QC user registration information
+ */
+router.put(
+  '/qc-user-registration/:qcUserId',
+  requireAuthMiddleware,
+  asyncHandler(updateQCUser)
 );
 
 /**

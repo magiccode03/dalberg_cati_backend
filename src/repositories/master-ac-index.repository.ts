@@ -243,80 +243,48 @@ export class MasterACIndexRepository implements IMasterACIndexRepository {
   }
 
   /**
-   * Get Master AC data for update form
-   * Returns AC basic data and current agency assignment
+   * Update agency assignment for a specific AC
    */
-  async getMasterACForUpdate(ac_code: number): Promise<IMasterACIndex | null> {
+  async updateMasterACIndexAgency(ac_code: number, agency_id: number): Promise<boolean> {
     try {
-      const query = `
-        SELECT 
-          ma.ac_code,
-          ma.ac_name,
-          ma.agency_id,
-          a.agency_name,
-          
-          -- Total interviews count (all statuses)
-          COALESCE((
-            SELECT COUNT(server_id) 
-            FROM interview i 
-            WHERE i.ac_code = ma.ac_code
-          ), 0) as total_interview,
-          
-          -- Valid interviews count (specific statuses: 10,30,40,50,60,70,80)
-          COALESCE((
-            SELECT COUNT(server_id) 
-            FROM interview i 
-            WHERE i.ac_code = ma.ac_code 
-            AND i.status IN (10, 30, 40, 50, 60, 70, 80)
-          ), 0) as valid_interview
-          
-        FROM master_ac ma
-        LEFT JOIN agency a ON ma.agency_id = a.id
-        WHERE ma.ac_code = ?
+      // First, verify that the AC exists
+      const acExistsQuery = `
+        SELECT ac_code FROM master_ac WHERE ac_code = ?
       `;
-
-      const result = await executeAnalyticsQueryOne<IMasterACIndex>(query, [ac_code]);
-      return result || null;
-
-    } catch (error) {
-      logger.error('Error fetching master AC for update:', { error, ac_code });
-      throw error;
-    }
-  }
-
-  /**
-   * Update Master AC agency assignment
-   * Updates the agency_id for a specific AC
-   */
-  async updateMasterAC(ac_code: number, agency_id: number): Promise<boolean> {
-    try {
-      // First check if AC exists
-      const existingAC = await this.getMasterACForUpdate(ac_code);
-      if (!existingAC) {
-        throw new Error('Master AC not found');
+      const acExists = await executeAnalyticsQueryOne<{ac_code: number}>(acExistsQuery, [ac_code]);
+      
+      if (!acExists) {
+        throw new Error(`AC with code ${ac_code} does not exist`);
       }
 
-      // Update the agency_id
+      // Verify that the agency exists
+      const agencyExistsQuery = `
+        SELECT id FROM agency WHERE id = ? AND status = 1
+      `;
+      const agencyExists = await executeAnalyticsQueryOne<{id: number}>(agencyExistsQuery, [agency_id]);
+      
+      if (!agencyExists) {
+        throw new Error(`Agency with ID ${agency_id} does not exist or is inactive`);
+      }
+
+      // Update the agency assignment
       const updateQuery = `
         UPDATE master_ac 
         SET agency_id = ?
         WHERE ac_code = ?
       `;
-
+      
       const result = await executeAnalyticsUpdate(updateQuery, [agency_id, ac_code]);
       
-      if (result.affectedRows === 0) {
-        throw new Error('Master AC not found');
+      // Check if the update was successful
+      const affectedRows = result.affectedRows;
+      
+      if (affectedRows === 0) {
+        throw new Error(`Failed to update AC ${ac_code} with agency ${agency_id}`);
       }
 
-      logger.info('Master AC agency updated successfully', { 
-        ac_code, 
-        old_agency_id: existingAC.agency_id,
-        new_agency_id: agency_id,
-        affectedRows: result.affectedRows 
-      });
-
-      return result.affectedRows > 0;
+      logger.info('Master AC agency updated successfully', { ac_code, agency_id });
+      return true;
 
     } catch (error) {
       logger.error('Error updating master AC agency:', { error, ac_code, agency_id });

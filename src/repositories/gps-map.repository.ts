@@ -203,14 +203,6 @@ export class GPSMapRepository implements IGPSSearchRepository {
       ORDER BY i.interviewer_id ASC
     `;
 
-    // Get distinct statuses
-    const statusesQuery = `
-      SELECT DISTINCT i.status
-      FROM interview i
-      WHERE i.gps IS NOT NULL AND i.gps != ''
-      ORDER BY i.status ASC
-    `;
-
     // Get distinct server IDs
     const serverIdsQuery = `
       SELECT DISTINCT i.server_id
@@ -220,21 +212,44 @@ export class GPSMapRepository implements IGPSSearchRepository {
       LIMIT 100
     `;
 
-    const [interviewDates, acCodes, psCodes, interviewerIds, statuses, serverIds] = await Promise.all([
+    const [interviewDates, acCodes, psCodes, interviewerIds, serverIds] = await Promise.all([
       executeAnalyticsQuery<{interview_date: string}>(interviewDatesQuery),
       executeAnalyticsQuery<{ac_code: number, ac_name: string}>(acCodesQuery),
       executeAnalyticsQuery<{ps_code: number, polling_station_name: string}>(psCodesQuery),
       executeAnalyticsQuery<{interviewer_id: string}>(interviewerIdsQuery),
-      executeAnalyticsQuery<{status: number}>(statusesQuery),
       executeAnalyticsQuery<{server_id: number}>(serverIdsQuery)
     ]);
+
+    // Map status codes to proper names
+    const statusMap: { [key: number]: string } = {
+      0: "Terminated",
+      10: "Valid", 
+      20: "Rejected",
+      30: "Received",
+      40: "Under QC",
+      50: "GPS Passed",
+      60: "Qc completed",
+      70: "Under Re-QC",
+      80: "Re-QC completed"
+    };
+
+    // Define all possible statuses (excluding 30 and 50)
+    const allStatuses = [
+      { status: 0, status_name: "Terminated" },
+      { status: 10, status_name: "Valid" },
+      { status: 20, status_name: "Rejected" },
+      { status: 40, status_name: "Under QC" },
+      { status: 60, status_name: "Qc completed" },
+      { status: 70, status_name: "Under Re-QC" },
+      { status: 80, status_name: "Re-QC completed" }
+    ];
 
     return {
       interview_dates: interviewDates?.map(d => d.interview_date) || [],
       ac_codes: acCodes || [],
       ps_codes: psCodes || [],
       interviewer_ids: interviewerIds?.map(i => i.interviewer_id) || [],
-      statuses: statuses?.map(s => ({ status: s.status, status_name: `Status ${s.status}` })) || [],
+      statuses: allStatuses,
       server_ids: serverIds?.map(s => s.server_id) || []
     };
   }

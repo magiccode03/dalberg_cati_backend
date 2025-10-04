@@ -104,8 +104,6 @@ import { InterviewDateWiseDto } from '@/dto/dataquality/interview-date-wise.dto'
 import { EnumeratorWiseDto } from '@/dto/dataquality/enumerator-wise.dto';
 import { AssignedAcReportDto } from '@/dto/dataquality/assigned-ac-report.dto';
 import { DemographicPCDto } from '@/dto/dataquality/demographic-pc.dto';
-import { gpsMapController as dataQualityGpsController } from '@/controllers/dataquality/gps-map.controller';
-import { GpsMapQueryDto } from '@/dto/dataquality/gps-map.dto';
 import {
   getProgressReport
 } from '@/controllers/analytics/reports.controller';
@@ -124,9 +122,29 @@ import { MasterACController } from '@/controllers/analytics/master-ac.controller
 import { MasterACCasteController } from '@/controllers/analytics/master-ac-caste.controller';
 import { MasterPollingStationController } from '@/controllers/analytics/master-polling-station.controller';
 import { GPSMapController } from '@/controllers/analytics/gps-map.controller';
+import { ProjectSettingController } from '@/controllers/project-setting.controller';
+import { ProjectSettingRepository } from '@/repositories/project-setting.repository';
+import { ProjectSettingService } from '@/services/project-setting.service';
+import { TeamRegistrationNewController } from '@/controllers/analytics/team-registration-new.controller';
+import { TeamRegistrationNewRepository } from '@/repositories/team-registration-new.repository';
+import { TeamRegistrationNewService } from '@/services/team-registration-new.service';
 
 const router = Router();
 const demographicPCController = new DemographicPCController();
+
+// Project Setting Controller Factory
+const getProjectSettingController = () => {
+  const projectSettingRepository = new ProjectSettingRepository();
+  const projectSettingService = new ProjectSettingService(projectSettingRepository);
+  return new ProjectSettingController(projectSettingService);
+};
+
+// Team Registration New Controller Factory
+const getTeamRegistrationNewController = () => {
+  const teamRegistrationNewRepository = new TeamRegistrationNewRepository();
+  const teamRegistrationNewService = new TeamRegistrationNewService(teamRegistrationNewRepository);
+  return new TeamRegistrationNewController(teamRegistrationNewService);
+};
 
 /**
  * @swagger
@@ -1623,6 +1641,7 @@ router.get('/report/enumerator-wise',
 );
 
 /**
+<<<<<<< ours
  * ========================================
  * INTERVIEW DETAIL SYSTEM ROUTES
  * PRIMARY USED IN PMT DASHBOARD - Interview Detail system
@@ -2647,309 +2666,6 @@ router.get('/dashboard/master-ac/agency/:agency_id',
 
 /**
  * @swagger
- * /api/dashboard/master-ac/update/{ac_code}:
- *   get:
- *     summary: Get Master AC data for update form
- *     description: Retrieve Master AC demographic data for populating the update form
- *     tags: [Analytics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: ac_code
- *         required: true
- *         schema:
- *           type: integer
- *         description: Assembly Constituency code to retrieve for update
- *     responses:
- *       200:
- *         description: Master AC data retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: object
- *                   properties:
- *                     ac_code:
- *                       type: integer
- *                       example: 1
- *                     ac_name:
- *                       type: string
- *                       example: "Sample AC"
- *                     male:
- *                       type: number
- *                       example: 52.5
- *                     female:
- *                       type: number
- *                       example: 47.5
- *                     rural:
- *                       type: number
- *                       example: 60.0
- *                     urban:
- *                       type: number
- *                       example: 40.0
- *                     sc:
- *                       type: number
- *                       example: 15.0
- *                     st:
- *                       type: number
- *                       example: 8.0
- *                     obc:
- *                       type: number
- *                       example: 35.0
- *                     general:
- *                       type: number
- *                       example: 42.0
- *                     hindu:
- *                       type: number
- *                       example: 80.0
- *                     muslim:
- *                       type: number
- *                       example: 15.0
- *                     christian:
- *                       type: number
- *                       example: 2.0
- *                     sikh:
- *                       type: number
- *                       example: 1.5
- *                     buddhist:
- *                       type: number
- *                       example: 0.5
- *                     jain:
- *                       type: number
- *                       example: 0.5
- *                     other_religion:
- *                       type: number
- *                       example: 0.5
- *                     age_18_25:
- *                       type: number
- *                       example: 20.0
- *                     age_26_35:
- *                       type: number
- *                       example: 25.0
- *                     age_36_45:
- *                       type: number
- *                       example: 22.0
- *                     age_46_55:
- *                       type: number
- *                       example: 18.0
- *                     age_56_65:
- *                       type: number
- *                       example: 10.0
- *                     age_66_plus:
- *                       type: number
- *                       example: 5.0
- *                 message:
- *                   type: string
- *                   example: "Master AC data retrieved for update form"
- *       400:
- *         description: Bad request - Invalid AC code
- *       401:
- *         description: Unauthorized
- *       404:
- *         description: Master AC not found
- *       500:
- *         description: Internal server error
- *   put:
- *     summary: Update Master AC demographic data
- *     description: Updates demographic data for a specific Assembly Constituency including gender, locality, social category, religion, and age group percentages
- *     tags: [Analytics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: ac_code
- *         required: true
- *         schema:
- *           type: integer
- *         description: Assembly Constituency code to update
- *         example: 123
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               ac_name:
- *                 type: string
- *                 maxLength: 30
- *                 description: AC name
- *                 example: "Sample AC Name"
- *               total_electorate:
- *                 type: integer
- *                 description: Total electorate count
- *                 example: 150000
- *               male:
- *                 type: number
- *                 description: Male percentage
- *                 example: 52.5
- *               female:
- *                 type: number
- *                 description: Female percentage
- *                 example: 47.5
- *               rural:
- *                 type: number
- *                 description: Rural percentage
- *                 example: 65.0
- *               urban:
- *                 type: number
- *                 description: Urban percentage
- *                 example: 35.0
- *               sc:
- *                 type: number
- *                 description: Scheduled Caste percentage
- *                 example: 15.0
- *               st:
- *                 type: number
- *                 description: Scheduled Tribe percentage
- *                 example: 8.0
- *               general_obc:
- *                 type: number
- *                 description: General/OBC percentage
- *                 example: 77.0
- *               hindu:
- *                 type: number
- *                 description: Hindu percentage
- *                 example: 80.0
- *               muslim:
- *                 type: number
- *                 description: Muslim percentage
- *                 example: 15.0
- *               christian:
- *                 type: number
- *                 description: Christian percentage
- *                 example: 2.0
- *               sikh:
- *                 type: number
- *                 description: Sikh percentage
- *                 example: 1.0
- *               buddhist:
- *                 type: number
- *                 description: Buddhist percentage
- *                 example: 0.5
- *               jain:
- *                 type: number
- *                 description: Jain percentage
- *                 example: 0.5
- *               religion_others:
- *                 type: number
- *                 description: Other religions percentage
- *                 example: 0.5
- *               religion_not_stated:
- *                 type: number
- *                 description: Religion not stated percentage
- *                 example: 0.5
- *               age_18_24:
- *                 type: number
- *                 description: Age 18-24 percentage
- *                 example: 20.0
- *               age_25_34:
- *                 type: number
- *                 description: Age 25-34 percentage
- *                 example: 25.0
- *               age_35_50:
- *                 type: number
- *                 description: Age 35-50 percentage
- *                 example: 30.0
- *               age_50_above:
- *                 type: number
- *                 description: Age 50+ percentage
- *                 example: 25.0
- *     responses:
- *       200:
- *         description: Master AC updated successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: object
- *                   properties:
- *                     ac_code:
- *                       type: integer
- *                       example: 123
- *                     updated:
- *                       type: boolean
- *                       example: true
- *                 message:
- *                   type: string
- *                   example: "Master AC updated successfully"
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- *                 requestId:
- *                   type: string
- *                   example: "req-123"
- *       400:
- *         description: Validation error or invalid AC code
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 error:
- *                   type: string
- *                   example: "Validation failed"
- *                 details:
- *                   type: array
- *                   items:
- *                     type: object
- *                     properties:
- *                       property:
- *                         type: string
- *                         example: "male"
- *                       constraints:
- *                         type: object
- *                         example: {"isNumber": "male must be a number"}
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- *       404:
- *         description: Master AC not found
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 error:
- *                   type: string
- *                   example: "Master AC with code 123 not found"
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- *       401:
- *         description: Unauthorized
- *       500:
- *         description: Server error
- */
-router.get('/dashboard/master-ac/update/:ac_code', 
-  requireAuthMiddleware,
-  masterACController.getMasterACForUpdate
-);
-
-router.put('/dashboard/master-ac/update/:ac_code', 
-  requireAuthMiddleware,
-  masterACController.updateMasterAC
-);
-
-/**
- * @swagger
  * /api/dashboard/master-ac/agencies:
  *   get:
  *     summary: Get Agency List (PRIMARY USED IN PMT DASHBOARD)
@@ -3516,205 +3232,6 @@ router.get('/dashboard/master-ac-caste/caste/:caste_name',
 router.get('/dashboard/master-ac-caste/code/:caste_code', 
   requireAuthMiddleware,
   masterACCasteController.getMasterACCasteByCasteCode
-);
-
-/**
- * @swagger
- * /api/dashboard/master-ac-caste/update/{id}:
- *   get:
- *     summary: Get Master AC Caste data for update form
- *     description: Retrieve Master AC Caste data for populating the update form
- *     tags: [Analytics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: integer
- *         description: Master AC Caste record ID to retrieve for update
- *     responses:
- *       200:
- *         description: Master AC Caste data retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: object
- *                   properties:
- *                     id:
- *                       type: integer
- *                       example: 1
- *                     caste_name:
- *                       type: string
- *                       example: "General"
- *                     absoulte_caste:
- *                       type: number
- *                       example: 100
- *                     caste:
- *                       type: number
- *                       example: 25.5
- *                     caste_code:
- *                       type: number
- *                       example: 1
- *                     castecode:
- *                       type: string
- *                       example: "GEN"
- *                     minsample:
- *                       type: number
- *                       example: 50
- *                 message:
- *                   type: string
- *                   example: "Master AC Caste data retrieved for update form"
- *       400:
- *         description: Bad request - Invalid ID
- *       401:
- *         description: Unauthorized
- *       404:
- *         description: Master AC Caste not found
- *       500:
- *         description: Internal server error
- *   put:
- *     summary: Update Master AC Caste data
- *     description: Updates caste-specific demographic data for a specific Master AC Caste record including caste names, absolute caste values, caste percentages, caste codes, and minimum sample requirements
- *     tags: [Analytics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: integer
- *         description: Master AC Caste record ID to update
- *         example: 123
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               caste_name:
- *                 type: string
- *                 maxLength: 255
- *                 description: Caste name
- *                 example: "Scheduled Caste"
- *               absoulte_caste:
- *                 type: integer
- *                 minimum: 0
- *                 maximum: 999
- *                 description: Absolute caste value (0-999)
- *                 example: 150
- *               caste:
- *                 type: number
- *                 description: Caste percentage
- *                 example: 25.5
- *               caste_code:
- *                 type: integer
- *                 description: Caste code
- *                 example: 101
- *               castecode:
- *                 type: string
- *                 maxLength: 30
- *                 description: Caste code string
- *                 example: "SC001"
- *               minsample:
- *                 type: integer
- *                 minimum: 0
- *                 description: Minimum sample requirement
- *                 example: 50
- *     responses:
- *       200:
- *         description: Master AC Caste updated successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: object
- *                   properties:
- *                     id:
- *                       type: integer
- *                       example: 123
- *                     updated:
- *                       type: boolean
- *                       example: true
- *                 message:
- *                   type: string
- *                   example: "Master AC Caste updated successfully"
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- *                 requestId:
- *                   type: string
- *                   example: "req-123"
- *       400:
- *         description: Validation error or invalid ID
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 error:
- *                   type: string
- *                   example: "Validation failed"
- *                 details:
- *                   type: array
- *                   items:
- *                     type: object
- *                     properties:
- *                       property:
- *                         type: string
- *                         example: "absoulte_caste"
- *                       constraints:
- *                         type: object
- *                         example: {"max": "absoulte_caste must not be greater than 999"}
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- *       404:
- *         description: Master AC Caste not found
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 error:
- *                   type: string
- *                   example: "Master AC Caste with ID 123 not found"
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- *       401:
- *         description: Unauthorized
- *       500:
- *         description: Server error
- */
-router.get('/dashboard/master-ac-caste/update/:id', 
-  requireAuthMiddleware,
-  masterACCasteController.getMasterACCasteForUpdate
-);
-
-router.put('/dashboard/master-ac-caste/update/:id', 
-  requireAuthMiddleware,
-  masterACCasteController.updateMasterACCaste
 );
 
 // ============================================================================
@@ -4400,8 +3917,11 @@ router.get('/dashboard/gps-map/data',
  *                         properties:
  *                           status:
  *                             type: integer
+ *                             example: 10
  *                           status_name:
  *                             type: string
+ *                             example: "Valid"
+ *                       description: Available interview statuses with proper names
  *                     server_ids:
  *                       type: array
  *                       items:
@@ -4520,125 +4040,6 @@ router.get('/dashboard/gps-map/polling-station/:ac_code/:ps_code',
 router.get('/dashboard/gps-map/interview/:server_id', 
   requireAuthMiddleware,
   gpsMapController.getInterviewDetail
-);
-
-/**
- * GET /api/report/acwisereport
- * Get AC wise report and statistics
- * PRIMARY USED IN PMT DASHBOARD - AC wise report and statistics
- */
-router.get('/report/acwisereport', 
-  requireAuthMiddleware,
-  asyncHandler(getAcWiseReport)
-);
-
-router.get('/report/assigned-ac',
-  requireAuthMiddleware,
-  validateQuery(AssignedAcReportDto),
-  asyncHandler(getAssignedAcReport)
-);
-
-/**
- * GET /api/demographicpc/genderwise
- * Get gender-wise demographic analysis for all PCs
- */
-router.get(
-  '/demographicpc/genderwise',
-  requireAuthMiddleware,
-  validateQuery(DemographicPCDto),
-  demographicPCController.getGenderWise
-);
-
-/**
- * GET /api/demographicpc/agewise
- * Get age-wise demographic analysis for all PCs
- */
-router.get(
-  '/demographicpc/agewise',
-  requireAuthMiddleware,
-  validateQuery(DemographicPCDto),
-  demographicPCController.getAgeWise
-);
-
-/**
- * GET /api/demographicpc/localitywise
- * Get locality-wise demographic analysis for all PCs
- */
-router.get(
-  '/demographicpc/localitywise',
-  requireAuthMiddleware,
-  validateQuery(DemographicPCDto),
-  demographicPCController.getLocalityWise
-);
-
-/**
- * GET /api/demographicpc/religionwise
- * Get religion-wise demographic analysis for all PCs
- */
-router.get(
-  '/demographicpc/religionwise',
-  requireAuthMiddleware,
-  validateQuery(DemographicPCDto),
-  demographicPCController.getReligionWise
-);
-
-/**
- * GET /api/demographicpc/socialcategorywise
- * Get social category-wise demographic analysis for all PCs
- */
-router.get(
-  '/demographicpc/socialcategorywise',
-  requireAuthMiddleware,
-  validateQuery(DemographicPCDto),
-  demographicPCController.getSocialCategoryWise
-);
-
-/**
- * GET /api/demographicpc/castewise
- * Get caste-wise demographic analysis for all PCs
- */
-router.get(
-  '/demographicpc/castewise',
-  requireAuthMiddleware,
-  validateQuery(DemographicPCDto),
-  demographicPCController.getCasteWise
-);
-
-// Fieldwork Progress Routes
-router.use('/fieldwork-progress', fieldworkProgressRoutes);
-
-// Basic Demographics Routes
-router.use('/demographics', basicDemographicsRoutes);
-
-// Demographics Caste Routes
-router.use('/demographics/caste', demographicsCasteRoutes);
-
-/**
- * ========================================
- * INTERVIEW LOG ROUTES
- * ========================================
- */
-
-/**
- * @swagger
- * /api/overview/interview-log:
- *   get:
- *     summary: "Get interview logs with comprehensive filtering"
- *     description: "PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking with advanced filtering capabilities"
- *     tags: [Interview Log]
- *     security:
- *       - bearerAuth: []
- */
-
-/**
- * GET /api/overview/interview-log
- * Get interview logs with filtering and pagination
- * PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking
- */
-router.get('/overview/interview-log', 
-  requireAuthMiddleware,
-  validateQuery(InterviewLogQueryDto),
-  asyncHandler(interviewLogController.getInterviewLogs)
 );
 
 // ==================== MASTER AC INDEX ROUTES (SIMPLIFIED VERSION) ====================
@@ -4917,78 +4318,12 @@ router.get('/dashboard/master-ac-index/search',
 
 /**
  * @swagger
- * /api/dashboard/master-ac-index/acupdate:
- *   get:
- *     summary: Get Master AC data for update form (PRIMARY USED IN PMT DASHBOARD)
- *     description: Retrieve Master AC data for populating the agency assignment update form
+ * /api/dashboard/master-ac-index/update:
+ *   post:
+ *     summary: Update agency assignment for Master AC Index (PRIMARY USED IN PMT DASHBOARD)
  *     tags: [Analytics]
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: ac_code
- *         required: true
- *         schema:
- *           type: integer
- *         description: Assembly Constituency code to retrieve for update
- *         example: 1
- *     responses:
- *       200:
- *         description: Master AC data retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: object
- *                   properties:
- *                     ac_code:
- *                       type: integer
- *                       example: 1
- *                     ac_name:
- *                       type: string
- *                       example: "Sample AC"
- *                     agency_id:
- *                       type: integer
- *                       example: 1
- *                     agency_name:
- *                       type: string
- *                       example: "XYZ Agency"
- *                     total_interview:
- *                       type: integer
- *                       example: 120
- *                     valid_interview:
- *                       type: integer
- *                       example: 100
- *                 message:
- *                   type: string
- *                   example: "Master AC data retrieved for update form"
- *       400:
- *         description: Bad request - Invalid AC code
- *       401:
- *         description: Unauthorized
- *       404:
- *         description: Master AC not found
- *       500:
- *         description: Internal server error
- *   put:
- *     summary: Update Master AC agency assignment (PRIMARY USED IN PMT DASHBOARD)
- *     description: Updates the agency assignment for a specific Assembly Constituency
- *     tags: [Analytics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: ac_code
- *         required: true
- *         schema:
- *           type: integer
- *         description: Assembly Constituency code to update
- *         example: 123
  *     requestBody:
  *       required: true
  *       content:
@@ -4996,20 +4331,20 @@ router.get('/dashboard/master-ac-index/search',
  *           schema:
  *             type: object
  *             required:
+ *               - ac_code
  *               - agency_id
  *             properties:
+ *               ac_code:
+ *                 type: integer
+ *                 description: AC code to update
+ *                 example: 145
  *               agency_id:
  *                 type: integer
- *                 description: Agency ID to assign to the AC
- *                 example: 5
- *           examples:
- *             example1:
- *               summary: Update AC agency assignment
- *               value:
- *                 agency_id: 5
+ *                 description: Agency ID to assign
+ *                 example: 1
  *     responses:
  *       200:
- *         description: Master AC agency updated successfully
+ *         description: Agency assignment updated successfully
  *         content:
  *           application/json:
  *             schema:
@@ -5023,18 +4358,23 @@ router.get('/dashboard/master-ac-index/search',
  *                   properties:
  *                     ac_code:
  *                       type: integer
- *                       example: 123
+ *                       example: 145
  *                     agency_id:
  *                       type: integer
- *                       example: 5
- *                     updated:
- *                       type: boolean
- *                       example: true
+ *                       example: 1
+ *                     message:
+ *                       type: string
+ *                       example: "Agency assignment updated successfully"
  *                 message:
  *                   type: string
- *                   example: "Master AC agency updated successfully"
+ *                   example: "Master AC Index agency updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
  *       400:
- *         description: Bad request - Invalid AC code or validation failed
+ *         description: Validation error
  *         content:
  *           application/json:
  *             schema:
@@ -5051,43 +4391,22 @@ router.get('/dashboard/master-ac-index/search',
  *                   items:
  *                     type: object
  *                     properties:
- *                       property:
+ *                       field:
  *                         type: string
- *                         example: "agency_id"
- *                       constraints:
- *                         type: object
- *                         example: {"isInt": "Agency ID must be an integer"}
+ *                       errors:
+ *                         type: array
+ *                         items:
+ *                           type: string
  *       401:
  *         description: Unauthorized
- *       404:
- *         description: Master AC not found
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 error:
- *                   type: string
- *                   example: "Master AC not found"
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac-index/acupdate', 
+router.post('/dashboard/master-ac-index/update', 
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterACIndexController();
-    await controller.getMasterACForUpdate(req, res, next);
-  }
-);
-
-router.put('/dashboard/master-ac-index/acupdate', 
-  requireAuthMiddleware,
-  async (req, res, next) => {
-    const controller = getMasterACIndexController();
-    await controller.updateMasterAC(req, res, next);
+    await controller.updateMasterACIndexAgency(req, res, next);
   }
 );
 
@@ -5221,6 +4540,540 @@ router.get('/dashboard/team-registration',
     await controller.getTeamRegistrationList(req, res, next);
   }
 );
+
+/**
+ * @swagger
+ * /api/dashboard/team-registration/newregistration:
+ *   post:
+ *     summary: Create new team registration (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - agency_name
+ *               - qc_agency_id
+ *               - show_second_level_column
+ *               - status
+ *               - qa_id
+ *               - unique_id
+ *               - first_name
+ *               - last_name
+ *               - email
+ *               - password
+ *             properties:
+ *               agency_name:
+ *                 type: string
+ *                 description: Agency name
+ *                 example: "New Agency"
+ *               qc_agency_id:
+ *                 type: integer
+ *                 description: QC Agency ID
+ *                 example: 1
+ *               show_second_level_column:
+ *                 type: integer
+ *                 description: Show second level column (1=Yes, 2=No)
+ *                 example: 1
+ *               status:
+ *                 type: integer
+ *                 description: Status (1=Active, 0=Inactive)
+ *                 example: 1
+ *               qa_id:
+ *                 type: integer
+ *                 description: QA ID
+ *                 example: 1
+ *               unique_id:
+ *                 type: string
+ *                 description: Unique ID for user
+ *                 example: "AGENCY001"
+ *               first_name:
+ *                 type: string
+ *                 description: First name
+ *                 example: "John"
+ *               last_name:
+ *                 type: string
+ *                 description: Last name
+ *                 example: "Doe"
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: Email address
+ *                 example: "john.doe@example.com"
+ *               password:
+ *                 type: string
+ *                 description: Password
+ *                 example: "password123"
+ *     responses:
+ *       201:
+ *         description: Team registration created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agencyId:
+ *                       type: integer
+ *                       example: 1
+ *                     userId:
+ *                       type: integer
+ *                       example: 1
+ *                     agency_name:
+ *                       type: string
+ *                       example: "New Agency"
+ *                     unique_id:
+ *                       type: string
+ *                       example: "AGENCY001"
+ *                     message:
+ *                       type: string
+ *                       example: "Team registration created successfully"
+ *                 message:
+ *                   type: string
+ *                   example: "Team registration created successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.post('/dashboard/team-registration/newregistration',
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationNewController();
+    await controller.createNewRegistration(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/team-registration/qc-agencies:
+ *   get:
+ *     summary: Get QC agencies for dropdown (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: QC agencies retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         example: 1
+ *                       agency_name:
+ *                         type: string
+ *                         example: "Internal QC"
+ *                       username:
+ *                         type: string
+ *                         example: "internalqc"
+ *                 message:
+ *                   type: string
+ *                   example: "QC agencies retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/team-registration/qc-agencies',
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationNewController();
+    await controller.getQCAgencies(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/team-registration/newregistration/dropdown-options:
+ *   get:
+ *     summary: Get dropdown options for team registration form (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Dropdown options retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     show_second_level_column:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           value:
+ *                             type: integer
+ *                             example: 1
+ *                           label:
+ *                             type: string
+ *                             example: "Yes"
+ *                     status:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           value:
+ *                             type: integer
+ *                             example: 1
+ *                           label:
+ *                             type: string
+ *                             example: "Active"
+ *                 message:
+ *                   type: string
+ *                   example: "Dropdown options retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/team-registration/newregistration/dropdown-options',
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationNewController();
+    await controller.getDropdownOptions(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/team-registration/newregistration/{agencyId}:
+ *   get:
+ *     summary: Get team registration by agency ID (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: agencyId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Agency ID
+ *     responses:
+ *       200:
+ *         description: Team registration retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agency_name:
+ *                       type: string
+ *                       example: "Kadence"
+ *                     qc_agency_id:
+ *                       type: integer
+ *                       example: 10
+ *                     show_second_level_column:
+ *                       type: integer
+ *                       example: 1
+ *                     status:
+ *                       type: integer
+ *                       example: 1
+ *                     qa_id:
+ *                       type: integer
+ *                       example: 11
+ *                     unique_id:
+ *                       type: string
+ *                       example: "kadence_user"
+ *                     first_name:
+ *                       type: string
+ *                       example: "John"
+ *                     last_name:
+ *                       type: string
+ *                       example: "Doe"
+ *                     email:
+ *                       type: string
+ *                       example: "john.doe@example.com"
+ *                 message:
+ *                   type: string
+ *                   example: "Team registration retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       404:
+ *         description: Team registration not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/team-registration/newregistration/:agencyId',
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationNewController();
+    await controller.getTeamRegistrationById(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/team-registration/newregistration/update/{agencyId}:
+ *   put:
+ *     summary: Update team registration by agency ID (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: agencyId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Agency ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - agency_name
+ *               - qc_agency_id
+ *               - show_second_level_column
+ *               - status
+ *               - qa_id
+ *               - unique_id
+ *               - first_name
+ *               - last_name
+ *               - email
+ *             properties:
+ *               agency_name:
+ *                 type: string
+ *                 example: "Updated Agency"
+ *               qc_agency_id:
+ *                 type: integer
+ *                 example: 10
+ *               show_second_level_column:
+ *                 type: integer
+ *                 example: 1
+ *                 description: "1 = Yes, 2 = No"
+ *               status:
+ *                 type: integer
+ *                 example: 1
+ *                 description: "1 = Active, 0 = Inactive"
+ *               qa_id:
+ *                 type: integer
+ *                 example: 11
+ *               unique_id:
+ *                 type: string
+ *                 example: "updated_user"
+ *               first_name:
+ *                 type: string
+ *                 example: "Jane"
+ *               last_name:
+ *                 type: string
+ *                 example: "Smith"
+ *               email:
+ *                 type: string
+ *                 example: "jane.smith@example.com"
+ *               password:
+ *                 type: string
+ *                 example: "newpassword123"
+ *                 description: "Optional - only include if updating password"
+ *     responses:
+ *       200:
+ *         description: Team registration updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agencyId:
+ *                       type: integer
+ *                       example: 10
+ *                     userId:
+ *                       type: integer
+ *                       example: 6
+ *                     agency_name:
+ *                       type: string
+ *                       example: "Updated Agency"
+ *                     unique_id:
+ *                       type: string
+ *                       example: "updated_user"
+ *                     message:
+ *                       type: string
+ *                       example: "Team registration updated successfully"
+ *                 message:
+ *                   type: string
+ *                   example: "Team registration updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Validation error or invalid agency ID
+ *       404:
+ *         description: Team registration not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.put('/dashboard/team-registration/newregistration/update/:agencyId',
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationNewController();
+    await controller.updateTeamRegistration(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/team-registration/newregistration/toggle-reqc:
+ *   post:
+ *     summary: Toggle Re-QC status for agency (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - agency_id
+ *               - data_send_for_reqc
+ *             properties:
+ *               agency_id:
+ *                 type: integer
+ *                 example: 10
+ *                 description: Agency ID
+ *               data_send_for_reqc:
+ *                 type: integer
+ *                 example: 1
+ *                 description: "1 = Enable Re-QC, 0 = Disable Re-QC"
+ *                 enum: [0, 1]
+ *     responses:
+ *       200:
+ *         description: Re-QC status updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agencyId:
+ *                       type: integer
+ *                       example: 10
+ *                     data_send_for_reqc:
+ *                       type: integer
+ *                       example: 1
+ *                     message:
+ *                       type: string
+ *                       example: "Re-QC status enabled for agency: Test Agency"
+ *                 message:
+ *                   type: string
+ *                   example: "Re-QC status updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Validation error or invalid parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       field:
+ *                         type: string
+ *                       errors:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *       404:
+ *         description: Agency not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.post('/dashboard/team-registration/newregistration/toggle-reqc',
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationNewController();
+    await controller.toggleReQCStatus(req, res, next);
+  }
+);
+
 
 /**
  * @swagger
@@ -5659,23 +5512,39 @@ router.use('/demographics/caste', demographicsCasteRoutes);
 
 /**
  * @swagger
- * /api/dashboard/master-polling-station/update/{id}:
+ * /api/overview/interview-log:
  *   get:
- *     summary: Get Master Polling Station data for update form
- *     description: Retrieve polling station data for populating the update form
- *     tags: [Analytics]
+ *     summary: "Get interview logs with comprehensive filtering"
+ *     description: "PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking with advanced filtering capabilities"
+ *     tags: [Interview Log]
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: integer
- *         description: Master Polling Station record ID to retrieve for update
+ */
+
+/**
+ * GET /api/overview/interview-log
+ * Get interview logs with filtering and pagination
+ * PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking
+ */
+router.get('/overview/interview-log', 
+  requireAuthMiddleware,
+  validateQuery(InterviewLogQueryDto),
+  asyncHandler(interviewLogController.getInterviewLogs)
+);
+
+// ==================== PROJECT SETTING ROUTES ====================
+
+/**
+ * @swagger
+ * /api/project-setting:
+ *   get:
+ *     summary: Get current project settings (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Project Setting]
+ *     security:
+ *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Master Polling Station data retrieved successfully
+ *         description: Project settings retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -5690,78 +5559,127 @@ router.use('/demographics/caste', demographicsCasteRoutes);
  *                     id:
  *                       type: integer
  *                       example: 1
- *                     polling_station_name:
+ *                     form_id:
+ *                       type: integer
+ *                       example: 22
+ *                     project_name:
  *                       type: string
- *                       example: "Government School No. 1"
- *                     polling_station_name_l2:
+ *                       example: "Survey Project 2024"
+ *                     pm_ids:
  *                       type: string
- *                       example: "Government School No. 1 L2"
- *                     gps:
+ *                       example: "1390,1392,1393"
+ *                     audio_qc_form_id:
+ *                       type: integer
+ *                       example: 1
+ *                     audio_re_qc_form_id:
+ *                       type: integer
+ *                       example: 2
+ *                     voice_broadcast_announcement_id:
+ *                       type: integer
+ *                       example: 1
+ *                     instance_loi:
  *                       type: string
- *                       example: "28.6139 77.2090"
- *                     gps_lat:
- *                       type: number
- *                       example: 28.6139
- *                     gps_lng:
- *                       type: number
- *                       example: 77.2090
+ *                       example: "LOI_001"
+ *                     instance_audio1:
+ *                       type: string
+ *                       example: "AUDIO1_001"
+ *                     instance_audio2:
+ *                       type: string
+ *                       example: "AUDIO2_001"
+ *                     instance_audio3:
+ *                       type: string
+ *                       example: "AUDIO3_001"
+ *                     quality_check_type:
+ *                       type: string
+ *                       example: "QC_TYPE_001"
+ *                     total_sample:
+ *                       type: integer
+ *                       example: 1000
+ *                     ac_sample:
+ *                       type: integer
+ *                       example: 50
+ *                     pollingstation_sample:
+ *                       type: integer
+ *                       example: 20
+ *                     enumerator_sample:
+ *                       type: integer
+ *                       example: 10
+ *                     female_quota:
+ *                       type: integer
+ *                       example: 500
+ *                     ps_cricle_radius:
+ *                       type: integer
+ *                       example: 5
  *                 message:
  *                   type: string
- *                   example: "Master Polling Station data retrieved for update form"
- *       400:
- *         description: Bad request - Invalid ID
+ *                   example: "Project settings retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
  *       401:
  *         description: Unauthorized
- *       404:
- *         description: Master Polling Station not found
  *       500:
- *         description: Internal server error
+ *         description: Server error
+ */
+router.get('/project-setting', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getProjectSettingController();
+    await controller.getProjectSetting(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/project-setting/update:
  *   put:
- *     summary: Update Master Polling Station by ID
- *     description: Update polling station information including station names, GPS coordinates, and location details
- *     tags: [Analytics]
+ *     summary: Update project settings (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Project Setting]
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: integer
- *         description: Master Polling Station record ID to update
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
  *             type: object
+ *             required:
+ *               - form_id
+ *               - project_name
+ *               - pm_ids
+ *               - audio_qc_form_id
+ *               - audio_re_qc_form_id
+ *               - voice_broadcast_announcement_id
  *             properties:
- *               polling_station_name:
+ *               form_id:
+ *                 type: integer
+ *                 description: Form ID
+ *                 example: 22
+ *               project_name:
  *                 type: string
- *                 maxLength: 255
- *                 description: Primary polling station name
- *                 example: "Government School No. 1"
- *               polling_station_name_l2:
+ *                 description: Project name
+ *                 example: "Survey Project 2024"
+ *               pm_ids:
  *                 type: string
- *                 maxLength: 255
- *                 description: Secondary polling station name (can be empty)
- *                 example: "Government School No. 1 L2"
- *               gps:
- *                 type: string
- *                 maxLength: 65
- *                 description: GPS coordinates string
- *                 example: "28.6139 77.2090"
- *               gps_lat:
- *                 type: number
- *                 description: GPS latitude coordinate
- *                 example: 28.6139
- *               gps_lng:
- *                 type: number
- *                 description: GPS longitude coordinate
- *                 example: 77.2090
+ *                 description: Comma-separated PM IDs
+ *                 example: "1390,1392,1393"
+ *               audio_qc_form_id:
+ *                 type: integer
+ *                 description: Audio QC form ID
+ *                 example: 1
+ *               audio_re_qc_form_id:
+ *                 type: integer
+ *                 description: Audio Re-QC form ID
+ *                 example: 2
+ *               voice_broadcast_announcement_id:
+ *                 type: integer
+ *                 description: Voice broadcast announcement ID
+ *                 example: 1
  *     responses:
  *       200:
- *         description: Master Polling Station updated successfully
+ *         description: Project settings updated successfully
  *         content:
  *           application/json:
  *             schema:
@@ -5770,14 +5688,40 @@ router.use('/demographics/caste', demographicsCasteRoutes);
  *                 success:
  *                   type: boolean
  *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     form_id:
+ *                       type: integer
+ *                       example: 22
+ *                     project_name:
+ *                       type: string
+ *                       example: "Survey Project 2024"
+ *                     pm_ids:
+ *                       type: string
+ *                       example: "1390,1392,1393"
+ *                     audio_qc_form_id:
+ *                       type: integer
+ *                       example: 1
+ *                     audio_re_qc_form_id:
+ *                       type: integer
+ *                       example: 2
+ *                     voice_broadcast_announcement_id:
+ *                       type: integer
+ *                       example: 1
+ *                     message:
+ *                       type: string
+ *                       example: "Project settings updated successfully"
  *                 message:
  *                   type: string
- *                   example: "Master Polling Station updated successfully"
+ *                   example: "Project settings updated successfully"
  *                 timestamp:
  *                   type: string
  *                   format: date-time
+ *                 requestId:
+ *                   type: string
  *       400:
- *         description: Bad request - Invalid input or validation errors
+ *         description: Validation error
  *         content:
  *           application/json:
  *             schema:
@@ -5792,12 +5736,71 @@ router.use('/demographics/caste', demographicsCasteRoutes);
  *                 details:
  *                   type: array
  *                   items:
- *                     type: string
- *                   example: ["Polling station name must be between 1 and 255 characters"]
+ *                     type: object
+ *                     properties:
+ *                       field:
+ *                         type: string
+ *                       errors:
+ *                         type: array
+ *                         items:
+ *                           type: string
  *       401:
  *         description: Unauthorized
- *       404:
- *         description: Master Polling Station not found
+ *       500:
+ *         description: Server error
+ */
+router.put('/project-setting/update', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getProjectSettingController();
+    await controller.updateProjectSetting(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/project-setting/update/instance:
+ *   put:
+ *     summary: Update project setting instance fields (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Project Setting]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - instance_loi
+ *               - instance_audio1
+ *               - instance_audio2
+ *               - instance_audio3
+ *               - quality_check_type
+ *             properties:
+ *               instance_loi:
+ *                 type: string
+ *                 description: Instance LOI
+ *                 example: "LOI_001"
+ *               instance_audio1:
+ *                 type: string
+ *                 description: Instance Audio 1
+ *                 example: "AUDIO1_001"
+ *               instance_audio2:
+ *                 type: string
+ *                 description: Instance Audio 2
+ *                 example: "AUDIO2_001"
+ *               instance_audio3:
+ *                 type: string
+ *                 description: Instance Audio 3
+ *                 example: "AUDIO3_001"
+ *               quality_check_type:
+ *                 type: string
+ *                 description: Quality Check Type
+ *                 example: "QC_TYPE_001"
+ *     responses:
+ *       200:
+ *         description: Project setting instance updated successfully
  *         content:
  *           application/json:
  *             schema:
@@ -5805,28 +5808,207 @@ router.use('/demographics/caste', demographicsCasteRoutes);
  *               properties:
  *                 success:
  *                   type: boolean
- *                   example: false
- *                 error:
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     form_id:
+ *                       type: integer
+ *                       example: 22
+ *                     project_name:
+ *                       type: string
+ *                       example: "Survey Project 2024"
+ *                     pm_ids:
+ *                       type: string
+ *                       example: "1390,1392,1393"
+ *                     audio_qc_form_id:
+ *                       type: integer
+ *                       example: 1
+ *                     audio_re_qc_form_id:
+ *                       type: integer
+ *                       example: 2
+ *                     voice_broadcast_announcement_id:
+ *                       type: integer
+ *                       example: 1
+ *                     instance_loi:
+ *                       type: string
+ *                       example: "LOI_001"
+ *                     instance_audio1:
+ *                       type: string
+ *                       example: "AUDIO1_001"
+ *                     instance_audio2:
+ *                       type: string
+ *                       example: "AUDIO2_001"
+ *                     instance_audio3:
+ *                       type: string
+ *                       example: "AUDIO3_001"
+ *                     quality_check_type:
+ *                       type: string
+ *                       example: "QC_TYPE_001"
+ *                 message:
  *                   type: string
- *                   example: "Master Polling Station not found"
+ *                   example: "Project setting instance updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
  *       500:
- *         description: Internal server error
+ *         description: Server error
  */
-router.get('/dashboard/master-polling-station/update/:id', 
+router.put('/project-setting/update/instance', 
   requireAuthMiddleware,
-  asyncHandler(masterPollingStationController.getMasterPollingStationForUpdate)
-);
-
-router.put('/dashboard/master-polling-station/update/:id', 
-  requireAuthMiddleware,
-  asyncHandler(masterPollingStationController.updateMasterPollingStation)
+  asyncHandler(async (req, res, next) => {
+    const controller = getProjectSettingController();
+    await controller.updateProjectSettingInstance(req, res, next);
+  })
 );
 
 /**
- * ========================================
- * DROPDOWN ROUTES
- * ========================================
+ * @swagger
+ * /api/project-setting/update/sample:
+ *   put:
+ *     summary: Update project setting sample fields (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Project Setting]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - total_sample
+ *               - ac_sample
+ *               - pollingstation_sample
+ *               - enumerator_sample
+ *               - female_quota
+ *               - ps_cricle_radius
+ *             properties:
+ *               total_sample:
+ *                 type: integer
+ *                 description: Total sample size
+ *                 example: 1000
+ *               ac_sample:
+ *                 type: integer
+ *                 description: AC sample size
+ *                 example: 50
+ *               pollingstation_sample:
+ *                 type: integer
+ *                 description: Polling station sample size
+ *                 example: 20
+ *               enumerator_sample:
+ *                 type: integer
+ *                 description: Enumerator sample size
+ *                 example: 10
+ *               female_quota:
+ *                 type: integer
+ *                 description: Female quota
+ *                 example: 500
+ *               ps_cricle_radius:
+ *                 type: integer
+ *                 description: Polling station circle radius
+ *                 example: 5
+ *     responses:
+ *       200:
+ *         description: Project setting sample updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     form_id:
+ *                       type: integer
+ *                       example: 22
+ *                     project_name:
+ *                       type: string
+ *                       example: "Survey Project 2024"
+ *                     pm_ids:
+ *                       type: string
+ *                       example: "1390,1392,1393"
+ *                     audio_qc_form_id:
+ *                       type: integer
+ *                       example: 1
+ *                     audio_re_qc_form_id:
+ *                       type: integer
+ *                       example: 2
+ *                     voice_broadcast_announcement_id:
+ *                       type: integer
+ *                       example: 1
+ *                     instance_loi:
+ *                       type: string
+ *                       example: "LOI_001"
+ *                     instance_audio1:
+ *                       type: string
+ *                       example: "AUDIO1_001"
+ *                     instance_audio2:
+ *                       type: string
+ *                       example: "AUDIO2_001"
+ *                     instance_audio3:
+ *                       type: string
+ *                       example: "AUDIO3_001"
+ *                     quality_check_type:
+ *                       type: string
+ *                       example: "QC_TYPE_001"
+ *                     total_sample:
+ *                       type: integer
+ *                       example: 1000
+ *                     ac_sample:
+ *                       type: integer
+ *                       example: 50
+ *                     pollingstation_sample:
+ *                       type: integer
+ *                       example: 20
+ *                     enumerator_sample:
+ *                       type: integer
+ *                       example: 10
+ *                     female_quota:
+ *                       type: integer
+ *                       example: 500
+ *                     ps_cricle_radius:
+ *                       type: integer
+ *                       example: 5
+ *                 message:
+ *                   type: string
+ *                   example: "Project setting sample updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
  */
+router.put('/project-setting/update/sample',
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getProjectSettingController();
+    await controller.updateProjectSettingSample(req, res, next);
+  })
+);
+
+// ==================== DROPDOWN ROUTES ====================
 
 /**
  * GET /api/dropdown/agencies
@@ -5879,178 +6061,6 @@ router.get('/dropdown/interviewers',
 );
 
 /**
- * @swagger
- * /api/dropdown/qc-agency:
- *   get:
- *     summary: Get all QC agencies for QC agency filter dropdown
- *     description: Retrieve all active QC agencies for the QC agency filter dropdown with formatted display text
- *     tags:
- *       - Dropdown APIs
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: QC agencies retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 status:
- *                   type: string
- *                   example: "success"
- *                 data:
- *                   type: object
- *                   additionalProperties:
- *                     type: string
- *                   example:
- *                     "1": "QC Agency A (supervisor1)"
- *                     "2": "QC Agency B (supervisor2)"
- *                     "3": "QC Agency C"
- *                     "4": "Field QC Agency (field_supervisor)"
- *       401:
- *         description: Unauthorized
- *       500:
- *         description: Internal server error
- */
-router.get('/dropdown/qc-agency', 
-  requireAuthMiddleware,
-  asyncHandler(dropdownController.getQCAgencies)
-);
-
-/**
- * ========================================
- * REJECTION REPORT ROUTES
- * ========================================
- */
-
-/**
- * @swagger
- * /api/overview/interview-log:
- *   get:
- *     summary: "Get interview logs with comprehensive filtering"
- *     description: "PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking with advanced filtering capabilities"
- *     tags: [Interview Log]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         required: false
- *         schema:
- *           type: integer
- *           default: 1
- *         description: Page number for pagination
- *       - in: query
- *         name: limit
- *         required: false
- *         schema:
- *           type: integer
- *           default: 50
- *         description: Number of records per page
- *       - in: query
- *         name: agency_id
- *         required: false
- *         schema:
- *           type: integer
- *         description: Filter by agency ID
- *       - in: query
- *         name: ac_code
- *         required: false
- *         schema:
- *           type: integer
- *         description: Filter by AC code
- *       - in: query
- *         name: ps_code
- *         required: false
- *         schema:
- *           type: string
- *         description: Filter by polling station code
- *       - in: query
- *         name: interviewer_id
- *         required: false
- *         schema:
- *           type: string
- *         description: Filter by interviewer ID
- *       - in: query
- *         name: device_id
- *         required: false
- *         schema:
- *           type: string
- *         description: Filter by device ID
- *       - in: query
- *         name: interview_date
- *         required: false
- *         schema:
- *           type: string
- *           format: date
- *         description: Filter by interview date
- *       - in: query
- *         name: audio_qc_status
- *         required: false
- *         schema:
- *           type: integer
- *         description: Filter by audio QC status
- *       - in: query
- *         name: status
- *         required: false
- *         schema:
- *           type: integer
- *         description: Filter by interview status
- *       - in: query
- *         name: mobile_no
- *         required: false
- *         schema:
- *           type: string
- *         description: Filter by mobile number
- *     responses:
- *       200:
- *         description: Interview logs retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                 data:
- *                   type: object
- *                   properties:
- *                     interviews:
- *                       type: array
- *                       items:
- *                         type: object
- *                     pagination:
- *                       type: object
- *                       properties:
- *                         page:
- *                           type: integer
- *                         limit:
- *                           type: integer
- *                         total:
- *                           type: integer
- *                         totalPages:
- *                           type: integer
- *       400:
- *         description: Bad request
- *       401:
- *         description: Unauthorized
- *       500:
- *         description: Server error
- */
-
-/**
- * GET /api/overview/interview-log
- * Get interview logs with filtering and pagination
- * PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking
- */
-router.get('/overview/interview-log', 
-  requireAuthMiddleware,
-  validateQuery(InterviewLogQueryDto),
-  asyncHandler(interviewLogController.getInterviewLogs)
-);
-
-/**
  * ========================================
  * REJECTION REPORT ROUTES
  * ========================================
@@ -6097,38 +6107,6 @@ router.get('/progress/rejectreport/export',
 router.get('/progress/rejectreport/filter-options', 
   requireAuthMiddleware,
   asyncHandler(rejectionReportController.getFilterOptions)
-);
-
-/**
- * GET /api/overview/interview-log
- * Get interview logs with filtering and pagination
- * PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking
- */
-router.get('/overview/interview-log', 
-  requireAuthMiddleware,
-  validateQuery(InterviewLogQueryDto),
-  asyncHandler(interviewLogController.getInterviewLogs)
-);
-
-/**
- * GET /api/progress/gpsmap
- * Get GPS map data with interview markers
- * PRIMARY USED IN PMT DASHBOARD - GPS mapping functionality
- */
-router.get('/progress/gpsmap', 
-  requireAuthMiddleware,
-  validateQuery(GpsMapQueryDto),
-  asyncHandler(dataQualityGpsController.getGpsMapData)
-);
-
-/**
- * GET /api/progress/gpsmap/interviewdetail
- * Get detailed interview information for map info window
- * PRIMARY USED IN PMT DASHBOARD - GPS mapping functionality
- */
-router.get('/progress/gpsmap/interviewdetail', 
-  requireAuthMiddleware,
-  asyncHandler(dataQualityGpsController.getInterviewDetail)
 );
 
 export default router;
