@@ -53,6 +53,7 @@ export interface IMasterACCasteRepository {
   getMasterACCasteByCasteName(caste_name: string): Promise<IMasterACCaste[]>;
   getMasterACCasteByCasteCode(caste_code: string): Promise<IMasterACCaste[]>;
   getMasterACCasteSearch(searchParams: { ac_code?: number, caste_name?: string, caste_code?: string, page: number, limit: number }): Promise<IMasterACCasteList>;
+  updateMasterACCaste(id: number, updateData: any): Promise<boolean>;
 }
 
 export interface IMasterACCasteService {
@@ -63,4 +64,5 @@ export interface IMasterACCasteService {
   getMasterACCasteByCasteName(caste_name: string): Promise<IMasterACCaste[]>;
   getMasterACCasteByCasteCode(caste_code: string): Promise<IMasterACCaste[]>;
   getMasterACCasteSearch(searchParams: { ac_code?: number, caste_name?: string, caste_code?: string, page: number, limit: number }): Promise<IMasterACCasteList>;
+  updateMasterACCaste(id: number, updateData: any): Promise<boolean>;
 }

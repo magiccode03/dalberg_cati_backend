@@ -3407,6 +3407,141 @@ router.get('/dashboard/master-ac-caste/code/:caste_code',
   masterACCasteController.getMasterACCasteByCasteCode
 );
 
+/**
+ * @swagger
+ * /api/dashboard/master-ac-caste/update/{id}:
+ *   put:
+ *     summary: Update Master AC Caste data
+ *     description: Updates caste-specific demographic data for a specific Master AC Caste record including caste names, absolute caste values, caste percentages, caste codes, and minimum sample requirements
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Master AC Caste record ID to update
+ *         example: 123
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               caste_name:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Caste name
+ *                 example: "Scheduled Caste"
+ *               absoulte_caste:
+ *                 type: integer
+ *                 minimum: 0
+ *                 maximum: 999
+ *                 description: Absolute caste value (0-999)
+ *                 example: 150
+ *               caste:
+ *                 type: number
+ *                 description: Caste percentage
+ *                 example: 25.5
+ *               caste_code:
+ *                 type: integer
+ *                 description: Caste code
+ *                 example: 101
+ *               castecode:
+ *                 type: string
+ *                 maxLength: 30
+ *                 description: Caste code string
+ *                 example: "SC001"
+ *               minsample:
+ *                 type: integer
+ *                 minimum: 0
+ *                 description: Minimum sample requirement
+ *                 example: 50
+ *     responses:
+ *       200:
+ *         description: Master AC Caste updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 123
+ *                     updated:
+ *                       type: boolean
+ *                       example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Master AC Caste updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *                   example: "req-123"
+ *       400:
+ *         description: Validation error or invalid ID
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       property:
+ *                         type: string
+ *                         example: "absoulte_caste"
+ *                       constraints:
+ *                         type: object
+ *                         example: {"max": "absoulte_caste must not be greater than 999"}
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       404:
+ *         description: Master AC Caste not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Master AC Caste with ID 123 not found"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.put('/dashboard/master-ac-caste/update/:id', 
+  requireAuthMiddleware,
+  masterACCasteController.updateMasterACCaste
+);
+
 // ============================================================================
 // MASTER POLLING STATION ROUTES
 // ============================================================================
