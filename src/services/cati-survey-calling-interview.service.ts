@@ -1,6 +1,6 @@
 import { CatiSurveyCallingInterviewRepository } from '@/repositories/cati-survey-calling-interview.repository';
 import { 
-  ICatiSurveyCallingInterviewWithAC, 
+  ICatiSurveyCallingInterview,
   ICatiSurveyCallingInterviewFilters, 
   ICatiSurveyCallingInterviewPagination,
   ICatiSurveyCallingInterviewSummary 
@@ -24,7 +24,7 @@ export class CatiSurveyCallingInterviewService {
     pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 },
     orderByField: string = 'id',
     sortBy: 'ASC' | 'DESC' = 'ASC'
-  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number; page: number; limit: number; totalPages: number }> {
+  ): Promise<{ data: ICatiSurveyCallingInterview[]; total: number; page: number; limit: number; totalPages: number }> {
     try {
       logger.info('Getting all CATI survey calling interviews with filters and pagination', { 
         filters, 
@@ -57,7 +57,7 @@ export class CatiSurveyCallingInterviewService {
     teleformUserId: number,
     status: number = 0,
     pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
-  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number; page: number; limit: number; totalPages: number }> {
+  ): Promise<{ data: ICatiSurveyCallingInterview[]; total: number; page: number; limit: number; totalPages: number }> {
     try {
       logger.info('Getting interviews by teleform user and status', { 
         teleformUserId, 
@@ -89,7 +89,7 @@ export class CatiSurveyCallingInterviewService {
   /**
    * Get interview by ID
    */
-  async getInterviewById(id: number): Promise<ICatiSurveyCallingInterviewWithAC | null> {
+  async getInterviewById(id: number): Promise<ICatiSurveyCallingInterview | null> {
     try {
       logger.info('Getting interview by ID', { id });
 
@@ -154,7 +154,7 @@ export class CatiSurveyCallingInterviewService {
     searchTerm: string,
     filters: ICatiSurveyCallingInterviewFilters = {},
     pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
-  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number; page: number; limit: number; totalPages: number }> {
+  ): Promise<{ data: ICatiSurveyCallingInterview[]; total: number; page: number; limit: number; totalPages: number }> {
     try {
       logger.info('Searching interviews', { searchTerm, filters, pagination });
 
@@ -192,7 +192,7 @@ export class CatiSurveyCallingInterviewService {
     status: number,
     filters: ICatiSurveyCallingInterviewFilters = {},
     pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
-  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number; page: number; limit: number; totalPages: number }> {
+  ): Promise<{ data: ICatiSurveyCallingInterview[]; total: number; page: number; limit: number; totalPages: number }> {
     try {
       logger.info('Getting interviews by status', { status, filters, pagination });
 
@@ -225,7 +225,7 @@ export class CatiSurveyCallingInterviewService {
     acCode: number,
     filters: ICatiSurveyCallingInterviewFilters = {},
     pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
-  ): Promise<{ data: ICatiSurveyCallingInterviewWithAC[]; total: number; page: number; limit: number; totalPages: number }> {
+  ): Promise<{ data: ICatiSurveyCallingInterview[]; total: number; page: number; limit: number; totalPages: number }> {
     try {
       logger.info('Getting interviews by AC code', { acCode, filters, pagination });
 
@@ -258,7 +258,7 @@ export class CatiSurveyCallingInterviewService {
     filters: ICatiSurveyCallingInterviewFilters = {},
     pagination: ICatiSurveyCallingInterviewPagination = { page: 1, limit: 10, offset: 0 }
   ): Promise<{ 
-    data: ICatiSurveyCallingInterviewWithAC[]; 
+    data: ICatiSurveyCallingInterview[]; 
     total: number; 
     totalPages: number; 
     callStats: any 

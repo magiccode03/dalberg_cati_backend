@@ -19,6 +19,19 @@ export class LoginDto {
   password!: string;
 }
 
+export class MobileLoginDto {
+  @IsString()
+  @IsNotEmpty({ message: 'Unique ID is required' })
+  @MaxLength(50, { message: 'Unique ID too long' })
+  uniqueId!: string;
+
+  @IsString()
+  @IsNotEmpty({ message: 'Mobile number is required' })
+  @MinLength(1, { message: 'Mobile number is required' })
+  @MaxLength(15, { message: 'Mobile number too long' })
+  mobile!: string;
+}
+
 export class RegisterUserDto {
   @IsString()
   @IsNotEmpty({ message: 'Unique ID is required' })

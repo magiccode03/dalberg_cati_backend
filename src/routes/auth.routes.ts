@@ -60,6 +60,53 @@ router.post('/login', authController.login);
 
 /**
  * @swagger
+ * /api/auth/mobile-login:
+ *   post:
+ *     summary: User login with mobile number
+ *     description: Authenticate user using unique ID and mobile number instead of password
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - uniqueId
+ *               - mobile
+ *             properties:
+ *               uniqueId:
+ *                 type: string
+ *                 description: User's unique alphanumeric ID
+ *                 example: "USER001"
+ *               mobile:
+ *                 type: string
+ *                 description: User's mobile phone number
+ *                 example: "+1234567890"
+ *     responses:
+ *       200:
+ *         description: Mobile login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AuthPayload'
+ *       400:
+ *         description: Invalid credentials
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post('/mobile-login', authController.mobileLogin);
+
+/**
+ * @swagger
  * /api/auth/register:
  *   post:
  *     summary: Register new user (Super Admin only)
