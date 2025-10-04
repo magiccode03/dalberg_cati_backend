@@ -9,6 +9,7 @@ import { UserRepository } from '@/repositories/user.repository';
 import { 
   IAuthService, 
   ILoginCredentials, 
+  IMobileLoginCredentials,
   ILoginResponse, 
   IRegisterUserData, 
   IUserWithRole 
@@ -74,6 +75,63 @@ export class AuthService extends BaseService implements IAuthService {
     this.logInfo('User logged in successfully', { 
       userId: user.id, 
       uniqueId: user.uniqueId,
+      role: user.role?.name
+    });
+
+    return {
+      accessToken: token,
+      refreshToken,
+      user: userWithoutPassword
+    };
+  }
+
+  /**
+   * Authenticate user using unique ID and mobile number
+   */
+  async mobileLogin(credentials: IMobileLoginCredentials): Promise<ILoginResponse> {
+    this.logInfo('Attempting mobile login', { uniqueId: credentials.uniqueId, mobile: credentials.mobile });
+
+    // Find user by unique ID
+    const user = await this.userRepository.findByUniqueId(credentials.uniqueId);
+    if (!user) {
+      throw new AppError('Invalid credentials', 401);
+    }
+
+    // Verify mobile number
+    if (!user.mobile || user.mobile !== credentials.mobile) {
+      this.logError('Mobile login failed: Mobile number mismatch', { 
+        uniqueId: credentials.uniqueId, 
+        providedMobile: credentials.mobile,
+        storedMobile: user.mobile 
+      });
+      throw new AppError('Invalid credentials', 401);
+    }
+
+    // Update last login
+    await this.userRepository.updateLastLogin(user.id);
+
+    // Generate tokens
+    const tokenPayload = {
+      userId: user.id.toString(),
+      uniqueId: user.uniqueId,
+      email: user.email,
+      role: user.role?.name
+    };
+
+    const token = this.jwtService.generateToken(tokenPayload);
+    const refreshToken = this.jwtService.generateRefreshToken({
+      userId: user.id.toString(),
+      uniqueId: user.uniqueId,
+      email: user.email
+    });
+
+    // Remove password from response
+    const { password, ...userWithoutPassword } = user;
+
+    this.logInfo('User logged in successfully via mobile', { 
+      userId: user.id, 
+      uniqueId: user.uniqueId,
+      mobile: user.mobile,
       role: user.role?.name
     });
 

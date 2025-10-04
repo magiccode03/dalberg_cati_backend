@@ -155,6 +155,57 @@ router.get('/:id', requireAuthMiddleware, userController.getUserById);
 
 /**
  * @swagger
+ * /api/users/unique/{uniqueId}:
+ *   get:
+ *     summary: Get user by unique ID
+ *     description: Retrieve a specific user by their unique ID
+ *     tags: [User Management]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: uniqueId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User unique ID
+ *         example: "USER001"
+ *     responses:
+ *       200:
+ *         description: User retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/User'
+ *                 message:
+ *                   type: string
+ *                   example: "User retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       404:
+ *         description: User not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/unique/:uniqueId', requireAuthMiddleware, userController.getUserByUniqueId);
+
+/**
+ * @swagger
  * /api/users:
  *   post:
  *     summary: Create new user

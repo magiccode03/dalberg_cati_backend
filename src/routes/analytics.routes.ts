@@ -119,7 +119,7 @@ import {
   getInterviewGPSData,
   getInterviewFilterOptions
 } from '@/controllers/analytics/gps.controller';
-import { getInterviewDetailController } from '@/container/service-container';
+import { getInterviewDetailController, getMasterACIndexController, getTeamRegistrationController, getMasterPollingStationDynamicController } from '@/container/service-container';
 import { MasterACController } from '@/controllers/analytics/master-ac.controller';
 import { MasterACCasteController } from '@/controllers/analytics/master-ac-caste.controller';
 import { MasterPollingStationController } from '@/controllers/analytics/master-polling-station.controller';
@@ -4521,6 +4521,749 @@ router.get('/dashboard/gps-map/polling-station/:ac_code/:ps_code',
 router.get('/dashboard/gps-map/interview/:server_id', 
   requireAuthMiddleware,
   gpsMapController.getInterviewDetail
+);
+
+// ==================== MASTER AC INDEX ROUTES (SIMPLIFIED VERSION) ====================
+
+/**
+ * @swagger
+ * /api/dashboard/master-ac-index/list:
+ *   get:
+ *     summary: Get Master AC Index list with interview statistics (6 fields only) (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code
+ *       - in: query
+ *         name: ac_name
+ *         schema:
+ *           type: string
+ *         description: Filter by AC name (partial match)
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency ID
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Master AC Index list retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     master_acs:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           ac_code:
+ *                             type: integer
+ *                             example: 101
+ *                           ac_name:
+ *                             type: string
+ *                             example: "AC One"
+ *                           agency_id:
+ *                             type: integer
+ *                             example: 1
+ *                           agency_name:
+ *                             type: string
+ *                             example: "XYZ Agency"
+ *                           total_interview:
+ *                             type: integer
+ *                             example: 120
+ *                           valid_interview:
+ *                             type: integer
+ *                             example: 100
+ *                     total_count:
+ *                       type: integer
+ *                     current_page:
+ *                       type: integer
+ *                     total_pages:
+ *                       type: integer
+ *                     has_next:
+ *                       type: boolean
+ *                     has_previous:
+ *                       type: boolean
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Invalid parameters
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-ac-index/list', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterACIndexController();
+    await controller.getMasterACIndexList(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/master-ac-index/filters:
+ *   get:
+ *     summary: Get Master AC Index filter options (agencies and ACs for dropdowns) (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Master AC Index filters retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agencies:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: integer
+ *                             example: 1
+ *                           agency_name:
+ *                             type: string
+ *                             example: "XYZ Agency"
+ *                     ac_codes:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           ac_code:
+ *                             type: integer
+ *                             example: 101
+ *                           ac_name:
+ *                             type: string
+ *                             example: "AC One"
+ *                           display_name:
+ *                             type: string
+ *                             example: "AC One (101)"
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-ac-index/filters', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterACIndexController();
+    await controller.getMasterACIndexFilters(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/master-ac-index/search:
+ *   get:
+ *     summary: Get Master AC Index search results with specific filters (agency and AC only) (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency ID (from agency table)
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code (from master_ac table)
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Master AC Index search results retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     master_acs:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           ac_code:
+ *                             type: integer
+ *                             example: 101
+ *                           ac_name:
+ *                             type: string
+ *                             example: "AC One"
+ *                           agency_id:
+ *                             type: integer
+ *                             example: 1
+ *                           agency_name:
+ *                             type: string
+ *                             example: "XYZ Agency"
+ *                           total_interview:
+ *                             type: integer
+ *                             example: 120
+ *                           valid_interview:
+ *                             type: integer
+ *                             example: 100
+ *                     total_count:
+ *                       type: integer
+ *                     current_page:
+ *                       type: integer
+ *                     total_pages:
+ *                       type: integer
+ *                     has_next:
+ *                       type: boolean
+ *                     has_previous:
+ *                       type: boolean
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Invalid parameters
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-ac-index/search', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterACIndexController();
+    await controller.getMasterACIndexSearch(req, res, next);
+  }
+);
+
+
+// ==================== TEAM REGISTRATION ROUTES ====================
+
+/**
+ * @swagger
+ * /api/dashboard/team-registration:
+ *   get:
+ *     summary: Get Team Registration list with agency-wise summary and interview statistics (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency ID
+ *       - in: query
+ *         name: agency_name
+ *         schema:
+ *           type: string
+ *         description: Filter by agency name (partial match)
+ *       - in: query
+ *         name: username
+ *         schema:
+ *           type: string
+ *         description: Filter by username (partial match)
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: integer
+ *           enum: [0, 1]
+ *         description: Filter by status (0=Inactive, 1=Active)
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Team Registration list retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     team_registrations:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           agency_id:
+ *                             type: integer
+ *                             example: 1
+ *                           agency_name:
+ *                             type: string
+ *                             example: "Kadence"
+ *                           username:
+ *                             type: string
+ *                             example: "bhr2kadence"
+ *                           qc_agency:
+ *                             type: string
+ *                             example: "Internal (bhr2internalqc)"
+ *                           total_ac:
+ *                             type: integer
+ *                             example: 47
+ *                           total_interviews_conducted:
+ *                             type: integer
+ *                             example: 19916
+ *                           valid:
+ *                             type: integer
+ *                             example: 9141
+ *                           rejected:
+ *                             type: integer
+ *                             example: 10775
+ *                           under_qc:
+ *                             type: integer
+ *                             example: 0
+ *                           show_second_level_column:
+ *                             type: boolean
+ *                             example: false
+ *                           status:
+ *                             type: string
+ *                             enum: ["Active", "Inactive"]
+ *                             example: "Active"
+ *                     total_count:
+ *                       type: integer
+ *                     current_page:
+ *                       type: integer
+ *                     total_pages:
+ *                       type: integer
+ *                     has_next:
+ *                       type: boolean
+ *                     has_previous:
+ *                       type: boolean
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Invalid parameters
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/team-registration', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationController();
+    await controller.getTeamRegistrationList(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/team-registration/filters:
+ *   get:
+ *     summary: Get Team Registration filter options for dropdowns (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Team Registration filters retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agencies:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: integer
+ *                             example: 1
+ *                           agency_name:
+ *                             type: string
+ *                             example: "Kadence"
+ *                     qc_agencies:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: integer
+ *                             example: 1
+ *                           agency_name:
+ *                             type: string
+ *                             example: "Internal"
+ *                           username:
+ *                             type: string
+ *                             example: "bhr2internalqc"
+ *                     statuses:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           value:
+ *                             type: integer
+ *                             example: 1
+ *                           label:
+ *                             type: string
+ *                             example: "Active"
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/team-registration/filters', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getTeamRegistrationController();
+    await controller.getTeamRegistrationFilters(req, res, next);
+  }
+);
+
+
+// ==================== MASTER POLLING STATION DYNAMIC ROUTES ====================
+
+/**
+ * @swagger
+ * /api/dashboard/master-polling-station-dynamic:
+ *   get:
+ *     summary: Get Master Polling Station Dynamic list with search and filtering (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: polling_station_name
+ *         schema:
+ *           type: string
+ *         description: Search by polling station name (LIKE search)
+ *       - in: query
+ *         name: polling_station_no
+ *         schema:
+ *           type: string
+ *         description: Search by polling station number (LIKE search)
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code (exact match)
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Master Polling Station Dynamic list retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       ac_code:
+ *                         type: integer
+ *                         example: 999
+ *                       lot_no:
+ *                         type: integer
+ *                         example: 1
+ *                       ac_lot:
+ *                         type: string
+ *                         example: "999_1"
+ *                       polling_station_no:
+ *                         type: string
+ *                         example: "999_1"
+ *                       polling_station_name:
+ *                         type: string
+ *                         example: "1. dummy ps name1"
+ *                       polling_station_name_l2:
+ *                         type: string
+ *                         nullable: true
+ *                         example: null
+ *                       polling_station_location:
+ *                         type: string
+ *                         nullable: true
+ *                         example: null
+ *                       valid_interview:
+ *                         type: integer
+ *                         example: 0
+ *                       valid_interview_limit:
+ *                         type: integer
+ *                         example: 20
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Invalid parameters
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-polling-station-dynamic', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterPollingStationDynamicController();
+    await controller.getMasterPollingStationDynamicList(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/master-polling-station-dynamic/filters:
+ *   get:
+ *     summary: Get Master Polling Station Dynamic filter options (AC codes) (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Master Polling Station Dynamic filters retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     ac_codes:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           ac_code:
+ *                             type: integer
+ *                             example: 999
+ *                           count:
+ *                             type: integer
+ *                             example: 10
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-polling-station-dynamic/filters', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterPollingStationDynamicController();
+    await controller.getMasterPollingStationDynamicFilters(req, res, next);
+  }
+);
+
+/**
+ * @swagger
+ * /api/dashboard/master-polling-station-dynamic/search:
+ *   get:
+ *     summary: Get Master Polling Station Dynamic search results with specific filters (polling_station_no, polling_station_name, ac_code) (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: polling_station_no
+ *         schema:
+ *           type: string
+ *         description: Search by polling station number (LIKE search)
+ *       - in: query
+ *         name: polling_station_name
+ *         schema:
+ *           type: string
+ *         description: Search by polling station name (LIKE search)
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code (exact match)
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Master Polling Station Dynamic search results retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       ac_code:
+ *                         type: integer
+ *                         example: 999
+ *                       lot_no:
+ *                         type: integer
+ *                         example: 1
+ *                       ac_lot:
+ *                         type: string
+ *                         example: "999_1"
+ *                       polling_station_no:
+ *                         type: string
+ *                         example: "999_1"
+ *                       polling_station_name:
+ *                         type: string
+ *                         example: "1. dummy ps name1"
+ *                       polling_station_name_l2:
+ *                         type: string
+ *                         nullable: true
+ *                         example: null
+ *                       polling_station_location:
+ *                         type: string
+ *                         nullable: true
+ *                         example: null
+ *                       valid_interview:
+ *                         type: integer
+ *                         example: 0
+ *                       valid_interview_limit:
+ *                         type: integer
+ *                         example: 20
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Invalid parameters
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-polling-station-dynamic/search', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterPollingStationDynamicController();
+    await controller.getMasterPollingStationDynamicSearch(req, res, next);
+  }
 );
 
 /**

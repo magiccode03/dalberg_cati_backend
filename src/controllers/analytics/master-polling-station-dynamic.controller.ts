@@ -1,0 +1,150 @@
+/**
+ * Master Polling Station Dynamic Controller
+ * 
+ * Handles HTTP requests for Master Polling Station Dynamic API endpoints
+ */
+
+import { Request, Response } from 'express';
+import { asyncHandler } from '@/utils/async-handler';
+import { IMasterPollingStationDynamicService } from '@/interfaces/master-polling-station-dynamic.interfaces';
+import { MasterPollingStationDynamicListQueryDto, MasterPollingStationDynamicSearchQueryDto } from '@/dto/master-polling-station-dynamic.dto';
+import { validate } from 'class-validator';
+import { plainToClass } from 'class-transformer';
+
+export class MasterPollingStationDynamicController {
+  constructor(private masterPollingStationDynamicService: IMasterPollingStationDynamicService) {}
+
+  /**
+   * Get Master Polling Station Dynamic list with search and filtering
+   * Returns all 10 required fields with search by name, number, and AC code filter
+   */
+  getMasterPollingStationDynamicList = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      // Validate query parameters
+      const queryDto = plainToClass(MasterPollingStationDynamicListQueryDto, req.query);
+      const validationErrors = await validate(queryDto);
+
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Validation failed',
+          details: validationErrors.map(err => ({
+            field: err.property,
+            errors: Object.values(err.constraints || {})
+          })),
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterPollingStationDynamicService.getMasterPollingStationDynamicList({
+        polling_station_name: queryDto.polling_station_name,
+        polling_station_no: queryDto.polling_station_no,
+        ac_code: queryDto.ac_code,
+        page: queryDto.page || 1,
+        limit: queryDto.limit || 20
+      });
+
+      res.json({
+        success: true,
+        data: result.polling_stations, // Return array directly as per sample response
+        pagination: {
+          total: result.total_count,
+          page: result.current_page,
+          total_pages: result.total_pages,
+          has_next: result.has_next,
+          has_previous: result.has_previous
+        },
+        message: 'Master Polling Station Dynamic list retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterPollingStationDynamicList controller:', { error, query: req.query });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Get Master Polling Station Dynamic filter options for dropdowns
+   * Returns AC codes with counts for filtering
+   */
+  getMasterPollingStationDynamicFilters = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const result = await this.masterPollingStationDynamicService.getMasterPollingStationDynamicFilters();
+
+      res.json({
+        success: true,
+        data: result,
+        message: 'Master Polling Station Dynamic filters retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterPollingStationDynamicFilters controller:', { error });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Get Master Polling Station Dynamic search results with specific filters
+   * Returns 9 fields with search by polling_station_no, polling_station_name, and ac_code
+   */
+  getMasterPollingStationDynamicSearch = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      // Validate query parameters
+      const searchDto = plainToClass(MasterPollingStationDynamicSearchQueryDto, req.query);
+      const validationErrors = await validate(searchDto);
+
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Validation failed',
+          details: validationErrors.map(err => ({
+            field: err.property,
+            errors: Object.values(err.constraints || {})
+          })),
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterPollingStationDynamicService.getMasterPollingStationDynamicSearch({
+        polling_station_no: searchDto.polling_station_no,
+        polling_station_name: searchDto.polling_station_name,
+        ac_code: searchDto.ac_code,
+        page: searchDto.page || 1,
+        limit: searchDto.limit || 20
+      });
+
+      res.json({
+        success: true,
+        data: result.polling_stations, // Return array directly as per existing format
+        message: 'Master Polling Station Dynamic search results retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterPollingStationDynamicSearch controller:', { error, query: req.query });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+}

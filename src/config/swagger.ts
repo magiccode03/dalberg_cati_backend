@@ -1696,6 +1696,696 @@ const swaggerOptions: swaggerJsdoc.Options = {
             district_name: { type: 'string', example: 'Patna' },
             polling_station_name: { type: 'string', example: 'Utkramit Madhya Vidyalaya, Shekha Tola' }
           }
+        },
+        InternalDashboardRecord: {
+          type: 'object',
+          description: 'Internal Dashboard Record - PMT vs Client Portal data comparison',
+          properties: {
+            ac_code: {
+              type: 'integer',
+              example: 101,
+              description: 'Assembly Constituency code'
+            },
+            ac_name: {
+              type: 'string',
+              example: 'Valmiki Nagar',
+              description: 'Assembly Constituency name'
+            },
+            target_sample: {
+              type: 'integer',
+              example: 300,
+              description: 'Target sample size for the AC'
+            },
+            valid_client: {
+              type: 'integer',
+              example: 323,
+              description: 'Valid interviews from Client Portal (instance_data table)'
+            },
+            valid_pmt: {
+              type: 'integer',
+              example: 310,
+              description: 'Valid interviews from PMT system (interview table with status=10)'
+            },
+            difference: {
+              type: 'integer',
+              example: -13,
+              description: 'Difference between PMT and Client data (PMT - Client)'
+            },
+            color_code: {
+              type: 'string',
+              example: '#b4eed4',
+              description: 'Color code for visual representation based on difference value'
+            }
+          }
+        },
+        InternalDashboardTotals: {
+          type: 'object',
+          description: 'Internal Dashboard Totals - Overall statistics',
+          properties: {
+            total_target_sample: {
+              type: 'integer',
+              example: 50000,
+              description: 'Total target sample across all ACs'
+            },
+            valid_client: {
+              type: 'integer',
+              example: 41033,
+              description: 'Total valid client data across all ACs'
+            },
+            valid_pmt: {
+              type: 'integer',
+              example: 50025,
+              description: 'Total valid PMT data across all ACs'
+            },
+            total_difference: {
+              type: 'integer',
+              example: 8992,
+              description: 'Total difference between PMT and Client data'
+            },
+            completion_percentage: {
+              type: 'number',
+              example: 100.05,
+              description: 'Overall completion percentage'
+            },
+            data_sync_status: {
+              type: 'string',
+              enum: ['good', 'warning', 'critical'],
+              example: 'good',
+              description: 'Data synchronization status'
+            }
+          }
+        },
+        InternalDashboardStatistics: {
+          type: 'object',
+          description: 'Internal Dashboard Statistics - Key metrics for dashboard cards',
+          properties: {
+            total_client_data: {
+              type: 'integer',
+              example: 41033,
+              description: 'Total client data count'
+            },
+            total_pmt_data: {
+              type: 'integer',
+              example: 50025,
+              description: 'Total PMT data count'
+            },
+            formatted_client_data: {
+              type: 'string',
+              example: '41,033',
+              description: 'Formatted client data with Indian number format'
+            },
+            formatted_pmt_data: {
+              type: 'string',
+              example: '50,025',
+              description: 'Formatted PMT data with Indian number format'
+            },
+            total_acs: {
+              type: 'integer',
+              example: 543,
+              description: 'Total number of Assembly Constituencies'
+            },
+            completed_acs: {
+              type: 'integer',
+              example: 163,
+              description: 'Number of completed ACs'
+            },
+            in_progress_acs: {
+              type: 'integer',
+              example: 271,
+              description: 'Number of ACs in progress'
+            },
+            yet_to_begin_acs: {
+              type: 'integer',
+              example: 109,
+              description: 'Number of ACs yet to begin'
+            },
+            completion_percentage: {
+              type: 'number',
+              example: 30.0,
+              description: 'AC completion percentage'
+            },
+            data_sync_accuracy: {
+              type: 'number',
+              example: 82.0,
+              description: 'Data synchronization accuracy percentage'
+            }
+          }
+        },
+        ColorCodingRule: {
+          type: 'object',
+          description: 'Color coding rules for difference values',
+          properties: {
+            condition: {
+              type: 'string',
+              example: 'difference <= 0',
+              description: 'Condition for the color rule'
+            },
+            color: {
+              type: 'string',
+              example: '#b4eed4',
+              description: 'Hex color code'
+            },
+            description: {
+              type: 'string',
+              example: 'Good - No discrepancy or PMT has more data',
+              description: 'Description of the color rule'
+            },
+            min_value: {
+              type: 'number',
+              example: -Infinity,
+              description: 'Minimum value for the rule'
+            },
+            max_value: {
+              type: 'number',
+              example: 0,
+              description: 'Maximum value for the rule'
+            }
+          }
+        },
+        ACProgressStatus: {
+          type: 'object',
+          description: 'AC Progress Status - Individual AC progress tracking',
+          properties: {
+            ac_code: {
+              type: 'integer',
+              example: 101,
+              description: 'Assembly Constituency code'
+            },
+            ac_name: {
+              type: 'string',
+              example: 'Valmiki Nagar',
+              description: 'Assembly Constituency name'
+            },
+            status: {
+              type: 'string',
+              enum: ['completed', 'in_progress', 'yet_to_begin'],
+              example: 'in_progress',
+              description: 'AC progress status'
+            },
+            completion_percentage: {
+              type: 'number',
+              example: 75.5,
+              description: 'AC completion percentage'
+            },
+            target_sample: {
+              type: 'integer',
+              example: 300,
+              description: 'Target sample for the AC'
+            },
+            achieved_sample: {
+              type: 'integer',
+              example: 226,
+              description: 'Achieved sample for the AC'
+            },
+            remaining_sample: {
+              type: 'integer',
+              example: 74,
+              description: 'Remaining sample for the AC'
+            },
+            last_interview_date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-01-25',
+              description: 'Last interview date for the AC'
+            },
+            color_code: {
+              type: 'string',
+              example: '#f5bcbc',
+              description: 'Color code for visual representation'
+            }
+          }
+        },
+        DataQualityMetrics: {
+          type: 'object',
+          description: 'Data Quality Metrics - Quality validation statistics',
+          properties: {
+            total_records: {
+              type: 'integer',
+              example: 91058,
+              description: 'Total number of records'
+            },
+            valid_records: {
+              type: 'integer',
+              example: 41033,
+              description: 'Number of valid records'
+            },
+            invalid_records: {
+              type: 'integer',
+              example: 50025,
+              description: 'Number of invalid records'
+            },
+            quality_percentage: {
+              type: 'number',
+              example: 45.0,
+              description: 'Data quality percentage'
+            },
+            sync_accuracy: {
+              type: 'number',
+              example: 82.0,
+              description: 'Data synchronization accuracy'
+            },
+            data_consistency_score: {
+              type: 'number',
+              example: 75.5,
+              description: 'Data consistency score'
+            },
+            last_validation_date: {
+              type: 'string',
+              format: 'date-time',
+              example: '2025-01-25T10:30:00Z',
+              description: 'Last validation timestamp'
+            }
+          }
+        },
+        DashboardSummary: {
+          type: 'object',
+          description: 'Dashboard Summary - High-level dashboard overview',
+          properties: {
+            total_target_sample: {
+              type: 'integer',
+              example: 50000,
+              description: 'Total target sample'
+            },
+            total_valid_client: {
+              type: 'integer',
+              example: 41033,
+              description: 'Total valid client data'
+            },
+            total_valid_pmt: {
+              type: 'integer',
+              example: 50025,
+              description: 'Total valid PMT data'
+            },
+            total_difference: {
+              type: 'integer',
+              example: 8992,
+              description: 'Total difference between systems'
+            },
+            completion_percentage: {
+              type: 'number',
+              example: 100.05,
+              description: 'Overall completion percentage'
+            },
+            data_sync_status: {
+              type: 'string',
+              enum: ['good', 'warning', 'critical'],
+              example: 'good',
+              description: 'Data synchronization status'
+            },
+            last_updated: {
+              type: 'string',
+              format: 'date-time',
+              example: '2025-01-25T10:30:00Z',
+              description: 'Last update timestamp'
+            },
+            quality_metrics: {
+              $ref: '#/components/schemas/DataQualityMetrics'
+            }
+          }
+        },
+        FilterOptions: {
+          type: 'object',
+          description: 'Filter Options - Available filter options for dropdowns',
+          properties: {
+            ac_codes: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  ac_code: { type: 'integer', example: 101 },
+                  ac_name: { type: 'string', example: 'Valmiki Nagar' }
+                }
+              },
+              description: 'Available AC codes and names'
+            },
+            districts: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  district_code: { type: 'integer', example: 1 },
+                  district_name: { type: 'string', example: 'North Delhi' }
+                }
+              },
+              description: 'Available districts'
+            },
+            pc_codes: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  pc_code: { type: 'integer', example: 1 },
+                  pc_name: { type: 'string', example: 'Delhi North' }
+                }
+              },
+              description: 'Available Parliamentary Constituencies'
+            },
+            agencies: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  agency_id: { type: 'integer', example: 1 },
+                  agency_name: { type: 'string', example: 'Survey Agency 1' }
+                }
+              },
+              description: 'Available agencies'
+            }
+          }
+        },
+        InterviewAudioRecord: {
+          type: 'object',
+          description: 'Interview Audio Record - Basic interview audio information',
+          properties: {
+            server_token: {
+              type: 'string',
+              example: 'RPVb1749801098JhPk',
+              description: 'Submission token from interview table'
+            },
+            ac_code: {
+              type: 'number',
+              example: 145,
+              description: 'Assembly Constituency code'
+            },
+            ac_name: {
+              type: 'string',
+              example: 'Sahebpur Kamal',
+              description: 'Assembly Constituency name'
+            },
+            interview_date: {
+              type: 'string',
+              format: 'date',
+              example: '2025-06-12',
+              description: 'Interview date'
+            },
+            interview_audio: {
+              type: 'string',
+              nullable: true,
+              example: 'Available',
+              description: 'Audio availability status'
+            }
+          }
+        },
+        InterviewAudioDetails: {
+          type: 'object',
+          description: 'Interview Audio Details - Detailed interview audio information with audio files',
+          properties: {
+            server_token: {
+              type: 'string',
+              description: 'Submission token'
+            },
+            server_id: {
+              type: 'number',
+              description: 'Server ID'
+            },
+            ac_code: {
+              type: 'number',
+              description: 'AC code'
+            },
+            ac_name: {
+              type: 'string',
+              description: 'AC name'
+            },
+            interview_date: {
+              type: 'string',
+              format: 'date',
+              description: 'Interview date'
+            },
+            status: {
+              type: 'number',
+              description: 'Interview status'
+            },
+            audio_qc: {
+              type: 'number',
+              description: 'Audio QC status'
+            },
+            audio_qc_status: {
+              type: 'number',
+              description: 'Audio QC status code'
+            },
+            audio1: {
+              type: 'string',
+              nullable: true,
+              description: 'Audio file 1 path'
+            },
+            audio2: {
+              type: 'string',
+              nullable: true,
+              description: 'Audio file 2 path'
+            },
+            audio3: {
+              type: 'string',
+              nullable: true,
+              description: 'Audio file 3 path'
+            },
+            audio1_status: {
+              type: 'number',
+              nullable: true,
+              description: 'Audio 1 status'
+            },
+            audio2_status: {
+              type: 'number',
+              nullable: true,
+              description: 'Audio 2 status'
+            },
+            audio3_status: {
+              type: 'number',
+              nullable: true,
+              description: 'Audio 3 status'
+            },
+            audio_files: {
+              type: 'object',
+              properties: {
+                audio1: {
+                  type: 'object',
+                  properties: {
+                    filename: { type: 'string' },
+                    duration: { type: 'string' },
+                    status: { type: 'number' },
+                    url: { type: 'string' }
+                  }
+                },
+                audio2: {
+                  type: 'object',
+                  properties: {
+                    filename: { type: 'string' },
+                    duration: { type: 'string' },
+                    status: { type: 'number' },
+                    url: { type: 'string' }
+                  }
+                },
+                audio3: {
+                  type: 'object',
+                  properties: {
+                    filename: { type: 'string' },
+                    duration: { type: 'string' },
+                    status: { type: 'number' },
+                    url: { type: 'string' }
+                  }
+                }
+              }
+            },
+            instance_data: {
+              type: 'object',
+              properties: {
+                audio1: { type: 'string', nullable: true },
+                audio2: { type: 'string', nullable: true },
+                audio3: { type: 'string', nullable: true },
+                audio1_duration: { type: 'string', nullable: true },
+                audio2_duration: { type: 'string', nullable: true },
+                audio3_duration: { type: 'string', nullable: true }
+              }
+            }
+          }
+        },
+        InterviewAudioStatistics: {
+          type: 'object',
+          description: 'Interview Audio Statistics - Statistical data about interview audio records',
+          properties: {
+            total_records: {
+              type: 'number',
+              description: 'Total number of records'
+            },
+            pending_audio_qc: {
+              type: 'number',
+              description: 'Records pending audio QC'
+            },
+            failed_audio_qc: {
+              type: 'number',
+              description: 'Records with failed audio QC'
+            },
+            passed_audio_qc: {
+              type: 'number',
+              description: 'Records with passed audio QC'
+            },
+            audio_files_available: {
+              type: 'number',
+              description: 'Records with audio files available'
+            },
+            audio_files_missing: {
+              type: 'number',
+              description: 'Records with missing audio files'
+            }
+          }
+        },
+        InterviewAudioSummary: {
+          type: 'object',
+          description: 'Interview Audio Summary - Summary information about interview audio records',
+          properties: {
+            total_interviews: {
+              type: 'number',
+              description: 'Total number of interviews'
+            },
+            audio_qc_pending: {
+              type: 'number',
+              description: 'Audio QC pending count'
+            },
+            audio_qc_failed: {
+              type: 'number',
+              description: 'Audio QC failed count'
+            },
+            audio_qc_passed: {
+              type: 'number',
+              description: 'Audio QC passed count'
+            },
+            audio_files_available: {
+              type: 'number',
+              description: 'Audio files available count'
+            },
+            audio_files_missing: {
+              type: 'number',
+              description: 'Audio files missing count'
+            },
+            recent_activity: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  server_token: { type: 'string' },
+                  ac_name: { type: 'string' },
+                  interview_date: { type: 'string' },
+                  audio_qc_status: { type: 'number' }
+                }
+              }
+            }
+          }
+        },
+        InterviewAudioFilterOptions: {
+          type: 'object',
+          description: 'Interview Audio Filter Options - Available filter options for interview audio',
+          properties: {
+            ac_codes: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  ac_code: { type: 'number' },
+                  ac_name: { type: 'string' }
+                }
+              }
+            },
+            interview_dates: {
+              type: 'array',
+              items: {
+                type: 'string',
+                format: 'date'
+              }
+            },
+            status_options: {
+              type: 'array',
+              items: { type: 'number' }
+            },
+            audio_qc_options: {
+              type: 'array',
+              items: { type: 'number' }
+            }
+          }
+        },
+        InterviewAudioPagination: {
+          type: 'object',
+          description: 'Interview Audio Pagination - Pagination information for interview audio records',
+          properties: {
+            page: {
+              type: 'number',
+              description: 'Current page number'
+            },
+            limit: {
+              type: 'number',
+              description: 'Number of records per page'
+            },
+            total: {
+              type: 'number',
+              description: 'Total number of records'
+            },
+            total_pages: {
+              type: 'number',
+              description: 'Total number of pages'
+            },
+            has_next: {
+              type: 'boolean',
+              description: 'Whether there is a next page'
+            },
+            has_prev: {
+              type: 'boolean',
+              description: 'Whether there is a previous page'
+            }
+          }
+        },
+        InterviewAudioFilters: {
+          type: 'object',
+          description: 'Interview Audio Filters - Filter options for interview audio queries',
+          properties: {
+            ac_code: {
+              type: 'number',
+              nullable: true,
+              description: 'Filter by AC code'
+            },
+            interview_date: {
+              type: 'string',
+              format: 'date',
+              nullable: true,
+              description: 'Filter by interview date'
+            },
+            status: {
+              type: 'number',
+              nullable: true,
+              description: 'Filter by status'
+            },
+            audio_qc: {
+              type: 'number',
+              nullable: true,
+              description: 'Filter by audio QC status'
+            },
+            search: {
+              type: 'string',
+              nullable: true,
+              description: 'Search term'
+            },
+            sort_by: {
+              type: 'string',
+              nullable: true,
+              description: 'Sort field'
+            },
+            sort_order: {
+              type: 'string',
+              enum: ['asc', 'desc'],
+              nullable: true,
+              description: 'Sort order'
+            },
+            page: {
+              type: 'number',
+              minimum: 1,
+              default: 1,
+              description: 'Page number'
+            },
+            limit: {
+              type: 'number',
+              minimum: 1,
+              maximum: 100,
+              default: 10,
+              description: 'Number of records per page'
+            }
+          }
         }
       },
     },
@@ -1749,10 +2439,19 @@ const swaggerOptions: swaggerJsdoc.Options = {
         name: 'Master AC',
         description: 'Assembly Constituency management with demographic data (PRIMARY USED IN PMT DASHBOARD)',
       },
+      {
+        name: 'Internal Dashboard',
+        description: 'Internal Dashboard API for PMT vs Client Portal data comparison (PRIMARY USED IN PMT DASHBOARD)',
+      },
+      {
+        name: 'Interview Audio',
+        description: 'Interview Audio management APIs for audio QC and file management',
+      },
     ],
   },
   apis: [
     './src/routes/*.ts',
+    './src/routes/**/*.ts',
     './src/controllers/*.ts',
     './src/controllers/**/*.ts',
     './src/index.ts',

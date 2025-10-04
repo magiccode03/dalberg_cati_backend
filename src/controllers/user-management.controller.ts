@@ -175,9 +175,71 @@ export class UserManagementController {
 
   /**
    * @swagger
+   * /api/users/unique/{uniqueId}:
+   *   get:
+   *     summary: Get user by unique ID
+   *     description: Retrieve a specific user by their unique ID
+   *     tags: [User Management]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: uniqueId
+   *         required: true
+   *         schema:
+   *           type: string
+   *         description: User unique ID
+   *         example: "USER001"
+   *     responses:
+   *       200:
+   *         description: User retrieved successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: true
+   *                 data:
+   *                   $ref: '#/components/schemas/User'
+   *                 message:
+   *                   type: string
+   *                   example: "User retrieved successfully"
+   *                 timestamp:
+   *                   type: string
+   *                   format: date-time
+   *       404:
+   *         description: User not found
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       401:
+   *         description: Unauthorized
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   */
+  public getUserByUniqueId = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { uniqueId } = req.params;
+      
+      const user = await this.userService.getUserByUniqueId(uniqueId);
+      
+      return ResponseHelper.success(res, user, MessageHelper.getSuccess('USER', 'RETRIEVED'));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * @swagger
    * /api/users:
    *   post:
    *     summary: Create new user
+   *     description: Create a new user. Super Admin can create any role, PPM and DQM can only create SS role users.
    *     tags: [User Management]
    *     security:
    *       - bearerAuth: []
@@ -224,14 +286,14 @@ export class UserManagementController {
    */
   public createUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      // Check if user has permission to create users (Super Admin or PPM)
-      const allowedRoles = ['super_admin', 'ppm'];
+      // Check if user has permission to create users (Super Admin, PPM, or DQM)
+      const allowedRoles = ['super_admin', 'ppm', 'dqm'];
       if (!req.user || !allowedRoles.includes(req.user.role?.name || '')) {
         return ResponseHelper.forbidden(res, MessageHelper.getError('USER', 'INSUFFICIENT_PERMISSIONS'));
       }
 
-      // If user is PPM, they can only create SS role users
-      if (req.user.role?.name === 'ppm') {
+      // If user is PPM or DQM, they can only create SS role users
+      if (['ppm', 'dqm'].includes(req.user.role?.name || '')) {
         // First, we need to check what role they're trying to create
         const { roleId } = req.body;
         
@@ -240,7 +302,7 @@ export class UserManagementController {
         const targetRole = await roleService.getRoleById(roleId);
         
         if (!targetRole || targetRole.name !== 'ss') {
-          return ResponseHelper.forbidden(res, 'PPM users can only create SS (Survey Specialist) role users');
+          return ResponseHelper.forbidden(res, 'PPM and DQM users can only create SS (Survey Specialist) role users');
         }
       }
 
@@ -260,6 +322,7 @@ export class UserManagementController {
    * /api/users/{id}:
    *   put:
    *     summary: Update user
+   *     description: Update user information. Super Admin can update any user, PPM and DQM can only update SS role users.
    *     tags: [User Management]
    *     security:
    *       - bearerAuth: []
@@ -319,9 +382,36 @@ export class UserManagementController {
    */
   public updateUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      // Check if user has permission to update users (Super Admin only)
-      if (!req.user || req.user.role?.name !== 'super_admin') {
+      // Check if user has permission to update users (Super Admin, PPM, or DQM)
+      const allowedRoles = ['super_admin', 'ppm', 'dqm'];
+      if (!req.user || !allowedRoles.includes(req.user.role?.name || '')) {
         return ResponseHelper.forbidden(res, MessageHelper.getError('USER', 'INSUFFICIENT_PERMISSIONS'));
+      }
+
+      // If user is PPM or DQM, they can only update SS role users
+      if (['ppm', 'dqm'].includes(req.user.role?.name || '')) {
+        const { id } = req.params;
+        
+        // Get the target user to check their role
+        const targetUser = await this.userService.getUserById(Number(id));
+        if (!targetUser) {
+          return ResponseHelper.notFound(res, MessageHelper.getError('USER', 'NOT_FOUND'));
+        }
+        
+        if (targetUser.role?.name !== 'ss') {
+          return ResponseHelper.forbidden(res, 'PPM and DQM users can only update SS (Survey Specialist) role users');
+        }
+        
+        // Also check if they're trying to change the role to something other than SS
+        const { roleId } = req.body;
+        if (roleId) {
+          const roleService = container.get<RoleService>('RoleService');
+          const targetRole = await roleService.getRoleById(roleId);
+          
+          if (!targetRole || targetRole.name !== 'ss') {
+            return ResponseHelper.forbidden(res, 'PPM and DQM users can only assign SS (Survey Specialist) role');
+          }
+        }
       }
 
       const { id } = req.params;
@@ -339,6 +429,7 @@ export class UserManagementController {
    * /api/users/{id}:
    *   delete:
    *     summary: Delete user
+   *     description: Delete a user. Super Admin can delete any user, PPM and DQM can only delete SS role users.
    *     tags: [User Management]
    *     security:
    *       - bearerAuth: []
@@ -390,8 +481,9 @@ export class UserManagementController {
    */
   public deleteUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      // Check if user has permission to delete users (Super Admin only)
-      if (!req.user || req.user.role?.name !== 'super_admin') {
+      // Check if user has permission to delete users (Super Admin, PPM, or DQM)
+      const allowedRoles = ['super_admin', 'ppm', 'dqm'];
+      if (!req.user || !allowedRoles.includes(req.user.role?.name || '')) {
         return ResponseHelper.forbidden(res, MessageHelper.getError('USER', 'INSUFFICIENT_PERMISSIONS'));
       }
 
@@ -400,6 +492,19 @@ export class UserManagementController {
       // Prevent self-deletion
       if (req.user.id === Number(id)) {
         return ResponseHelper.badRequest(res, MessageHelper.getError('USER', 'CANNOT_DELETE_SELF'));
+      }
+
+      // If user is PPM or DQM, they can only delete SS role users
+      if (['ppm', 'dqm'].includes(req.user.role?.name || '')) {
+        // Get the target user to check their role
+        const targetUser = await this.userService.getUserById(Number(id));
+        if (!targetUser) {
+          return ResponseHelper.notFound(res, MessageHelper.getError('USER', 'NOT_FOUND'));
+        }
+        
+        if (targetUser.role?.name !== 'ss') {
+          return ResponseHelper.forbidden(res, 'PPM and DQM users can only delete SS (Survey Specialist) role users');
+        }
       }
 
       await this.userService.deleteUser(Number(id));
@@ -417,6 +522,7 @@ export const userManagementController = new UserManagementController();
 // Export individual methods for backward compatibility
 export const getAllUsers = userManagementController.getAllUsers;
 export const getUserById = userManagementController.getUserById;
+export const getUserByUniqueId = userManagementController.getUserByUniqueId;
 export const createUser = userManagementController.createUser;
 export const updateUser = userManagementController.updateUser;
 export const deleteUser = userManagementController.deleteUser;
