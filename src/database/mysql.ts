@@ -13,13 +13,14 @@ const mysqlConfig = {
   database: databaseConfig.mysql.database,
   ssl: databaseConfig.mysql.ssl ? { rejectUnauthorized: false } : false,
   waitForConnections: true,
-  connectionLimit: 20,
+  connectionLimit: 5,
   queueLimit: 0,
-  acquireTimeout: 60000,
-  timeout: 60000,
+  acquireTimeout: 30000,
+  timeout: 30000,
   charset: 'utf8mb4',
   timezone: 'Z',
-  idleTimeout: 300000,
+  idleTimeout: 60000,
+  reconnect: true,
 };
 
 /**
