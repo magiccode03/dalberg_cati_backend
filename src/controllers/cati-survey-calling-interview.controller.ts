@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { CatiSurveyCallingInterviewService } from '@/services/cati-survey-calling-interview.service';
 import { ResponseHelper } from '@/utils/response';
 import { MessageHelper } from '@/constants/messages';
