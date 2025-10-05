@@ -52,6 +52,7 @@ import { RejectionReportQueryDto, RejectionReportExportDto } from '@/dto/rejecti
 
 // Import the controllers
 import { dashboardController } from '@/controllers/analytics/dashboard.controller';
+import { getInterviewMastersController } from '@/controllers/analytics/interview-masters.controller';
 import {
   getSampleSizeSetting,
   getSurveyDatesSetting,
@@ -6262,6 +6263,439 @@ router.get('/dropdown/users',
 router.get('/dropdown/interviewers', 
   requireAuthMiddleware,
   asyncHandler(dropdownController.getInterviewers)
+);
+
+/**
+ * @swagger
+ * /api/dropdown/qc-agency:
+ *   get:
+ *     summary: Get all QC agencies for QC agency filter dropdown
+ *     description: Retrieve all active QC agencies for the QC agency filter dropdown with formatted display text
+ *     tags:
+ *       - Dropdown APIs
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: QC agencies retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: "success"
+ *                 data:
+ *                   type: object
+ *                   additionalProperties:
+ *                     type: string
+ *                   example:
+ *                     "1": "QC Agency A (supervisor1)"
+ *                     "2": "QC Agency B (supervisor2)"
+ *                     "3": "QC Agency C"
+ *                     "4": "Field QC Agency (field_supervisor)"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/dropdown/qc-agency', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getQCAgencies)
+);
+
+// ==================== INTERVIEW MASTERS ROUTES ====================
+
+/**
+ * @swagger
+ * /api/interview-masters:
+ *   get:
+ *     summary: Get all interview masters with pagination and filters
+ *     description: Retrieve all interview masters from the interviewer_user table with pagination, search, and filtering capabilities
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by fullname or login_id
+ *       - in: query
+ *         name: is_active
+ *         schema:
+ *           type: boolean
+ *         description: Filter by active status
+ *       - in: query
+ *         name: login_id
+ *         schema:
+ *           type: string
+ *         description: Filter by specific login ID
+ *     responses:
+ *       200:
+ *         description: Interview masters retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     total:
+ *                       type: integer
+ *                       example: 150
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 20
+ *                     total_pages:
+ *                       type: integer
+ *                       example: 8
+ *                     data:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: integer
+ *                             example: 1
+ *                           fullname:
+ *                             type: string
+ *                             example: "Manindra Mistry"
+ *                           login_id:
+ *                             type: string
+ *                             example: "9153508491"
+ *                           total_data_submitted:
+ *                             type: integer
+ *                             example: 0
+ *                           is_active:
+ *                             type: boolean
+ *                             example: true
+ *                           created_at:
+ *                             type: string
+ *                             format: date-time
+ *                           updated_at:
+ *                             type: string
+ *                             format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "Interview masters retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Bad request - Invalid query parameters
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/interview-masters', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.getInterviewMasters(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/interview-masters/{id}:
+ *   get:
+ *     summary: Get interview master by ID
+ *     description: Retrieve a specific interview master by their ID
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Interview master ID
+ *     responses:
+ *       200:
+ *         description: Interview master retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     fullname:
+ *                       type: string
+ *                       example: "Manindra Mistry"
+ *                     login_id:
+ *                       type: string
+ *                       example: "9153508491"
+ *                     total_data_submitted:
+ *                       type: integer
+ *                       example: 0
+ *                     is_active:
+ *                       type: boolean
+ *                       example: true
+ *                     created_at:
+ *                       type: string
+ *                       format: date-time
+ *                     updated_at:
+ *                       type: string
+ *                       format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "Interview master retrieved successfully"
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/interview-masters/:id', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.getInterviewMasterById(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/interview-masters/login/{login_id}:
+ *   get:
+ *     summary: Get interview master by login ID
+ *     description: Retrieve a specific interview master by their login ID
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: login_id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Interview master login ID
+ *     responses:
+ *       200:
+ *         description: Interview master retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     fullname:
+ *                       type: string
+ *                       example: "Manindra Mistry"
+ *                     login_id:
+ *                       type: string
+ *                       example: "9153508491"
+ *                     total_data_submitted:
+ *                       type: integer
+ *                       example: 0
+ *                     is_active:
+ *                       type: boolean
+ *                       example: true
+ *                     created_at:
+ *                       type: string
+ *                       format: date-time
+ *                     updated_at:
+ *                       type: string
+ *                       format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "Interview master retrieved successfully"
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/interview-masters/login/:login_id', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.getInterviewMasterByLoginId(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/interview-masters/stats:
+ *   get:
+ *     summary: Get interview masters statistics
+ *     description: Retrieve comprehensive statistics about interview masters including totals, active/inactive counts, and data submission metrics
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Interview masters statistics retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     total_interviewers:
+ *                       type: integer
+ *                       example: 150
+ *                     active_interviewers:
+ *                       type: integer
+ *                       example: 145
+ *                     inactive_interviewers:
+ *                       type: integer
+ *                       example: 5
+ *                     total_data_submitted:
+ *                       type: integer
+ *                       example: 2500
+ *                     average_data_per_interviewer:
+ *                       type: number
+ *                       example: 16.67
+ *                 message:
+ *                   type: string
+ *                   example: "Interview masters statistics retrieved successfully"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/interview-masters/stats', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.getInterviewMasterStats(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/interview-masters/search:
+ *   get:
+ *     summary: Search interview masters by name or login ID
+ *     description: Search interview masters by fullname or login_id with a limit on results
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Search term (name or login ID)
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *         description: Maximum number of results
+ *     responses:
+ *       200:
+ *         description: Search results retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         example: 1
+ *                       fullname:
+ *                         type: string
+ *                         example: "Manindra Mistry"
+ *                       login_id:
+ *                         type: string
+ *                         example: "9153508491"
+ *                       total_data_submitted:
+ *                         type: integer
+ *                         example: 0
+ *                       is_active:
+ *                         type: boolean
+ *                         example: true
+ *                       created_at:
+ *                         type: string
+ *                         format: date-time
+ *                       updated_at:
+ *                         type: string
+ *                         format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "Search results retrieved successfully"
+ *       400:
+ *         description: Bad request - Missing search term
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/interview-masters/search', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.searchInterviewMasters(req, res, next);
+  })
 );
 
 /**
