@@ -291,13 +291,15 @@ export class UserManagementController {
       const limitedRoles = ['ppm', 'dqm'];
       const allAllowedRoles = [...adminRoles, ...limitedRoles];
       
-      if (!req.user || !allAllowedRoles.includes(req.user.role?.name || '')) {
-        return ResponseHelper.forbidden(res, MessageHelper.getError('USER', 'INSUFFICIENT_PERMISSIONS'));
+      const currentUserRole = req.user?.role?.name || '';
+      
+      if (!req.user || !allAllowedRoles.includes(currentUserRole)) {
+        return ResponseHelper.forbidden(res, `Insufficient permissions. Current role: ${currentUserRole || 'none'}`);
       }
 
       // If user is PPM or DQM, they can only create SS role users
       // Super Admin, Portal Admin, and Admin can create any role users
-      if (limitedRoles.includes(req.user.role?.name || '')) {
+      if (limitedRoles.includes(currentUserRole)) {
         // First, we need to check what role they're trying to create
         const { roleId } = req.body;
         
@@ -305,10 +307,21 @@ export class UserManagementController {
         const roleService = container.get<RoleService>('RoleService');
         const targetRole = await roleService.getRoleById(roleId);
         
-        if (!targetRole || targetRole.name !== 'ss') {
-          return ResponseHelper.forbidden(res, 'PPM and DQM users can only create SS (Survey Specialist) role users');
+        if (!targetRole) {
+          return ResponseHelper.badRequest(res, `Target role with ID ${roleId} not found`);
+        }
+        
+        if (targetRole.name !== 'ss') {
+          return ResponseHelper.forbidden(
+            res, 
+            `PPM and DQM users can only create SS (Survey Specialist) role users. Attempted to create: ${targetRole.name} (${targetRole.displayName})`
+          );
         }
       }
+      
+      // Admin roles (super_admin, portal_admin, admin) can create any role users
+      // Log for debugging
+      console.log(`User ${currentUserRole} creating user with roleId: ${req.body.roleId}`);
 
       const newUser = await this.userService.createUser(
         req.body as RegisterUserDto, 
