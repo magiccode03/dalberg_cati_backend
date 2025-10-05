@@ -1,4 +1,4 @@
-import { IsNumber, IsString, IsOptional, IsIn, MinLength, MaxLength } from 'class-validator';
+import { IsNumber, IsString, IsOptional, IsIn, MinLength, MaxLength, IsArray } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class QCUserRegistrationQueryDto {
@@ -81,4 +81,22 @@ export class QCUserUpdateDto {
   @IsIn([0, 1], { message: 'Tele permission must be 0 (Disabled) or 1 (Enabled)' })
   @Transform(({ value }) => value === undefined ? 0 : Number(value))
   tele?: number;
+}
+
+export class QCAssignmentDto {
+  @IsNumber({}, { message: 'QC user ID must be a number' })
+  @Transform(({ value }) => {
+    const parsed = parseInt(value);
+    return isNaN(parsed) ? value : parsed;
+  })
+  qc_user_id!: number;
+
+  @IsArray({ message: 'AC codes must be an array' })
+  @IsNumber({}, { each: true, message: 'Each AC code must be a number' })
+  @Transform(({ value }) => value.map((v: any) => parseInt(v)))
+  ac_codes!: number[];
+
+  @IsArray({ message: 'Interviewer IDs must be an array' })
+  @IsString({ each: true, message: 'Each interviewer ID must be a string' })
+  interviewer_ids!: string[];
 }

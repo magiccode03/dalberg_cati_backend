@@ -54,7 +54,7 @@ export class TeamRegistrationNewRepository implements ITeamRegistrationNewReposi
         last_name,
         email,
         hashedPassword,
-        13, // Hardcoded role_id for team members
+        5, // Hardcoded role_id for team members
         true, // is_active
         unique_id, // portal_slug (using unique_id as portal_slug)
       ]);

@@ -160,7 +160,7 @@ export class QCTeamRegistrationRepository extends BaseRepository implements IQCT
         unique_id, // last_name
         `${unique_id}@example.com`, // email
         hashedPassword,
-        14, // hardcoded role_id = 14 for QC team users
+        6, // hardcoded role_id = 6 for QC team users
         1, // is_active
         unique_id, // portal_slug
       ]);

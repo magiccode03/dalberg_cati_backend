@@ -1,4 +1,5 @@
 import { IsString, IsNumber, IsEmail, IsOptional, MinLength } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 export class TeamRegistrationNewDto {
   // Agency table fields (analytics database)
@@ -67,7 +68,7 @@ export class TeamRegistrationUpdateDto {
 
   @IsOptional()
   @IsString()
-  @MinLength(6)
+  @Transform(({ value }) => value === '' ? undefined : value)
   password?: string; // Optional for updates
 }
 
