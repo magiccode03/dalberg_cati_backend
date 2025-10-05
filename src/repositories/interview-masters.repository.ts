@@ -56,18 +56,8 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
 
       const whereClause = this.buildWhereClause(whereConditions, []);
 
-      // Get total count
-      const countQuery = `
-        SELECT COUNT(*) as total 
-        FROM interviewer_user 
-        ${whereClause}
-      `;
-      
-      const countResult = await this.executeQueryOne<{ total: number }>(countQuery, params);
-      const total = countResult?.total || 0;
-
-      // Get paginated data
-      const dataQuery = `
+      // Get all users first (without pagination to get accurate count)
+      const allUsersQuery = `
         SELECT 
           id,
           fullname,
@@ -79,10 +69,25 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         FROM interviewer_user 
         ${whereClause}
         ORDER BY id ASC
-        ${this.buildLimitClause(limit, offset)}
       `;
 
-      const data = await this.executeQuery<IInterviewMasterDBResult>(dataQuery, params);
+      const allUsers = await this.executeQuery<IInterviewMasterDBResult>(allUsersQuery, params);
+
+      // Get all assigned user IDs from analytics database
+      const assignedUserIdsQuery = `
+        SELECT DISTINCT user_id 
+        FROM enumerator_user 
+        WHERE status = 1
+      `;
+      const assignedUserIds = await executeAnalyticsQuery<{ user_id: number }>(assignedUserIdsQuery);
+      const assignedUserIdSet = new Set(assignedUserIds.map(item => item.user_id));
+
+      // Filter out users with assigned ACs
+      const filteredUsers = allUsers.filter(user => !assignedUserIdSet.has(user.id));
+      const total = filteredUsers.length;
+
+      // Apply pagination to filtered results
+      const data = filteredUsers.slice(offset, offset + limit);
 
       // Transform data
       const transformedData: IInterviewMaster[] = data.map(item => ({
@@ -261,6 +266,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
     try {
       this.validateRequired(searchTerm, 'Search term');
 
+      // Get all matching users first
       const query = `
         SELECT 
           id,
@@ -273,13 +279,26 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         FROM interviewer_user 
         WHERE (fullname LIKE ? OR login_id LIKE ?)
         ORDER BY id ASC
-        LIMIT ?
       `;
 
       const searchPattern = `%${searchTerm}%`;
-      const results = await this.executeQuery<IInterviewMasterDBResult>(query, [searchPattern, searchPattern, limit]);
+      const allResults = await this.executeQuery<IInterviewMasterDBResult>(query, [searchPattern, searchPattern]);
 
-      const transformed: IInterviewMaster[] = results.map(item => ({
+      // Get all assigned user IDs from analytics database
+      const assignedUserIdsQuery = `
+        SELECT DISTINCT user_id 
+        FROM enumerator_user 
+        WHERE status = 1
+      `;
+      const assignedUserIds = await executeAnalyticsQuery<{ user_id: number }>(assignedUserIdsQuery);
+      const assignedUserIdSet = new Set(assignedUserIds.map(item => item.user_id));
+
+      // Filter out users with assigned ACs and apply limit
+      const filteredResults = allResults
+        .filter(user => !assignedUserIdSet.has(user.id))
+        .slice(0, limit);
+
+      const transformed: IInterviewMaster[] = filteredResults.map(item => ({
         id: item.id,
         fullname: item.fullname,
         login_id: item.login_id,
@@ -289,7 +308,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         updated_at: item.updated_at
       }));
 
-      this.logInfo('searchInterviewMasters', `Found ${results.length} interview masters for search: ${searchTerm}`);
+      this.logInfo('searchInterviewMasters', `Found ${filteredResults.length} interview masters for search: ${searchTerm}`);
       return transformed;
 
     } catch (error) {
