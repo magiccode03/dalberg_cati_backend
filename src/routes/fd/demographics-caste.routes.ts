@@ -19,6 +19,12 @@ router.use(requireAuthMiddleware);
  */
 
 /**
+ * Get caste counts for all administrative levels
+ * Returns only the count of entities (ACs, PCs, Districts, Zones)
+ */
+router.get('/counts', demographicsCasteController.getCasteCounts);
+
+/**
  * Main caste analysis endpoint
  * Supports multiple modes:
  * - Navigation tiles (no progress_type)

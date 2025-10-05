@@ -35,4 +35,8 @@ export class MasterPollingStationService implements IMasterPollingStationService
   async getMasterPollingStationSearch(searchParams: { ac_code?: number, polling_station_no?: string, polling_station_name?: string, page: number, limit: number }): Promise<IMasterPollingStationList> {
     return await this.masterPollingStationRepository.getMasterPollingStationSearch(searchParams);
   }
+
+  async updateMasterPollingStation(id: number, updateData: any): Promise<boolean> {
+    return await this.masterPollingStationRepository.updateMasterPollingStation(id, updateData);
+  }
 }

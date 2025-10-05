@@ -7,7 +7,7 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '@/utils/async-handler';
 import { IMasterACIndexService } from '@/interfaces/master-ac-index.interfaces';
-import { MasterACIndexSearchDto, MasterACIndexSearchQueryDto } from '@/dto/master-ac-index.dto';
+import { MasterACIndexSearchDto, MasterACIndexSearchQueryDto, MasterACIndexUpdateDto } from '@/dto/master-ac-index.dto';
 import { validate } from 'class-validator';
 import { plainToClass } from 'class-transformer';
 
@@ -125,6 +125,126 @@ export class MasterACIndexController {
 
     } catch (error) {
       console.error('Error in getMasterACIndexSearch controller:', { error, query: req.query });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Get Master AC data for update form
+   * GET /api/dashboard/master-ac-index/acupdate?ac_code={ac_code}
+   */
+  getMasterACForUpdate = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const ac_code = parseInt(req.query.ac_code as string);
+      
+      if (isNaN(ac_code)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid AC code',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const masterAC = await this.masterACIndexService.getMasterACForUpdate(ac_code);
+      
+      if (!masterAC) {
+        return res.status(404).json({
+          success: false,
+          error: 'Master AC not found',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      res.json({
+        success: true,
+        data: masterAC,
+        message: 'Master AC data retrieved for update form',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    } catch (error) {
+      console.error('Error in getMasterACForUpdate controller:', { error, ac_code: req.query.ac_code });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  /**
+   * Update Master AC agency assignment
+   * PUT /api/dashboard/master-ac-index/acupdate?ac_code={ac_code}
+   */
+  updateMasterAC = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const ac_code = parseInt(req.query.ac_code as string);
+      
+      if (isNaN(ac_code)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid AC code',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      // Validate request body
+      const updateDto = plainToClass(MasterACIndexUpdateDto, req.body);
+      const errors = await validate(updateDto);
+      
+      if (errors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Validation failed',
+          details: errors.map(error => ({
+            property: error.property,
+            constraints: error.constraints
+          })),
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterACIndexService.updateMasterAC(ac_code, updateDto.agency_id);
+
+      if (result) {
+        res.json({
+          success: true,
+          data: { ac_code, agency_id: updateDto.agency_id, updated: true },
+          message: 'Master AC agency updated successfully',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      } else {
+        res.status(404).json({
+          success: false,
+          error: 'Master AC not found or no changes made',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+    } catch (error) {
+      console.error('Error in updateMasterAC controller:', { error, ac_code: req.query.ac_code, body: req.body });
+      
+      if (error.message && error.message.includes('not found')) {
+        return res.status(404).json({
+          success: false,
+          error: error.message,
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
       res.status(500).json({
         success: false,
         error: 'Internal server error',

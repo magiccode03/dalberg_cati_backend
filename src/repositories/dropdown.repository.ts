@@ -6,11 +6,13 @@ import {
   PollingStationDBResult,
   UserDBResult,
   InterviewerDBResult,
+  QCAgencyDBResult,
   AgencyDropdownResponse,
   ACListDropdownResponse,
   PollingStationDropdownResponse,
   UserDropdownResponse,
-  InterviewerDropdownResponse
+  InterviewerDropdownResponse,
+  QCAgencyDropdownResponse
 } from '@/interfaces/dropdown.interfaces';
 
 /**
@@ -26,12 +28,12 @@ export class DropdownRepository {
   async getAgencies(): Promise<AgencyDropdownResponse> {
     try {
       const query = `
-        SELECT id, name as agency_name 
+        SELECT id, agency_name 
         FROM agency 
-        ORDER BY name ASC
+        ORDER BY agency_name ASC
       `;
       
-      const results = await executeQuery<AgencyDBResult>(query, []);
+      const results = await executeAnalyticsQuery<AgencyDBResult>(query, []);
       
       // Transform to key-value object
       const data: Record<string, string> = {};
@@ -164,6 +166,40 @@ export class DropdownRepository {
     } catch (error) {
       console.error('Error getting interviewers:', error);
       throw new Error('Failed to retrieve interviewers');
+    }
+  }
+
+  /**
+   * Get all QC agencies for QC agency filter dropdown
+   */
+  async getQCAgencies(): Promise<QCAgencyDropdownResponse> {
+    try {
+      const query = `
+        SELECT id, agency_name, username 
+        FROM qc_agency 
+        WHERE status = 1
+        ORDER BY agency_name ASC
+      `;
+      
+      const results = await executeAnalyticsQuery<QCAgencyDBResult>(query, []);
+      
+      // Transform to key-value object with formatted display text
+      const data: Record<string, string> = {};
+      results.forEach(row => {
+        // Format: "Agency Name (Username)" or just "Agency Name" if no username
+        const displayText = row.username 
+          ? `${row.agency_name} (${row.username})`
+          : row.agency_name;
+        data[row.id.toString()] = displayText;
+      });
+
+      return {
+        status: 'success',
+        data
+      };
+    } catch (error) {
+      console.error('Error getting QC agencies:', error);
+      throw new Error('Failed to retrieve QC agencies');
     }
   }
 }

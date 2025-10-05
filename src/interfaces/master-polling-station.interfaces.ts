@@ -58,6 +58,7 @@ export interface IMasterPollingStationRepository {
   getMasterPollingStationByName(polling_station_name: string): Promise<IMasterPollingStation[]>;
   getMasterPollingStationByNo(polling_station_no: string): Promise<IMasterPollingStation[]>;
   getMasterPollingStationSearch(searchParams: { ac_code?: number, polling_station_no?: string, polling_station_name?: string, page: number, limit: number }): Promise<IMasterPollingStationList>;
+  updateMasterPollingStation(id: number, updateData: any): Promise<boolean>;
 }
 
 export interface IMasterPollingStationService {
@@ -68,4 +69,5 @@ export interface IMasterPollingStationService {
   getMasterPollingStationByName(polling_station_name: string): Promise<IMasterPollingStation[]>;
   getMasterPollingStationByNo(polling_station_no: string): Promise<IMasterPollingStation[]>;
   getMasterPollingStationSearch(searchParams: { ac_code?: number, polling_station_no?: string, polling_station_name?: string, page: number, limit: number }): Promise<IMasterPollingStationList>;
+  updateMasterPollingStation(id: number, updateData: any): Promise<boolean>;
 }
