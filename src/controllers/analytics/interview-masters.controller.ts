@@ -13,7 +13,14 @@ import {
   InterviewMastersQueryDto,
   InterviewMastersListResponseDto,
   InterviewMasterDto,
-  InterviewMasterStatsDto
+  InterviewMasterStatsDto,
+  InterviewMasterUpdateDto,
+  InterviewMasterACUpdateDto,
+  InterviewMasterUpdateResponseDto,
+  InterviewMasterUpdateFormDto,
+  SingleUserACAssignmentDto,
+  BulkACAssignmentDto,
+  BulkACAssignmentResponseDto
 } from '@/dto/interview-masters.dto';
 import { validate } from 'class-validator';
 import { plainToClass } from 'class-transformer';
@@ -369,6 +376,410 @@ export class InterviewMastersController {
       const result = await this.interviewMastersService.searchInterviewMasters(searchTerm.trim(), limitNum);
 
       ResponseHelper.success(res, result, 'Search results retrieved successfully');
+
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * @swagger
+   * /api/interview-masters/update:
+   *   get:
+   *     summary: Get interview master data for update form
+   *     description: Retrieve interview master data including AC assignments for the update form
+   *     tags:
+   *       - Interview Masters
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: user_id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: User ID of the interview master
+   *     responses:
+   *       200:
+   *         description: Interview master data retrieved successfully for update form
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: true
+   *                 data:
+   *                   type: object
+   *                   properties:
+   *                     user_id:
+   *                       type: integer
+   *                       example: 1
+   *                     fullname:
+   *                       type: string
+   *                       example: "Manindra Mistry"
+   *                     login_id:
+   *                       type: string
+   *                       example: "9153508491"
+   *                     total_data_submitted:
+   *                       type: integer
+   *                       example: 0
+   *                     is_active:
+   *                       type: boolean
+   *                       example: true
+   *                     assigned_ac:
+   *                       type: array
+   *                       items:
+   *                         type: integer
+   *                       example: [101, 102, 103]
+   *                     updated_at:
+   *                       type: string
+   *                       format: date-time
+   *                 message:
+   *                   type: string
+   *                   example: "Interview master data retrieved for update form"
+   *       404:
+   *         description: Interview master not found
+   *       401:
+   *         description: Unauthorized
+   *       500:
+   *         description: Server error
+   */
+  async getInterviewMasterForUpdate(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const user_id = parseInt(req.query.user_id as string, 10);
+
+      if (isNaN(user_id) || user_id <= 0) {
+        ResponseHelper.badRequest(res, 'Invalid user_id parameter');
+        return;
+      }
+
+      const result = await this.interviewMastersService.getInterviewMasterForUpdate(user_id);
+
+      if (!result) {
+        ResponseHelper.notFound(res, 'Interview master not found');
+        return;
+      }
+
+      ResponseHelper.success(res, result, 'Interview master data retrieved for update form');
+
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * @swagger
+   * /api/interview-masters/update:
+   *   put:
+   *     summary: Update interview master AC assignments
+   *     description: Update AC assignments for interview master with multiple selection capability. Uses enumerator_user table from bh202504 database for AC assignments.
+   *     tags:
+   *       - Interview Masters
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: user_id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: User ID of the interview master to update
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - assigned_ac
+   *             properties:
+   *               assigned_ac:
+   *                 type: array
+   *                 items:
+   *                   type: integer
+   *                 description: Array of assigned AC codes (multiple selection)
+   *                 example: [101, 102, 103, 104]
+   *     responses:
+   *       200:
+   *         description: Interview master AC assignments updated successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: true
+   *                 data:
+   *                   type: object
+   *                   properties:
+   *                     user_id:
+   *                       type: integer
+   *                       example: 1
+   *                     fullname:
+   *                       type: string
+   *                       example: "Manindra Mistry"
+   *                     login_id:
+   *                       type: string
+   *                       example: "9153508491"
+   *                     total_data_submitted:
+   *                       type: integer
+   *                       example: 0
+   *                     is_active:
+   *                       type: boolean
+   *                       example: true
+   *                     assigned_ac:
+   *                       type: array
+   *                       items:
+   *                         type: integer
+   *                       example: [101, 102, 103, 104]
+   *                     updated_at:
+   *                       type: string
+   *                       format: date-time
+   *                 message:
+   *                   type: string
+   *                   example: "Interview master updated successfully"
+   *       400:
+   *         description: Bad request - Invalid input data
+   *       404:
+   *         description: Interview master not found
+   *       401:
+   *         description: Unauthorized
+   *       500:
+   *         description: Server error
+   */
+  async updateInterviewMaster(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const user_id = parseInt(req.query.user_id as string, 10);
+
+      if (isNaN(user_id) || user_id <= 0) {
+        ResponseHelper.badRequest(res, 'Invalid user_id parameter');
+        return;
+      }
+
+      const updateDto = plainToClass(InterviewMasterACUpdateDto, req.body);
+      
+      // Validate request body
+      const validationErrors = await validate(updateDto);
+      if (validationErrors.length > 0) {
+        const errorMessages = validationErrors.map(error => 
+          Object.values(error.constraints || {}).join(', ')
+        ).join('; ');
+        ResponseHelper.badRequest(res, `Invalid request data: ${errorMessages}`);
+        return;
+      }
+
+      // Convert to the format expected by the service
+      const updateData = {
+        assigned_ac: updateDto.assigned_ac
+      };
+
+      const result = await this.interviewMastersService.updateInterviewMaster(user_id, updateData);
+
+      ResponseHelper.success(res, result, 'Interview master AC assignments updated successfully');
+
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * @swagger
+   * /api/interview-masters/assigned-ac:
+   *   get:
+   *     summary: Get AC assignments for a specific interview master
+   *     description: Retrieve AC assignments for a specific interview master using user_id parameter. Uses enumerator_user table from bh202504 database.
+   *     tags:
+   *       - Interview Masters
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: user_id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: User ID of the interview master
+   *         example: 1
+   *     responses:
+   *       200:
+   *         description: AC assignments retrieved successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: true
+   *                 data:
+   *                   type: object
+   *                   properties:
+   *                     user_id:
+   *                       type: integer
+   *                       example: 1
+   *                     fullname:
+   *                       type: string
+   *                       example: "Manindra Mistry"
+   *                     assigned_ac:
+   *                       type: array
+   *                       items:
+   *                         type: integer
+   *                       example: [101, 102, 103]
+   *                 message:
+   *                   type: string
+   *                   example: "AC assignments retrieved successfully"
+   *       400:
+   *         description: Bad request - Invalid user_id parameter
+   *       404:
+   *         description: Interview master not found
+   *       401:
+   *         description: Unauthorized
+   *       500:
+   *         description: Server error
+   */
+  async getAssignedACs(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const user_id = parseInt(req.query.user_id as string, 10);
+
+      if (isNaN(user_id) || user_id <= 0) {
+        ResponseHelper.badRequest(res, 'Invalid user_id parameter');
+        return;
+      }
+
+      const result = await this.interviewMastersService.getInterviewMasterForUpdate(user_id);
+
+      if (!result) {
+        ResponseHelper.notFound(res, 'Interview master not found');
+        return;
+      }
+
+      const responseData = {
+        user_id: result.user_id,
+        fullname: result.fullname,
+        assigned_ac: result.assigned_ac
+      };
+
+      ResponseHelper.success(res, responseData, 'AC assignments retrieved successfully');
+
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * @swagger
+   * /api/interview-masters/assigned-ac:
+   *   post:
+   *     summary: Assign ACs to a specific interview master
+   *     description: Assign AC codes to a specific interview master using user_id parameter. Uses enumerator_user table from bh202504 database for AC assignments.
+   *     tags:
+   *       - Interview Masters
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: user_id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: User ID of the interview master
+   *         example: 1
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - assigned_ac
+   *             properties:
+   *               assigned_ac:
+   *                 type: array
+   *                 items:
+   *                   type: integer
+   *                 description: Array of assigned AC codes
+   *                 example: [101, 102, 103]
+   *     responses:
+   *       200:
+   *         description: AC assignments updated successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: true
+   *                 data:
+   *                   type: object
+   *                   properties:
+   *                     user_id:
+   *                       type: integer
+   *                       example: 1
+   *                     fullname:
+   *                       type: string
+   *                       example: "Manindra Mistry"
+   *                     login_id:
+   *                       type: string
+   *                       example: "9153508491"
+   *                     total_data_submitted:
+   *                       type: integer
+   *                       example: 0
+   *                     is_active:
+   *                       type: boolean
+   *                       example: true
+   *                     assigned_ac:
+   *                       type: array
+   *                       items:
+   *                         type: integer
+   *                       example: [101, 102, 103]
+   *                     updated_at:
+   *                       type: string
+   *                       format: date-time
+   *                 message:
+   *                   type: string
+   *                   example: "AC assignments updated successfully"
+   *       400:
+   *         description: Bad request - Invalid input data
+   *       404:
+   *         description: Interview master not found
+   *       401:
+   *         description: Unauthorized
+   *       500:
+   *         description: Server error
+   */
+  async assignACs(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const user_id = parseInt(req.query.user_id as string, 10);
+
+      if (isNaN(user_id) || user_id <= 0) {
+        ResponseHelper.badRequest(res, 'Invalid user_id parameter');
+        return;
+      }
+
+      const assignmentDto = plainToClass(SingleUserACAssignmentDto, req.body);
+      
+      // Validate request body
+      const validationErrors = await validate(assignmentDto);
+      if (validationErrors.length > 0) {
+        const errorMessages = validationErrors.map(error => 
+          Object.values(error.constraints || {}).join(', ')
+        ).join('; ');
+        ResponseHelper.badRequest(res, `Invalid request data: ${errorMessages}`);
+        return;
+      }
+
+      // Convert to the format expected by the service
+      const updateData = {
+        assigned_ac: assignmentDto.assigned_ac
+      };
+
+      const result = await this.interviewMastersService.updateInterviewMaster(user_id, updateData);
+
+      ResponseHelper.success(res, result, 'AC assignments updated successfully');
 
     } catch (error) {
       next(error);
