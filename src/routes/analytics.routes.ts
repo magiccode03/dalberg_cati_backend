@@ -6207,6 +6207,270 @@ router.get('/interview-masters',
  *       500:
  *         description: Server error
  */
+
+/**
+ * @swagger
+ * /api/interview-masters/update:
+ *   get:
+ *     summary: Get interview master data for update form
+ *     description: Retrieve interview master data including AC assignments for the update form
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: user_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID of the interview master
+ *     responses:
+ *       200:
+ *         description: Interview master data retrieved successfully for update form
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                       example: 1
+ *                     fullname:
+ *                       type: string
+ *                       example: "Manindra Mistry"
+ *                     login_id:
+ *                       type: string
+ *                       example: "9153508491"
+ *                     total_data_submitted:
+ *                       type: integer
+ *                       example: 0
+ *                     is_active:
+ *                       type: boolean
+ *                       example: true
+ *                     assigned_ac:
+ *                       type: array
+ *                       items:
+ *                         type: integer
+ *                       example: [101, 102, 103]
+ *                     updated_at:
+ *                       type: string
+ *                       format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "Interview master data retrieved for update form"
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/interview-masters/update', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.getInterviewMasterForUpdate(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/interview-masters/assigned-ac:
+ *   get:
+ *     summary: Get AC assignments for a specific interview master
+ *     description: Retrieve AC assignments for a specific interview master using user_id parameter. Uses enumerator_user table from bh202504 database.
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: user_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID of the interview master
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: AC assignments retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                       example: 1
+ *                     fullname:
+ *                       type: string
+ *                       example: "Manindra Mistry"
+ *                     assigned_ac:
+ *                       type: array
+ *                       items:
+ *                         type: integer
+ *                       example: [101, 102, 103]
+ *                 message:
+ *                   type: string
+ *                   example: "AC assignments retrieved successfully"
+ *       400:
+ *         description: Bad request - Invalid user_id parameter
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/interview-masters/assigned-ac', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.getAssignedACs(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/interview-masters/assigned-ac:
+ *   post:
+ *     summary: Assign ACs to a specific interview master
+ *     description: Assign AC codes to a specific interview master using user_id parameter. Uses enumerator_user table from bh202504 database for AC assignments.
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: user_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID of the interview master
+ *         example: 1
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - assigned_ac
+ *             properties:
+ *               assigned_ac:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *                 description: Array of assigned AC codes
+ *                 example: [101, 102, 103]
+ *     responses:
+ *       200:
+ *         description: AC assignments updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                       example: 1
+ *                     fullname:
+ *                       type: string
+ *                       example: "Manindra Mistry"
+ *                     login_id:
+ *                       type: string
+ *                       example: "9153508491"
+ *                     total_data_submitted:
+ *                       type: integer
+ *                       example: 0
+ *                     is_active:
+ *                       type: boolean
+ *                       example: true
+ *                     assigned_ac:
+ *                       type: array
+ *                       items:
+ *                         type: integer
+ *                       example: [101, 102, 103]
+ *                     updated_at:
+ *                       type: string
+ *                       format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "AC assignments updated successfully"
+ *       400:
+ *         description: Bad request - Invalid input data
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.post('/interview-masters/assigned-ac', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.assignACs(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/interview-masters/{id}:
+ *   get:
+ *     summary: Get interview master by ID
+ *     tags: [Interview Masters]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Interview master ID
+ *     responses:
+ *       200:
+ *         description: Interview master retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/InterviewMaster'
+ *                 message:
+ *                   type: string
+ *                   example: "Interview master retrieved successfully"
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 router.get('/interview-masters/:id', 
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
@@ -6419,6 +6683,97 @@ router.get('/interview-masters/search',
     await controller.searchInterviewMasters(req, res, next);
   })
 );
+
+
+/**
+ * @swagger
+ * /api/interview-masters/update:
+ *   put:
+ *     summary: Update interview master AC assignments
+ *     description: Update AC assignments for interview master with multiple selection capability. Uses enumerator_user table from bh202504 database for AC assignments.
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: user_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID of the interview master to update
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - assigned_ac
+ *             properties:
+ *               assigned_ac:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *                 description: Array of assigned AC codes (multiple selection)
+ *                 example: [101, 102, 103, 104]
+ *     responses:
+ *       200:
+ *         description: Interview master AC assignments updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                       example: 1
+ *                     fullname:
+ *                       type: string
+ *                       example: "Manindra Mistry"
+ *                     login_id:
+ *                       type: string
+ *                       example: "9153508491"
+ *                     total_data_submitted:
+ *                       type: integer
+ *                       example: 0
+ *                     is_active:
+ *                       type: boolean
+ *                       example: true
+ *                     assigned_ac:
+ *                       type: array
+ *                       items:
+ *                         type: integer
+ *                       example: [101, 102, 103, 104]
+ *                     updated_at:
+ *                       type: string
+ *                       format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "Interview master updated successfully"
+ *       400:
+ *         description: Bad request - Invalid input data
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.put('/interview-masters/update', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.updateInterviewMaster(req, res, next);
+  })
+);
+
 
 /**
  * ========================================

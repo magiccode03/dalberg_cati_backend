@@ -10,7 +10,12 @@ import {
   IInterviewMaster,
   IInterviewMastersListResponse,
   IInterviewMastersQuery,
-  IInterviewMasterStats
+  IInterviewMasterStats,
+  IInterviewMasterUpdateData,
+  IInterviewMasterUpdateResponse,
+  IInterviewMasterUpdateForm,
+  IUserACAssignment,
+  IBulkACAssignmentResponse
 } from '@/interfaces/interview-masters.interfaces';
 
 export class InterviewMastersService implements IInterviewMastersService {
@@ -172,6 +177,137 @@ export class InterviewMastersService implements IInterviewMastersService {
         error: error instanceof Error ? error.message : error,
         searchTerm,
         limit
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interview master data for update form
+   */
+  async getInterviewMasterForUpdate(user_id: number): Promise<IInterviewMasterUpdateForm | null> {
+    try {
+      logger.info('InterviewMastersService.getInterviewMasterForUpdate: Starting', { user_id });
+
+      if (!user_id || user_id <= 0) {
+        throw new Error('Invalid user ID');
+      }
+
+      const result = await this.interviewMastersRepository.getInterviewMasterForUpdate(user_id);
+
+      if (result) {
+        logger.info('InterviewMastersService.getInterviewMasterForUpdate: Success', {
+          user_id,
+          fullname: result.fullname,
+          assigned_ac_count: result.assigned_ac.length
+        });
+      } else {
+        logger.info('InterviewMastersService.getInterviewMasterForUpdate: Not found', { user_id });
+      }
+
+      return result;
+
+    } catch (error) {
+      logger.error('InterviewMastersService.getInterviewMasterForUpdate: Error', {
+        error: error instanceof Error ? error.message : error,
+        user_id
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Update interview master data and AC assignments
+   */
+  async updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData): Promise<IInterviewMasterUpdateResponse> {
+    try {
+      logger.info('InterviewMastersService.updateInterviewMaster: Starting', { user_id, updateData });
+
+      if (!user_id || user_id <= 0) {
+        throw new Error('Invalid user ID');
+      }
+
+      // Validate update data
+      if (Object.keys(updateData).length === 0) {
+        throw new Error('No update data provided');
+      }
+
+      // Validate assigned_ac if provided
+      if (updateData.assigned_ac !== undefined) {
+        if (!Array.isArray(updateData.assigned_ac)) {
+          throw new Error('assigned_ac must be an array');
+        }
+        
+        // Validate AC codes are positive integers
+        for (const ac_code of updateData.assigned_ac) {
+          if (!Number.isInteger(ac_code) || ac_code <= 0) {
+            throw new Error('All AC codes must be positive integers');
+          }
+        }
+      }
+
+      const result = await this.interviewMastersRepository.updateInterviewMaster(user_id, updateData);
+
+      logger.info('InterviewMastersService.updateInterviewMaster: Success', {
+        user_id,
+        fullname: result.fullname,
+        updated_fields: Object.keys(updateData),
+        assigned_ac_count: result.assigned_ac.length
+      });
+
+      return result;
+
+    } catch (error) {
+      logger.error('InterviewMastersService.updateInterviewMaster: Error', {
+        error: error instanceof Error ? error.message : error,
+        user_id,
+        updateData
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Bulk assign ACs to multiple users
+   */
+  async bulkAssignACs(userAssignments: IUserACAssignment[]): Promise<IBulkACAssignmentResponse> {
+    try {
+      logger.info('InterviewMastersService.bulkAssignACs: Starting', {
+        total_assignments: userAssignments.length
+      });
+
+      // Validate input
+      if (!userAssignments || userAssignments.length === 0) {
+        throw new Error('User assignments array cannot be empty');
+      }
+
+      // Validate each assignment
+      for (const assignment of userAssignments) {
+        if (!assignment.user_id || assignment.user_id <= 0) {
+          throw new Error('Invalid user_id in assignment');
+        }
+        if (!Array.isArray(assignment.assigned_ac)) {
+          throw new Error('assigned_ac must be an array');
+        }
+        if (assignment.assigned_ac.some(ac => !Number.isInteger(ac) || ac <= 0)) {
+          throw new Error('All AC codes must be positive integers');
+        }
+      }
+
+      const result = await this.interviewMastersRepository.bulkAssignACs(userAssignments);
+
+      logger.info('InterviewMastersService.bulkAssignACs: Success', {
+        total_processed: result.total_processed,
+        successful: result.successful_assignments,
+        failed: result.failed_assignments
+      });
+
+      return result;
+
+    } catch (error) {
+      logger.error('InterviewMastersService.bulkAssignACs: Error', {
+        error: error instanceof Error ? error.message : error,
+        userAssignments
       });
       throw error;
     }
