@@ -324,8 +324,7 @@ export class InterviewMastersService implements IInterviewMastersService {
       const result = await this.interviewMastersRepository.getInterviewAssignedList();
 
       logger.info('InterviewMastersService.getInterviewAssignedList: Success', {
-        total_users: result.total,
-        users_with_assignments: result.data.filter(user => user.assigned_ac.length > 0).length
+        total_users_with_assignments: result.total
       });
 
       return result;
