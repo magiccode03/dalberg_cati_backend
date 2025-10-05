@@ -15,7 +15,8 @@ import {
   IInterviewMasterUpdateResponse,
   IInterviewMasterUpdateForm,
   IUserACAssignment,
-  IBulkACAssignmentResponse
+  IBulkACAssignmentResponse,
+  IInterviewAssignedListResponse
 } from '@/interfaces/interview-masters.interfaces';
 
 export class InterviewMastersService implements IInterviewMastersService {
@@ -308,6 +309,30 @@ export class InterviewMastersService implements IInterviewMastersService {
       logger.error('InterviewMastersService.bulkAssignACs: Error', {
         error: error instanceof Error ? error.message : error,
         userAssignments
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interview assigned list with AC assignments
+   */
+  async getInterviewAssignedList(): Promise<IInterviewAssignedListResponse> {
+    try {
+      logger.info('InterviewMastersService.getInterviewAssignedList: Starting');
+
+      const result = await this.interviewMastersRepository.getInterviewAssignedList();
+
+      logger.info('InterviewMastersService.getInterviewAssignedList: Success', {
+        total_users: result.total,
+        users_with_assignments: result.data.filter(user => user.assigned_ac.length > 0).length
+      });
+
+      return result;
+
+    } catch (error) {
+      logger.error('InterviewMastersService.getInterviewAssignedList: Error', {
+        error: error instanceof Error ? error.message : error
       });
       throw error;
     }
