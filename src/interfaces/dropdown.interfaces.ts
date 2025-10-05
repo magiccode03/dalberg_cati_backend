@@ -30,6 +30,9 @@ export interface UserDropdownResponse extends DropdownResponse<string> {}
 // Interviewer dropdown response
 export interface InterviewerDropdownResponse extends DropdownResponse<string> {}
 
+// QC Agency dropdown response
+export interface QCAgencyDropdownResponse extends DropdownResponse<string> {}
+
 // Database result interfaces
 export interface AgencyDBResult {
   id: number;
@@ -52,4 +55,10 @@ export interface UserDBResult {
 
 export interface InterviewerDBResult {
   interviewer_id: string;
+}
+
+export interface QCAgencyDBResult {
+  id: number;
+  agency_name: string;
+  username: string | null;
 }

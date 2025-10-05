@@ -243,6 +243,88 @@ export class MasterACIndexRepository implements IMasterACIndexRepository {
   }
 
   /**
+   * Get Master AC data for update form
+   * Returns AC basic data and current agency assignment
+   */
+  async getMasterACForUpdate(ac_code: number): Promise<IMasterACIndex | null> {
+    try {
+      const query = `
+        SELECT 
+          ma.ac_code,
+          ma.ac_name,
+          ma.agency_id,
+          a.agency_name,
+          
+          -- Total interviews count (all statuses)
+          COALESCE((
+            SELECT COUNT(server_id) 
+            FROM interview i 
+            WHERE i.ac_code = ma.ac_code
+          ), 0) as total_interview,
+          
+          -- Valid interviews count (specific statuses: 10,30,40,50,60,70,80)
+          COALESCE((
+            SELECT COUNT(server_id) 
+            FROM interview i 
+            WHERE i.ac_code = ma.ac_code 
+            AND i.status IN (10, 30, 40, 50, 60, 70, 80)
+          ), 0) as valid_interview
+          
+        FROM master_ac ma
+        LEFT JOIN agency a ON ma.agency_id = a.id
+        WHERE ma.ac_code = ?
+      `;
+
+      const result = await executeAnalyticsQueryOne<IMasterACIndex>(query, [ac_code]);
+      return result || null;
+
+    } catch (error) {
+      logger.error('Error fetching master AC for update:', { error, ac_code });
+      throw error;
+    }
+  }
+
+  /**
+   * Update Master AC agency assignment
+   * Updates the agency_id for a specific AC
+   */
+  async updateMasterAC(ac_code: number, agency_id: number): Promise<boolean> {
+    try {
+      // First check if AC exists
+      const existingAC = await this.getMasterACForUpdate(ac_code);
+      if (!existingAC) {
+        throw new Error('Master AC not found');
+      }
+
+      // Update the agency_id
+      const updateQuery = `
+        UPDATE master_ac 
+        SET agency_id = ?
+        WHERE ac_code = ?
+      `;
+
+      const result = await executeAnalyticsUpdate(updateQuery, [agency_id, ac_code]);
+      
+      if (result.affectedRows === 0) {
+        throw new Error('Master AC not found');
+      }
+
+      logger.info('Master AC agency updated successfully', { 
+        ac_code, 
+        old_agency_id: existingAC.agency_id,
+        new_agency_id: agency_id,
+        affectedRows: result.affectedRows 
+      });
+
+      return result.affectedRows > 0;
+
+    } catch (error) {
+      logger.error('Error updating master AC agency:', { error, ac_code, agency_id });
+      throw error;
+    }
+  }
+
+  /**
    * Update agency assignment for a specific AC
    */
   async updateMasterACIndexAgency(ac_code: number, agency_id: number): Promise<boolean> {

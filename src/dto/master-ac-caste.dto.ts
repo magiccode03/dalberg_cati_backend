@@ -3,7 +3,7 @@
  * Data Transfer Objects for Master AC Caste operations
  */
 
-import { IsOptional, IsString, IsNumber, Min, Max } from 'class-validator';
+import { IsOptional, IsString, IsNumber, Min, Max, Length } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 export class MasterACCasteListQueryDto {
@@ -100,5 +100,40 @@ export class MasterACCasteSearchDto {
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
+  minsample?: number;
+}
+
+export class MasterACCasteUpdateDto {
+  @IsOptional()
+  @IsString()
+  @Length(1, 255)
+  caste_name?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(999)
+  @Type(() => Number)
+  absoulte_caste?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  caste?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  caste_code?: number;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 30)
+  castecode?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Type(() => Number)
   minsample?: number;
 }

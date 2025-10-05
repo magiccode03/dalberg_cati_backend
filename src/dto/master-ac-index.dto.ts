@@ -1,97 +1,84 @@
 /**
- * Master AC Index DTOs - Simplified Version
- * Data Transfer Objects for Master AC Index API validation
+ * Master AC Index DTOs
+ * Data Transfer Objects for Master AC Index operations
  */
 
-import { IsOptional, IsNumber, IsString, Min, Max } from 'class-validator';
-import { Transform, Type } from 'class-transformer';
+import { IsOptional, IsString, IsInt, Min, Max, Length } from 'class-validator';
+import { Type } from 'class-transformer';
 
+/**
+ * Master AC Index Search DTO
+ * For filtering and searching Master AC Index records
+ */
 export class MasterACIndexSearchDto {
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
+  @IsInt({ message: 'AC code must be an integer' })
   ac_code?: number;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'AC name must be a string' })
+  @Length(1, 255, { message: 'AC name must be between 1 and 255 characters' })
   ac_name?: string;
 
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
+  @IsInt({ message: 'Agency ID must be an integer' })
   agency_id?: number;
 
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(1)
+  @IsInt({ message: 'Page must be an integer' })
+  @Min(1, { message: 'Page must be at least 1' })
   page?: number = 1;
 
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  @Max(100)
+  @IsInt({ message: 'Limit must be an integer' })
+  @Min(1, { message: 'Limit must be at least 1' })
+  @Max(100, { message: 'Limit cannot exceed 100' })
   limit?: number = 20;
 }
 
-// Response DTOs
-export class MasterACIndexResponseDto {
-  ac_code!: number;
-  ac_name!: string;
-  agency_id?: number;
-  agency_name?: string;
-  total_interview!: number;
-  valid_interview!: number;
-}
-
-export class MasterACIndexListResponseDto {
-  master_acs!: MasterACIndexResponseDto[];
-  total_count!: number;
-  current_page!: number;
-  total_pages!: number;
-  has_next!: boolean;
-  has_previous!: boolean;
-  filters?: MasterACIndexFiltersResponseDto; // Optional filters for search API
-}
-
-export class MasterACIndexFiltersResponseDto {
-  agencies!: Array<{id: number, agency_name: string}>;
-  ac_codes!: Array<{ac_code: number, ac_name: string, display_name: string}>;
-}
-
+/**
+ * Master AC Index Search Query DTO
+ * For specific search operations with limited filters
+ */
 export class MasterACIndexSearchQueryDto {
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
+  @IsInt({ message: 'Agency ID must be an integer' })
   agency_id?: number;
 
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
+  @IsInt({ message: 'AC code must be an integer' })
   ac_code?: number;
 
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(1)
+  @IsInt({ message: 'Page must be an integer' })
+  @Min(1, { message: 'Page must be at least 1' })
   page?: number = 1;
 
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  @Max(100)
+  @IsInt({ message: 'Limit must be an integer' })
+  @Min(1, { message: 'Limit must be at least 1' })
+  @Max(100, { message: 'Limit cannot exceed 100' })
   limit?: number = 20;
 }
 
-// Update DTO for agency assignment
+/**
+ * Master AC Index Update DTO
+ * For updating agency assignment to AC
+ */
 export class MasterACIndexUpdateDto {
   @Type(() => Number)
-  @IsNumber()
+  @IsInt({ message: 'AC code must be an integer' })
   ac_code!: number;
 
   @Type(() => Number)
-  @IsNumber()
+  @IsInt({ message: 'Agency ID must be an integer' })
   agency_id!: number;
 }

@@ -302,6 +302,46 @@ export const MESSAGES = {
   },
 
   // =============================================================================
+  // TELEFORM USER MESSAGES
+  // =============================================================================
+  TELEFORM_USER: {
+    // Success Messages
+    SUCCESS: {
+      CREATE_SUCCESS: 'Teleform user created successfully',
+      RETRIEVED: 'Teleform user retrieved successfully',
+      LIST_RETRIEVED: 'Teleform users retrieved successfully',
+      UPDATED: 'Teleform user updated successfully',
+      DELETED: 'Teleform user deleted successfully',
+      VERIFIED: 'Teleform user verified successfully',
+    },
+    // Error Messages
+    ERROR: {
+      NOT_FOUND: 'Teleform user not found',
+      ALREADY_EXISTS: 'Teleform user already exists',
+      MOBILE_ALREADY_EXISTS: 'Mobile number already registered',
+      TELEFORM_ID_ALREADY_EXISTS: 'Teleform user ID already exists',
+      INVALID_VERIFICATION: 'Invalid verification data',
+      DELETE_FAILED: 'Failed to delete teleform user',
+      UPDATE_FAILED: 'Failed to update teleform user',
+      CREATE_FAILED: 'Failed to create teleform user',
+      VERIFICATION_FAILED: 'Teleform user verification failed',
+      INACTIVE_USER: 'Teleform user is inactive',
+    },
+    // Validation Messages
+    VALIDATION: {
+      TELEFORM_USER_ID_REQUIRED: 'Teleform user ID is required',
+      NAME_REQUIRED: 'Name is required',
+      MOBILE_NUMBER_REQUIRED: 'Mobile number is required',
+      FORM_ID_REQUIRED: 'Form ID is required',
+      INVALID_MOBILE_FORMAT: 'Mobile number must be exactly 10 digits',
+      INVALID_TELEFORM_USER_ID: 'Teleform user ID must be a positive number',
+      INVALID_FORM_ID: 'Form ID must be a positive number',
+      NAME_TOO_LONG: 'Name must not exceed 60 characters',
+      VERIFICATION_DATA_REQUIRED: 'Either teleform_user_id or mobile_number must be provided',
+    },
+  },
+
+  // =============================================================================
   // PAGE MANAGEMENT MESSAGES
   // =============================================================================
   PAGE: {

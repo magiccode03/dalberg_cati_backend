@@ -646,4 +646,60 @@ export class MasterACRepository implements IMasterACRepository {
       throw error;
     }
   }
+
+  /**
+   * Update Master AC demographic data
+   */
+  async updateMasterAC(ac_code: number, updateData: any): Promise<boolean> {
+    try {
+      // First check if AC exists
+      const existingAC = await this.getMasterACById(ac_code);
+      if (!existingAC) {
+        throw new Error(`Master AC with code ${ac_code} not found`);
+      }
+
+      // Build dynamic UPDATE query based on provided fields
+      const updateFields: string[] = [];
+      const queryParams: any[] = [];
+
+      // Note: updated_at column doesn't exist in master_ac table
+      // updateFields.push('updated_at = NOW()');
+
+      // Add fields that are provided in updateData
+      const allowedFields = [
+        'ac_name', 'total_electorate', 'male', 'female', 'rural', 'urban',
+        'sc', 'st', 'general_obc', 'hindu', 'muslim', 'christian', 'sikh',
+        'buddhist', 'jain', 'religion_others', 'religion_not_stated',
+        'age_18_24', 'age_25_34', 'age_35_50', 'age_50_above'
+      ];
+
+      for (const field of allowedFields) {
+        if (updateData[field] !== undefined) {
+          updateFields.push(`${field} = ?`);
+          queryParams.push(updateData[field]);
+        }
+      }
+
+      if (updateFields.length === 0) { // No fields to update
+        throw new Error('No valid fields provided for update');
+      }
+
+      const updateQuery = `
+        UPDATE master_ac 
+        SET ${updateFields.join(', ')}
+        WHERE ac_code = ?
+      `;
+
+      queryParams.push(ac_code);
+
+      await executeAnalyticsQuery(updateQuery, queryParams);
+      
+      // If no error was thrown, the update was successful
+      return true;
+
+    } catch (error) {
+      logger.error('Error updating master AC:', { error, ac_code, updateData });
+      throw error;
+    }
+  }
 }

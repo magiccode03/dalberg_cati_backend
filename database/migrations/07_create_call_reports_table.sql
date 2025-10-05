@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS call_reports (
     master_agent INT NULL COMMENT 'First attending agent ID',
     master_agent_number VARCHAR(50) NULL COMMENT 'Master agent number (E164 format)',
     master_group_id INT NULL COMMENT 'Agent Group ID for masterAgent',
-    first_attended ENUM('customer', 'agent') NULL COMMENT 'First answerer',
+    first_attended ENUM('customer', 'agent', 'from', 'to') NULL COMMENT 'First answerer (from/to for CTC calls)',
     
     -- Time fields
     ivr_start_time DATETIME NULL COMMENT 'IVR Start Time',
