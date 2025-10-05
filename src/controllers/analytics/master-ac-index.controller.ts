@@ -253,4 +253,64 @@ export class MasterACIndexController {
       });
     }
   });
+
+  /**
+   * Update agency assignment for a specific AC
+   * POST /api/dashboard/master-ac-index/update
+   */
+  updateMasterACIndexAgency = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      // Validate request body
+      const updateDto = plainToClass(MasterACIndexUpdateDto, req.body);
+      const validationErrors = await validate(updateDto);
+
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Validation failed',
+          details: validationErrors.map(err => ({
+            field: err.property,
+            errors: Object.values(err.constraints || {})
+          })),
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const { ac_code, agency_id } = updateDto;
+
+      // Update the agency assignment
+      const success = await this.masterACIndexService.updateMasterACIndexAgency(ac_code, agency_id);
+
+      if (success) {
+        res.json({
+          success: true,
+          data: {
+            ac_code,
+            agency_id,
+            message: 'Agency assignment updated successfully'
+          },
+          message: 'Master AC Index agency updated successfully',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      } else {
+        res.status(500).json({
+          success: false,
+          error: 'Failed to update agency assignment',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+    } catch (error) {
+      console.error('Error in updateMasterACIndexAgency controller:', { error, body: req.body });
+      res.status(500).json({
+        success: false,
+        error: error instanceof Error ? error.message : 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
 }

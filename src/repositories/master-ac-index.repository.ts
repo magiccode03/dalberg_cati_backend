@@ -323,4 +323,54 @@ export class MasterACIndexRepository implements IMasterACIndexRepository {
       throw error;
     }
   }
+
+  /**
+   * Update agency assignment for a specific AC
+   */
+  async updateMasterACIndexAgency(ac_code: number, agency_id: number): Promise<boolean> {
+    try {
+      // First, verify that the AC exists
+      const acExistsQuery = `
+        SELECT ac_code FROM master_ac WHERE ac_code = ?
+      `;
+      const acExists = await executeAnalyticsQueryOne<{ac_code: number}>(acExistsQuery, [ac_code]);
+      
+      if (!acExists) {
+        throw new Error(`AC with code ${ac_code} does not exist`);
+      }
+
+      // Verify that the agency exists
+      const agencyExistsQuery = `
+        SELECT id FROM agency WHERE id = ? AND status = 1
+      `;
+      const agencyExists = await executeAnalyticsQueryOne<{id: number}>(agencyExistsQuery, [agency_id]);
+      
+      if (!agencyExists) {
+        throw new Error(`Agency with ID ${agency_id} does not exist or is inactive`);
+      }
+
+      // Update the agency assignment
+      const updateQuery = `
+        UPDATE master_ac 
+        SET agency_id = ?
+        WHERE ac_code = ?
+      `;
+      
+      const result = await executeAnalyticsUpdate(updateQuery, [agency_id, ac_code]);
+      
+      // Check if the update was successful
+      const affectedRows = result.affectedRows;
+      
+      if (affectedRows === 0) {
+        throw new Error(`Failed to update AC ${ac_code} with agency ${agency_id}`);
+      }
+
+      logger.info('Master AC agency updated successfully', { ac_code, agency_id });
+      return true;
+
+    } catch (error) {
+      logger.error('Error updating master AC agency:', { error, ac_code, agency_id });
+      throw error;
+    }
+  }
 }

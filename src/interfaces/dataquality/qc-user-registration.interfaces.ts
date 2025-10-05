@@ -63,6 +63,59 @@ export interface IQCUserRegistrationRepository {
   getQCUserRegistration(filters?: IQCUserFilters): Promise<IQCUserRegistrationResponse>;
 }
 
+export interface IQCUserUpdate {
+  qc_id: number;
+  name: string;
+  mobile_number: string;
+  status: number;
+  audio?: number;
+  gps?: number;
+  tele?: number;
+  clientaudiocheck?: number;
+}
+
+export interface IQCUserUpdateResult {
+  success: boolean;
+  message: string;
+  data?: {
+    id: number;
+    qc_id: number;
+    name: string;
+    mobile_number: string;
+    status: number;
+    audio: number;
+    gps: number;
+    tele: number;
+    clientaudiocheck: number;
+  };
+}
+
+export interface IQCUserCreateResult {
+  success: boolean;
+  message: string;
+  data?: {
+    id: number;
+    qc_id: number;
+    name: string;
+    mobile_number: string;
+    status: number;
+    audio: number;
+    gps: number;
+    tele: number;
+    clientaudiocheck: number;
+  };
+}
+
+export interface IQCUserRegistrationRepository {
+  getQCUserRegistration(filters?: IQCUserFilters): Promise<IQCUserRegistrationResponse>;
+  getQCUserById(qcUserId: number): Promise<IQCUser | null>;
+  createQCUser(createData: IQCUserUpdate): Promise<IQCUserCreateResult>;
+  updateQCUser(qcUserId: number, updateData: IQCUserUpdate): Promise<IQCUserUpdateResult>;
+}
+
 export interface IQCUserRegistrationService {
   getQCUserRegistration(filters?: IQCUserFilters): Promise<IQCUserRegistrationResponse>;
+  getQCUserById(qcUserId: number): Promise<IQCUser | null>;
+  createQCUser(createData: IQCUserUpdate): Promise<IQCUserCreateResult>;
+  updateQCUser(qcUserId: number, updateData: IQCUserUpdate): Promise<IQCUserUpdateResult>;
 }
