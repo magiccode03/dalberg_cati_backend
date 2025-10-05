@@ -195,8 +195,9 @@ export class RoleManagementController {
    */
   public createRole = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      // Check if user has permission to create roles (Super Admin only)
-      if (!req.user || req.user.role?.name !== 'super_admin') {
+      // Check if user has permission to create roles (Super Admin, Portal Admin, or Admin)
+      const allowedRoles = ['super_admin', 'portal_admin', 'admin'];
+      if (!req.user || !allowedRoles.includes(req.user.role?.name || '')) {
         return ResponseHelper.forbidden(res, MessageHelper.getError('ROLE', 'INSUFFICIENT_PERMISSIONS'));
       }
 
@@ -272,8 +273,9 @@ export class RoleManagementController {
    */
   public updateRole = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      // Check if user has permission to update roles (Super Admin only)
-      if (!req.user || req.user.role?.name !== 'super_admin') {
+      // Check if user has permission to update roles (Super Admin, Portal Admin, or Admin)
+      const allowedRoles = ['super_admin', 'portal_admin', 'admin'];
+      if (!req.user || !allowedRoles.includes(req.user.role?.name || '')) {
         return ResponseHelper.forbidden(res, MessageHelper.getError('ROLE', 'INSUFFICIENT_PERMISSIONS'));
       }
 
@@ -343,8 +345,9 @@ export class RoleManagementController {
    */
   public deleteRole = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      // Check if user has permission to delete roles (Super Admin only)
-      if (!req.user || req.user.role?.name !== 'super_admin') {
+      // Check if user has permission to delete roles (Super Admin, Portal Admin, or Admin)
+      const allowedRoles = ['super_admin', 'portal_admin', 'admin'];
+      if (!req.user || !allowedRoles.includes(req.user.role?.name || '')) {
         return ResponseHelper.forbidden(res, MessageHelper.getError('ROLE', 'INSUFFICIENT_PERMISSIONS'));
       }
 

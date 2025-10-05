@@ -209,7 +209,7 @@ router.get('/unique/:uniqueId', requireAuthMiddleware, userController.getUserByU
  * /api/users:
  *   post:
  *     summary: Create new user
- *     description: Create a new user (Super Admin can create any role, PPM can only create SS role users)
+ *     description: Create a new user (Super Admin, Portal Admin, and Admin can create any role. PPM and DQM can only create SS role users)
  *     tags: [User Management]
  *     security:
  *       - bearerAuth: []

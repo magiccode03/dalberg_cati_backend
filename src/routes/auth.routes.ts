@@ -109,8 +109,8 @@ router.post('/mobile-login', authController.mobileLogin);
  * @swagger
  * /api/auth/register:
  *   post:
- *     summary: Register new user (Super Admin only)
- *     description: Create a new user account (requires Super Admin role)
+ *     summary: Register new user
+ *     description: Create a new user account (requires Super Admin, Portal Admin, or Admin role)
  *     tags: [Authentication]
  *     security:
  *       - bearerAuth: []
@@ -171,8 +171,8 @@ router.post('/mobile-login', authController.mobileLogin);
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
- *       401:
- *         description: Unauthorized - Super Admin role required
+   *       401:
+ *         description: Unauthorized - Super Admin, Portal Admin, or Admin role required
  *         content:
  *           application/json:
  *             schema:
