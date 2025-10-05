@@ -133,9 +133,13 @@ export const globalErrorHandler = (
     return;
   }
 
-  // Handle syntax errors
+  // Handle syntax errors (including JSON parsing errors)
   if (error.name === 'SyntaxError') {
-    ResponseHelper.error(res, 'Invalid request format', 400);
+    if (error.message.includes('JSON')) {
+      ResponseHelper.error(res, 'Invalid JSON format in request body. Please check your JSON syntax.', 400);
+    } else {
+      ResponseHelper.error(res, 'Invalid request format', 400);
+    }
     return;
   }
 

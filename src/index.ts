@@ -90,6 +90,18 @@ const startServer = async (): Promise<void> => {
     app.use(express.json({ limit: '10mb' }));
     app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+    // Custom JSON parsing error handler
+    app.use((error: any, req: any, res: any, next: any) => {
+      if (error instanceof SyntaxError && error.message.includes('JSON')) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid JSON format in request body. Please check your JSON syntax.',
+          timestamp: new Date().toISOString()
+        });
+      }
+      next(error);
+    });
+
     // Apply GraphQL middleware
     app.use(
       '/graphql',
