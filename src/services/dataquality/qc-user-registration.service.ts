@@ -10,7 +10,10 @@ import {
   IQCUserUpdate,
   IQCUserUpdateResult,
   IQCUser,
-  IQCUserCreateResult
+  IQCUserCreateResult,
+  IQCAssignmentDropdownOptions,
+  IQCAssignment,
+  IQCAssignmentResult
 } from '@/interfaces/dataquality/qc-user-registration.interfaces';
 import { QCUserRegistrationRepository } from '@/repositories/dataquality/qc-user-registration.repository';
 import { BaseService } from '../base.service';
@@ -196,6 +199,77 @@ export class QCUserRegistrationService extends BaseService implements IQCUserReg
         success: false,
         message: 'Internal server error occurred while creating QC user'
       };
+    }
+  }
+
+  /**
+   * Get QC user assignment dropdown options
+   */
+  async getQCAssignmentDropdownOptions(qcUserId: number): Promise<IQCAssignmentDropdownOptions> {
+    try {
+      if (!qcUserId || qcUserId <= 0) {
+        throw new Error('Invalid QC user ID');
+      }
+
+      this.logInfo('QCUserRegistrationService: Getting QC assignment dropdown options', { qcUserId });
+      
+      const result = await this.qcUserRegistrationRepository.getQCAssignmentDropdownOptions(qcUserId);
+      
+      this.logInfo('QCUserRegistrationService: QC assignment dropdown options retrieved successfully', { 
+        qcUserId,
+        acCodesCount: result.ac_codes.length,
+        interviewersCount: result.interviewers.length,
+        currentAcCodesCount: result.current_assignments.ac_codes.length,
+        currentInterviewersCount: result.current_assignments.interviewers.length
+      });
+
+      return result;
+    } catch (error) {
+      this.logError('Error getting QC assignment dropdown options:', error);
+      
+      // Return empty data structure on error to prevent API failure
+      return {
+        ac_codes: [],
+        interviewers: [],
+        current_assignments: {
+          ac_codes: [],
+          interviewers: []
+        }
+      };
+    }
+  }
+
+  /**
+   * Assign AC and interviewer to QC user
+   */
+  async assignACInterviewer(assignmentData: IQCAssignment): Promise<IQCAssignmentResult> {
+    try {
+      if (!assignmentData.qc_user_id || isNaN(assignmentData.qc_user_id) || assignmentData.qc_user_id < 1) {
+        throw new Error('Invalid QC user ID');
+      }
+
+      if (!assignmentData.ac_codes || assignmentData.ac_codes.length === 0) {
+        throw new Error('At least one AC code is required');
+      }
+
+      this.logInfo('QCUserRegistrationService: Assigning AC and interviewer to QC user', { 
+        qc_user_id: assignmentData.qc_user_id,
+        ac_codes_count: assignmentData.ac_codes.length,
+        interviewer_ids_count: assignmentData.interviewer_ids.length
+      });
+      
+      const result = await this.qcUserRegistrationRepository.assignACInterviewer(assignmentData);
+      
+      this.logInfo('QCUserRegistrationService: AC and interviewer assignment completed successfully', { 
+        qc_user_id: assignmentData.qc_user_id,
+        assigned_count: result.assigned_count,
+        assignments_count: result.assignments.length
+      });
+
+      return result;
+    } catch (error) {
+      this.logError('Error assigning AC and interviewer:', error);
+      throw error;
     }
   }
 }
