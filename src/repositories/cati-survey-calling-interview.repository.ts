@@ -3,7 +3,8 @@ import {
   ICatiSurveyCallingInterview,
   ICatiSurveyCallingInterviewFilters,
   ICatiSurveyCallingInterviewPagination,
-  ICatiSurveyCallingInterviewSummary
+  ICatiSurveyCallingInterviewSummary,
+  ICatiTeleformUserStatistics
 } from '@/interfaces/cati-survey-calling-interview.interfaces';
 import { logger } from '@/utils/logger';
 
@@ -832,8 +833,125 @@ export class CatiSurveyCallingInterviewRepository {
 
     const total = countResult?.total || 0;
     return {
-      data: data.map(row => this.mapRowToCatiSurveyCallingInterview(row)),
+      data: data.map(row => this.mapRowToCatiSurveyCallingInterview(row)),      
       total,
     };
+  }
+
+  /**
+   * Update interview by ID
+   * @param id - Interview ID
+   * @param data - Partial interview data to update
+   * @returns Updated interview or null if not found
+   */
+  async update(id: number, data: Partial<ICatiSurveyCallingInterview>): Promise<ICatiSurveyCallingInterview | null> {
+    logger.debug(`Updating CATI survey calling interview ID: ${id}`, { data });
+
+    try {
+      // Build SET clause dynamically based on provided fields
+      const updateFields: string[] = [];
+      const values: any[] = [];
+
+      Object.entries(data).forEach(([key, value]) => {
+        // Skip id field
+        if (key === 'id') return;
+        
+        // Skip undefined values (only update fields that are explicitly provided)
+        if (value === undefined) return;
+        
+        updateFields.push(`${key} = ?`);
+        values.push(value);
+      });
+
+      if (updateFields.length === 0) {
+        logger.warn(`No fields to update for interview ID: ${id}`);
+        return this.findById(id);
+      }
+
+      // Add updated_at and updated_by
+      updateFields.push('updated_at = UNIX_TIMESTAMP()');
+      
+      // Add ID to values for WHERE clause
+      values.push(id);
+
+      const updateQuery = `
+        UPDATE ${this.TABLE_NAME}
+        SET ${updateFields.join(', ')}
+        WHERE id = ?
+      `;
+
+      await executeCatiQuery(updateQuery, values);
+
+      logger.debug(`Successfully updated interview ID: ${id}`);
+
+      // Fetch and return updated record
+      return this.findById(id);
+    } catch (error) {
+      logger.error(`Error updating interview ID: ${id}`, { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get teleform user statistics by teleform_user_id
+   * @param teleformUserId - Teleform user ID
+   * @returns Statistics including total count, AC details, and call status counts
+   */
+  async getTeleformUserStatistics(teleformUserId: number): Promise<ICatiTeleformUserStatistics> {
+    logger.debug(`Fetching teleform user statistics for user ID: ${teleformUserId}`);
+
+    try {
+      // Query for AC-wise breakdown with call status counts
+      const acDetailsQuery = `
+        SELECT 
+          i.ac_code,
+          ac.ac_name,
+          COUNT(*) as total_assigned,
+          SUM(CASE WHEN i.status = 1 THEN 1 ELSE 0 END) as call_attempted,
+          SUM(CASE WHEN i.status = 0 THEN 1 ELSE 0 END) as call_pending
+        FROM ${this.TABLE_NAME} i
+        LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
+        WHERE i.teleform_user_id = ?
+        GROUP BY i.ac_code, ac.ac_name
+        ORDER BY i.ac_code ASC
+      `;
+
+      // Query for overall totals
+      const totalsQuery = `
+        SELECT 
+          COUNT(*) as total_assigned_count,
+          SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as total_call_attempted,
+          SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) as total_call_pending
+        FROM ${this.TABLE_NAME}
+        WHERE teleform_user_id = ?
+      `;
+
+      const [acDetails, totals] = await Promise.all([
+        executeCatiQuery<any>(acDetailsQuery, [teleformUserId]),
+        executeCatiQueryOne<any>(totalsQuery, [teleformUserId])
+      ]);
+
+      const result = {
+        total_assigned_count: totals?.total_assigned_count || 0,
+        ac_detail: acDetails.map((row: any) => ({
+          ac_code: row.ac_code,
+          ac_name: row.ac_name || `AC ${row.ac_code}`,
+          call_attempted: parseInt(row.call_attempted) || 0,
+          call_pending: parseInt(row.call_pending) || 0
+        })),
+        total_call_attempted: parseInt(totals?.total_call_attempted) || 0,
+        total_call_pending: parseInt(totals?.total_call_pending) || 0
+      };
+
+      logger.debug(`Teleform user statistics retrieved successfully for user ID: ${teleformUserId}`, {
+        total_assigned_count: result.total_assigned_count,
+        ac_count: result.ac_detail.length
+      });
+
+      return result;
+    } catch (error) {
+      logger.error(`Error fetching teleform user statistics for user ID: ${teleformUserId}`, { error });
+      throw error;
+    }
   }
 }

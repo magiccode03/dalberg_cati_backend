@@ -211,7 +211,7 @@ export class TeleformUserQueryDto {
   @Transform(({ value }) => value ? parseInt(value) : 10)
   @IsInt({ message: 'Limit must be an integer' })
   @Min(1, { message: 'Limit must be at least 1' })
-  @Max(100, { message: 'Limit must not exceed 100' })
+  @Max(10000, { message: 'Limit must not exceed 10000' })
   limit?: number = 10;
 
   @IsOptional()

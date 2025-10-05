@@ -489,6 +489,77 @@ export class CatiSurveyCallingInterviewController {
         query: req.query,
         userId: req.user?.id
       });
+      ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));                                                                      
+    }
+  };
+
+  /**
+   * PUT /api/cati/interviews/:id
+   * Update interview by ID
+   */
+  public updateInterview = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+      const interviewId = parseInt(id, 10);
+
+      if (isNaN(interviewId) || interviewId <= 0) {
+        return ResponseHelper.badRequest(res, 'Invalid interview ID');
+      }
+
+      logger.info('Updating CATI survey calling interview', {
+        interviewId,
+        userId: req.user?.id,
+        updates: Object.keys(req.body)
+      });
+
+      const updatedInterview = await this.service.updateInterview(
+        interviewId,
+        req.body,
+        req.user?.id
+      );
+
+      if (!updatedInterview) {
+        return ResponseHelper.notFound(res, `Interview with ID ${interviewId} not found`);
+      }
+
+      ResponseHelper.success(res, updatedInterview, 'Interview updated successfully');
+    } catch (error) {
+      logger.error('Error in updateInterview:', {
+        error,
+        interviewId: req.params.id,
+        userId: req.user?.id
+      });
+      ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
+    }
+  };
+
+  /**
+   * GET /api/cati/interviews/teleform-user/:teleformUserId/statistics
+   * Get statistics for a specific teleform user
+   */
+  public getTeleformUserStatistics = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { teleformUserId } = req.params;
+      const parsedTeleformUserId = parseInt(teleformUserId, 10);
+
+      if (isNaN(parsedTeleformUserId) || parsedTeleformUserId <= 0) {
+        return ResponseHelper.badRequest(res, 'Invalid teleform user ID');
+      }
+
+      logger.info('Getting teleform user statistics', {
+        teleformUserId: parsedTeleformUserId,
+        userId: req.user?.id
+      });
+
+      const statistics = await this.service.getTeleformUserStatistics(parsedTeleformUserId);
+
+      ResponseHelper.success(res, statistics, 'Teleform user statistics retrieved successfully');
+    } catch (error) {
+      logger.error('Error in getTeleformUserStatistics:', {
+        error,
+        teleformUserId: req.params.teleformUserId,
+        userId: req.user?.id
+      });
       ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
     }
   };
