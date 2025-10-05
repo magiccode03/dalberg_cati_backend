@@ -529,7 +529,7 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
         currentInterviewers = currentAssignmentsResult.map(a => `${a.ac_code}_${a.interviewer_id}`);
       } catch (error) {
         // If QC user doesn't exist, just return empty current assignments
-        this.logInfo('QC user not found, returning empty current assignments', { qcUserId });
+        this.logInfo('getAssignmentOptions', 'QC user not found, returning empty current assignments', { qcUserId });
       }
 
       return {

@@ -1164,12 +1164,10 @@ export const assignACInterviewer = async (req: AuthenticatedRequest, res: Respon
     // Validate the request data
     const errors = await validate(assignmentData);
     if (errors.length > 0) {
-      return ResponseHelper.badRequest(res, 'Validation failed', {
-        errors: errors.map(error => ({
-          field: error.property,
-          message: Object.values(error.constraints || {}).join(', ')
-        }))
-      });
+      const errorMessages = errors.map(error => 
+        Object.values(error.constraints || {}).join(', ')
+      );
+      return ResponseHelper.badRequest(res, `Validation failed: ${errorMessages.join('; ')}`);
     }
 
     logger.info('Assigning AC and interviewer to QC user', { 
