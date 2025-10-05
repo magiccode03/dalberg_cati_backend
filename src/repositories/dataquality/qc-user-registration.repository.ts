@@ -10,9 +10,10 @@ import {
   IQCUserStatistics,
   IQCUserFilters,
   IQCUserUpdate,
-  IQCUserUpdateResult
+  IQCUserUpdateResult,
+  IQCUserCreateResult
 } from '@/interfaces/dataquality/qc-user-registration.interfaces';
-import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate } from '@/database/analytics';
+import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate, executeAnalyticsInsert } from '@/database/analytics';
 import { BaseRepository } from '../base.repository';
 
 export class QCUserRegistrationRepository extends BaseRepository implements IQCUserRegistrationRepository {
@@ -379,6 +380,89 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
       };
     } catch (error) {
       this.logError('updateQCUser', error);
+      throw error;
+    }
+  }
+
+  async createQCUser(createData: IQCUserUpdate): Promise<IQCUserCreateResult> {
+    try {
+      // Check if QC ID already exists
+      const qcIdCheckQuery = `
+        SELECT COUNT(*) as count 
+        FROM qc_user 
+        WHERE qc_id = ?
+      `;
+      
+      const qcIdCheck = await executeAnalyticsQueryOne<any>(qcIdCheckQuery, [createData.qc_id]);
+      
+      if (qcIdCheck.count > 0) {
+        return {
+          success: false,
+          message: 'QC ID already exists. Please choose a different QC ID.'
+        };
+      }
+
+      // Create QC user
+      const insertQuery = `
+        INSERT INTO qc_user (
+          qc_id,
+          name,
+          mobile_number,
+          status,
+          audio,
+          gps,
+          tele,
+          clientaudiocheck
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `;
+
+      const insertParams = [
+        createData.qc_id,
+        createData.name,
+        createData.mobile_number,
+        createData.status,
+        createData.audio || 0,
+        createData.gps || 0,
+        createData.tele || 0,
+        createData.clientaudiocheck || 0
+      ];
+
+      const insertResult = await executeAnalyticsInsert(insertQuery, insertParams);
+
+      if (insertResult.affectedRows === 0) {
+        return {
+          success: false,
+          message: 'Failed to create QC user'
+        };
+      }
+
+      // Get created user data
+      const createdUserQuery = `
+        SELECT 
+          id, qc_id, name, mobile_number, status, audio, gps, tele, clientaudiocheck
+        FROM qc_user 
+        WHERE id = ?
+      `;
+      
+      const createdUser = await executeAnalyticsQueryOne<any>(createdUserQuery, [insertResult.insertId]);
+
+      return {
+        success: true,
+        message: 'QC user created successfully',
+        data: {
+          id: createdUser.id,
+          qc_id: createdUser.qc_id,
+          name: createdUser.name,
+          mobile_number: createdUser.mobile_number,
+          status: createdUser.status,
+          audio: createdUser.audio,
+          gps: createdUser.gps,
+          tele: createdUser.tele,
+          clientaudiocheck: createdUser.clientaudiocheck
+        }
+      };
+    } catch (error) {
+      this.logError('createQCUser', error);
       throw error;
     }
   }

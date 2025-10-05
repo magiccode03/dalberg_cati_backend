@@ -94,7 +94,6 @@ import { getAcWiseReport } from '@/controllers/dataquality/ac-wise-report.contro
 import { getAssignedAcReport } from '@/controllers/dataquality/assigned-ac-report.controller';
 import { DemographicPCController } from '@/controllers/dataquality/demographic-pc.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
-import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
 import { QCUserProgressQueryDto } from '@/dto/dataquality/qc-user-progress.dto';
 import { InterviewListDto } from '@/dto/dataquality/interview-list.dto';

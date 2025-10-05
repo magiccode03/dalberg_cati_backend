@@ -40,12 +40,55 @@ export interface IQCTeamRegistrationResponse {
   pagination: IPagination;
 }
 
+// QC Team Registration Create/Update Interfaces
+export interface IQCTeamRegistrationCreate {
+  agency_name: string;
+  status: number; // 1=Active, 0=Inactive
+  unique_id: string;
+  password: string;
+}
+
+export interface IQCTeamRegistrationUpdate {
+  agency_name: string;
+  status: number; // 1=Active, 0=Inactive
+  unique_id: string;
+  password?: string; // Optional for update
+}
+
+export interface IQCTeamRegistrationCreateResult {
+  success: boolean;
+  message: string;
+  data?: {
+    agency_id: number;
+    user_id: number;
+    agency_name: string;
+    status: number;
+    unique_id: string;
+  };
+}
+
+export interface IQCTeamRegistrationUpdateResult {
+  success: boolean;
+  message: string;
+  data?: {
+    agency_id: number;
+    user_id: number;
+    agency_name: string;
+    status: number;
+    unique_id: string;
+  };
+}
+
 // Service Interface
 export interface IQCTeamRegistrationService {
   getQCTeamRegistration(): Promise<IQCTeamRegistrationResponse>;
+  createQCTeamRegistration(createData: IQCTeamRegistrationCreate): Promise<IQCTeamRegistrationCreateResult>;
+  updateQCTeamRegistration(agencyId: number, updateData: IQCTeamRegistrationUpdate): Promise<IQCTeamRegistrationUpdateResult>;
 }
 
 // Repository Interface
 export interface IQCTeamRegistrationRepository {
   getQCTeamRegistration(): Promise<IQCTeamRegistrationResponse>;
+  createQCTeamRegistration(createData: IQCTeamRegistrationCreate): Promise<IQCTeamRegistrationCreateResult>;
+  updateQCTeamRegistration(agencyId: number, updateData: IQCTeamRegistrationUpdate): Promise<IQCTeamRegistrationUpdateResult>;
 }
