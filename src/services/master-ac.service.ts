@@ -244,4 +244,26 @@ export class MasterACService implements IMasterACService {
     }
   }
 
+  /**
+   * Update Master AC demographic data
+   */
+  async updateMasterAC(ac_code: number, updateData: any): Promise<boolean> {
+    try {
+      logger.info('Updating Master AC:', { ac_code, updateData });
+      
+      const result = await this.masterACRepository.updateMasterAC(ac_code, updateData);
+      
+      if (result) {
+        logger.info('Master AC updated successfully:', { ac_code });
+      } else {
+        logger.warn('Master AC update failed - no rows affected:', { ac_code });
+      }
+      
+      return result;
+    } catch (error) {
+      logger.error('Error in master AC service - updateMasterAC:', { error, ac_code, updateData });
+      throw error;
+    }
+  }
+
 }

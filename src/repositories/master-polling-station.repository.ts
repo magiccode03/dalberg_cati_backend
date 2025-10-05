@@ -3,7 +3,7 @@
  * Database operations for Master Polling Station management
  */
 
-import { executeAnalyticsQuery, executeAnalyticsQueryOne } from '@/database/analytics';
+import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate } from '@/database/analytics';
 import { logger } from '@/utils/logger';
 import { IMasterPollingStationRepository, IMasterPollingStation, IMasterPollingStationList, IMasterPollingStationFilter, IMasterPollingStationSearch } from '@/interfaces/master-polling-station.interfaces';
 
@@ -372,6 +372,75 @@ export class MasterPollingStationRepository implements IMasterPollingStationRepo
 
     } catch (error) {
       logger.error('Error fetching master polling station search results:', { error, searchParams });
+      throw error;
+    }
+  }
+
+  async updateMasterPollingStation(id: number, updateData: any): Promise<boolean> {
+    try {
+      // First check if the polling station exists
+      const existingStation = await this.getMasterPollingStationById(id);
+      if (!existingStation) {
+        throw new Error('Master Polling Station not found');
+      }
+
+      // Build dynamic update query
+      const updateFields: string[] = [];
+      const updateValues: any[] = [];
+
+      if (updateData.polling_station_name !== undefined) {
+        updateFields.push('polling_station_name = ?');
+        updateValues.push(updateData.polling_station_name);
+      }
+
+      if (updateData.polling_station_name_l2 !== undefined) {
+        updateFields.push('polling_station_name_l2 = ?');
+        updateValues.push(updateData.polling_station_name_l2);
+      }
+
+      if (updateData.gps !== undefined) {
+        updateFields.push('gps = ?');
+        updateValues.push(updateData.gps);
+      }
+
+      if (updateData.gps_lat !== undefined) {
+        updateFields.push('gps_lat = ?');
+        updateValues.push(updateData.gps_lat);
+      }
+
+      if (updateData.gps_lng !== undefined) {
+        updateFields.push('gps_lng = ?');
+        updateValues.push(updateData.gps_lng);
+      }
+
+      if (updateFields.length === 0) {
+        throw new Error('No valid fields to update');
+      }
+
+      // Add ID to the end of values array
+      updateValues.push(id);
+
+      const updateQuery = `
+        UPDATE master_polling_station 
+        SET ${updateFields.join(', ')}
+        WHERE id = ?
+      `;
+
+      const result = await executeAnalyticsUpdate(updateQuery, updateValues);
+      
+      if (result.affectedRows === 0) {
+        throw new Error('Master Polling Station not found');
+      }
+      
+      logger.info('Master Polling Station updated successfully', { 
+        id, 
+        updatedFields: updateFields.length,
+        affectedRows: result.affectedRows 
+      });
+
+      return result.affectedRows > 0;
+    } catch (error) {
+      logger.error('Error updating master polling station:', { error, id, updateData });
       throw error;
     }
   }

@@ -582,4 +582,5 @@ router.get(
   demographicPCController.getCasteWise
 );
 
+
 export default router;

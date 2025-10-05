@@ -224,7 +224,14 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         
         -- Age group calculations
         ( SELECT count(i2.server_id) as age_18_24 FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.age between 18 and 24) as age_18_24, 
-        ( SELECT count(i2.server_id) as age_50_above FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.age >=50) as age_50_above
+        ( SELECT count(i2.server_id) as age_50_above FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.age >=50) as age_50_above,
+        
+        -- Calculated field: total_interview - (invalid + reject_auto)
+        ( ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) - 
+          ( (SELECT count(i2.server_id) as invalid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 0) + 
+            (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24))) 
+          ) 
+        ) as count_after_termination_and_rejection
       FROM ( 
         SELECT 
           i.ac_code, 
@@ -326,7 +333,10 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         @age_18_24 := ( SELECT count(i2.server_id) as age_18_24 FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.age between 18 and 24) as age_18_24, 
         ((@age_18_24 * 100) / @valid_interviews_with_qc) as age_18_24_per,
         @age_50_above := ( SELECT count(i2.server_id) as age_50_above FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.age >=50) as age_50_above, 
-        ((@age_50_above * 100) / @valid_interviews_with_qc) as age_50_above_per
+        ((@age_50_above * 100) / @valid_interviews_with_qc) as age_50_above_per,
+        
+        -- Calculated field: total_interview - (invalid + reject_auto)
+        (@total_interview - ((SELECT count(i2.server_id) as invalid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 0) + (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24))))) as count_after_termination_and_rejection
       FROM ( 
         SELECT 
           i.pc_code, 
@@ -602,7 +612,10 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (COUNT(CASE WHEN i.social_category = 1 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as sc_category_per,
         (COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as muslim_category_per,
         (COUNT(CASE WHEN i.age BETWEEN 18 AND 24 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_18_24_per,
-        (COUNT(CASE WHEN i.age >= 50 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_50_above_per
+        (COUNT(CASE WHEN i.age >= 50 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_50_above_per,
+        
+        -- Calculated field: total_interview - (invalid + reject_auto)
+        (COUNT(*) - (COUNT(CASE WHEN i.status = 0 THEN 1 END) + COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject IN (21,22,50,24) THEN 1 END))) as count_after_termination_and_rejection
       FROM interview i
       LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
       LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
@@ -686,7 +699,10 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (COUNT(CASE WHEN i.social_category = 1 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as sc_category_per,
         (COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as muslim_category_per,
         (COUNT(CASE WHEN i.age BETWEEN 18 AND 24 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_18_24_per,
-        (COUNT(CASE WHEN i.age >= 50 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_50_above_per
+        (COUNT(CASE WHEN i.age >= 50 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_50_above_per,
+        
+        -- Calculated field: total_interview - (invalid + reject_auto)
+        (COUNT(*) - (COUNT(CASE WHEN i.status = 0 THEN 1 END) + COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject IN (21,22,50,24) THEN 1 END))) as count_after_termination_and_rejection
       FROM interview i
       WHERE ${baseConditions} AND i.ac_code = ${ac_code}
       GROUP BY i.interviewer_id

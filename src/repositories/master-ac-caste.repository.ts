@@ -322,4 +322,54 @@ export class MasterACCasteRepository implements IMasterACCasteRepository {
       throw error;
     }
   }
+
+  /**
+   * Update Master AC Caste data
+   */
+  async updateMasterACCaste(id: number, updateData: any): Promise<boolean> {
+    try {
+      // First check if caste record exists
+      const existingCaste = await this.getMasterACCasteById(id);
+      if (!existingCaste) {
+        throw new Error(`Master AC Caste with ID ${id} not found`);
+      }
+
+      // Build dynamic UPDATE query based on provided fields
+      const updateFields: string[] = [];
+      const queryParams: any[] = [];
+
+      // Add fields that are provided in updateData
+      const allowedFields = [
+        'caste_name', 'absoulte_caste', 'caste', 'caste_code', 'castecode', 'minsample'
+      ];
+
+      for (const field of allowedFields) {
+        if (updateData[field] !== undefined) {
+          updateFields.push(`${field} = ?`);
+          queryParams.push(updateData[field]);
+        }
+      }
+
+      if (updateFields.length === 0) { // No fields to update
+        throw new Error('No valid fields provided for update');
+      }
+
+      const updateQuery = `
+        UPDATE master_ac_caste 
+        SET ${updateFields.join(', ')}
+        WHERE id = ?
+      `;
+
+      queryParams.push(id);
+
+      await executeAnalyticsQuery(updateQuery, queryParams);
+      
+      // If no error was thrown, the update was successful
+      return true;
+
+    } catch (error) {
+      logger.error('Error updating master AC caste:', { error, id, updateData });
+      throw error;
+    }
+  }
 }
