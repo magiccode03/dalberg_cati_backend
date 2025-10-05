@@ -463,3 +463,93 @@ export const updateQCTeamRegistration = async (req: AuthenticatedRequest, res: R
     next(error);
   }
 };
+
+/**
+ * @swagger
+ * /api/qc-team-registration/{agencyId}:
+ *   get:
+ *     summary: Get QC team registration by agency ID (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Fetches a single QC team registration with agency and user details for editing
+ *     tags:
+ *       - QC Team Registration
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: agencyId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Agency ID to fetch
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: QC team registration fetched successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "QC team registration fetched successfully"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agency_id:
+ *                       type: number
+ *                       example: 1
+ *                     agency_name:
+ *                       type: string
+ *                       example: "Test QC Agency"
+ *                     status:
+ *                       type: number
+ *                       description: "1=Active, 0=Inactive"
+ *                       example: 1
+ *                     unique_id:
+ *                       type: string
+ *                       example: "testuser"
+ *                     password:
+ *                       type: string
+ *                       description: "Blank for security"
+ *                       example: ""
+ *       400:
+ *         description: Bad request - Invalid agency ID
+ *       401:
+ *         description: Unauthorized - Authentication required
+ *       404:
+ *         description: QC team registration not found
+ *       500:
+ *         description: Server error
+ */
+export const getQCTeamRegistrationById = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const agencyId = parseInt(req.params.agencyId, 10);
+    
+    if (!agencyId || agencyId <= 0) {
+      return ResponseHelper.badRequest(res, 'Invalid agency ID');
+    }
+
+    logger.info('Getting QC team registration by ID', { agencyId, userId: req.user?.id });
+    
+    const result = await qcTeamRegistrationService.getQCTeamRegistrationById(agencyId);
+    
+    if (!result) {
+      return ResponseHelper.notFound(res, 'QC team registration not found');
+    }
+
+    logger.info('QC team registration fetched successfully', { 
+      agencyId, 
+      userId: req.user?.id,
+      agency_name: result.agency_name
+    });
+
+    return ResponseHelper.success(res, result, 'QC team registration fetched successfully');
+  } catch (error) {
+    logger.error('Error fetching QC team registration by ID:', { error, userId: req.user?.id });
+    next(error);
+  }
+};

@@ -79,9 +79,19 @@ export interface IQCTeamRegistrationUpdateResult {
   };
 }
 
+// QC Team Registration Get By ID Interface
+export interface IQCTeamRegistrationGetById {
+  agency_id: number;
+  agency_name: string;
+  status: number; // 1=Active, 0=Inactive
+  unique_id: string;
+  password: string; // Will be blank for security
+}
+
 // Service Interface
 export interface IQCTeamRegistrationService {
   getQCTeamRegistration(): Promise<IQCTeamRegistrationResponse>;
+  getQCTeamRegistrationById(agencyId: number): Promise<IQCTeamRegistrationGetById | null>;
   createQCTeamRegistration(createData: IQCTeamRegistrationCreate): Promise<IQCTeamRegistrationCreateResult>;
   updateQCTeamRegistration(agencyId: number, updateData: IQCTeamRegistrationUpdate): Promise<IQCTeamRegistrationUpdateResult>;
 }
@@ -89,6 +99,7 @@ export interface IQCTeamRegistrationService {
 // Repository Interface
 export interface IQCTeamRegistrationRepository {
   getQCTeamRegistration(): Promise<IQCTeamRegistrationResponse>;
+  getQCTeamRegistrationById(agencyId: number): Promise<IQCTeamRegistrationGetById | null>;
   createQCTeamRegistration(createData: IQCTeamRegistrationCreate): Promise<IQCTeamRegistrationCreateResult>;
   updateQCTeamRegistration(agencyId: number, updateData: IQCTeamRegistrationUpdate): Promise<IQCTeamRegistrationUpdateResult>;
 }

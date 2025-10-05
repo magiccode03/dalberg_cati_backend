@@ -9,7 +9,8 @@ import {
   IQCTeamRegistrationCreate,
   IQCTeamRegistrationCreateResult,
   IQCTeamRegistrationUpdate,
-  IQCTeamRegistrationUpdateResult
+  IQCTeamRegistrationUpdateResult,
+  IQCTeamRegistrationGetById
 } from '@/interfaces/dataquality/qc-team-registration.interfaces';
 import { QCTeamRegistrationRepository } from '@/repositories/dataquality/qc-team-registration.repository';
 import { BaseService } from '../base.service';
@@ -122,6 +123,31 @@ export class QCTeamRegistrationService extends BaseService implements IQCTeamReg
         success: false,
         message: 'Internal server error occurred while updating QC team registration'
       };
+    }
+  }
+
+  /**
+   * Get QC team registration by agency ID
+   */
+  async getQCTeamRegistrationById(agencyId: number): Promise<IQCTeamRegistrationGetById | null> {
+    try {
+      if (!agencyId || agencyId <= 0) {
+        throw new Error('Invalid agency ID');
+      }
+
+      this.logInfo('QCTeamRegistrationService: Getting QC team registration by ID', { agencyId });
+      
+      const result = await this.qcTeamRegistrationRepository.getQCTeamRegistrationById(agencyId);
+      
+      this.logInfo('QCTeamRegistrationService: QC team registration fetch completed', { 
+        agencyId,
+        found: result !== null
+      });
+
+      return result;
+    } catch (error) {
+      this.handleServiceError(error, 'Error fetching QC team registration by ID:');
+      throw error;
     }
   }
 }
