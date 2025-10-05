@@ -260,6 +260,17 @@ export class MasterACIndexController {
    */
   updateMasterACIndexAgency = asyncHandler(async (req: Request, res: Response) => {
     try {
+      const ac_code = parseInt(req.query.ac_code as string);
+      
+      if (isNaN(ac_code)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid AC code',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
       // Validate request body
       const updateDto = plainToClass(MasterACIndexUpdateDto, req.body);
       const validationErrors = await validate(updateDto);
@@ -277,7 +288,7 @@ export class MasterACIndexController {
         });
       }
 
-      const { ac_code, agency_id } = updateDto;
+      const { agency_id } = updateDto;
 
       // Update the agency assignment
       const success = await this.masterACIndexService.updateMasterACIndexAgency(ac_code, agency_id);
@@ -286,8 +297,8 @@ export class MasterACIndexController {
         res.json({
           success: true,
           data: {
-            ac_code,
-            agency_id,
+            ac_code: ac_code,
+            agency_id: agency_id,
             message: 'Agency assignment updated successfully'
           },
           message: 'Master AC Index agency updated successfully',
