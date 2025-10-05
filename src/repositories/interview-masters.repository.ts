@@ -636,13 +636,15 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         acAssignmentsByUser[assignment.user_id].push(assignment.ac_code);
       });
 
-      // Build the response data
-      const data: IInterviewAssignedItem[] = users.map(user => ({
-        user_id: user.id,
-        fullname: user.fullname,
-        login_id: user.login_id,
-        assigned_ac: acAssignmentsByUser[user.id] || []
-      }));
+      // Build the response data - only include users with assigned ACs
+      const data: IInterviewAssignedItem[] = users
+        .map(user => ({
+          user_id: user.id,
+          fullname: user.fullname,
+          login_id: user.login_id,
+          assigned_ac: acAssignmentsByUser[user.id] || []
+        }))
+        .filter(user => user.assigned_ac.length > 0); // Only users with assigned ACs
 
       const response: IInterviewAssignedListResponse = {
         total: data.length,
@@ -650,8 +652,8 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
       };
 
       this.logInfo('getInterviewAssignedList', `Retrieved interview assigned list`, {
-        total_users: response.total,
-        users_with_assignments: data.filter(user => user.assigned_ac.length > 0).length
+        total_users_with_assignments: response.total,
+        total_active_users: users.length
       });
 
       return response;
