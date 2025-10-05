@@ -455,6 +455,24 @@ export interface ICatiSurveyCallingInterviewResponse {
 }
 
 /**
+ * CATI Survey Calling Interview Teleform User Statistics Interface
+ * For teleform user performance tracking
+ */
+export interface ICatiTeleformUserAcDetail {
+  ac_code: number;
+  ac_name: string;
+  call_attempted: number;
+  call_pending: number;
+}
+
+export interface ICatiTeleformUserStatistics {
+  total_assigned_count: number;
+  ac_detail: ICatiTeleformUserAcDetail[];
+  total_call_attempted: number;
+  total_call_pending: number;
+}
+
+/**
  * CATI Survey Calling Interview Summary Interface
  * For dashboard and summary views
  */
