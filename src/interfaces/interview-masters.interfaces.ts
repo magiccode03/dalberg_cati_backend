@@ -151,6 +151,7 @@ export interface IInterviewMastersRepository {
   getInterviewMasterForUpdate(user_id: number): Promise<IInterviewMasterUpdateForm | null>;
   updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData): Promise<IInterviewMasterUpdateResponse>;
   bulkAssignACs(userAssignments: IUserACAssignment[]): Promise<IBulkACAssignmentResponse>;
+  getInterviewAssignedList(): Promise<IInterviewAssignedListResponse>;
 }
 
 /**
@@ -165,4 +166,23 @@ export interface IInterviewMastersService {
   getInterviewMasterForUpdate(user_id: number): Promise<IInterviewMasterUpdateForm | null>;
   updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData): Promise<IInterviewMasterUpdateResponse>;
   bulkAssignACs(userAssignments: IUserACAssignment[]): Promise<IBulkACAssignmentResponse>;
+  getInterviewAssignedList(): Promise<IInterviewAssignedListResponse>;
+}
+
+/**
+ * Interface for interview assigned list item
+ */
+export interface IInterviewAssignedItem {
+  user_id: number;
+  fullname: string;
+  login_id: string;
+  assigned_ac: number[];
+}
+
+/**
+ * Interface for interview assigned list response
+ */
+export interface IInterviewAssignedListResponse {
+  total: number;
+  data: IInterviewAssignedItem[];
 }

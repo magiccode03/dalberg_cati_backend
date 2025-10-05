@@ -262,3 +262,31 @@ export class InterviewMasterUpdateFormDto {
   @IsString()
   updated_at!: string;
 }
+
+/**
+ * DTO for Interview Assigned List item
+ */
+export class InterviewAssignedItemDto {
+  @IsInt()
+  user_id!: number;
+
+  @IsString()
+  fullname!: string;
+
+  @IsString()
+  login_id!: string;
+
+  @IsInt({ each: true })
+  assigned_ac!: number[];
+}
+
+/**
+ * DTO for Interview Assigned List response
+ */
+export class InterviewAssignedListResponseDto {
+  @IsInt()
+  total!: number;
+
+  @IsArray()
+  data!: InterviewAssignedItemDto[];
+}
