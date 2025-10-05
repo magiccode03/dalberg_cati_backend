@@ -8,7 +8,7 @@ import { requireAuthMiddleware } from '@/middleware/auth';
 import { validateQuery } from '@/middleware/validation';
 import { asyncHandler } from '@/utils/error-handler';
 import { getDataQuality } from '@/controllers/dataquality/dataquality.controller';
-import { getQCTeamRegistration, createQCTeamRegistration, updateQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
+import { getQCTeamRegistration, getQCTeamRegistrationById, createQCTeamRegistration, updateQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
 import { getQCUserRegistration, getQCUserById, updateQCUser, createQCUser } from '@/controllers/dataquality/qc-user-registration.controller';
 import { getQCUserProgress } from '@/controllers/dataquality/qc-user-progress.controller';
 import { getInterviewList } from '@/controllers/dataquality/interview-list.controller';
@@ -90,6 +90,16 @@ router.post(
   '/qc-team-registration/newregistration',
   requireAuthMiddleware,
   asyncHandler(createQCTeamRegistration)
+);
+
+/**
+ * GET /api/qc-team-registration/{agencyId}
+ * Get QC team registration by agency ID
+ */
+router.get(
+  '/qc-team-registration/:agencyId',
+  requireAuthMiddleware,
+  asyncHandler(getQCTeamRegistrationById)
 );
 
 /**

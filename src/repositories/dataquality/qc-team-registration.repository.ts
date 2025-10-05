@@ -12,7 +12,8 @@ import {
   IQCTeamRegistrationCreate,
   IQCTeamRegistrationCreateResult,
   IQCTeamRegistrationUpdate,
-  IQCTeamRegistrationUpdateResult
+  IQCTeamRegistrationUpdateResult,
+  IQCTeamRegistrationGetById
 } from '@/interfaces/dataquality/qc-team-registration.interfaces';
 import { executeAnalyticsQuery, executeAnalyticsInsert, executeAnalyticsUpdate } from '@/database/analytics';
 import { executeQuery, executeInsert, executeUpdate } from '@/database/mysql';
@@ -358,6 +359,61 @@ export class QCTeamRegistrationRepository extends BaseRepository implements IQCT
       };
     } catch (error) {
       this.logError('updateQCTeamRegistration', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get QC team registration by agency ID
+   */
+  async getQCTeamRegistrationById(agencyId: number): Promise<IQCTeamRegistrationGetById | null> {
+    try {
+      // First, get agency data from analytics database
+      const agencyQuery = `
+        SELECT 
+          id as agency_id,
+          agency_name,
+          status,
+          user_id
+        FROM qc_agency
+        WHERE id = ?
+      `;
+
+      const agencyResult = await executeAnalyticsQuery<any>(agencyQuery, [agencyId]);
+      
+      if (agencyResult.length === 0) {
+        return null;
+      }
+
+      const agency = agencyResult[0];
+
+      // Then, get user data from main database
+      const userQuery = `
+        SELECT 
+          unique_id
+        FROM user
+        WHERE id = ?
+      `;
+
+      const userResult = await executeQuery<any>(userQuery, [agency.user_id]);
+      
+      if (userResult.length === 0) {
+        return null;
+      }
+
+      const user = userResult[0];
+
+      // Combine the results
+      return {
+        agency_id: agency.agency_id,
+        agency_name: agency.agency_name,
+        status: agency.status,
+        unique_id: user.unique_id,
+        password: "" // Return blank password for security
+      };
+
+    } catch (error) {
+      this.logError('getQCTeamRegistrationById', error);
       throw error;
     }
   }
