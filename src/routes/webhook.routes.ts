@@ -202,7 +202,7 @@ router.get('/verify', webhookController.verifyWebhookGet);
  *                 type: integer
  *                 minimum: 0
  *                 maximum: 1
- *                 description: 0: customer/caller, 1: system
+ *                 description: "0: customer/caller, 1: system"
  *                 example: 0
  *               forward:
  *                 type: string

@@ -8,10 +8,15 @@ import {
   IQCTeamRegistrationResponse,
   IQCAgency,
   ISupervisorDetails,
-  IPagination
+  IPagination,
+  IQCTeamRegistrationCreate,
+  IQCTeamRegistrationCreateResult,
+  IQCTeamRegistrationUpdate,
+  IQCTeamRegistrationUpdateResult
 } from '@/interfaces/dataquality/qc-team-registration.interfaces';
-import { executeAnalyticsQuery } from '@/database/analytics';
-import { executeQuery } from '@/database/mysql';
+import { executeAnalyticsQuery, executeAnalyticsInsert, executeAnalyticsUpdate } from '@/database/analytics';
+import { executeQuery, executeInsert, executeUpdate } from '@/database/mysql';
+import bcrypt from 'bcrypt';
 import { BaseRepository } from '../base.repository';
 
 export class QCTeamRegistrationRepository extends BaseRepository implements IQCTeamRegistrationRepository {
@@ -108,6 +113,251 @@ export class QCTeamRegistrationRepository extends BaseRepository implements IQCT
       };
     } catch (error) {
       this.logError('getQCTeamRegistration', error);
+      throw error;
+    }
+  }
+
+  async createQCTeamRegistration(createData: IQCTeamRegistrationCreate): Promise<IQCTeamRegistrationCreateResult> {
+    try {
+      const { agency_name, status, unique_id, password } = createData;
+
+      // Check if unique_id already exists
+      const checkUserQuery = `
+        SELECT id FROM user WHERE unique_id = ?
+      `;
+      
+      const existingUser = await executeQuery<any>(checkUserQuery, [unique_id]);
+      
+      if (existingUser.length > 0) {
+        return {
+          success: false,
+          message: 'Unique ID already exists. Please choose a different unique ID.'
+        };
+      }
+
+      // Hash the password
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      // First, create user in main database (convergentview_portal)
+      const userInsertQuery = `
+        INSERT INTO user (
+          unique_id,
+          first_name,
+          last_name,
+          email,
+          password,
+          role_id,
+          is_active,
+          portal_slug,
+          created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
+      `;
+
+      const userResult = await executeInsert(userInsertQuery, [
+        unique_id,
+        unique_id, // first_name
+        unique_id, // last_name
+        `${unique_id}@example.com`, // email
+        hashedPassword,
+        14, // hardcoded role_id = 14 for QC team users
+        1, // is_active
+        unique_id, // portal_slug
+      ]);
+
+      if (userResult.affectedRows === 0) {
+        return {
+          success: false,
+          message: 'Failed to create user account'
+        };
+      }
+
+      const userId = userResult.insertId;
+
+      // Second, create qc_agency in analytics database (bh202504)
+      const currentTimestamp = Math.floor(Date.now() / 1000); // Unix timestamp
+      
+      const qcAgencyInsertQuery = `
+        INSERT INTO qc_agency (
+          agency_name,
+          user_id,
+          username,
+          status,
+          created_at,
+          created_by,
+          updated_at,
+          updated_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `;
+
+      const qcAgencyResult = await executeAnalyticsInsert(qcAgencyInsertQuery, [
+        agency_name,
+        userId,
+        unique_id,
+        status,
+        currentTimestamp, // created_at (Unix timestamp)
+        userId, // created_by (using the user_id of the creator)
+        currentTimestamp, // updated_at (Unix timestamp)
+        userId  // updated_by (using the user_id of the creator)
+      ]);
+
+      if (qcAgencyResult.affectedRows === 0) {
+        return {
+          success: false,
+          message: 'Failed to create qc_agency record'
+        };
+      }
+
+      const qcAgencyId = qcAgencyResult.insertId;
+
+      return {
+        success: true,
+        message: 'QC team registration created successfully',
+        data: {
+          agency_id: qcAgencyId,
+          user_id: userId,
+          agency_name,
+          status,
+          unique_id
+        }
+      };
+    } catch (error) {
+      this.logError('createQCTeamRegistration', error);
+      throw error;
+    }
+  }
+
+  async updateQCTeamRegistration(agencyId: number, updateData: IQCTeamRegistrationUpdate): Promise<IQCTeamRegistrationUpdateResult> {
+    try {
+      const { agency_name, status, unique_id, password } = updateData;
+
+      // Get existing qc_agency to find user_id
+      const getQCAgencyQuery = `
+        SELECT user_id FROM qc_agency WHERE id = ?
+      `;
+      
+      const qcAgency = await executeAnalyticsQuery<any>(getQCAgencyQuery, [agencyId]);
+      
+      if (qcAgency.length === 0) {
+        return {
+          success: false,
+          message: 'QC Agency not found'
+        };
+      }
+
+      const userId = qcAgency[0].user_id;
+
+      // Check if new unique_id already exists (different from current user)
+      const checkUserQuery = `
+        SELECT id FROM user WHERE unique_id = ? AND id != ?
+      `;
+      
+      const existingUser = await executeQuery<any>(checkUserQuery, [unique_id, userId]);
+      
+      if (existingUser.length > 0) {
+        return {
+          success: false,
+          message: 'Unique ID already exists. Please choose a different unique ID.'
+        };
+      }
+
+      // Update user in main database
+      let userUpdateQuery: string;
+      let userParams: any[];
+
+      if (password) {
+        // If password is provided, hash it and include in update
+        const hashedPassword = await bcrypt.hash(password, 10);
+        userUpdateQuery = `
+          UPDATE user SET
+            unique_id = ?,
+            first_name = ?,
+            last_name = ?,
+            email = ?,
+            password = ?,
+            portal_slug = ?
+          WHERE id = ?
+        `;
+        userParams = [
+          unique_id,
+          unique_id, // first_name
+          unique_id, // last_name
+          `${unique_id}@example.com`, // email
+          hashedPassword,
+          unique_id, // portal_slug
+          userId
+        ];
+      } else {
+        // Update without password
+        userUpdateQuery = `
+          UPDATE user SET
+            unique_id = ?,
+            first_name = ?,
+            last_name = ?,
+            email = ?,
+            portal_slug = ?
+          WHERE id = ?
+        `;
+        userParams = [
+          unique_id,
+          unique_id, // first_name
+          unique_id, // last_name
+          `${unique_id}@example.com`, // email
+          unique_id, // portal_slug
+          userId
+        ];
+      }
+
+      const userResult = await executeUpdate(userUpdateQuery, userParams);
+
+      if (userResult.affectedRows === 0) {
+        return {
+          success: false,
+          message: 'Failed to update user account'
+        };
+      }
+
+      // Update qc_agency in analytics database
+      const currentTimestamp = Math.floor(Date.now() / 1000); // Unix timestamp
+      
+      const qcAgencyUpdateQuery = `
+        UPDATE qc_agency SET
+          agency_name = ?,
+          username = ?,
+          status = ?,
+          updated_at = ?,
+          updated_by = ?
+        WHERE id = ?
+      `;
+
+      const qcAgencyResult = await executeAnalyticsUpdate(qcAgencyUpdateQuery, [
+        agency_name,
+        unique_id,
+        status,
+        currentTimestamp, // updated_at (Unix timestamp)
+        userId, // updated_by (using the user_id of the updater)
+        agencyId
+      ]);
+
+      if (qcAgencyResult.affectedRows === 0) {
+        return {
+          success: false,
+          message: 'Failed to update qc_agency record'
+        };
+      }
+
+      return {
+        success: true,
+        message: 'QC team registration updated successfully',
+        data: {
+          agency_id: agencyId,
+          user_id: userId,
+          agency_name,
+          status,
+          unique_id
+        }
+      };
+    } catch (error) {
+      this.logError('updateQCTeamRegistration', error);
       throw error;
     }
   }

@@ -3,6 +3,8 @@ import { AuthenticatedRequest } from '@/types';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 import { QCTeamRegistrationService } from '@/services/dataquality/qc-team-registration.service';
+import { QCTeamRegistrationCreateDto, QCTeamRegistrationUpdateDto } from '@/dto/dataquality/qc-team-registration.dto';
+import { validate } from 'class-validator';
 
 /**
  * QC Team Registration Controller
@@ -211,6 +213,253 @@ export const getQCTeamRegistration = async (req: AuthenticatedRequest, res: Resp
     return ResponseHelper.success(res, response, 'QC team registration information retrieved successfully');
   } catch (error) {
     logger.error('Error fetching QC team registration information:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/qc-team-registration/newregistration:
+ *   post:
+ *     summary: Create new QC team registration (PRIMARY USED IN PMT DASHBOARD)
+ *     description: |
+ *       Creates a new QC team registration with agency and user account.
+ *       Creates user account in main database and agency record in analytics database.
+ *     tags:
+ *       - QC Team Registration
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - agency_name
+ *               - status
+ *               - unique_id
+ *               - password
+ *             properties:
+ *               agency_name:
+ *                 type: string
+ *                 description: Name of the agency
+ *                 example: "Test Agency"
+ *               status:
+ *                 type: number
+ *                 description: Agency status (1=Active, 0=Inactive)
+ *                 enum: [0, 1]
+ *                 example: 1
+ *               unique_id:
+ *                 type: string
+ *                 description: Unique identifier for the user
+ *                 example: "AGENCY001"
+ *               password:
+ *                 type: string
+ *                 description: Password for the user account
+ *                 example: "password123"
+ *     responses:
+ *       200:
+ *         description: QC team registration created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "QC team registration created successfully"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agency_id:
+ *                       type: number
+ *                       example: 5
+ *                     user_id:
+ *                       type: number
+ *                       example: 10
+ *                     agency_name:
+ *                       type: string
+ *                       example: "Test Agency"
+ *                     status:
+ *                       type: number
+ *                       example: 1
+ *                     unique_id:
+ *                       type: string
+ *                       example: "AGENCY001"
+ *       400:
+ *         description: Bad request - validation errors
+ *       500:
+ *         description: Server error
+ */
+export const createQCTeamRegistration = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    // Create and validate DTO
+    const createDto = new QCTeamRegistrationCreateDto();
+    Object.assign(createDto, req.body);
+
+    const errors = await validate(createDto);
+    if (errors.length > 0) {
+      const errorMessages = errors.map(error => 
+        Object.values(error.constraints || {}).join(', ')
+      );
+      return ResponseHelper.badRequest(res, `Validation failed: ${errorMessages.join('; ')}`);
+    }
+
+    logger.info('Creating QC team registration', { userId: req.user?.id });
+
+    const result = await qcTeamRegistrationService.createQCTeamRegistration(createDto);
+
+    if (!result.success) {
+      return ResponseHelper.badRequest(res, result.message);
+    }
+
+    logger.info('QC team registration created successfully', { 
+      userId: req.user?.id,
+      agencyId: result.data?.agency_id,
+      user_id: result.data?.user_id,
+      agency_name: result.data?.agency_name
+    });
+
+    return ResponseHelper.success(res, result.data, result.message);
+  } catch (error) {
+    logger.error('Error creating QC team registration:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/qc-team-registration/update/{agencyId}:
+ *   put:
+ *     summary: Update QC team registration (PRIMARY USED IN PMT DASHBOARD)
+ *     description: |
+ *       Updates an existing QC team registration with new agency and user information.
+ *       Updates both user account in main database and agency record in analytics database.
+ *     tags:
+ *       - QC Team Registration
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: agencyId
+ *         required: true
+ *         schema:
+ *           type: number
+ *         description: Agency ID to update
+ *         example: 5
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - agency_name
+ *               - status
+ *               - unique_id
+ *             properties:
+ *               agency_name:
+ *                 type: string
+ *                 description: Name of the agency
+ *                 example: "Updated Agency"
+ *               status:
+ *                 type: number
+ *                 description: Agency status (1=Active, 0=Inactive)
+ *                 enum: [0, 1]
+ *                 example: 1
+ *               unique_id:
+ *                 type: string
+ *                 description: Unique identifier for the user
+ *                 example: "AGENCY001"
+ *               password:
+ *                 type: string
+ *                 description: New password for the user account (optional)
+ *                 example: "newpassword123"
+ *     responses:
+ *       200:
+ *         description: QC team registration updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "QC team registration updated successfully"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     agency_id:
+ *                       type: number
+ *                       example: 5
+ *                     user_id:
+ *                       type: number
+ *                       example: 10
+ *                     agency_name:
+ *                       type: string
+ *                       example: "Updated Agency"
+ *                     status:
+ *                       type: number
+ *                       example: 1
+ *                     unique_id:
+ *                       type: string
+ *                       example: "AGENCY001"
+ *       400:
+ *         description: Bad request - validation errors
+ *       404:
+ *         description: Agency not found
+ *       500:
+ *         description: Server error
+ */
+export const updateQCTeamRegistration = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const agencyId = parseInt(req.params.agencyId, 10);
+    
+    // Validate agency ID
+    if (!agencyId || agencyId <= 0) {
+      return ResponseHelper.badRequest(res, 'Invalid agency ID');
+    }
+
+    // Create and validate DTO
+    const updateDto = new QCTeamRegistrationUpdateDto();
+    Object.assign(updateDto, req.body);
+
+    const errors = await validate(updateDto);
+    if (errors.length > 0) {
+      const errorMessages = errors.map(error => 
+        Object.values(error.constraints || {}).join(', ')
+      );
+      return ResponseHelper.badRequest(res, `Validation failed: ${errorMessages.join('; ')}`);
+    }
+
+    logger.info('Updating QC team registration', { agencyId, userId: req.user?.id });
+
+    const result = await qcTeamRegistrationService.updateQCTeamRegistration(agencyId, updateDto);
+
+    if (!result.success) {
+      if (result.message.includes('not found')) {
+        return ResponseHelper.notFound(res, result.message);
+      }
+      return ResponseHelper.badRequest(res, result.message);
+    }
+
+    logger.info('QC team registration updated successfully', { 
+      agencyId,
+      userId: req.user?.id,
+      user_id: result.data?.user_id,
+      agency_name: result.data?.agency_name
+    });
+
+    return ResponseHelper.success(res, result.data, result.message);
+  } catch (error) {
+    logger.error('Error updating QC team registration:', { error, userId: req.user?.id });
     next(error);
   }
 };
