@@ -180,7 +180,8 @@ export class TeamRegistrationNewRepository implements ITeamRegistrationNewReposi
         unique_id: user.unique_id,
         first_name: user.first_name,
         last_name: user.last_name,
-        email: user.email
+        email: user.email,
+        password: "" // Return blank password for security
       };
 
     } catch (error) {
