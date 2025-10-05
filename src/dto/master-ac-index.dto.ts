@@ -75,6 +75,10 @@ export class MasterACIndexSearchQueryDto {
  */
 export class MasterACIndexUpdateDto {
   @Type(() => Number)
+  @IsInt({ message: 'AC code must be an integer' })
+  ac_code!: number;
+
+  @Type(() => Number)
   @IsInt({ message: 'Agency ID must be an integer' })
-  agency_id: number;
+  agency_id!: number;
 }
