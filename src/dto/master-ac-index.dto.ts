@@ -3,7 +3,7 @@
  * Data Transfer Objects for Master AC Index API validation
  */
 
-import { IsOptional, IsNumber, IsString, Min, Max } from 'class-validator';
+import { IsOptional, IsNumber, IsString, Min, Max, IsInt } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 export class MasterACIndexSearchDto {
@@ -85,13 +85,16 @@ export class MasterACIndexSearchQueryDto {
   limit?: number = 20;
 }
 
-// Update DTO for agency assignment
+/**
+ * Master AC Index Update DTO
+ * For updating agency assignment to AC
+ */
 export class MasterACIndexUpdateDto {
   @Type(() => Number)
-  @IsNumber()
+  @IsInt({ message: 'AC code must be an integer' })
   ac_code!: number;
 
   @Type(() => Number)
-  @IsNumber()
+  @IsInt({ message: 'Agency ID must be an integer' })
   agency_id!: number;
 }

@@ -45,6 +45,23 @@ export class MasterACIndexService implements IMasterACIndexService {
     }
   }
 
+  async getMasterACForUpdate(ac_code: number): Promise<IMasterACIndex | null> {
+    try {
+      return await this.masterACIndexRepository.getMasterACForUpdate(ac_code);
+    } catch (error) {
+      logger.error('Error in getMasterACForUpdate service:', { error, ac_code });
+      throw error;
+    }
+  }
+
+  async updateMasterAC(ac_code: number, agency_id: number): Promise<boolean> {
+    try {
+      return await this.masterACIndexRepository.updateMasterAC(ac_code, agency_id);
+    } catch (error) {
+      logger.error('Error in updateMasterAC service:', { error, ac_code, agency_id });
+      throw error;
+    }
+  }
   /**
    * Update agency assignment for a specific AC
    */

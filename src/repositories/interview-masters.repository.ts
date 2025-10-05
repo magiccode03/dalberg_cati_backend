@@ -5,13 +5,21 @@
  */
 
 import { BaseRepository } from './base.repository';
+import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate, executeAnalyticsInsert } from '@/database/analytics';
 import { 
   IInterviewMastersRepository,
   IInterviewMaster,
   IInterviewMastersListResponse,
   IInterviewMastersQuery,
   IInterviewMasterStats,
-  IInterviewMasterDBResult
+  IInterviewMasterDBResult,
+  IInterviewMasterUpdateData,
+  IInterviewMasterUpdateResponse,
+  IInterviewMasterUpdateForm,
+  IEnumeratorUserDBResult,
+  IUserACAssignment,
+  IUserACAssignmentResult,
+  IBulkACAssignmentResponse
 } from '@/interfaces/interview-masters.interfaces';
 
 export class InterviewMastersRepository extends BaseRepository implements IInterviewMastersRepository {
@@ -284,6 +292,303 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
 
     } catch (error) {
       this.logError('searchInterviewMasters', error, { searchTerm, limit });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interview master data for update form (includes AC assignments)
+   */
+  async getInterviewMasterForUpdate(user_id: number): Promise<IInterviewMasterUpdateForm | null> {
+    try {
+      this.validateId(user_id, 'User ID');
+
+      // Get basic user data from main database
+      const userQuery = `
+        SELECT 
+          id,
+          fullname,
+          login_id,
+          total_data_submitted,
+          is_active,
+          updated_at
+        FROM interviewer_user 
+        WHERE id = ?
+      `;
+
+      const userResult = await this.executeQueryOne<IInterviewMasterDBResult>(userQuery, [user_id]);
+
+      if (!userResult) {
+        this.logInfo('getInterviewMasterForUpdate', `Interview master not found with user_id: ${user_id}`);
+        return null;
+      }
+
+      // Get assigned ACs from analytics database
+      const assignedACsQuery = `
+        SELECT ac_code 
+        FROM enumerator_user 
+        WHERE user_id = ? AND status = 1
+        ORDER BY ac_code ASC
+      `;
+
+      const assignedACs = await executeAnalyticsQuery<{ ac_code: number }>(assignedACsQuery, [user_id]);
+      const assigned_ac = assignedACs.map(item => item.ac_code);
+
+      const result: IInterviewMasterUpdateForm = {
+        user_id: userResult.id,
+        fullname: userResult.fullname,
+        login_id: userResult.login_id,
+        total_data_submitted: userResult.total_data_submitted,
+        is_active: Boolean(userResult.is_active),
+        assigned_ac,
+        updated_at: userResult.updated_at
+      };
+
+      this.logInfo('getInterviewMasterForUpdate', `Retrieved interview master for update: ${userResult.fullname}`, { 
+        user_id, 
+        assigned_ac_count: assigned_ac.length 
+      });
+      return result;
+
+    } catch (error) {
+      this.logError('getInterviewMasterForUpdate', error, { user_id });
+      throw error;
+    }
+  }
+
+  /**
+   * Update interview master data and AC assignments
+   */
+  async updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData): Promise<IInterviewMasterUpdateResponse> {
+    try {
+      this.validateId(user_id, 'User ID');
+
+      // Check if user exists
+      const userExists = await this.executeQueryOne<{ id: number }>(
+        'SELECT id FROM interviewer_user WHERE id = ?', 
+        [user_id]
+      );
+
+      if (!userExists) {
+        throw new Error('Interview master not found');
+      }
+
+      // Update basic user data if provided
+      const updateFields: string[] = [];
+      const updateParams: any[] = [];
+
+      if (updateData.fullname !== undefined) {
+        updateFields.push('fullname = ?');
+        updateParams.push(updateData.fullname);
+      }
+
+      if (updateData.login_id !== undefined) {
+        updateFields.push('login_id = ?');
+        updateParams.push(updateData.login_id);
+      }
+
+      if (updateData.total_data_submitted !== undefined) {
+        updateFields.push('total_data_submitted = ?');
+        updateParams.push(updateData.total_data_submitted);
+      }
+
+      if (updateData.is_active !== undefined) {
+        updateFields.push('is_active = ?');
+        updateParams.push(updateData.is_active);
+      }
+
+      if (updateFields.length > 0) {
+        updateFields.push('updated_at = NOW()');
+        updateParams.push(user_id);
+
+        const updateQuery = `
+          UPDATE interviewer_user 
+          SET ${updateFields.join(', ')} 
+          WHERE id = ?
+        `;
+
+        await this.executeUpdate(updateQuery, updateParams);
+      }
+
+      // Handle AC assignments if provided
+      if (updateData.assigned_ac !== undefined) {
+        // Step 1: Deactivate all existing AC assignments
+        await executeAnalyticsUpdate(
+          'UPDATE enumerator_user SET status = 0 WHERE user_id = ?',
+          [user_id]
+        );
+
+        // Step 2: Insert/Update new AC assignments
+        if (updateData.assigned_ac.length > 0) {
+          // Get user details for username
+          const userDetails = await this.executeQueryOne<{ fullname: string }>(
+            'SELECT fullname FROM interviewer_user WHERE id = ?',
+            [user_id]
+          );
+
+          const username = userDetails?.fullname || `user_${user_id}`;
+          const agency_id = 1; // Default agency ID, can be made configurable
+
+          for (const ac_code of updateData.assigned_ac) {
+            // Check if record exists
+            const existingRecord = await executeAnalyticsQueryOne<IEnumeratorUserDBResult>(
+              'SELECT id FROM enumerator_user WHERE user_id = ? AND ac_code = ?',
+              [user_id, ac_code]
+            );
+
+            if (existingRecord) {
+              // Update existing record
+              await executeAnalyticsUpdate(
+                'UPDATE enumerator_user SET status = 1 WHERE user_id = ? AND ac_code = ?',
+                [user_id, ac_code]
+              );
+            } else {
+              // Insert new record without timestamp columns
+              await executeAnalyticsInsert(
+                `INSERT INTO enumerator_user (
+                  username, user_id, agency_id, ac_code, status
+                ) VALUES (?, ?, ?, ?, 1)`,
+                [username, user_id, agency_id, ac_code]
+              );
+            }
+          }
+        }
+      }
+
+      // Get updated data
+      const updatedData = await this.getInterviewMasterForUpdate(user_id);
+      if (!updatedData) {
+        throw new Error('Failed to retrieve updated interview master data');
+      }
+
+      const result: IInterviewMasterUpdateResponse = {
+        user_id: updatedData.user_id,
+        fullname: updatedData.fullname,
+        login_id: updatedData.login_id,
+        total_data_submitted: updatedData.total_data_submitted,
+        is_active: updatedData.is_active,
+        assigned_ac: updatedData.assigned_ac,
+        updated_at: updatedData.updated_at
+      };
+
+      this.logInfo('updateInterviewMaster', `Updated interview master: ${result.fullname}`, {
+        user_id,
+        updated_fields: Object.keys(updateData),
+        assigned_ac_count: result.assigned_ac.length
+      });
+
+      return result;
+
+    } catch (error) {
+      this.logError('updateInterviewMaster', error, { user_id, updateData });
+      throw error;
+    }
+  }
+
+  /**
+   * Bulk assign ACs to multiple users
+   */
+  async bulkAssignACs(userAssignments: IUserACAssignment[]): Promise<IBulkACAssignmentResponse> {
+    try {
+      const results: IUserACAssignmentResult[] = [];
+      let successfulAssignments = 0;
+      let failedAssignments = 0;
+
+      for (const assignment of userAssignments) {
+        try {
+          const { user_id, assigned_ac } = assignment;
+
+          // Check if user exists
+          const userExists = await this.executeQueryOne<{ id: number, fullname: string }>(
+            'SELECT id, fullname FROM interviewer_user WHERE id = ?', 
+            [user_id]
+          );
+
+          if (!userExists) {
+            results.push({
+              user_id,
+              fullname: `User ${user_id}`,
+              success: false,
+              assigned_ac: [],
+              error: 'User not found'
+            });
+            failedAssignments++;
+            continue;
+          }
+
+          // Deactivate all existing AC assignments for this user
+          await executeAnalyticsUpdate(
+            'UPDATE enumerator_user SET status = 0 WHERE user_id = ?',
+            [user_id]
+          );
+
+          // Insert/Update new AC assignments
+          if (assigned_ac.length > 0) {
+            const username = userExists.fullname;
+            const agency_id = 1; // Default agency ID
+
+            for (const ac_code of assigned_ac) {
+              // Check if record exists
+              const existingRecord = await executeAnalyticsQueryOne<IEnumeratorUserDBResult>(
+                'SELECT id FROM enumerator_user WHERE user_id = ? AND ac_code = ?',
+                [user_id, ac_code]
+              );
+
+              if (existingRecord) {
+                // Update existing record
+                await executeAnalyticsUpdate(
+                  'UPDATE enumerator_user SET status = 1 WHERE user_id = ? AND ac_code = ?',
+                  [user_id, ac_code]
+                );
+              } else {
+                // Insert new record
+                await executeAnalyticsInsert(
+                  `INSERT INTO enumerator_user (
+                    username, user_id, agency_id, ac_code, status
+                  ) VALUES (?, ?, ?, ?, 1)`,
+                  [username, user_id, agency_id, ac_code]
+                );
+              }
+            }
+          }
+
+          results.push({
+            user_id,
+            fullname: userExists.fullname,
+            success: true,
+            assigned_ac
+          });
+          successfulAssignments++;
+
+        } catch (error) {
+          results.push({
+            user_id: assignment.user_id,
+            fullname: `User ${assignment.user_id}`,
+            success: false,
+            assigned_ac: [],
+            error: error instanceof Error ? error.message : 'Unknown error'
+          });
+          failedAssignments++;
+        }
+      }
+
+      const response: IBulkACAssignmentResponse = {
+        total_processed: userAssignments.length,
+        successful_assignments: successfulAssignments,
+        failed_assignments: failedAssignments,
+        results
+      };
+
+      this.logInfo('bulkAssignACs', `Bulk AC assignment completed`, {
+        total_processed: response.total_processed,
+        successful: response.successful_assignments,
+        failed: response.failed_assignments
+      });
+
+      return response;
+
+    } catch (error) {
+      this.logError('bulkAssignACs', error, { userAssignments });
       throw error;
     }
   }

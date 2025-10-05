@@ -259,34 +259,34 @@ export class WebhookService implements IWebhookService {
   private transformPayloadToDbRecord(payload: IDeepcallWebhookPayload): Partial<ICallReportRecord> {
     return {
       call_id: payload.callId,
-      call_status: payload.callStatus,
+      call_status: this.parseIntegerField(payload.callStatus),
       call_type: payload.cType,
       did_number: payload.DID || null,
-      campaign_id: payload.campId,
+      campaign_id: this.parseIntegerField(payload.campId),
       user_id: payload.userId,
       customer_number: payload.cNumber || null,
-      master_agent: payload.masterAgent,
+      master_agent: this.parseIntegerField(payload.masterAgent),
       master_agent_number: payload.masterAgentNumber || null,
-      master_group_id: payload.masterGroupId,
+      master_group_id: this.parseIntegerField(payload.masterGroupId),
       first_attended: payload.firstAttended || null,
       
       // Time fields
       ivr_start_time: this.parseDateTime(payload.ivrSTime),
       ivr_end_time: this.parseDateTime(payload.ivrETime),
-      ivr_duration: payload.ivrDuration,
+      ivr_duration: this.parseIntegerField(payload.ivrDuration),
       first_answer_time: this.parseDateTime(payload.firstAnswerTime),
       last_hangup_time: this.parseDateTime(payload.lastHangupTime),
-      last_first_duration: payload.lastFirstDuration,
-      talk_duration: payload.talkDuration,
+      last_first_duration: this.parseIntegerField(payload.lastFirstDuration),
+      talk_duration: this.parseIntegerField(payload.talkDuration),
       customer_answer_start_time: this.parseDateTime(payload.custAnswerSTime),
       customer_answer_end_time: this.parseDateTime(payload.custAnswerETime),
-      customer_answer_duration: payload.custAnswerDuration,
-      agent_on_call_duration: payload.agentOnCallDuration,
-      total_hold_duration: payload.totalHoldDuration,
+      customer_answer_duration: this.parseIntegerField(payload.custAnswerDuration),
+      agent_on_call_duration: this.parseIntegerField(payload.agentOnCallDuration),
+      total_hold_duration: this.parseIntegerField(payload.totalHoldDuration),
       
       // Call flow
       ivr_execute_flow: payload.ivrExecuteFlow || null,
-      hangup_by_source: payload.HangupBySourceDetected,
+      hangup_by_source: this.parseIntegerField(payload.HangupBySourceDetected),
       forward: payload.forward === 'true',
       
       // Credits and resources
@@ -328,6 +328,23 @@ export class WebhookService implements IWebhookService {
       return !isNaN(date.getTime());
     } catch (error) {
       return false;
+    }
+  }
+
+  /**
+   * Parse integer field, handling empty strings and invalid values
+   */
+  private parseIntegerField(value: any): number | null {
+    try {
+      if (value === null || value === undefined) return null;
+      if (value === '') return null;
+      if (typeof value === 'string' && value.trim() === '') return null;
+      
+      const parsed = parseInt(value, 10);
+      return isNaN(parsed) ? null : parsed;
+    } catch (error) {
+      logger.warn('Error parsing integer field', { value, error });
+      return null;
     }
   }
 }

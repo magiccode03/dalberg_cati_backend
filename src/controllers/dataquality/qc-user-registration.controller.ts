@@ -3,7 +3,7 @@ import { AuthenticatedRequest } from '@/types';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 import { QCUserRegistrationService } from '@/services/dataquality/qc-user-registration.service';
-import { IQCUserRegistrationResponse, IQCUserFilters, IQCUserUpdateResult } from '@/interfaces/dataquality/qc-user-registration.interfaces';
+import { IQCUserRegistrationResponse, IQCUserFilters, IQCUserUpdateResult, IQCUserCreateResult } from '@/interfaces/dataquality/qc-user-registration.interfaces';
 import { QCUserUpdateDto } from '@/dto/dataquality/qc-user-registration.dto';
 import { validate } from 'class-validator';
 
@@ -692,6 +692,186 @@ export const getQCUserById = async (req: AuthenticatedRequest, res: Response, ne
     return ResponseHelper.success(res, qcUser, 'QC user data retrieved successfully');
   } catch (error) {
     logger.error('Error fetching QC user by ID:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/qc-user-registration/newregistration:
+ *   post:
+ *     summary: Create new QC user registration (PRIMARY USED IN PMT DASHBOARD)
+ *     description: |
+ *       Creates a new Quality Control (QC) user with specified permissions and settings.
+ *       This endpoint allows administrators to register new QC users for survey data collection projects.
+ *     tags:
+ *       - QC User Registration
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - qc_id
+ *               - name
+ *               - mobile_number
+ *               - status
+ *             properties:
+ *               qc_id:
+ *                 type: number
+ *                 description: Unique QC user identifier
+ *                 example: 101
+ *               name:
+ *                 type: string
+ *                 description: Full name of the QC user
+ *                 minLength: 1
+ *                 maxLength: 60
+ *                 example: "John Doe"
+ *               mobile_number:
+ *                 type: string
+ *                 description: 10-digit mobile number
+ *                 pattern: '^\d{10}$'
+ *                 example: "9876543210"
+ *               status:
+ *                 type: number
+ *                 description: User status
+ *                 enum: [1, 2]
+ *                 example: 1
+ *               audio:
+ *                 type: number
+ *                 description: Audio permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *                 example: 1
+ *               gps:
+ *                 type: number
+ *                 description: GPS permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *                 example: 1
+ *               tele:
+ *                 type: number
+ *                 description: Tele permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *                 example: 0
+ *               clientaudiocheck:
+ *                 type: number
+ *                 description: Client audio check permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *                 example: 1
+ *     responses:
+ *       200:
+ *         description: QC user created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "QC user created successfully"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: number
+ *                       example: 12
+ *                     qc_id:
+ *                       type: number
+ *                       example: 101
+ *                     name:
+ *                       type: string
+ *                       example: "John Doe"
+ *                     mobile_number:
+ *                       type: string
+ *                       example: "9876543210"
+ *                     status:
+ *                       type: number
+ *                       example: 1
+ *                     audio:
+ *                       type: number
+ *                       example: 1
+ *                     gps:
+ *                       type: number
+ *                       example: 1
+ *                     tele:
+ *                       type: number
+ *                       example: 0
+ *                     clientaudiocheck:
+ *                       type: number
+ *                       example: 1
+ *       400:
+ *         description: Bad request - validation errors
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: "QC ID, name, mobile number, and status are required"
+ *       409:
+ *         description: Conflict - QC ID already exists
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: "QC ID already exists. Please choose a different QC ID."
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const createQCUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    // Create and validate DTO
+    const createDto = new QCUserUpdateDto();
+    Object.assign(createDto, req.body);
+
+    const errors = await validate(createDto);
+    if (errors.length > 0) {
+      const errorMessages = errors.map(error => 
+        Object.values(error.constraints || {}).join(', ')
+      );
+      return ResponseHelper.badRequest(res, `Validation failed: ${errorMessages.join('; ')}`);
+    }
+
+    logger.info('Creating QC user', { userId: req.user?.id });
+
+    const result = await qcUserRegistrationService.createQCUser(createDto);
+
+    if (!result.success) {
+      if (result.message.includes('already exists')) {
+        return ResponseHelper.conflict(res, result.message);
+      }
+      return ResponseHelper.badRequest(res, result.message);
+    }
+
+    logger.info('QC user created successfully', { 
+      userId: req.user?.id,
+      qcUserId: result.data?.id,
+      qcId: result.data?.qc_id,
+      name: result.data?.name
+    });
+
+    return ResponseHelper.success(res, result.data, result.message);
+  } catch (error) {
+    logger.error('Error creating QC user:', { error, userId: req.user?.id });
     next(error);
   }
 };

@@ -90,13 +90,39 @@ export class WebhookController {
         ip: req.ip
       });
 
-      // Process the call report (if needed)
-      // Note: We still process the data but respond with GODBLESSYOU for verification
+      // Parse the nested payload structure (SarvCT format)
+      let parsedPayload = req.body;
+      
+      // Check if data is nested in push_report field (SarvCT format)
+      if (req.body?.push_report && typeof req.body.push_report === 'string') {
+        try {
+          parsedPayload = JSON.parse(req.body.push_report);
+          logger.debug('Parsed nested SarvCT payload', {
+            callId: parsedPayload?.callId,
+            callStatus: parsedPayload?.callStatus,
+            cType: parsedPayload?.cType
+          });
+        } catch (parseError) {
+          logger.error('Error parsing SarvCT payload', {
+            error: parseError instanceof Error ? parseError.message : 'Unknown error',
+            pushReportLength: req.body.push_report?.length
+          });
+          // Continue with original payload if parsing fails
+        }
+      }
+
+      // Process the call report
       try {
-        await this.service.processCallReport(req.body);
+        await this.service.processCallReport(parsedPayload);
+        logger.info('Call report processed successfully', {
+          callId: parsedPayload?.callId,
+          callStatus: parsedPayload?.callStatus,
+          cType: parsedPayload?.cType
+        });
       } catch (processingError) {
         logger.warn('Error processing call report data, but continuing with verification response', {
-          error: processingError instanceof Error ? processingError.message : 'Unknown error'
+          error: processingError instanceof Error ? processingError.message : 'Unknown error',
+          callId: parsedPayload?.callId
         });
       }
 

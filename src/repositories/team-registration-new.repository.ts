@@ -130,30 +130,59 @@ export class TeamRegistrationNewRepository implements ITeamRegistrationNewReposi
    */
   async getTeamRegistrationById(agencyId: number): Promise<ITeamRegistrationUpdate | null> {
     try {
-      const query = `
+      // First, get agency data from analytics database
+      const agencyQuery = `
         SELECT 
-          a.agency_name,
-          a.qc_agency_id,
-          a.show_second_level_column,
-          a.status,
-          a.qa_id,
-          a.user_id,
-          u.unique_id,
-          u.first_name,
-          u.last_name,
-          u.email
-        FROM agency a
-        LEFT JOIN user u ON a.user_id = u.id
-        WHERE a.id = ?
+          agency_name,
+          qc_agency_id,
+          show_second_level_column,
+          status,
+          qa_id,
+          user_id
+        FROM agency
+        WHERE id = ?
       `;
 
-      const result = await executeAnalyticsQuery<ITeamRegistrationUpdate>(query, [agencyId]);
+      const agencyResult = await executeAnalyticsQuery<any>(agencyQuery, [agencyId]);
       
-      if (result.length === 0) {
+      if (agencyResult.length === 0) {
         return null;
       }
 
-      return result[0];
+      const agency = agencyResult[0];
+
+      // Then, get user data from main database
+      const userQuery = `
+        SELECT 
+          unique_id,
+          first_name,
+          last_name,
+          email
+        FROM user
+        WHERE id = ?
+      `;
+
+      const userResult = await executeQuery<any>(userQuery, [agency.user_id]);
+      
+      if (userResult.length === 0) {
+        return null;
+      }
+
+      const user = userResult[0];
+
+      // Combine the results
+      return {
+        agency_name: agency.agency_name,
+        qc_agency_id: agency.qc_agency_id,
+        show_second_level_column: agency.show_second_level_column,
+        status: agency.status,
+        qa_id: agency.qa_id,
+        unique_id: user.unique_id,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        email: user.email,
+        password: "" // Return blank password for security
+      };
 
     } catch (error) {
       logger.error('Error fetching team registration by ID:', { error, agencyId });

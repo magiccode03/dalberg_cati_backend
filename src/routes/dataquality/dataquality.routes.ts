@@ -8,8 +8,8 @@ import { requireAuthMiddleware } from '@/middleware/auth';
 import { validateQuery } from '@/middleware/validation';
 import { asyncHandler } from '@/utils/error-handler';
 import { getDataQuality } from '@/controllers/dataquality/dataquality.controller';
-import { getQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
-import { getQCUserRegistration, getQCUserById, updateQCUser } from '@/controllers/dataquality/qc-user-registration.controller';
+import { getQCTeamRegistration, getQCTeamRegistrationById, createQCTeamRegistration, updateQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
+import { getQCUserRegistration, getQCUserById, updateQCUser, createQCUser } from '@/controllers/dataquality/qc-user-registration.controller';
 import { getQCUserProgress } from '@/controllers/dataquality/qc-user-progress.controller';
 import { getInterviewList } from '@/controllers/dataquality/interview-list.controller';
 import { getQCUserPendingData } from '@/controllers/dataquality/qc-user-pending-data.controller';
@@ -20,7 +20,6 @@ import { getAcWiseReport } from '@/controllers/dataquality/ac-wise-report.contro
 import { getAssignedAcReport } from '@/controllers/dataquality/assigned-ac-report.controller';
 import { DemographicPCController } from '@/controllers/dataquality/demographic-pc.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
-import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
 import { QCUserProgressQueryDto } from '@/dto/dataquality/qc-user-progress.dto';
 import { InterviewListDto } from '@/dto/dataquality/interview-list.dto';
@@ -37,30 +36,30 @@ const demographicPCController = new DemographicPCController();
 /**
  * @swagger
  * tags:
- *   name: Data Quality Analytics
- *   description: Data quality and fieldwork progress tracking APIs
- *   name: QC Team Registration
- *   description: QC team registration and agency management APIs
- *   name: QC User Registration
- *   description: QC user registration and management APIs
- *   name: QC User Progress
- *   description: QC user progress and performance tracking APIs
- *   name: Interview List
- *   description: Interview list with QC information APIs
- *   name: QC User Pending Data
- *   description: QC user pending data and assignment APIs
- *   name: AC-wise Pending Data
- *   description: AC-wise pending data and QC breakdown APIs
- *   name: Interview Date Wise Report
- *   description: Interview date wise report and statistics APIs
- *   name: Enumerator Wise Report
- *   description: Enumerator wise report and statistics APIs
- *   name: AC Wise Report
- *   description: AC wise report and statistics APIs
- *   name: Assigned AC Report
- *   description: Assigned AC report and QC user assignment APIs
- *   name: Demographic PC
- *   description: Demographic PC analysis APIs for gender, age, locality, religion, social category, and caste
+ *   - name: Data Quality Analytics
+ *     description: Data quality and fieldwork progress tracking APIs
+ *   - name: QC Team Registration
+ *     description: QC team registration and agency management APIs
+ *   - name: QC User Registration
+ *     description: QC user registration and management APIs
+ *   - name: QC User Progress
+ *     description: QC user progress and performance tracking APIs
+ *   - name: Interview List
+ *     description: Interview list with QC information APIs
+ *   - name: QC User Pending Data
+ *     description: QC user pending data and assignment APIs
+ *   - name: AC-wise Pending Data
+ *     description: AC-wise pending data and QC breakdown APIs
+ *   - name: Interview Date Wise Report
+ *     description: Interview date wise report and statistics APIs
+ *   - name: Enumerator Wise Report
+ *     description: Enumerator wise report and statistics APIs
+ *   - name: AC Wise Report
+ *     description: AC wise report and statistics APIs
+ *   - name: Assigned AC Report
+ *     description: Assigned AC report and QC user assignment APIs
+ *   - name: Demographic PC
+ *     description: Demographic PC analysis APIs for gender, age, locality, religion, social category, and caste
  */
 
 /**
@@ -84,6 +83,36 @@ router.get(
 );
 
 /**
+ * POST /api/qc-team-registration/newregistration
+ * Create new QC team registration
+ */
+router.post(
+  '/qc-team-registration/newregistration',
+  requireAuthMiddleware,
+  asyncHandler(createQCTeamRegistration)
+);
+
+/**
+ * GET /api/qc-team-registration/{agencyId}
+ * Get QC team registration by agency ID
+ */
+router.get(
+  '/qc-team-registration/:agencyId',
+  requireAuthMiddleware,
+  asyncHandler(getQCTeamRegistrationById)
+);
+
+/**
+ * PUT /api/qc-team-registration/update/{agencyId}
+ * Update QC team registration
+ */
+router.put(
+  '/qc-team-registration/update/:agencyId',
+  requireAuthMiddleware,
+  asyncHandler(updateQCTeamRegistration)
+);
+
+/**
  * GET /api/qc-user-registration
  * Get QC user registration and management information
  */
@@ -92,6 +121,122 @@ router.get(
   requireAuthMiddleware,
   validateQuery(QCUserRegistrationQueryDto),
   asyncHandler(getQCUserRegistration)
+);
+
+/**
+ * @swagger
+ * /api/qc-user-registration/newregistration:
+ *   post:
+ *     summary: Create new QC user registration (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Creates a new Quality Control (QC) user with specified permissions and settings
+ *     tags:
+ *       - QC User Registration
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - qc_id
+ *               - name
+ *               - mobile_number
+ *               - status
+ *             properties:
+ *               qc_id:
+ *                 type: number
+ *                 description: Unique QC user identifier
+ *                 example: 101
+ *               name:
+ *                 type: string
+ *                 description: Full name of the QC user
+ *                 example: "John Doe"
+ *               mobile_number:
+ *                 type: string
+ *                 description: 10-digit mobile number
+ *                 example: "9876543210"
+ *               status:
+ *                 type: number
+ *                 description: User status (1=Active, 2=Inactive)
+ *                 enum: [1, 2]
+ *                 example: 1
+ *               audio:
+ *                 type: number
+ *                 description: Audio permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *                 example: 1
+ *               gps:
+ *                 type: number
+ *                 description: GPS permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *                 example: 1
+ *               tele:
+ *                 type: number
+ *                 description: Tele permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *                 example: 0
+ *               clientaudiocheck:
+ *                 type: number
+ *                 description: Client audio check permission (0=Disabled, 1=Enabled)
+ *                 enum: [0, 1]
+ *                 example: 1
+ *     responses:
+ *       200:
+ *         description: QC user created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "QC user created successfully"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: number
+ *                       example: 12
+ *                     qc_id:
+ *                       type: number
+ *                       example: 101
+ *                     name:
+ *                       type: string
+ *                       example: "John Doe"
+ *                     mobile_number:
+ *                       type: string
+ *                       example: "9876543210"
+ *                     status:
+ *                       type: number
+ *                       example: 1
+ *                     audio:
+ *                       type: number
+ *                       example: 1
+ *                     gps:
+ *                       type: number
+ *                       example: 1
+ *                     tele:
+ *                       type: number
+ *                       example: 0
+ *                     clientaudiocheck:
+ *                       type: number
+ *                       example: 1
+ *       400:
+ *         description: Bad request - validation errors
+ *       409:
+ *         description: Conflict - QC ID already exists
+ *       500:
+ *         description: Server error
+ */
+router.post(
+  '/qc-user-registration/newregistration',
+  requireAuthMiddleware,
+  asyncHandler(createQCUser)
 );
 
 /**

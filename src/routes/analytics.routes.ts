@@ -95,7 +95,6 @@ import { getAcWiseReport } from '@/controllers/dataquality/ac-wise-report.contro
 import { getAssignedAcReport } from '@/controllers/dataquality/assigned-ac-report.controller';
 import { DemographicPCController } from '@/controllers/dataquality/demographic-pc.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
-import { QCTeamRegistrationDto } from '@/dto/dataquality/qc-team-registration.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
 import { QCUserProgressQueryDto } from '@/dto/dataquality/qc-user-progress.dto';
 import { InterviewListDto } from '@/dto/dataquality/interview-list.dto';
@@ -1642,7 +1641,7 @@ router.get('/report/enumerator-wise',
 );
 
 /**
-<<<<<<< ours
+/**
  * ========================================
  * INTERVIEW DETAIL SYSTEM ROUTES
  * PRIMARY USED IN PMT DASHBOARD - Interview Detail system
@@ -4413,6 +4412,179 @@ router.post('/dashboard/master-ac-index/update',
 
 
 // ==================== TEAM REGISTRATION ROUTES ====================
+/**
+ * @swagger
+ * /api/dashboard/master-ac-index/acupdate:
+ *   get:
+ *     summary: Get Master AC data for update form (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve Master AC data for populating the agency assignment update form
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Assembly Constituency code to retrieve for update
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: Master AC data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     ac_code:
+ *                       type: integer
+ *                       example: 1
+ *                     ac_name:
+ *                       type: string
+ *                       example: "Sample AC"
+ *                     agency_id:
+ *                       type: integer
+ *                       example: 1
+ *                     agency_name:
+ *                       type: string
+ *                       example: "XYZ Agency"
+ *                     total_interview:
+ *                       type: integer
+ *                       example: 120
+ *                     valid_interview:
+ *                       type: integer
+ *                       example: 100
+ *                 message:
+ *                   type: string
+ *                   example: "Master AC data retrieved for update form"
+ *       400:
+ *         description: Bad request - Invalid AC code
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master AC not found
+ *       500:
+ *         description: Internal server error
+ *   put:
+ *     summary: Update Master AC agency assignment (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Updates the agency assignment for a specific Assembly Constituency
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Assembly Constituency code to update
+ *         example: 123
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - agency_id
+ *             properties:
+ *               agency_id:
+ *                 type: integer
+ *                 description: Agency ID to assign to the AC
+ *                 example: 5
+ *           examples:
+ *             example1:
+ *               summary: Update AC agency assignment
+ *               value:
+ *                 agency_id: 5
+ *     responses:
+ *       200:
+ *         description: Master AC agency updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     ac_code:
+ *                       type: integer
+ *                       example: 123
+ *                     agency_id:
+ *                       type: integer
+ *                       example: 5
+ *                     updated:
+ *                       type: boolean
+ *                       example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Master AC agency updated successfully"
+ *       400:
+ *         description: Bad request - Invalid AC code or validation failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       field:
+ *                         type: string
+ *                       errors:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.post('/dashboard/master-ac-index/update', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterACIndexController();
+    await controller.updateMasterACIndexAgency(req, res, next);
+  }
+);
+
+router.get('/dashboard/master-ac-index/acupdate', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterACIndexController();
+    await controller.getMasterACForUpdate(req, res, next);
+  }
+);
+
+router.put('/dashboard/master-ac-index/acupdate', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterACIndexController();
+    await controller.updateMasterAC(req, res, next);
+  }
+);
+
+
+// ==================== TEAM REGISTRATION ROUTES ====================
 
 /**
  * @swagger
@@ -5737,6 +5909,676 @@ router.get('/overview/interview-log',
   asyncHandler(interviewLogController.getInterviewLogs)
 );
 
+/**
+ * @swagger
+ * /api/project-setting:
+ *   get:
+ *     summary: Get current project settings (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Project Setting]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Project settings retrieved successfully
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Master Polling Station record ID to update
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               polling_station_name:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Primary polling station name
+ *                 example: "Government School No. 1"
+ *               polling_station_name_l2:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Secondary polling station name (can be empty)
+ *                 example: "Government School No. 1 L2"
+ *               gps:
+ *                 type: string
+ *                 maxLength: 65
+ *                 description: GPS coordinates string
+ *                 example: "28.6139 77.2090"
+ *               gps_lat:
+ *                 type: number
+ *                 description: GPS latitude coordinate
+ *                 example: 28.6139
+ *               gps_lng:
+ *                 type: number
+ *                 description: GPS longitude coordinate
+ *                 example: 77.2090
+ *     responses:
+ *       200:
+ *         description: Master Polling Station updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Master Polling Station updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid input or validation errors
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                   example: ["Polling station name must be between 1 and 255 characters"]
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master Polling Station not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Master Polling Station not found"
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/dashboard/master-polling-station/update/:id', 
+  requireAuthMiddleware,
+  asyncHandler(masterPollingStationController.getMasterPollingStationForUpdate)
+);
+
+router.put('/dashboard/master-polling-station/update/:id', 
+  requireAuthMiddleware,
+  asyncHandler(masterPollingStationController.updateMasterPollingStation)
+);
+
+/**
+ * ========================================
+ * DROPDOWN ROUTES
+ * ========================================
+ */
+
+/**
+ * GET /api/dropdown/agencies
+ * Get all agencies for agency filter dropdown
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/agencies', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getAgencies)
+);
+
+/**
+ * GET /api/dropdown/ac-list
+ * Get all Assembly Constituencies
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/ac-list', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getACList)
+);
+
+/**
+ * GET /api/dropdown/polling-stations
+ * Get polling stations for selected AC
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/polling-stations', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getPollingStations)
+);
+
+/**
+ * GET /api/dropdown/users
+ * Get users filtered by agency and AC
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/users', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getUsers)
+);
+
+/**
+ * GET /api/dropdown/interviewers
+ * Get interviewers filtered by agency and AC
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/interviewers', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getInterviewers)
+);
+
+/**
+ * @swagger
+ * /api/dropdown/qc-agency:
+ *   get:
+ *     summary: Get all QC agencies for QC agency filter dropdown
+ *     description: Retrieve all active QC agencies for the QC agency filter dropdown with formatted display text
+ *     tags:
+ *       - Dropdown APIs
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: QC agencies retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: "success"
+ *                 data:
+ *                   type: object
+ *                   additionalProperties:
+ *                     type: string
+ *                   example:
+ *                     "1": "QC Agency A (supervisor1)"
+ *                     "2": "QC Agency B (supervisor2)"
+ *                     "3": "QC Agency C"
+ *                     "4": "Field QC Agency (field_supervisor)"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/dropdown/qc-agency', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getQCAgencies)
+);
+
+// ==================== INTERVIEW MASTERS ROUTES ====================
+
+/**
+ * @swagger
+ * /api/interview-masters:
+ *   get:
+ *     summary: Get all interview masters with pagination and filters
+ *     description: Retrieve all interview masters from the interviewer_user table with pagination, search, and filtering capabilities
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by fullname or login_id
+ *       - in: query
+ *         name: is_active
+ *         schema:
+ *           type: boolean
+ *         description: Filter by active status
+ *       - in: query
+ *         name: login_id
+ *         schema:
+ *           type: string
+ *         description: Filter by specific login ID
+ *     responses:
+ *       200:
+ *         description: Interview masters retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     total:
+ *                       type: integer
+ *                       example: 150
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 20
+ *                     total_pages:
+ *                       type: integer
+ *                       example: 8
+ *                     data:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: integer
+ *                             example: 1
+ *                           fullname:
+ *                             type: string
+ *                             example: "Manindra Mistry"
+ *                           login_id:
+ *                             type: string
+ *                             example: "9153508491"
+ *                           total_data_submitted:
+ *                             type: integer
+ *                             example: 0
+ *                           is_active:
+ *                             type: boolean
+ *                             example: true
+ *                           created_at:
+ *                             type: string
+ *                             format: date-time
+ *                           updated_at:
+ *                             type: string
+ *                             format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "Interview masters retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Bad request - Invalid query parameters
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/interview-masters', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.getInterviewMasters(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/interview-masters/{id}:
+ *   get:
+ *     summary: Get interview master by ID
+ *     description: Retrieve a specific interview master by their ID
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Interview master ID
+ *     responses:
+ *       200:
+ *         description: Interview master retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     fullname:
+ *                       type: string
+ *                       example: "Manindra Mistry"
+ *                     login_id:
+ *                       type: string
+ *                       example: "9153508491"
+ *                     total_data_submitted:
+ *                       type: integer
+ *                       example: 0
+ *                     is_active:
+ *                       type: boolean
+ *                       example: true
+ *                     created_at:
+ *                       type: string
+ *                       format: date-time
+ *                     updated_at:
+ *                       type: string
+ *                       format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "Interview master retrieved successfully"
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+
+/**
+ * @swagger
+ * /api/interview-masters/update:
+ *   get:
+ *     summary: Get interview master data for update form
+ *     description: Retrieve interview master data including AC assignments for the update form
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: user_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID of the interview master
+ *     responses:
+ *       200:
+ *         description: Interview master data retrieved successfully for update form
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                       example: 1
+ *                     fullname:
+ *                       type: string
+ *                       example: "Manindra Mistry"
+ *                     login_id:
+ *                       type: string
+ *                       example: "9153508491"
+ *                     total_data_submitted:
+ *                       type: integer
+ *                       example: 0
+ *                     is_active:
+ *                       type: boolean
+ *                       example: true
+ *                     assigned_ac:
+ *                       type: array
+ *                       items:
+ *                         type: integer
+ *                       example: [101, 102, 103]
+ *                     updated_at:
+ *                       type: string
+ *                       format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "Interview master data retrieved for update form"
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/interview-masters/update', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.getInterviewMasterForUpdate(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/interview-masters/assigned-ac:
+ *   get:
+ *     summary: Get AC assignments for a specific interview master
+ *     description: Retrieve AC assignments for a specific interview master using user_id parameter. Uses enumerator_user table from bh202504 database.
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: user_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID of the interview master
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: AC assignments retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                       example: 1
+ *                     fullname:
+ *                       type: string
+ *                       example: "Manindra Mistry"
+ *                     assigned_ac:
+ *                       type: array
+ *                       items:
+ *                         type: integer
+ *                       example: [101, 102, 103]
+ *                 message:
+ *                   type: string
+ *                   example: "AC assignments retrieved successfully"
+ *       400:
+ *         description: Bad request - Invalid user_id parameter
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/interview-masters/assigned-ac', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.getAssignedACs(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/interview-masters/assigned-ac:
+ *   post:
+ *     summary: Assign ACs to a specific interview master
+ *     description: Assign AC codes to a specific interview master using user_id parameter. Uses enumerator_user table from bh202504 database for AC assignments.
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: user_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID of the interview master
+ *         example: 1
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - assigned_ac
+ *             properties:
+ *               assigned_ac:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *                 description: Array of assigned AC codes
+ *                 example: [101, 102, 103]
+ *     responses:
+ *       200:
+ *         description: AC assignments updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                       example: 1
+ *                     fullname:
+ *                       type: string
+ *                       example: "Manindra Mistry"
+ *                     login_id:
+ *                       type: string
+ *                       example: "9153508491"
+ *                     total_data_submitted:
+ *                       type: integer
+ *                       example: 0
+ *                     is_active:
+ *                       type: boolean
+ *                       example: true
+ *                     assigned_ac:
+ *                       type: array
+ *                       items:
+ *                         type: integer
+ *                       example: [101, 102, 103]
+ *                     updated_at:
+ *                       type: string
+ *                       format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "AC assignments updated successfully"
+ *       400:
+ *         description: Bad request - Invalid input data
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.post('/interview-masters/assigned-ac', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.assignACs(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/interview-masters/{id}:
+ *   get:
+ *     summary: Get interview master by ID
+ *     tags: [Interview Masters]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Interview master ID
+ *     responses:
+ *       200:
+ *         description: Interview master retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/InterviewMaster'
+ *                 message:
+ *                   type: string
+ *                   example: "Interview master retrieved successfully"
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/interview-masters/:id', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.getInterviewMasterById(req, res, next);
+  })
+);
+
+/**
+ * GET /api/overview/interview-log
+ * Get interview logs with filtering and pagination
+ * PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking
+ */
+router.get('/overview/interview-log', 
+  requireAuthMiddleware,
+  validateQuery(InterviewLogQueryDto),
+  asyncHandler(interviewLogController.getInterviewLogs)
+);
+
 // ==================== PROJECT SETTING ROUTES ====================
 
 /**
@@ -6236,264 +7078,6 @@ router.get('/dropdown/ac-list',
 );
 
 /**
- * GET /api/dropdown/polling-stations
- * Get polling stations for selected AC
- * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
- */
-router.get('/dropdown/polling-stations', 
-  requireAuthMiddleware,
-  asyncHandler(dropdownController.getPollingStations)
-);
-
-/**
- * GET /api/dropdown/users
- * Get users filtered by agency and AC
- * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
- */
-router.get('/dropdown/users', 
-  requireAuthMiddleware,
-  asyncHandler(dropdownController.getUsers)
-);
-
-/**
- * GET /api/dropdown/interviewers
- * Get interviewers filtered by agency and AC
- * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
- */
-router.get('/dropdown/interviewers', 
-  requireAuthMiddleware,
-  asyncHandler(dropdownController.getInterviewers)
-);
-
-/**
- * @swagger
- * /api/dropdown/qc-agency:
- *   get:
- *     summary: Get all QC agencies for QC agency filter dropdown
- *     description: Retrieve all active QC agencies for the QC agency filter dropdown with formatted display text
- *     tags:
- *       - Dropdown APIs
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: QC agencies retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 status:
- *                   type: string
- *                   example: "success"
- *                 data:
- *                   type: object
- *                   additionalProperties:
- *                     type: string
- *                   example:
- *                     "1": "QC Agency A (supervisor1)"
- *                     "2": "QC Agency B (supervisor2)"
- *                     "3": "QC Agency C"
- *                     "4": "Field QC Agency (field_supervisor)"
- *       401:
- *         description: Unauthorized
- *       500:
- *         description: Internal server error
- */
-router.get('/dropdown/qc-agency', 
-  requireAuthMiddleware,
-  asyncHandler(dropdownController.getQCAgencies)
-);
-
-// ==================== INTERVIEW MASTERS ROUTES ====================
-
-/**
- * @swagger
- * /api/interview-masters:
- *   get:
- *     summary: Get all interview masters with pagination and filters
- *     description: Retrieve all interview masters from the interviewer_user table with pagination, search, and filtering capabilities
- *     tags:
- *       - Interview Masters
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema:
- *           type: integer
- *           minimum: 1
- *           default: 1
- *         description: Page number for pagination
- *       - in: query
- *         name: limit
- *         schema:
- *           type: integer
- *           minimum: 1
- *           maximum: 100
- *           default: 20
- *         description: Number of items per page
- *       - in: query
- *         name: search
- *         schema:
- *           type: string
- *         description: Search by fullname or login_id
- *       - in: query
- *         name: is_active
- *         schema:
- *           type: boolean
- *         description: Filter by active status
- *       - in: query
- *         name: login_id
- *         schema:
- *           type: string
- *         description: Filter by specific login ID
- *     responses:
- *       200:
- *         description: Interview masters retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: object
- *                   properties:
- *                     total:
- *                       type: integer
- *                       example: 150
- *                     page:
- *                       type: integer
- *                       example: 1
- *                     limit:
- *                       type: integer
- *                       example: 20
- *                     total_pages:
- *                       type: integer
- *                       example: 8
- *                     data:
- *                       type: array
- *                       items:
- *                         type: object
- *                         properties:
- *                           id:
- *                             type: integer
- *                             example: 1
- *                           fullname:
- *                             type: string
- *                             example: "Manindra Mistry"
- *                           login_id:
- *                             type: string
- *                             example: "9153508491"
- *                           total_data_submitted:
- *                             type: integer
- *                             example: 0
- *                           is_active:
- *                             type: boolean
- *                             example: true
- *                           created_at:
- *                             type: string
- *                             format: date-time
- *                           updated_at:
- *                             type: string
- *                             format: date-time
- *                 message:
- *                   type: string
- *                   example: "Interview masters retrieved successfully"
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- *                 requestId:
- *                   type: string
- *       400:
- *         description: Bad request - Invalid query parameters
- *       401:
- *         description: Unauthorized
- *       500:
- *         description: Server error
- */
-router.get('/interview-masters', 
-  requireAuthMiddleware,
-  asyncHandler(async (req, res, next) => {
-    const controller = getInterviewMastersController();
-    await controller.getInterviewMasters(req, res, next);
-  })
-);
-
-/**
- * @swagger
- * /api/interview-masters/{id}:
- *   get:
- *     summary: Get interview master by ID
- *     description: Retrieve a specific interview master by their ID
- *     tags:
- *       - Interview Masters
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: integer
- *         description: Interview master ID
- *     responses:
- *       200:
- *         description: Interview master retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: object
- *                   properties:
- *                     id:
- *                       type: integer
- *                       example: 1
- *                     fullname:
- *                       type: string
- *                       example: "Manindra Mistry"
- *                     login_id:
- *                       type: string
- *                       example: "9153508491"
- *                     total_data_submitted:
- *                       type: integer
- *                       example: 0
- *                     is_active:
- *                       type: boolean
- *                       example: true
- *                     created_at:
- *                       type: string
- *                       format: date-time
- *                     updated_at:
- *                       type: string
- *                       format: date-time
- *                 message:
- *                   type: string
- *                   example: "Interview master retrieved successfully"
- *       404:
- *         description: Interview master not found
- *       401:
- *         description: Unauthorized
- *       500:
- *         description: Server error
- */
-router.get('/interview-masters/:id', 
-  requireAuthMiddleware,
-  asyncHandler(async (req, res, next) => {
-    const controller = getInterviewMastersController();
-    await controller.getInterviewMasterById(req, res, next);
-  })
-);
-
-/**
  * @swagger
  * /api/interview-masters/login/{login_id}:
  *   get:
@@ -6697,6 +7281,97 @@ router.get('/interview-masters/search',
     await controller.searchInterviewMasters(req, res, next);
   })
 );
+
+
+/**
+ * @swagger
+ * /api/interview-masters/update:
+ *   put:
+ *     summary: Update interview master AC assignments
+ *     description: Update AC assignments for interview master with multiple selection capability. Uses enumerator_user table from bh202504 database for AC assignments.
+ *     tags:
+ *       - Interview Masters
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: user_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID of the interview master to update
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - assigned_ac
+ *             properties:
+ *               assigned_ac:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *                 description: Array of assigned AC codes (multiple selection)
+ *                 example: [101, 102, 103, 104]
+ *     responses:
+ *       200:
+ *         description: Interview master AC assignments updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                       example: 1
+ *                     fullname:
+ *                       type: string
+ *                       example: "Manindra Mistry"
+ *                     login_id:
+ *                       type: string
+ *                       example: "9153508491"
+ *                     total_data_submitted:
+ *                       type: integer
+ *                       example: 0
+ *                     is_active:
+ *                       type: boolean
+ *                       example: true
+ *                     assigned_ac:
+ *                       type: array
+ *                       items:
+ *                         type: integer
+ *                       example: [101, 102, 103, 104]
+ *                     updated_at:
+ *                       type: string
+ *                       format: date-time
+ *                 message:
+ *                   type: string
+ *                   example: "Interview master updated successfully"
+ *       400:
+ *         description: Bad request - Invalid input data
+ *       404:
+ *         description: Interview master not found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.put('/interview-masters/update', 
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getInterviewMastersController();
+    await controller.updateInterviewMaster(req, res, next);
+  })
+);
+
 
 /**
  * ========================================
