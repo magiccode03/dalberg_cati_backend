@@ -38,6 +38,71 @@ export class DemographicsCasteController {
 
   /**
    * @swagger
+   * /api/demographics/caste/counts:
+   *   get:
+   *     summary: "Get caste counts for all administrative levels"
+   *     description: "Returns only the count of entities (ACs, PCs, Districts, Zones) for caste analysis"
+   *     tags:
+   *       - Demographics Caste
+   *     responses:
+   *       200:
+   *         description: "Caste counts retrieved successfully"
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: true
+   *                 data:
+   *                   type: object
+   *                   properties:
+   *                     total_ac_count:
+   *                       type: integer
+   *                       description: "Total number of ACs"
+   *                       example: 543
+   *                     total_pc_count:
+   *                       type: integer
+   *                       description: "Total number of PCs"
+   *                       example: 70
+   *                     total_district_count:
+   *                       type: integer
+   *                       description: "Total number of Districts"
+   *                       example: 38
+   *                     total_zone_count:
+   *                       type: integer
+   *                       description: "Total number of Zones"
+   *                       example: 9
+   *                 message:
+   *                   type: string
+   *                   example: "Caste counts retrieved successfully"
+   *                 timestamp:
+   *                   type: string
+   *                   format: date-time
+   *             example:
+   *               success: true
+   *               data:
+   *                 total_ac_count: 543
+   *                 total_pc_count: 70
+   *                 total_district_count: 38
+   *                 total_zone_count: 9
+   *               message: "Caste counts retrieved successfully"
+   *               timestamp: "2024-01-01T12:00:00.000Z"
+   *       500:
+   *         description: "Internal server error"
+   */
+  getCasteCounts = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const counts = await this.service.getCasteCounts();
+      return ResponseHelper.success(res, counts, 'Caste counts retrieved successfully');
+    } catch (error) {
+      throw error;
+    }
+  });
+
+  /**
+   * @swagger
    * /api/demographics/caste:
    *   get:
    *     summary: "Get caste-wise demographic analysis"

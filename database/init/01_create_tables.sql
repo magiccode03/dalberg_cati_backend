@@ -311,3 +311,25 @@ CREATE TABLE IF NOT EXISTS agency (
     INDEX idx_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- =============================================
+-- INTERVIEWER USER MANAGEMENT SYSTEM
+-- =============================================
+
+-- Create interviewer_user table
+CREATE TABLE IF NOT EXISTS interviewer_user (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    fullname VARCHAR(255) NOT NULL,
+    login_id VARCHAR(100) UNIQUE NOT NULL,
+    total_data_submitted INT DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    -- Indexes for performance
+    INDEX idx_login_id (login_id),
+    INDEX idx_fullname (fullname),
+    INDEX idx_total_data_submitted (total_data_submitted),
+    INDEX idx_is_active (is_active),
+    INDEX idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+

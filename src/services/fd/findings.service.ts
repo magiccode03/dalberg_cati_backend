@@ -207,7 +207,8 @@ export class FindingsService implements IFindingsService {
           progress_type: undefined
         },
         state_level: secondChoiceData.state_level,
-        zone_breakdown: secondChoiceData.zone_breakdown
+        zone_breakdown: secondChoiceData.zone_breakdown,
+        zone_pagination: secondChoiceData.zone_pagination
       };
 
       return response;

@@ -275,6 +275,58 @@ export class DropdownController {
       ResponseHelper.internalError(res, 'Failed to retrieve interviewers');
     }
   });
+
+  /**
+   * @swagger
+   * /api/dropdown/qc-agency:
+   *   get:
+   *     summary: Get all QC agencies for QC agency filter dropdown
+   *     description: Retrieve all active QC agencies for the QC agency filter dropdown with formatted display text
+   *     tags:
+   *       - Dropdown APIs
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: QC agencies retrieved successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 status:
+   *                   type: string
+   *                   example: "success"
+   *                 data:
+   *                   type: object
+   *                   additionalProperties:
+   *                     type: string
+   *                   example:
+   *                     "1": "QC Agency A (supervisor1)"
+   *                     "2": "QC Agency B (supervisor2)"
+   *                     "3": "QC Agency C"
+   *                     "4": "Field QC Agency (field_supervisor)"
+   *       500:
+   *         description: Internal server error
+   */
+  getQCAgencies = asyncHandler(async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id || 'unknown';
+    
+    try {
+      logger.info('DropdownController: Getting QC agencies', { userId });
+      const result = await this.service.getQCAgencies();
+      
+      logger.info('DropdownController: Successfully retrieved QC agencies', { 
+        userId, 
+        count: Object.keys(result.data).length 
+      });
+      
+      res.json(result);
+    } catch (error) {
+      logger.error('DropdownController: Error getting QC agencies', { error, userId });
+      ResponseHelper.internalError(res, 'Failed to retrieve QC agencies');
+    }
+  });
 }
 
 // Export controller instance
