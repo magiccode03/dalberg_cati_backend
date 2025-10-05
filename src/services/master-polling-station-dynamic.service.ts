@@ -6,6 +6,7 @@
 
 import { logger } from '@/utils/logger';
 import { 
+  IMasterPollingStationDynamic,
   IMasterPollingStationDynamicSearch, 
   IMasterPollingStationDynamicList,
   IMasterPollingStationDynamicFilters,
@@ -53,6 +54,29 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
       return await this.masterPollingStationDynamicRepository.getMasterPollingStationDynamicSearch(params);
     } catch (error) {
       logger.error('Error in getMasterPollingStationDynamicSearch service:', { error, searchParams });
+      throw error;
+    }
+  }
+
+  async getMasterPollingStationDynamicForUpdate(id: number): Promise<IMasterPollingStationDynamic & { id: number } | null> {
+    try {
+      return await this.masterPollingStationDynamicRepository.getMasterPollingStationDynamicForUpdate(id);
+    } catch (error) {
+      logger.error('Error in getMasterPollingStationDynamicForUpdate service:', { error, id });
+      throw error;
+    }
+  }
+
+  async updateMasterPollingStationDynamic(id: number, updateData: {
+    polling_station_name?: string;
+    polling_station_name_l2?: string;
+    polling_station_location?: string;
+    valid_interview_limit?: number;
+  }): Promise<boolean> {
+    try {
+      return await this.masterPollingStationDynamicRepository.updateMasterPollingStationDynamic(id, updateData);
+    } catch (error) {
+      logger.error('Error in updateMasterPollingStationDynamic service:', { error, id, updateData });
       throw error;
     }
   }

@@ -5414,6 +5414,210 @@ router.get('/dashboard/master-polling-station-dynamic/search',
 );
 
 /**
+ * @swagger
+ * /api/dashboard/master-polling-station-dynamic/update:
+ *   get:
+ *     summary: Get Master Polling Station Dynamic data for update form (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve Master Polling Station Dynamic data for populating the update form
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Polling station dynamic record ID to retrieve for update
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: Master Polling Station Dynamic data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     ac_code:
+ *                       type: integer
+ *                       example: 999
+ *                     lot_no:
+ *                       type: integer
+ *                       example: 1
+ *                     ac_lot:
+ *                       type: string
+ *                       example: "999_1"
+ *                     polling_station_no:
+ *                       type: string
+ *                       example: "999_1"
+ *                     polling_station_name:
+ *                       type: string
+ *                       example: "1. dummy ps name1"
+ *                     polling_station_name_l2:
+ *                       type: string
+ *                       nullable: true
+ *                       example: null
+ *                     polling_station_location:
+ *                       type: string
+ *                       nullable: true
+ *                       example: null
+ *                     valid_interview:
+ *                       type: integer
+ *                       example: 0
+ *                     valid_interview_limit:
+ *                       type: integer
+ *                       example: 20
+ *                 message:
+ *                   type: string
+ *                   example: "Master Polling Station Dynamic data retrieved for update form"
+ *       400:
+ *         description: Bad request - Invalid ID
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master Polling Station Dynamic not found
+ *       500:
+ *         description: Internal server error
+ *   put:
+ *     summary: Update Master Polling Station Dynamic data (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Updates polling station data for a specific Master Polling Station Dynamic record
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Polling station dynamic record ID to update
+ *         example: 123
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               polling_station_name:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Primary polling station name
+ *                 example: "Updated Polling Station Name"
+ *               polling_station_name_l2:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Secondary polling station name
+ *                 example: "Updated PS L2"
+ *               polling_station_location:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Polling station location
+ *                 example: "Updated Location"
+ *               valid_interview_limit:
+ *                 type: integer
+ *                 minimum: 0
+ *                 description: Maximum valid interviews allowed
+ *                 example: 150
+ *           examples:
+ *             example1:
+ *               summary: Update polling station data
+ *               value:
+ *                 polling_station_name: "Updated Polling Station Name"
+ *                 polling_station_name_l2: "Updated PS L2"
+ *                 polling_station_location: "Updated Location"
+ *                 valid_interview_limit: 150
+ *     responses:
+ *       200:
+ *         description: Master Polling Station Dynamic updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 123
+ *                     updated:
+ *                       type: boolean
+ *                       example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Master Polling Station Dynamic updated successfully"
+ *       400:
+ *         description: Bad request - Invalid ID or validation failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       property:
+ *                         type: string
+ *                         example: "polling_station_name"
+ *                       constraints:
+ *                         type: object
+ *                         example: {"maxLength": "Polling station name must not exceed 255 characters"}
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master Polling Station Dynamic not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Master Polling Station Dynamic not found"
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-polling-station-dynamic/update', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterPollingStationDynamicController();
+    await controller.getMasterPollingStationDynamicForUpdate(req, res, next);
+  }
+);
+
+router.put('/dashboard/master-polling-station-dynamic/update', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterPollingStationDynamicController();
+    await controller.updateMasterPollingStationDynamic(req, res, next);
+  }
+);
+
+/**
  * GET /api/report/acwisereport
  * Get AC wise report and statistics
  * PRIMARY USED IN PMT DASHBOARD - AC wise report and statistics

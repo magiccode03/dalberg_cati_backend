@@ -47,6 +47,13 @@ export interface IMasterPollingStationDynamicRepository {
   getMasterPollingStationDynamicList(searchParams: IMasterPollingStationDynamicSearch): Promise<IMasterPollingStationDynamicList>;
   getMasterPollingStationDynamicFilters(): Promise<IMasterPollingStationDynamicFilters>;
   getMasterPollingStationDynamicSearch(searchParams: { polling_station_no?: string, polling_station_name?: string, ac_code?: number, page: number, limit: number }): Promise<IMasterPollingStationDynamicList>;
+ getMasterPollingStationDynamicForUpdate(id: number): Promise<IMasterPollingStationDynamic & { id: number } | null>;
+  updateMasterPollingStationDynamic(id: number, updateData: {
+    polling_station_name?: string;
+    polling_station_name_l2?: string;
+    polling_station_location?: string;
+    valid_interview_limit?: number;
+  }): Promise<boolean>;
 }
 
 // Service interface
@@ -54,4 +61,11 @@ export interface IMasterPollingStationDynamicService {
   getMasterPollingStationDynamicList(searchParams: IMasterPollingStationDynamicSearch): Promise<IMasterPollingStationDynamicList>;
   getMasterPollingStationDynamicFilters(): Promise<IMasterPollingStationDynamicFilters>;
   getMasterPollingStationDynamicSearch(searchParams: { polling_station_no?: string, polling_station_name?: string, ac_code?: number, page: number, limit: number }): Promise<IMasterPollingStationDynamicList>;
+  getMasterPollingStationDynamicForUpdate(id: number): Promise<IMasterPollingStationDynamic & { id: number } | null>;
+  updateMasterPollingStationDynamic(id: number, updateData: {
+    polling_station_name?: string;
+    polling_station_name_l2?: string;
+    polling_station_location?: string;
+    valid_interview_limit?: number;
+  }): Promise<boolean>;
 }
