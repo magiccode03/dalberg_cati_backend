@@ -11,7 +11,10 @@ import {
   IQCUserFilters,
   IQCUserUpdate,
   IQCUserUpdateResult,
-  IQCUserCreateResult
+  IQCUserCreateResult,
+  IQCAssignmentDropdownOptions,
+  IQCAssignment,
+  IQCAssignmentResult
 } from '@/interfaces/dataquality/qc-user-registration.interfaces';
 import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate, executeAnalyticsInsert } from '@/database/analytics';
 import { BaseRepository } from '../base.repository';
@@ -463,6 +466,176 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
       };
     } catch (error) {
       this.logError('createQCUser', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get QC user assignment dropdown options
+   */
+  async getQCAssignmentDropdownOptions(qcUserId: number): Promise<IQCAssignmentDropdownOptions> {
+    try {
+      // 1. Get available AC codes (always return AC codes regardless of QC user)
+      const acCodesQuery = `
+        SELECT ac_code, ac_name
+        FROM master_ac
+        WHERE ac_code NOT IN (0, 999)
+        ORDER BY ac_code ASC
+        LIMIT 50
+      `;
+      
+      const acCodesResult = await executeAnalyticsQuery<any>(acCodesQuery, []);
+      const acCodes = acCodesResult.map(ac => ({
+        value: ac.ac_code,
+        label: `${ac.ac_name} (${ac.ac_code})`
+      }));
+
+      // 2. Get available interviewers (simplified query)
+      let interviewers: Array<{value: string, label: string}> = [];
+      
+      if (acCodesResult.length > 0) {
+        const acCodesList = acCodesResult.slice(0, 5).map(ac => ac.ac_code); // Limit to first 5 ACs
+        const placeholders = acCodesList.map(() => '?').join(',');
+        const interviewersQuery = `
+          SELECT DISTINCT ac_code, interviewer_id
+          FROM interview
+          WHERE ac_code IN (${placeholders})
+          AND interviewer_id <> ''
+          ORDER BY ac_code ASC, interviewer_id ASC
+          LIMIT 30
+        `;
+        
+        const interviewersResult = await executeAnalyticsQuery<any>(interviewersQuery, acCodesList);
+        interviewers = interviewersResult.map(int => ({
+          value: `${int.ac_code}_${int.interviewer_id}`,
+          label: `AC ${int.ac_code} - ${int.interviewer_id}`
+        }));
+      }
+
+      // 3. Get current assignments (only if QC user exists)
+      let currentAcCodes: number[] = [];
+      let currentInterviewers: string[] = [];
+      
+      try {
+        const currentAssignmentsQuery = `
+          SELECT ac_code, interviewer_id
+          FROM qc_user_ac_interviewer
+          WHERE qc_user_id = ? AND status = 1
+          LIMIT 20
+        `;
+        
+        const currentAssignmentsResult = await executeAnalyticsQuery<any>(currentAssignmentsQuery, [qcUserId]);
+        currentAcCodes = [...new Set(currentAssignmentsResult.map(a => a.ac_code))];
+        currentInterviewers = currentAssignmentsResult.map(a => `${a.ac_code}_${a.interviewer_id}`);
+      } catch (error) {
+        // If QC user doesn't exist, just return empty current assignments
+        this.logInfo('QC user not found, returning empty current assignments', { qcUserId });
+      }
+
+      return {
+        ac_codes: acCodes,
+        interviewers: interviewers,
+        current_assignments: {
+          ac_codes: currentAcCodes,
+          interviewers: currentInterviewers
+        }
+      };
+
+    } catch (error) {
+      this.logError('getQCAssignmentDropdownOptions', error);
+      
+      // Return empty data structure on error to prevent API failure
+      return {
+        ac_codes: [],
+        interviewers: [],
+        current_assignments: {
+          ac_codes: [],
+          interviewers: []
+        }
+      };
+    }
+  }
+
+  /**
+   * Assign AC and interviewer to QC user
+   */
+  async assignACInterviewer(assignmentData: IQCAssignment): Promise<IQCAssignmentResult> {
+    try {
+      const { qc_user_id, ac_codes, interviewer_ids } = assignmentData;
+      
+      // 1. First, deactivate all existing assignments for this QC user
+      const deactivateQuery = `
+        UPDATE qc_user_ac_interviewer 
+        SET status = 0, updated_at = ?, updated_by = ?
+        WHERE qc_user_id = ? AND status = 1
+      `;
+      
+      const currentTimestamp = Math.floor(Date.now() / 1000);
+      await executeAnalyticsQuery(deactivateQuery, [currentTimestamp, qc_user_id, qc_user_id]);
+      
+      const assignments: Array<{qc_user_id: number, ac_code: number, interviewer_id: string}> = [];
+      
+      // 2. Process each AC code
+      for (const ac_code of ac_codes) {
+        // Find interviewers for this AC code
+        const acInterviewers = interviewer_ids.filter(id => id.startsWith(`${ac_code}_`));
+        
+        if (acInterviewers.length > 0) {
+          // 3. Create assignments for each interviewer in this AC
+          for (const interviewerId of acInterviewers) {
+            const interviewer_id = interviewerId.split('_')[1]; // Extract interviewer ID
+            
+            const insertQuery = `
+              INSERT INTO qc_user_ac_interviewer 
+              (qc_user_id, ac_code, interviewer_id, status, created_at, created_by, updated_at, updated_by)
+              VALUES (?, ?, ?, 1, ?, ?, ?, ?)
+              ON DUPLICATE KEY UPDATE 
+              status = 1, updated_at = ?, updated_by = ?
+            `;
+            
+            await executeAnalyticsQuery(insertQuery, [
+              qc_user_id, ac_code, interviewer_id, currentTimestamp, qc_user_id, currentTimestamp, qc_user_id,
+              currentTimestamp, qc_user_id
+            ]);
+            
+            assignments.push({
+              qc_user_id,
+              ac_code,
+              interviewer_id
+            });
+          }
+        } else {
+          // 4. If no specific interviewers for this AC, create AC-only assignment
+          const insertQuery = `
+            INSERT INTO qc_user_ac_interviewer 
+            (qc_user_id, ac_code, interviewer_id, status, created_at, created_by, updated_at, updated_by)
+            VALUES (?, ?, '', 1, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE 
+            status = 1, updated_at = ?, updated_by = ?
+          `;
+          
+          await executeAnalyticsQuery(insertQuery, [
+            qc_user_id, ac_code, currentTimestamp, qc_user_id, currentTimestamp, qc_user_id,
+            currentTimestamp, qc_user_id
+          ]);
+          
+          assignments.push({
+            qc_user_id,
+            ac_code,
+            interviewer_id: ''
+          });
+        }
+      }
+
+      return {
+        success: true,
+        message: 'AC and interviewer assignments updated successfully',
+        assigned_count: assignments.length,
+        assignments
+      };
+
+    } catch (error) {
+      this.logError('assignACInterviewer', error);
       throw error;
     }
   }

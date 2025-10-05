@@ -9,7 +9,7 @@ import { validateQuery } from '@/middleware/validation';
 import { asyncHandler } from '@/utils/error-handler';
 import { getDataQuality } from '@/controllers/dataquality/dataquality.controller';
 import { getQCTeamRegistration, getQCTeamRegistrationById, createQCTeamRegistration, updateQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
-import { getQCUserRegistration, getQCUserById, updateQCUser, createQCUser } from '@/controllers/dataquality/qc-user-registration.controller';
+import { getQCUserRegistration, getQCUserById, updateQCUser, createQCUser, getQCAssignmentDropdownOptions, assignACInterviewer } from '@/controllers/dataquality/qc-user-registration.controller';
 import { getQCUserProgress } from '@/controllers/dataquality/qc-user-progress.controller';
 import { getInterviewList } from '@/controllers/dataquality/interview-list.controller';
 import { getQCUserPendingData } from '@/controllers/dataquality/qc-user-pending-data.controller';
@@ -257,6 +257,176 @@ router.put(
   '/qc-user-registration/:qcUserId',
   requireAuthMiddleware,
   asyncHandler(updateQCUser)
+);
+
+/**
+ * GET /api/qc-user-registration/{qcUserId}/assignment-options
+ * Get QC user assignment dropdown options
+ */
+router.get(
+  '/qc-user-registration/:qcUserId/assignment-options',
+  requireAuthMiddleware,
+  asyncHandler(getQCAssignmentDropdownOptions)
+);
+
+/**
+ * @swagger
+ * /api/qc-user-registration/assignacinterviewer:
+ *   put:
+ *     summary: Assign AC codes and interviewers to QC user
+ *     description: |
+ *       Assigns Assembly Constituency (AC) codes and specific interviewers to a QC user.
+ *       This API manages the assignment relationships in the qc_user_ac_interviewer table.
+ *       
+ *       **Assignment Logic:**
+ *       - Deactivates all existing assignments for the QC user
+ *       - Creates new assignments based on provided AC codes and interviewer IDs
+ *       - Supports AC-only assignments (without specific interviewers)
+ *       - Handles interviewer-specific assignments within ACs
+ *       
+ *       **Database Operations:**
+ *       - Updates existing assignments to status = 0 (deactivated)
+ *       - Inserts new assignments with status = 1 (active)
+ *       - Uses ON DUPLICATE KEY UPDATE for conflict resolution
+ *       
+ *       **Request Format:**
+ *       - qc_user_id: QC user identifier
+ *       - ac_codes: Array of AC codes to assign
+ *       - interviewer_ids: Array of interviewer IDs in format "ac_code_interviewer_id"
+ *       
+ *       **Example Request:**
+ *       ```json
+ *       {
+ *         "qc_user_id": 101,
+ *         "ac_codes": [123, 124, 125],
+ *         "interviewer_ids": ["123_456", "123_789", "124_101", "125_202"]
+ *       }
+ *       ```
+ *       
+ *       **Response Format:**
+ *       ```json
+ *       {
+ *         "success": true,
+ *         "message": "AC and interviewer assignments updated successfully",
+ *         "data": {
+ *           "success": true,
+ *           "message": "AC and interviewer assignments updated successfully",
+ *           "assigned_count": 4,
+ *           "assignments": [
+ *             {
+ *               "qc_user_id": 101,
+ *               "ac_code": 123,
+ *               "interviewer_id": "456"
+ *             },
+ *             {
+ *               "qc_user_id": 101,
+ *               "ac_code": 123,
+ *               "interviewer_id": "789"
+ *             }
+ *           ]
+ *         }
+ *       }
+ *       ```
+ *     tags:
+ *       - QC User Registration
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - qc_user_id
+ *               - ac_codes
+ *               - interviewer_ids
+ *             properties:
+ *               qc_user_id:
+ *                 type: integer
+ *                 description: QC user identifier
+ *                 example: 101
+ *               ac_codes:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *                 description: Array of AC codes to assign
+ *                 example: [123, 124, 125]
+ *               interviewer_ids:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: Array of interviewer IDs in format "ac_code_interviewer_id"
+ *                 example: ["123_456", "123_789", "124_101"]
+ *     responses:
+ *       200:
+ *         description: AC and interviewer assignments updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "AC and interviewer assignments updated successfully"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     success:
+ *                       type: boolean
+ *                       example: true
+ *                     message:
+ *                       type: string
+ *                       example: "AC and interviewer assignments updated successfully"
+ *                     assigned_count:
+ *                       type: integer
+ *                       example: 4
+ *                     assignments:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           qc_user_id:
+ *                             type: integer
+ *                             example: 101
+ *                           ac_code:
+ *                             type: integer
+ *                             example: 123
+ *                           interviewer_id:
+ *                             type: string
+ *                             example: "456"
+ *       400:
+ *         description: Bad request - Invalid input data
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: "Invalid QC user ID"
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: "Internal server error occurred while assigning AC and interviewer"
+ */
+router.put(
+  '/qc-user-registration/assignacinterviewer',
+  requireAuthMiddleware,
+  asyncHandler(assignACInterviewer)
 );
 
 /**
