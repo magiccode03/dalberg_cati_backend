@@ -5,7 +5,7 @@
 
 import { executeAnalyticsUpdate, executeAnalyticsQueryOne } from '@/database/analytics';
 import { logger } from '@/utils/logger';
-import { IProjectSettingRepository, IProjectSettingUpdate, IProjectSetting, IProjectSettingInstanceUpdate, IProjectSettingSampleUpdate } from '@/interfaces/project-setting.interfaces';
+import { IProjectSettingRepository, IProjectSettingUpdate, IProjectSetting, IProjectSettingInstanceUpdate, IProjectSettingSampleUpdate, IProjectSettingDatesUpdate } from '@/interfaces/project-setting.interfaces';
 
 export class ProjectSettingRepository implements IProjectSettingRepository {
 
@@ -33,7 +33,13 @@ export class ProjectSettingRepository implements IProjectSettingRepository {
           pollingstation_sample,
           enumerator_sample,
           female_quota,
-          ps_cricle_radius
+          ps_cricle_radius,
+          survey_start_date,
+          survey_end_date,
+          qc_theme,
+          client_theme,
+          pmt_theme,
+          quality_theme
         FROM survey_setting 
         WHERE id = 1
       `;
@@ -260,6 +266,87 @@ export class ProjectSettingRepository implements IProjectSettingRepository {
 
     } catch (error) {
       logger.error('Error updating project setting sample:', { error, settings });
+      throw error;
+    }
+  }
+
+  /**
+   * Update project setting dates fields
+   */
+  async updateProjectSettingDates(settings: IProjectSettingDatesUpdate): Promise<boolean> {
+    try {
+      const {
+        survey_start_date,
+        survey_end_date
+      } = settings;
+
+      // Build dynamic update query based on provided fields
+      const updateFields: string[] = [];
+      const updateValues: any[] = [];
+
+      if (survey_start_date !== undefined) {
+        updateFields.push('survey_start_date = ?');
+        updateValues.push(survey_start_date);
+      }
+
+      if (survey_end_date !== undefined) {
+        updateFields.push('survey_end_date = ?');
+        updateValues.push(survey_end_date);
+      }
+
+      if (updateFields.length === 0) {
+        logger.warn('No date fields provided for update');
+        return true;
+      }
+
+      const updateQuery = `
+        UPDATE survey_setting 
+        SET ${updateFields.join(', ')}
+        WHERE id = 1
+      `;
+
+      const result = await executeAnalyticsUpdate(updateQuery, updateValues);
+
+      const affectedRows = result.affectedRows;
+
+      if (affectedRows === 0) {
+        // If no existing record, create one with only the provided fields
+        const insertFields: string[] = [];
+        const insertValues: any[] = [];
+        const insertPlaceholders: string[] = [];
+
+        if (survey_start_date !== undefined) {
+          insertFields.push('survey_start_date');
+          insertValues.push(survey_start_date);
+          insertPlaceholders.push('?');
+        }
+
+        if (survey_end_date !== undefined) {
+          insertFields.push('survey_end_date');
+          insertValues.push(survey_end_date);
+          insertPlaceholders.push('?');
+        }
+
+        if (insertFields.length > 0) {
+          const insertQuery = `
+            INSERT INTO survey_setting (
+              ${insertFields.join(', ')}
+            ) VALUES (${insertPlaceholders.join(', ')})
+          `;
+
+          const insertResult = await executeAnalyticsUpdate(insertQuery, insertValues);
+
+          if (insertResult.affectedRows === 0) {
+            throw new Error('Failed to update or insert project setting dates');
+          }
+        }
+      }
+
+      logger.info('Project setting dates updated successfully', { settings });
+      return true;
+
+    } catch (error) {
+      logger.error('Error updating project setting dates:', { error, settings });
       throw error;
     }
   }

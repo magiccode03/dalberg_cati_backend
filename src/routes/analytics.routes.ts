@@ -6956,6 +6956,36 @@ router.get('/overview/interview-log',
  *                     ps_cricle_radius:
  *                       type: integer
  *                       example: 5
+ *                     survey_start_date:
+ *                       type: string
+ *                       format: date
+ *                       example: "2024-01-01"
+ *                       description: "Survey start date (YYYY-MM-DD format)"
+ *                     survey_end_date:
+ *                       type: string
+ *                       format: date
+ *                       example: "2024-12-31"
+ *                       description: "Survey end date (YYYY-MM-DD format)"
+ *                     qc_theme:
+ *                       type: integer
+ *                       description: "1 => 'Light', 2 => 'Dark'"
+ *                       enum: [1, 2]
+ *                       example: 1
+ *                     client_theme:
+ *                       type: integer
+ *                       description: "1 => 'Light', 2 => 'Dark'"
+ *                       enum: [1, 2]
+ *                       example: 1
+ *                     pmt_theme:
+ *                       type: integer
+ *                       description: "1 => 'Light', 2 => 'Dark'"
+ *                       enum: [1, 2]
+ *                       example: 1
+ *                     quality_theme:
+ *                       type: integer
+ *                       description: "1 => 'Light', 2 => 'Dark'"
+ *                       enum: [1, 2]
+ *                       example: 1
  *                 message:
  *                   type: string
  *                   example: "Project settings retrieved successfully"
@@ -7351,6 +7381,142 @@ router.put('/project-setting/update/sample',
   asyncHandler(async (req, res, next) => {
     const controller = getProjectSettingController();
     await controller.updateProjectSettingSample(req, res, next);
+  })
+);
+
+/**
+ * @swagger
+ * /api/project-setting/update/dates:
+ *   put:
+ *     summary: Update project setting dates fields (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Project Setting]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               survey_start_date:
+ *                 type: string
+ *                 format: date
+ *                 description: Survey start date (DD/MM/YYYY or YYYY-MM-DD format, optional)
+ *                 example: "01/10/2025"
+ *               survey_end_date:
+ *                 type: string
+ *                 format: date
+ *                 description: Survey end date (DD/MM/YYYY or YYYY-MM-DD format, optional)
+ *                 example: "31/12/2025"
+ *     responses:
+ *       200:
+ *         description: Project setting dates updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     form_id:
+ *                       type: integer
+ *                       example: 22
+ *                     project_name:
+ *                       type: string
+ *                       example: "Survey Project 2024"
+ *                     pm_ids:
+ *                       type: string
+ *                       example: "1390,1392,1393"
+ *                     audio_qc_form_id:
+ *                       type: integer
+ *                       example: 1
+ *                     audio_re_qc_form_id:
+ *                       type: integer
+ *                       example: 2
+ *                     voice_broadcast_announcement_id:
+ *                       type: integer
+ *                       example: 1
+ *                     instance_loi:
+ *                       type: string
+ *                       example: "LOI_001"
+ *                     instance_audio1:
+ *                       type: string
+ *                       example: "AUDIO1_001"
+ *                     instance_audio2:
+ *                       type: string
+ *                       example: "AUDIO2_001"
+ *                     instance_audio3:
+ *                       type: string
+ *                       example: "AUDIO3_001"
+ *                     quality_check_type:
+ *                       type: string
+ *                       example: "QC_TYPE_001"
+ *                     total_sample:
+ *                       type: integer
+ *                       example: 1000
+ *                     ac_sample:
+ *                       type: integer
+ *                       example: 50
+ *                     pollingstation_sample:
+ *                       type: integer
+ *                       example: 20
+ *                     enumerator_sample:
+ *                       type: integer
+ *                       example: 10
+ *                     female_quota:
+ *                       type: integer
+ *                       example: 500
+ *                     ps_cricle_radius:
+ *                       type: integer
+ *                       example: 5
+ *                     survey_start_date:
+ *                       type: string
+ *                       format: date
+ *                       example: "2024-01-01"
+ *                     survey_end_date:
+ *                       type: string
+ *                       format: date
+ *                       example: "2024-12-31"
+ *                     qc_theme:
+ *                       type: integer
+ *                       example: 1
+ *                     client_theme:
+ *                       type: integer
+ *                       example: 1
+ *                     pmt_theme:
+ *                       type: integer
+ *                       example: 1
+ *                     quality_theme:
+ *                       type: integer
+ *                       example: 1
+ *                 message:
+ *                   type: string
+ *                   example: "Project setting dates updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.put('/project-setting/update/dates',
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getProjectSettingController();
+    await controller.updateProjectSettingDates(req, res, next);
   })
 );
 

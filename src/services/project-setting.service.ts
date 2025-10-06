@@ -4,7 +4,7 @@
  */
 
 import { logger } from '@/utils/logger';
-import { IProjectSettingService, IProjectSettingRepository, IProjectSettingUpdate, IProjectSetting, IProjectSettingInstanceUpdate, IProjectSettingSampleUpdate } from '@/interfaces/project-setting.interfaces';
+import { IProjectSettingService, IProjectSettingRepository, IProjectSettingUpdate, IProjectSetting, IProjectSettingInstanceUpdate, IProjectSettingSampleUpdate, IProjectSettingDatesUpdate } from '@/interfaces/project-setting.interfaces';
 
 export class ProjectSettingService implements IProjectSettingService {
   constructor(private projectSettingRepository: IProjectSettingRepository) {}
@@ -50,6 +50,15 @@ export class ProjectSettingService implements IProjectSettingService {
       return await this.projectSettingRepository.updateProjectSettingSample(settings);
     } catch (error) {
       logger.error('Error in updateProjectSettingSample service:', { error, settings });
+      throw error;
+    }
+  }
+
+  async updateProjectSettingDates(settings: IProjectSettingDatesUpdate): Promise<boolean> {
+    try {
+      return await this.projectSettingRepository.updateProjectSettingDates(settings);
+    } catch (error) {
+      logger.error('Error in updateProjectSettingDates service:', { error, settings });
       throw error;
     }
   }
