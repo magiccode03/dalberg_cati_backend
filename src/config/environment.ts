@@ -39,7 +39,7 @@ const environmentSchema = z.object({
 
   // JWT Configuration
   JWT_SECRET: z.string().min(32),
-  JWT_EXPIRES_IN: z.string().default('7d'),
+  JWT_EXPIRES_IN: z.string().default('30d'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('30d'),
 
   // File Upload Configuration

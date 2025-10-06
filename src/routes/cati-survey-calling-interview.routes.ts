@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { CatiSurveyCallingInterviewController } from '@/controllers/cati-survey-calling-interview.controller';
 import { requireAuthMiddleware } from '@/middleware/auth';
-import { validateQuery } from '@/middleware/validation';
+import { validateQuery, validateBody } from '@/middleware/validation';
 import { CatiSurveyCallingInterviewQueryDto } from '@/dto/cati-survey-calling-interview.dto';
+import { UpdateCatiSurveyCallingInterviewDto } from '@/dto/cati-survey-calling-interview-update.dto';
 
 const router = Router();
 const catiSurveyCallingInterviewController = new CatiSurveyCallingInterviewController();
@@ -330,6 +331,99 @@ router.get('/',
 
 /**
  * @swagger
+ * /api/cati/interviews/teleform-user/{teleformUserId}/statistics:
+ *   get:
+ *     summary: Get statistics for a teleform user
+ *     description: Get comprehensive statistics for a teleform user including AC-wise breakdown and call status counts
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: teleformUserId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Teleform user ID
+ *         example: 123
+ *     responses:
+ *       200:
+ *         description: Statistics retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     total_assigned_count:
+ *                       type: integer
+ *                       description: Total number of interviews assigned to this user
+ *                       example: 5
+ *                     ac_detail:
+ *                       type: array
+ *                       description: AC-wise breakdown of assignments
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           ac_code:
+ *                             type: integer
+ *                             example: 105
+ *                           ac_name:
+ *                             type: string
+ *                             example: "XYZ"
+ *                           call_attempted:
+ *                             type: integer
+ *                             description: Count of interviews with status = 1
+ *                             example: 10
+ *                           call_pending:
+ *                             type: integer
+ *                             description: Count of interviews with status = 0
+ *                             example: 30
+ *                     total_call_attempted:
+ *                       type: integer
+ *                       description: Total interviews with status = 1
+ *                       example: 10
+ *                     total_call_pending:
+ *                       type: integer
+ *                       description: Total interviews with status = 0
+ *                       example: 30
+ *                 message:
+ *                   type: string
+ *                   example: "Teleform user statistics retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid teleform user ID
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/teleform-user/:teleformUserId/statistics', 
+  requireAuthMiddleware,
+  catiSurveyCallingInterviewController.getTeleformUserStatistics
+);
+
+/**
+ * @swagger
  * /api/cati/interviews/teleform-user/{teleformUserId}:
  *   get:
  *     summary: Get interviews by teleform user ID and status
@@ -480,6 +574,145 @@ router.get('/teleform-user/:teleformUserId',
 router.get('/:id', 
   requireAuthMiddleware,
   catiSurveyCallingInterviewController.getInterviewById
+);
+
+/**
+ * @swagger
+ * /api/cati/interviews/{id}:
+ *   put:
+ *     summary: Update interview by ID
+ *     description: Update a specific interview. All fields are optional - only provide the fields you want to update.
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Interview ID
+ *         example: 1
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               survey_data_id:
+ *                 type: integer
+ *                 description: Survey data ID
+ *                 example: 123
+ *               phone:
+ *                 type: string
+ *                 description: Phone number - exactly 10 digits
+ *                 example: "9876543210"
+ *               status:
+ *                 type: integer
+ *                 description: Interview status
+ *                 example: 1
+ *               track:
+ *                 type: integer
+ *                 description: Track number
+ *                 example: 0
+ *               priority:
+ *                 type: integer
+ *                 description: Priority level
+ *                 example: 1
+ *               teleform_user_id:
+ *                 type: integer
+ *                 description: Teleform user ID
+ *                 example: 456
+ *               ac_code:
+ *                 type: integer
+ *                 description: AC Code
+ *                 example: 1
+ *               name:
+ *                 type: string
+ *                 description: Respondent name
+ *                 example: "John Doe"
+ *               call_attempt:
+ *                 type: integer
+ *                 description: Number of call attempts
+ *                 example: 3
+ *               call_received:
+ *                 type: integer
+ *                 description: Call received status
+ *                 example: 1
+ *               callid:
+ *                 type: string
+ *                 description: Call ID
+ *                 example: "CALL12345"
+ *               survey_complete_date:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Survey completion date
+ *                 example: "2024-01-15T10:30:00Z"
+ *               q_call_status:
+ *                 type: integer
+ *                 description: Call status question response
+ *                 example: 1
+ *               q_consent:
+ *                 type: integer
+ *                 description: Consent question response
+ *                 example: 1
+ *               q_age:
+ *                 type: integer
+ *                 description: Age question response
+ *                 example: 35
+ *               q_gender:
+ *                 type: integer
+ *                 description: Gender question response
+ *                 example: 1
+ *     responses:
+ *       200:
+ *         description: Interview updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/CatiSurveyCallingInterview'
+ *                 message:
+ *                   type: string
+ *                   example: "Interview updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid data format
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Interview not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.put('/:id',
+  requireAuthMiddleware,
+  validateBody(UpdateCatiSurveyCallingInterviewDto),
+  catiSurveyCallingInterviewController.updateInterview
 );
 
 /**
