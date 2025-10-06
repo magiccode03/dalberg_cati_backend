@@ -621,11 +621,11 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
   }
 
   /**
-   * Get interview assigned list with AC assignments filtered by agency
+   * Get interview assigned list with AC assignments filtered by agency or user ID
    */
-  async getInterviewAssignedList(agencyId?: number): Promise<IInterviewAssignedListResponse> {
+  async getInterviewAssignedList(agencyId?: number, userId?: number): Promise<IInterviewAssignedListResponse> {
     try {
-      this.logInfo('getInterviewAssignedList', 'Starting to fetch interview assigned list', { agencyId });
+      this.logInfo('getInterviewAssignedList', 'Starting to fetch interview assigned list', { agencyId, userId });
 
       // Get all active interviewers from main database
       const usersQuery = `
@@ -640,12 +640,12 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
 
       const users = await this.executeQuery<{ id: number; fullname: string; login_id: string }>(usersQuery);
 
-      // Get AC assignments from analytics database, filtered by agency (if provided)
+      // Get AC assignments from analytics database, filtered by agency or user ID
       let assignedACsQuery: string;
       let queryParams: any[];
 
       if (agencyId) {
-        // Filter by specific agency
+        // Filter by specific agency (for agency users)
         assignedACsQuery = `
           SELECT 
             eu.user_id,
@@ -657,8 +657,20 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
           ORDER BY eu.user_id ASC, eu.ac_code ASC
         `;
         queryParams = [agencyId];
+      } else if (userId) {
+        // Filter by user ID (for admin users without agency)
+        assignedACsQuery = `
+          SELECT 
+            eu.user_id,
+            eu.ac_code
+          FROM enumerator_user eu
+          WHERE eu.status = 1 
+          AND eu.agency_id = ?
+          ORDER BY eu.user_id ASC, eu.ac_code ASC
+        `;
+        queryParams = [userId];
       } else {
-        // Show all records (for admin/super admin users)
+        // Show all records (fallback)
         assignedACsQuery = `
           SELECT 
             eu.user_id,
@@ -698,6 +710,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
 
       this.logInfo('getInterviewAssignedList', `Retrieved interview assigned list`, {
         agencyId,
+        userId,
         total_users_with_assignments: response.total,
         total_active_users: users.length
       });

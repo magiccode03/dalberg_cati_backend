@@ -317,16 +317,17 @@ export class InterviewMastersService implements IInterviewMastersService {
   }
 
   /**
-   * Get interview assigned list with AC assignments filtered by agency
+   * Get interview assigned list with AC assignments filtered by agency or user ID
    */
-  async getInterviewAssignedList(agencyId?: number): Promise<IInterviewAssignedListResponse> {
+  async getInterviewAssignedList(agencyId?: number, userId?: number): Promise<IInterviewAssignedListResponse> {
     try {
-      logger.info('InterviewMastersService.getInterviewAssignedList: Starting', { agencyId });
+      logger.info('InterviewMastersService.getInterviewAssignedList: Starting', { agencyId, userId });
 
-      const result = await this.interviewMastersRepository.getInterviewAssignedList(agencyId);
+      const result = await this.interviewMastersRepository.getInterviewAssignedList(agencyId, userId);
 
       logger.info('InterviewMastersService.getInterviewAssignedList: Success', {
         agencyId,
+        userId,
         total_users_with_assignments: result.total
       });
 
@@ -335,6 +336,7 @@ export class InterviewMastersService implements IInterviewMastersService {
     } catch (error) {
       logger.error('InterviewMastersService.getInterviewAssignedList: Error', {
         agencyId,
+        userId,
         error: error instanceof Error ? error.message : error
       });
       throw error;

@@ -578,7 +578,8 @@ export class InterviewMastersController {
 
       // Get the logged-in user's agency ID for update operations
       const userAgencyId = req.user?.agency;
-      const agencyIdForAssignment = userAgencyId || req.user?.id;
+      // If user has no agency, use their user ID as agency_id
+      const agencyIdForAssignment = userAgencyId || req.user?.id || 1;
       
       const result = await this.interviewMastersService.updateInterviewMaster(user_id, updateData, agencyIdForAssignment);
 
@@ -767,9 +768,8 @@ export class InterviewMastersController {
       // Get the logged-in user's agency ID
       const userAgencyId = req.user?.agency;
       
-      // If user has no agency, use their own user ID for assignment
-      // This allows admin/super admin users to assign ACs with their own ID
-      const agencyIdForAssignment = userAgencyId || req.user?.id;
+      // If user has no agency, use their user ID as agency_id
+      const agencyIdForAssignment = userAgencyId || req.user?.id || 1;
 
       const assignmentDto = plainToClass(SingleUserACAssignmentDto, req.body);
       
@@ -858,12 +858,12 @@ export class InterviewMastersController {
    */
   async getInterviewAssignedList(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
-      // Get the logged-in user's agency ID
+      // Get the logged-in user's agency ID and user ID
       const userAgencyId = req.user?.agency;
+      const userId = req.user?.id;
       
-      // If user has no agency, show all records (for admin/super admin users)
-      // If user has agency, filter by their agency
-      const result = await this.interviewMastersService.getInterviewAssignedList(userAgencyId);
+      // Pass both agency ID and user ID for filtering
+      const result = await this.interviewMastersService.getInterviewAssignedList(userAgencyId, userId);
 
       ResponseHelper.success(res, result, 'Interview assigned list retrieved successfully');
 
