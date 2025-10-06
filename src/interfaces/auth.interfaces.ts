@@ -183,6 +183,11 @@ export interface IJWTPayload {
   uniqueId: string;
   email: string;
   role?: string;
+  agency?: number | null;
+  mobile?: string | null;
+  firstName?: string;
+  lastName?: string;
+  portalSlug?: string;
 }
 
 export interface IJWTService {

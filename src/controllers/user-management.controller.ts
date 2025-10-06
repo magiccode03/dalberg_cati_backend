@@ -319,10 +319,6 @@ export class UserManagementController {
         }
       }
       
-      // Admin roles (super_admin, portal_admin, admin) can create any role users
-      // Log for debugging
-      console.log(`User ${currentUserRole} creating user with roleId: ${req.body.roleId}`);
-
       const newUser = await this.userService.createUser(
         req.body as RegisterUserDto, 
         req.user.id

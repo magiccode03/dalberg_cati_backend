@@ -52,18 +52,27 @@ export class DropdownRepository {
   }
 
   /**
-   * Get all Assembly Constituencies
+   * Get all Assembly Constituencies (filtered by agency_id if provided)
    */
-  async getACList(): Promise<ACListDropdownResponse> {
+  async getACList(agencyId?: number | null): Promise<ACListDropdownResponse> {
     try {
-      const query = `
+      let query = `
         SELECT ac_code, ac_name 
         FROM master_ac 
         WHERE ac_code != 0
-        ORDER BY ac_code ASC
       `;
       
-      const results = await executeAnalyticsQuery<ACDBResult>(query, []);
+      const params: any[] = [];
+      
+      // Filter by agency_id if provided
+      if (agencyId !== undefined && agencyId !== null) {
+        query += ` AND agency_id = ?`;
+        params.push(agencyId);
+      }
+      
+      query += ` ORDER BY ac_code ASC`;
+      
+      const results = await executeAnalyticsQuery<ACDBResult>(query, params);
       
       // Transform to key-value object
       const data: Record<string, string> = {};

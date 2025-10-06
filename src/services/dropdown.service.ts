@@ -37,16 +37,19 @@ export class DropdownService {
   }
 
   /**
-   * Get all Assembly Constituencies
+   * Get all Assembly Constituencies (filtered by agency_id if provided)
    */
-  async getACList(): Promise<ACListDropdownResponse> {
+  async getACList(agencyId?: number | null): Promise<ACListDropdownResponse> {
     try {
-      logger.info('DropdownService: Getting AC list');
-      const result = await this.repository.getACList();
-      logger.info('DropdownService: Successfully retrieved AC list', { count: Object.keys(result.data).length });
+      logger.info('DropdownService: Getting AC list', { agencyId });
+      const result = await this.repository.getACList(agencyId);
+      logger.info('DropdownService: Successfully retrieved AC list', { 
+        agencyId,
+        count: Object.keys(result.data).length 
+      });
       return result;
     } catch (error) {
-      logger.error('DropdownService: Error getting AC list', { error });
+      logger.error('DropdownService: Error getting AC list', { error, agencyId });
       throw error;
     }
   }
