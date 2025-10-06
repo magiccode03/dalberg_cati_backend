@@ -12,6 +12,8 @@ export interface UserDBResult {
   role?: string;
   role_id?: number;
   portal_slug?: string;
+  mobile?: string | null;
+  agency?: number | null;
   phone?: string;
   avatar_url?: string;
   timezone?: string;

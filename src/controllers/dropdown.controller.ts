@@ -103,19 +103,22 @@ export class DropdownController {
    */
   getACList = asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as any).user?.id || 'unknown';
+    const agencyId = (req as any).user?.agency;
     
     try {
-      logger.info('DropdownController: Getting AC list', { userId });
-      const result = await this.service.getACList();
+      logger.info('DropdownController: Getting AC list', { userId, agencyId });
+      
+      const result = await this.service.getACList(agencyId);
       
       logger.info('DropdownController: Successfully retrieved AC list', { 
-        userId, 
+        userId,
+        agencyId,
         count: Object.keys(result.data).length 
       });
       
       res.json(result);
     } catch (error) {
-      logger.error('DropdownController: Error getting AC list', { error, userId });
+      logger.error('DropdownController: Error getting AC list', { error, userId, agencyId });
       ResponseHelper.internalError(res, 'Failed to retrieve AC list');
     }
   });

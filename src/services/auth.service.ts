@@ -59,7 +59,12 @@ export class AuthService extends BaseService implements IAuthService {
       userId: user.id.toString(),
       uniqueId: user.uniqueId,
       email: user.email,
-      role: user.role?.name
+      role: user.role?.name,
+      agency: user.agency,
+      mobile: user.mobile,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      portalSlug: user.portalSlug
     };
 
     const token = this.jwtService.generateToken(tokenPayload);
@@ -72,10 +77,16 @@ export class AuthService extends BaseService implements IAuthService {
     // Remove password from response
     const { password, ...userWithoutPassword } = user;
 
-    this.logInfo('User logged in successfully', { 
-      userId: user.id, 
+    this.logInfo('User logged in successfully', {       
+      userId: user.id.toString(),
       uniqueId: user.uniqueId,
-      role: user.role?.name
+      role: user.role?.name,
+      agency: user.agency,
+      mobile: user.mobile,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      portalSlug: user.portalSlug,
+      email: user.email
     });
 
     return {
@@ -115,14 +126,24 @@ export class AuthService extends BaseService implements IAuthService {
       userId: user.id.toString(),
       uniqueId: user.uniqueId,
       email: user.email,
-      role: user.role?.name
+      role: user.role?.name,
+      agency: user.agency,
+      mobile: user.mobile,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      portalSlug: user.portalSlug
     };
 
     const token = this.jwtService.generateToken(tokenPayload);
     const refreshToken = this.jwtService.generateRefreshToken({
       userId: user.id.toString(),
       uniqueId: user.uniqueId,
-      email: user.email
+      email: user.email,
+      agency: user.agency,
+      mobile: user.mobile,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      portalSlug: user.portalSlug
     });
 
     // Remove password from response
@@ -132,7 +153,11 @@ export class AuthService extends BaseService implements IAuthService {
       userId: user.id, 
       uniqueId: user.uniqueId,
       mobile: user.mobile,
-      role: user.role?.name
+      role: user.role?.name,  
+      agency: user.agency,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      portalSlug: user.portalSlug
     });
 
     return {
@@ -173,14 +198,24 @@ export class AuthService extends BaseService implements IAuthService {
         userId: newUser.id.toString(),
         uniqueId: newUser.uniqueId,
         email: newUser.email,
-        role: newUser.role?.name
+        role: newUser.role?.name,
+        agency: newUser.agency,
+        mobile: newUser.mobile,
+        firstName: newUser.firstName,
+        lastName: newUser.lastName,
+        portalSlug: newUser.portalSlug
       };
 
       const token = this.jwtService.generateToken(tokenPayload);
       const refreshToken = this.jwtService.generateRefreshToken({
         userId: newUser.id.toString(),
         uniqueId: newUser.uniqueId,
-        email: newUser.email
+        email: newUser.email, 
+        agency: newUser.agency,
+        mobile: newUser.mobile,
+        firstName: newUser.firstName,
+        lastName: newUser.lastName,
+        portalSlug: newUser.portalSlug
       });
 
       // Remove password from response
@@ -228,14 +263,24 @@ export class AuthService extends BaseService implements IAuthService {
         userId: user.id.toString(),
         uniqueId: user.uniqueId,
         email: user.email,
-        role: user.role?.name
+        role: user.role?.name,
+        agency: user.agency,
+        mobile: user.mobile,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        portalSlug: user.portalSlug
       };
 
       const newToken = this.jwtService.generateToken(tokenPayload);
       const newRefreshToken = this.jwtService.generateRefreshToken({
         userId: user.id.toString(),
         uniqueId: user.uniqueId,
-        email: user.email
+        email: user.email,  
+        agency: user.agency,
+        mobile: user.mobile,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        portalSlug: user.portalSlug
       });
 
       // Remove password from response
@@ -243,7 +288,12 @@ export class AuthService extends BaseService implements IAuthService {
 
       this.logInfo('Token refreshed successfully', { 
         userId: user.id, 
-        uniqueId: user.uniqueId 
+        uniqueId: user.uniqueId,  
+        agency: user.agency,
+        mobile: user.mobile,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        portalSlug: user.portalSlug
       });
 
       return {
