@@ -88,12 +88,9 @@ export class MasterACIndexSearchQueryDto {
 /**
  * Master AC Index Update DTO
  * For updating agency assignment to AC
+ * Note: ac_code comes from query parameter, not request body
  */
 export class MasterACIndexUpdateDto {
-  @Type(() => Number)
-  @IsInt({ message: 'AC code must be an integer' })
-  ac_code!: number;
-
   @Type(() => Number)
   @IsInt({ message: 'Agency ID must be an integer' })
   agency_id!: number;

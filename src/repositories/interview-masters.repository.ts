@@ -19,7 +19,9 @@ import {
   IEnumeratorUserDBResult,
   IUserACAssignment,
   IUserACAssignmentResult,
-  IBulkACAssignmentResponse
+  IBulkACAssignmentResponse,
+  IInterviewAssignedItem,
+  IInterviewAssignedListResponse
 } from '@/interfaces/interview-masters.interfaces';
 
 export class InterviewMastersRepository extends BaseRepository implements IInterviewMastersRepository {
@@ -54,18 +56,8 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
 
       const whereClause = this.buildWhereClause(whereConditions, []);
 
-      // Get total count
-      const countQuery = `
-        SELECT COUNT(*) as total 
-        FROM interviewer_user 
-        ${whereClause}
-      `;
-      
-      const countResult = await this.executeQueryOne<{ total: number }>(countQuery, params);
-      const total = countResult?.total || 0;
-
-      // Get paginated data
-      const dataQuery = `
+      // Get all users first (without pagination to get accurate count)
+      const allUsersQuery = `
         SELECT 
           id,
           fullname,
@@ -77,10 +69,25 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         FROM interviewer_user 
         ${whereClause}
         ORDER BY id ASC
-        ${this.buildLimitClause(limit, offset)}
       `;
 
-      const data = await this.executeQuery<IInterviewMasterDBResult>(dataQuery, params);
+      const allUsers = await this.executeQuery<IInterviewMasterDBResult>(allUsersQuery, params);
+
+      // Get all assigned user IDs from analytics database
+      const assignedUserIdsQuery = `
+        SELECT DISTINCT user_id 
+        FROM enumerator_user 
+        WHERE status = 1
+      `;
+      const assignedUserIds = await executeAnalyticsQuery<{ user_id: number }>(assignedUserIdsQuery);
+      const assignedUserIdSet = new Set(assignedUserIds.map(item => item.user_id));
+
+      // Filter out users with assigned ACs
+      const filteredUsers = allUsers.filter(user => !assignedUserIdSet.has(user.id));
+      const total = filteredUsers.length;
+
+      // Apply pagination to filtered results
+      const data = filteredUsers.slice(offset, offset + limit);
 
       // Transform data
       const transformedData: IInterviewMaster[] = data.map(item => ({
@@ -259,6 +266,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
     try {
       this.validateRequired(searchTerm, 'Search term');
 
+      // Get all matching users first
       const query = `
         SELECT 
           id,
@@ -271,13 +279,26 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         FROM interviewer_user 
         WHERE (fullname LIKE ? OR login_id LIKE ?)
         ORDER BY id ASC
-        LIMIT ?
       `;
 
       const searchPattern = `%${searchTerm}%`;
-      const results = await this.executeQuery<IInterviewMasterDBResult>(query, [searchPattern, searchPattern, limit]);
+      const allResults = await this.executeQuery<IInterviewMasterDBResult>(query, [searchPattern, searchPattern]);
 
-      const transformed: IInterviewMaster[] = results.map(item => ({
+      // Get all assigned user IDs from analytics database
+      const assignedUserIdsQuery = `
+        SELECT DISTINCT user_id 
+        FROM enumerator_user 
+        WHERE status = 1
+      `;
+      const assignedUserIds = await executeAnalyticsQuery<{ user_id: number }>(assignedUserIdsQuery);
+      const assignedUserIdSet = new Set(assignedUserIds.map(item => item.user_id));
+
+      // Filter out users with assigned ACs and apply limit
+      const filteredResults = allResults
+        .filter(user => !assignedUserIdSet.has(user.id))
+        .slice(0, limit);
+
+      const transformed: IInterviewMaster[] = filteredResults.map(item => ({
         id: item.id,
         fullname: item.fullname,
         login_id: item.login_id,
@@ -287,7 +308,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         updated_at: item.updated_at
       }));
 
-      this.logInfo('searchInterviewMasters', `Found ${results.length} interview masters for search: ${searchTerm}`);
+      this.logInfo('searchInterviewMasters', `Found ${filteredResults.length} interview masters for search: ${searchTerm}`);
       return transformed;
 
     } catch (error) {
@@ -589,6 +610,75 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
 
     } catch (error) {
       this.logError('bulkAssignACs', error, { userAssignments });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interview assigned list with AC assignments
+   */
+  async getInterviewAssignedList(): Promise<IInterviewAssignedListResponse> {
+    try {
+      this.logInfo('getInterviewAssignedList', 'Starting to fetch interview assigned list');
+
+      // Get all active interviewers from main database
+      const usersQuery = `
+        SELECT 
+          id,
+          fullname,
+          login_id
+        FROM interviewer_user 
+        WHERE is_active = 1
+        ORDER BY id ASC
+      `;
+
+      const users = await this.executeQuery<{ id: number; fullname: string; login_id: string }>(usersQuery);
+
+      // Get all AC assignments from analytics database
+      const assignedACsQuery = `
+        SELECT 
+          user_id,
+          ac_code
+        FROM enumerator_user 
+        WHERE status = 1
+        ORDER BY user_id ASC, ac_code ASC
+      `;
+
+      const assignedACs = await executeAnalyticsQuery<{ user_id: number; ac_code: number }>(assignedACsQuery);
+
+      // Group AC assignments by user_id
+      const acAssignmentsByUser: { [key: number]: number[] } = {};
+      assignedACs.forEach(assignment => {
+        if (!acAssignmentsByUser[assignment.user_id]) {
+          acAssignmentsByUser[assignment.user_id] = [];
+        }
+        acAssignmentsByUser[assignment.user_id].push(assignment.ac_code);
+      });
+
+      // Build the response data - only include users with assigned ACs
+      const data: IInterviewAssignedItem[] = users
+        .map(user => ({
+          user_id: user.id,
+          fullname: user.fullname,
+          login_id: user.login_id,
+          assigned_ac: acAssignmentsByUser[user.id] || []
+        }))
+        .filter(user => user.assigned_ac.length > 0); // Only users with assigned ACs
+
+      const response: IInterviewAssignedListResponse = {
+        total: data.length,
+        data
+      };
+
+      this.logInfo('getInterviewAssignedList', `Retrieved interview assigned list`, {
+        total_users_with_assignments: response.total,
+        total_active_users: users.length
+      });
+
+      return response;
+
+    } catch (error) {
+      this.logError('getInterviewAssignedList', error);
       throw error;
     }
   }

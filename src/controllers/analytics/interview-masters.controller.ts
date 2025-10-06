@@ -785,6 +785,76 @@ export class InterviewMastersController {
       next(error);
     }
   }
+
+  /**
+   * @swagger
+   * /api/interview-assigned/list:
+   *   get:
+   *     summary: Get interview assigned list with AC assignments
+   *     description: Retrieve list of all active interviewers with their assigned AC codes. Uses interviewer_user table from convergentview_portal database and enumerator_user table from bh202504 database.
+   *     tags:
+   *       - Interview Masters
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: Interview assigned list retrieved successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: true
+   *                 data:
+   *                   type: object
+   *                   properties:
+   *                     total:
+   *                       type: integer
+   *                       example: 150
+   *                     data:
+   *                       type: array
+   *                       items:
+   *                         type: object
+   *                         properties:
+   *                           user_id:
+   *                             type: integer
+   *                             example: 1
+   *                           fullname:
+   *                             type: string
+   *                             example: "Manindra Mistry"
+   *                           login_id:
+   *                             type: string
+   *                             example: "9153508491"
+   *                           assigned_ac:
+   *                             type: array
+   *                             items:
+   *                               type: integer
+   *                             example: [101, 102, 103]
+   *                 message:
+   *                   type: string
+   *                   example: "Interview assigned list retrieved successfully"
+   *                 timestamp:
+   *                   type: string
+   *                   format: date-time
+   *                 requestId:
+   *                   type: string
+   *       401:
+   *         description: Unauthorized
+   *       500:
+   *         description: Server error
+   */
+  async getInterviewAssignedList(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await this.interviewMastersService.getInterviewAssignedList();
+
+      ResponseHelper.success(res, result, 'Interview assigned list retrieved successfully');
+
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 /**

@@ -106,11 +106,46 @@ export interface IQCUserCreateResult {
   };
 }
 
+// QC User Assignment Dropdown Options Interface
+export interface IQCAssignmentDropdownOptions {
+  ac_codes: Array<{
+    value: number;
+    label: string; // "ac_name (ac_code)"
+  }>;
+  interviewers: Array<{
+    value: string; // "ac_code_interviewer_id"
+    label: string; // "ac_name (ac_code) - interviewer_id"
+  }>;
+  current_assignments: {
+    ac_codes: number[];
+    interviewers: string[]; // "ac_code_interviewer_id" format
+  };
+}
+
+export interface IQCAssignment {
+  qc_user_id: number;
+  ac_codes: number[];
+  interviewer_ids: string[];
+}
+
+export interface IQCAssignmentResult {
+  success: boolean;
+  message: string;
+  assigned_count: number;
+  assignments: Array<{
+    qc_user_id: number;
+    ac_code: number;
+    interviewer_id: string;
+  }>;
+}
+
 export interface IQCUserRegistrationRepository {
   getQCUserRegistration(filters?: IQCUserFilters): Promise<IQCUserRegistrationResponse>;
   getQCUserById(qcUserId: number): Promise<IQCUser | null>;
   createQCUser(createData: IQCUserUpdate): Promise<IQCUserCreateResult>;
   updateQCUser(qcUserId: number, updateData: IQCUserUpdate): Promise<IQCUserUpdateResult>;
+  getQCAssignmentDropdownOptions(qcUserId: number): Promise<IQCAssignmentDropdownOptions>;
+  assignACInterviewer(assignmentData: IQCAssignment): Promise<IQCAssignmentResult>;
 }
 
 export interface IQCUserRegistrationService {
@@ -118,4 +153,6 @@ export interface IQCUserRegistrationService {
   getQCUserById(qcUserId: number): Promise<IQCUser | null>;
   createQCUser(createData: IQCUserUpdate): Promise<IQCUserCreateResult>;
   updateQCUser(qcUserId: number, updateData: IQCUserUpdate): Promise<IQCUserUpdateResult>;
+  getQCAssignmentDropdownOptions(qcUserId: number): Promise<IQCAssignmentDropdownOptions>;
+  assignACInterviewer(assignmentData: IQCAssignment): Promise<IQCAssignmentResult>;
 }
