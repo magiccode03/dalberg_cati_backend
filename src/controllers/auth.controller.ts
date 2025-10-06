@@ -129,7 +129,8 @@ export class AuthController {
    * @swagger
    * /api/auth/register:
    *   post:
-   *     summary: Register new user (Super Admin only)
+   *     summary: Register new user
+   *     description: Register a new user (Super Admin, Portal Admin, or Admin role required)
    *     tags: [Authentication]
    *     security:
    *       - bearerAuth: []
@@ -159,7 +160,7 @@ export class AuthController {
    *             schema:
    *               $ref: '#/components/schemas/Error'
    *       403:
-   *         description: Super Admin role required
+   *         description: Super Admin, Portal Admin, or Admin role required
    *         content:
    *           application/json:
    *             schema:
@@ -173,8 +174,9 @@ export class AuthController {
    */
   public registerUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      // Check if user has Super Admin role
-      if (!req.user || req.user.role?.level !== 3) {
+      // Check if user has Super Admin or Portal Admin role
+      const allowedRoles = ['super_admin', 'portal_admin', 'admin'];
+      if (!req.user || !allowedRoles.includes(req.user.role?.name || '')) {
         return ResponseHelper.forbidden(res, MessageHelper.getError('AUTH', 'INSUFFICIENT_PERMISSIONS'));
       }
 

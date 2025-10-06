@@ -143,7 +143,7 @@ ANALYTICS_DB_PASSWORD=your_password
 
 # JWT Configuration
 JWT_SECRET=your-super-secret-jwt-key-minimum-32-characters
-JWT_EXPIRES_IN=7d
+JWT_EXPIRES_IN=30d
 
 # CORS Configuration
 CORS_ORIGIN=http://localhost:3000
@@ -173,7 +173,7 @@ The system will create the following main tables:
 | `ANALYTICS_DB_USERNAME` | Analytics database username | - | Yes |
 | `ANALYTICS_DB_PASSWORD` | Analytics database password | - | Yes |
 | `JWT_SECRET` | JWT secret key | - | Yes |
-| `JWT_EXPIRES_IN` | JWT expiration | `7d` | No |
+| `JWT_EXPIRES_IN` | JWT expiration | `30d` | No |
 | `MAX_FILE_SIZE` | Max file size | `10485760` | No |
 | `CORS_ORIGIN` | CORS origin | `http://localhost:3000` | No |
 

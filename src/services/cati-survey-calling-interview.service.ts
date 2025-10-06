@@ -3,7 +3,8 @@ import {
   ICatiSurveyCallingInterview,
   ICatiSurveyCallingInterviewFilters, 
   ICatiSurveyCallingInterviewPagination,
-  ICatiSurveyCallingInterviewSummary 
+  ICatiSurveyCallingInterviewSummary,
+  ICatiTeleformUserStatistics
 } from '@/interfaces/cati-survey-calling-interview.interfaces';
 import { logger } from '@/utils/logger';
 import { NotFoundError, ValidationError } from '@/utils/errors';
@@ -303,7 +304,70 @@ export class CatiSurveyCallingInterviewService {
         callStats
       };
     } catch (error) {
-      logger.error('Error getting interviews with call statistics:', { filters, pagination, error });
+      logger.error('Error getting interviews with call statistics:', { filters, pagination, error });                                                           
+      throw error;
+    }
+  }
+
+  /**
+   * Update interview by ID
+   * @param id - Interview ID
+   * @param updateData - Partial interview data to update
+   * @param updatedBy - ID of user making the update
+   * @returns Updated interview
+   */
+  async updateInterview(
+    id: number,
+    updateData: Partial<ICatiSurveyCallingInterview>,
+    updatedBy?: number
+  ): Promise<ICatiSurveyCallingInterview | null> {
+    try {
+      logger.info('Updating CATI survey calling interview', { id, updatedBy });
+
+      // Check if interview exists
+      const existingInterview = await this.repository.findById(id);
+      if (!existingInterview) {
+        logger.warn(`Interview with ID ${id} not found`);
+        return null;
+      }
+
+      // Add updated_by if provided
+      const dataToUpdate = {
+        ...updateData,
+        ...(updatedBy && { updated_by: updatedBy })
+      };
+
+      const updatedInterview = await this.repository.update(id, dataToUpdate);
+
+      logger.info('Interview updated successfully', { id });
+
+      return updatedInterview;
+    } catch (error) {
+      logger.error('Error updating interview:', { id, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get teleform user statistics
+   * @param teleformUserId - Teleform user ID
+   * @returns Statistics including total count, AC details, and call status counts
+   */
+  async getTeleformUserStatistics(teleformUserId: number): Promise<ICatiTeleformUserStatistics> {
+    try {
+      logger.info('Getting teleform user statistics', { teleformUserId });
+
+      const statistics = await this.repository.getTeleformUserStatistics(teleformUserId);
+
+      logger.info('Teleform user statistics retrieved successfully', {
+        teleformUserId,
+        total_assigned_count: statistics.total_assigned_count,
+        ac_count: statistics.ac_detail.length
+      });
+
+      return statistics;
+    } catch (error) {
+      logger.error('Error getting teleform user statistics:', { teleformUserId, error });
       throw error;
     }
   }

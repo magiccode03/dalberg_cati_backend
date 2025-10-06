@@ -5,13 +5,23 @@
  */
 
 import { BaseRepository } from './base.repository';
+import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate, executeAnalyticsInsert } from '@/database/analytics';
 import { 
   IInterviewMastersRepository,
   IInterviewMaster,
   IInterviewMastersListResponse,
   IInterviewMastersQuery,
   IInterviewMasterStats,
-  IInterviewMasterDBResult
+  IInterviewMasterDBResult,
+  IInterviewMasterUpdateData,
+  IInterviewMasterUpdateResponse,
+  IInterviewMasterUpdateForm,
+  IEnumeratorUserDBResult,
+  IUserACAssignment,
+  IUserACAssignmentResult,
+  IBulkACAssignmentResponse,
+  IInterviewAssignedItem,
+  IInterviewAssignedListResponse
 } from '@/interfaces/interview-masters.interfaces';
 
 export class InterviewMastersRepository extends BaseRepository implements IInterviewMastersRepository {
@@ -46,18 +56,8 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
 
       const whereClause = this.buildWhereClause(whereConditions, []);
 
-      // Get total count
-      const countQuery = `
-        SELECT COUNT(*) as total 
-        FROM interviewer_user 
-        ${whereClause}
-      `;
-      
-      const countResult = await this.executeQueryOne<{ total: number }>(countQuery, params);
-      const total = countResult?.total || 0;
-
-      // Get paginated data
-      const dataQuery = `
+      // Get all users first (without pagination to get accurate count)
+      const allUsersQuery = `
         SELECT 
           id,
           fullname,
@@ -69,10 +69,25 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         FROM interviewer_user 
         ${whereClause}
         ORDER BY id ASC
-        ${this.buildLimitClause(limit, offset)}
       `;
 
-      const data = await this.executeQuery<IInterviewMasterDBResult>(dataQuery, params);
+      const allUsers = await this.executeQuery<IInterviewMasterDBResult>(allUsersQuery, params);
+
+      // Get all assigned user IDs from analytics database
+      const assignedUserIdsQuery = `
+        SELECT DISTINCT user_id 
+        FROM enumerator_user 
+        WHERE status = 1
+      `;
+      const assignedUserIds = await executeAnalyticsQuery<{ user_id: number }>(assignedUserIdsQuery);
+      const assignedUserIdSet = new Set(assignedUserIds.map(item => item.user_id));
+
+      // Filter out users with assigned ACs
+      const filteredUsers = allUsers.filter(user => !assignedUserIdSet.has(user.id));
+      const total = filteredUsers.length;
+
+      // Apply pagination to filtered results
+      const data = filteredUsers.slice(offset, offset + limit);
 
       // Transform data
       const transformedData: IInterviewMaster[] = data.map(item => ({
@@ -251,6 +266,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
     try {
       this.validateRequired(searchTerm, 'Search term');
 
+      // Get all matching users first
       const query = `
         SELECT 
           id,
@@ -263,13 +279,26 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         FROM interviewer_user 
         WHERE (fullname LIKE ? OR login_id LIKE ?)
         ORDER BY id ASC
-        LIMIT ?
       `;
 
       const searchPattern = `%${searchTerm}%`;
-      const results = await this.executeQuery<IInterviewMasterDBResult>(query, [searchPattern, searchPattern, limit]);
+      const allResults = await this.executeQuery<IInterviewMasterDBResult>(query, [searchPattern, searchPattern]);
 
-      const transformed: IInterviewMaster[] = results.map(item => ({
+      // Get all assigned user IDs from analytics database
+      const assignedUserIdsQuery = `
+        SELECT DISTINCT user_id 
+        FROM enumerator_user 
+        WHERE status = 1
+      `;
+      const assignedUserIds = await executeAnalyticsQuery<{ user_id: number }>(assignedUserIdsQuery);
+      const assignedUserIdSet = new Set(assignedUserIds.map(item => item.user_id));
+
+      // Filter out users with assigned ACs and apply limit
+      const filteredResults = allResults
+        .filter(user => !assignedUserIdSet.has(user.id))
+        .slice(0, limit);
+
+      const transformed: IInterviewMaster[] = filteredResults.map(item => ({
         id: item.id,
         fullname: item.fullname,
         login_id: item.login_id,
@@ -279,11 +308,377 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         updated_at: item.updated_at
       }));
 
-      this.logInfo('searchInterviewMasters', `Found ${results.length} interview masters for search: ${searchTerm}`);
+      this.logInfo('searchInterviewMasters', `Found ${filteredResults.length} interview masters for search: ${searchTerm}`);
       return transformed;
 
     } catch (error) {
       this.logError('searchInterviewMasters', error, { searchTerm, limit });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interview master data for update form (includes AC assignments)
+   */
+  async getInterviewMasterForUpdate(user_id: number): Promise<IInterviewMasterUpdateForm | null> {
+    try {
+      this.validateId(user_id, 'User ID');
+
+      // Get basic user data from main database
+      const userQuery = `
+        SELECT 
+          id,
+          fullname,
+          login_id,
+          total_data_submitted,
+          is_active,
+          updated_at
+        FROM interviewer_user 
+        WHERE id = ?
+      `;
+
+      const userResult = await this.executeQueryOne<IInterviewMasterDBResult>(userQuery, [user_id]);
+
+      if (!userResult) {
+        this.logInfo('getInterviewMasterForUpdate', `Interview master not found with user_id: ${user_id}`);
+        return null;
+      }
+
+      // Get assigned ACs from analytics database
+      const assignedACsQuery = `
+        SELECT ac_code 
+        FROM enumerator_user 
+        WHERE user_id = ? AND status = 1
+        ORDER BY ac_code ASC
+      `;
+
+      const assignedACs = await executeAnalyticsQuery<{ ac_code: number }>(assignedACsQuery, [user_id]);
+      const assigned_ac = assignedACs.map(item => item.ac_code);
+
+      const result: IInterviewMasterUpdateForm = {
+        user_id: userResult.id,
+        fullname: userResult.fullname,
+        login_id: userResult.login_id,
+        total_data_submitted: userResult.total_data_submitted,
+        is_active: Boolean(userResult.is_active),
+        assigned_ac,
+        updated_at: userResult.updated_at
+      };
+
+      this.logInfo('getInterviewMasterForUpdate', `Retrieved interview master for update: ${userResult.fullname}`, { 
+        user_id, 
+        assigned_ac_count: assigned_ac.length 
+      });
+      return result;
+
+    } catch (error) {
+      this.logError('getInterviewMasterForUpdate', error, { user_id });
+      throw error;
+    }
+  }
+
+  /**
+   * Update interview master data and AC assignments
+   */
+  async updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData): Promise<IInterviewMasterUpdateResponse> {
+    try {
+      this.validateId(user_id, 'User ID');
+
+      // Check if user exists
+      const userExists = await this.executeQueryOne<{ id: number }>(
+        'SELECT id FROM interviewer_user WHERE id = ?', 
+        [user_id]
+      );
+
+      if (!userExists) {
+        throw new Error('Interview master not found');
+      }
+
+      // Update basic user data if provided
+      const updateFields: string[] = [];
+      const updateParams: any[] = [];
+
+      if (updateData.fullname !== undefined) {
+        updateFields.push('fullname = ?');
+        updateParams.push(updateData.fullname);
+      }
+
+      if (updateData.login_id !== undefined) {
+        updateFields.push('login_id = ?');
+        updateParams.push(updateData.login_id);
+      }
+
+      if (updateData.total_data_submitted !== undefined) {
+        updateFields.push('total_data_submitted = ?');
+        updateParams.push(updateData.total_data_submitted);
+      }
+
+      if (updateData.is_active !== undefined) {
+        updateFields.push('is_active = ?');
+        updateParams.push(updateData.is_active);
+      }
+
+      if (updateFields.length > 0) {
+        updateFields.push('updated_at = NOW()');
+        updateParams.push(user_id);
+
+        const updateQuery = `
+          UPDATE interviewer_user 
+          SET ${updateFields.join(', ')} 
+          WHERE id = ?
+        `;
+
+        await this.executeUpdate(updateQuery, updateParams);
+      }
+
+      // Handle AC assignments if provided
+      if (updateData.assigned_ac !== undefined) {
+        // Step 1: Deactivate all existing AC assignments
+        await executeAnalyticsUpdate(
+          'UPDATE enumerator_user SET status = 0 WHERE user_id = ?',
+          [user_id]
+        );
+
+        // Step 2: Insert/Update new AC assignments
+        if (updateData.assigned_ac.length > 0) {
+          // Get user details for username
+          const userDetails = await this.executeQueryOne<{ fullname: string }>(
+            'SELECT fullname FROM interviewer_user WHERE id = ?',
+            [user_id]
+          );
+
+          const username = userDetails?.fullname || `user_${user_id}`;
+          const agency_id = 1; // Default agency ID, can be made configurable
+
+          for (const ac_code of updateData.assigned_ac) {
+            // Check if record exists
+            const existingRecord = await executeAnalyticsQueryOne<IEnumeratorUserDBResult>(
+              'SELECT id FROM enumerator_user WHERE user_id = ? AND ac_code = ?',
+              [user_id, ac_code]
+            );
+
+            if (existingRecord) {
+              // Update existing record
+              await executeAnalyticsUpdate(
+                'UPDATE enumerator_user SET status = 1 WHERE user_id = ? AND ac_code = ?',
+                [user_id, ac_code]
+              );
+            } else {
+              // Insert new record without timestamp columns
+              await executeAnalyticsInsert(
+                `INSERT INTO enumerator_user (
+                  username, user_id, agency_id, ac_code, status
+                ) VALUES (?, ?, ?, ?, 1)`,
+                [username, user_id, agency_id, ac_code]
+              );
+            }
+          }
+        }
+      }
+
+      // Get updated data
+      const updatedData = await this.getInterviewMasterForUpdate(user_id);
+      if (!updatedData) {
+        throw new Error('Failed to retrieve updated interview master data');
+      }
+
+      const result: IInterviewMasterUpdateResponse = {
+        user_id: updatedData.user_id,
+        fullname: updatedData.fullname,
+        login_id: updatedData.login_id,
+        total_data_submitted: updatedData.total_data_submitted,
+        is_active: updatedData.is_active,
+        assigned_ac: updatedData.assigned_ac,
+        updated_at: updatedData.updated_at
+      };
+
+      this.logInfo('updateInterviewMaster', `Updated interview master: ${result.fullname}`, {
+        user_id,
+        updated_fields: Object.keys(updateData),
+        assigned_ac_count: result.assigned_ac.length
+      });
+
+      return result;
+
+    } catch (error) {
+      this.logError('updateInterviewMaster', error, { user_id, updateData });
+      throw error;
+    }
+  }
+
+  /**
+   * Bulk assign ACs to multiple users
+   */
+  async bulkAssignACs(userAssignments: IUserACAssignment[]): Promise<IBulkACAssignmentResponse> {
+    try {
+      const results: IUserACAssignmentResult[] = [];
+      let successfulAssignments = 0;
+      let failedAssignments = 0;
+
+      for (const assignment of userAssignments) {
+        try {
+          const { user_id, assigned_ac } = assignment;
+
+          // Check if user exists
+          const userExists = await this.executeQueryOne<{ id: number, fullname: string }>(
+            'SELECT id, fullname FROM interviewer_user WHERE id = ?', 
+            [user_id]
+          );
+
+          if (!userExists) {
+            results.push({
+              user_id,
+              fullname: `User ${user_id}`,
+              success: false,
+              assigned_ac: [],
+              error: 'User not found'
+            });
+            failedAssignments++;
+            continue;
+          }
+
+          // Deactivate all existing AC assignments for this user
+          await executeAnalyticsUpdate(
+            'UPDATE enumerator_user SET status = 0 WHERE user_id = ?',
+            [user_id]
+          );
+
+          // Insert/Update new AC assignments
+          if (assigned_ac.length > 0) {
+            const username = userExists.fullname;
+            const agency_id = 1; // Default agency ID
+
+            for (const ac_code of assigned_ac) {
+              // Check if record exists
+              const existingRecord = await executeAnalyticsQueryOne<IEnumeratorUserDBResult>(
+                'SELECT id FROM enumerator_user WHERE user_id = ? AND ac_code = ?',
+                [user_id, ac_code]
+              );
+
+              if (existingRecord) {
+                // Update existing record
+                await executeAnalyticsUpdate(
+                  'UPDATE enumerator_user SET status = 1 WHERE user_id = ? AND ac_code = ?',
+                  [user_id, ac_code]
+                );
+              } else {
+                // Insert new record
+                await executeAnalyticsInsert(
+                  `INSERT INTO enumerator_user (
+                    username, user_id, agency_id, ac_code, status
+                  ) VALUES (?, ?, ?, ?, 1)`,
+                  [username, user_id, agency_id, ac_code]
+                );
+              }
+            }
+          }
+
+          results.push({
+            user_id,
+            fullname: userExists.fullname,
+            success: true,
+            assigned_ac
+          });
+          successfulAssignments++;
+
+        } catch (error) {
+          results.push({
+            user_id: assignment.user_id,
+            fullname: `User ${assignment.user_id}`,
+            success: false,
+            assigned_ac: [],
+            error: error instanceof Error ? error.message : 'Unknown error'
+          });
+          failedAssignments++;
+        }
+      }
+
+      const response: IBulkACAssignmentResponse = {
+        total_processed: userAssignments.length,
+        successful_assignments: successfulAssignments,
+        failed_assignments: failedAssignments,
+        results
+      };
+
+      this.logInfo('bulkAssignACs', `Bulk AC assignment completed`, {
+        total_processed: response.total_processed,
+        successful: response.successful_assignments,
+        failed: response.failed_assignments
+      });
+
+      return response;
+
+    } catch (error) {
+      this.logError('bulkAssignACs', error, { userAssignments });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interview assigned list with AC assignments
+   */
+  async getInterviewAssignedList(): Promise<IInterviewAssignedListResponse> {
+    try {
+      this.logInfo('getInterviewAssignedList', 'Starting to fetch interview assigned list');
+
+      // Get all active interviewers from main database
+      const usersQuery = `
+        SELECT 
+          id,
+          fullname,
+          login_id
+        FROM interviewer_user 
+        WHERE is_active = 1
+        ORDER BY id ASC
+      `;
+
+      const users = await this.executeQuery<{ id: number; fullname: string; login_id: string }>(usersQuery);
+
+      // Get all AC assignments from analytics database
+      const assignedACsQuery = `
+        SELECT 
+          user_id,
+          ac_code
+        FROM enumerator_user 
+        WHERE status = 1
+        ORDER BY user_id ASC, ac_code ASC
+      `;
+
+      const assignedACs = await executeAnalyticsQuery<{ user_id: number; ac_code: number }>(assignedACsQuery);
+
+      // Group AC assignments by user_id
+      const acAssignmentsByUser: { [key: number]: number[] } = {};
+      assignedACs.forEach(assignment => {
+        if (!acAssignmentsByUser[assignment.user_id]) {
+          acAssignmentsByUser[assignment.user_id] = [];
+        }
+        acAssignmentsByUser[assignment.user_id].push(assignment.ac_code);
+      });
+
+      // Build the response data - only include users with assigned ACs
+      const data: IInterviewAssignedItem[] = users
+        .map(user => ({
+          user_id: user.id,
+          fullname: user.fullname,
+          login_id: user.login_id,
+          assigned_ac: acAssignmentsByUser[user.id] || []
+        }))
+        .filter(user => user.assigned_ac.length > 0); // Only users with assigned ACs
+
+      const response: IInterviewAssignedListResponse = {
+        total: data.length,
+        data
+      };
+
+      this.logInfo('getInterviewAssignedList', `Retrieved interview assigned list`, {
+        total_users_with_assignments: response.total,
+        total_active_users: users.length
+      });
+
+      return response;
+
+    } catch (error) {
+      this.logError('getInterviewAssignedList', error);
       throw error;
     }
   }

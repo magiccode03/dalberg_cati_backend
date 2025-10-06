@@ -18,7 +18,7 @@ export class JWTService extends BaseService implements IJWTService {
     
     this.accessTokenSecret = process.env.JWT_SECRET || 'your-secret-key';
     this.refreshTokenSecret = process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-key';
-    this.accessTokenExpiry = process.env.JWT_EXPIRY || '1h';
+    this.accessTokenExpiry = process.env.JWT_EXPIRES_IN || process.env.JWT_EXPIRY || '30d';
     this.refreshTokenExpiry = process.env.JWT_REFRESH_EXPIRY || '7d';
 
     this.logInfo('JWT Service initialized', {

@@ -69,6 +69,92 @@ export interface IInterviewMastersRepository {
 }
 
 /**
+ * Interview Master update data interface
+ */
+export interface IInterviewMasterUpdateData {
+  fullname?: string;
+  login_id?: string;
+  total_data_submitted?: number;
+  is_active?: boolean;
+  assigned_ac?: number[];
+}
+
+/**
+ * Interview Master update response interface
+ */
+export interface IInterviewMasterUpdateResponse {
+  user_id: number;
+  fullname: string;
+  login_id: string;
+  total_data_submitted: number;
+  is_active: boolean;
+  assigned_ac: number[];
+  updated_at: string;
+}
+
+/**
+ * Interview Master update form data interface (GET response)
+ */
+export interface IInterviewMasterUpdateForm {
+  user_id: number;
+  fullname: string;
+  login_id: string;
+  total_data_submitted: number;
+  is_active: boolean;
+  assigned_ac: number[];
+  updated_at: string;
+}
+
+/**
+ * Enumerator User database result interface
+ */
+export interface IEnumeratorUserDBResult {
+  id: number;
+  username: string;
+  user_id: number;
+  agency_id: number;
+  ac_code: number;
+  status: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Interview Masters repository interface
+ */
+export interface IUserACAssignment {
+  user_id: number;
+  assigned_ac: number[];
+}
+
+export interface IUserACAssignmentResult {
+  user_id: number;
+  fullname: string;
+  success: boolean;
+  assigned_ac: number[];
+  error?: string;
+}
+
+export interface IBulkACAssignmentResponse {
+  total_processed: number;
+  successful_assignments: number;
+  failed_assignments: number;
+  results: IUserACAssignmentResult[];
+}
+
+export interface IInterviewMastersRepository {
+  getInterviewMasters(query: IInterviewMastersQuery): Promise<IInterviewMastersListResponse>;
+  getInterviewMasterById(id: number): Promise<IInterviewMaster | null>;
+  getInterviewMasterByLoginId(login_id: string): Promise<IInterviewMaster | null>;
+  getInterviewMasterStats(): Promise<IInterviewMasterStats>;
+  searchInterviewMasters(searchTerm: string, limit?: number): Promise<IInterviewMaster[]>;
+  getInterviewMasterForUpdate(user_id: number): Promise<IInterviewMasterUpdateForm | null>;
+  updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData): Promise<IInterviewMasterUpdateResponse>;
+  bulkAssignACs(userAssignments: IUserACAssignment[]): Promise<IBulkACAssignmentResponse>;
+  getInterviewAssignedList(): Promise<IInterviewAssignedListResponse>;
+}
+
+/**
  * Interview Masters service interface
  */
 export interface IInterviewMastersService {
@@ -77,4 +163,26 @@ export interface IInterviewMastersService {
   getInterviewMasterByLoginId(login_id: string): Promise<IInterviewMaster | null>;
   getInterviewMasterStats(): Promise<IInterviewMasterStats>;
   searchInterviewMasters(searchTerm: string, limit?: number): Promise<IInterviewMaster[]>;
+  getInterviewMasterForUpdate(user_id: number): Promise<IInterviewMasterUpdateForm | null>;
+  updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData): Promise<IInterviewMasterUpdateResponse>;
+  bulkAssignACs(userAssignments: IUserACAssignment[]): Promise<IBulkACAssignmentResponse>;
+  getInterviewAssignedList(): Promise<IInterviewAssignedListResponse>;
+}
+
+/**
+ * Interface for interview assigned list item
+ */
+export interface IInterviewAssignedItem {
+  user_id: number;
+  fullname: string;
+  login_id: string;
+  assigned_ac: number[];
+}
+
+/**
+ * Interface for interview assigned list response
+ */
+export interface IInterviewAssignedListResponse {
+  total: number;
+  data: IInterviewAssignedItem[];
 }

@@ -25,6 +25,7 @@ import analyticsRoutes from '@/routes/analytics.routes';
 import pollingStationDynamicRoutes from '@/routes/polling-station-dynamic.routes';
 import catiAcDetailRoutes from '@/routes/cati-ac-detail.routes';
 import catiSurveyCallingInterviewRoutes from '@/routes/cati-survey-calling-interview.routes';
+import telecallerPerformanceRoutes from '@/routes/telecaller-performance.routes';
 import teleformUserRoutes from '@/routes/teleform-user.routes';
 import webhookRoutes from '@/routes/webhook.routes';
 import clickToCallRoutes from '@/routes/click-to-call.routes';
@@ -121,6 +122,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/polling-station-dynamic', pollingStationDynamicRoutes); // PRIMARY USED IN PMT DASHBOARD - Polling Station Dynamic Management
     app.use('/api/cati/ac-details', catiAcDetailRoutes); // CATI Database - AC Details Management
     app.use('/api/cati/interviews', catiSurveyCallingInterviewRoutes); // CATI Database - Survey Calling Interview Management
+    app.use('/api/cati/telecaller-performance', telecallerPerformanceRoutes); // CATI Database - Telecaller Performance Metrics
     app.use('/api/teleform-users', teleformUserRoutes); // CATI Database - Teleform User Management
     app.use('/api/webhooks', webhookRoutes); // Deepcall Webhook Integration - Call Reports and Verification
     app.use('/api/click-to-call', clickToCallRoutes); // Sarv Click-to-Call Integration - Phone Call Management

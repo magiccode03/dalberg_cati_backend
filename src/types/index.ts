@@ -15,6 +15,8 @@ export interface User {
   created_at: Date;
   updated_at: Date;
   password?: string;
+  mobile?: string | null;
+  agency?: number | null;
   role?: {
     id: number;
     name: string;
