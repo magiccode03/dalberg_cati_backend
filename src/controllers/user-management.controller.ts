@@ -239,7 +239,7 @@ export class UserManagementController {
    * /api/users:
    *   post:
    *     summary: Create new user
-   *     description: Create a new user. Super Admin can create any role, PPM and DQM can only create SS role users.
+   *     description: Create a new user. Super Admin, Portal Admin, and Admin can create any role. PPM and DQM can only create SS role users.
    *     tags: [User Management]
    *     security:
    *       - bearerAuth: []
@@ -286,14 +286,20 @@ export class UserManagementController {
    */
   public createUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      // Check if user has permission to create users (Super Admin, PPM, or DQM)
-      const allowedRoles = ['super_admin', 'ppm', 'dqm'];
-      if (!req.user || !allowedRoles.includes(req.user.role?.name || '')) {
-        return ResponseHelper.forbidden(res, MessageHelper.getError('USER', 'INSUFFICIENT_PERMISSIONS'));
+      // Check if user has permission to create users (Super Admin, Portal Admin, PPM, or DQM)
+      const adminRoles = ['super_admin', 'portal_admin', 'admin'];
+      const limitedRoles = ['ppm', 'dqm'];
+      const allAllowedRoles = [...adminRoles, ...limitedRoles];
+      
+      const currentUserRole = req.user?.role?.name || '';
+      
+      if (!req.user || !allAllowedRoles.includes(currentUserRole)) {
+        return ResponseHelper.forbidden(res, `Insufficient permissions. Current role: ${currentUserRole || 'none'}`);
       }
 
       // If user is PPM or DQM, they can only create SS role users
-      if (['ppm', 'dqm'].includes(req.user.role?.name || '')) {
+      // Super Admin, Portal Admin, and Admin can create any role users
+      if (limitedRoles.includes(currentUserRole)) {
         // First, we need to check what role they're trying to create
         const { roleId } = req.body;
         
@@ -301,10 +307,21 @@ export class UserManagementController {
         const roleService = container.get<RoleService>('RoleService');
         const targetRole = await roleService.getRoleById(roleId);
         
-        if (!targetRole || targetRole.name !== 'ss') {
-          return ResponseHelper.forbidden(res, 'PPM and DQM users can only create SS (Survey Specialist) role users');
+        if (!targetRole) {
+          return ResponseHelper.badRequest(res, `Target role with ID ${roleId} not found`);
+        }
+        
+        if (targetRole.name !== 'ss') {
+          return ResponseHelper.forbidden(
+            res, 
+            `PPM and DQM users can only create SS (Survey Specialist) role users. Attempted to create: ${targetRole.name} (${targetRole.displayName})`
+          );
         }
       }
+      
+      // Admin roles (super_admin, portal_admin, admin) can create any role users
+      // Log for debugging
+      console.log(`User ${currentUserRole} creating user with roleId: ${req.body.roleId}`);
 
       const newUser = await this.userService.createUser(
         req.body as RegisterUserDto, 
@@ -322,7 +339,7 @@ export class UserManagementController {
    * /api/users/{id}:
    *   put:
    *     summary: Update user
-   *     description: Update user information. Super Admin can update any user, PPM and DQM can only update SS role users.
+   *     description: Update user information. Super Admin, Portal Admin, and Admin can update any user. PPM and DQM can only update SS role users.
    *     tags: [User Management]
    *     security:
    *       - bearerAuth: []
@@ -382,14 +399,18 @@ export class UserManagementController {
    */
   public updateUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      // Check if user has permission to update users (Super Admin, PPM, or DQM)
-      const allowedRoles = ['super_admin', 'ppm', 'dqm'];
-      if (!req.user || !allowedRoles.includes(req.user.role?.name || '')) {
+      // Check if user has permission to update users (Super Admin, Portal Admin, PPM, or DQM)
+      const adminRoles = ['super_admin', 'portal_admin', 'admin'];
+      const limitedRoles = ['ppm', 'dqm'];
+      const allAllowedRoles = [...adminRoles, ...limitedRoles];
+      
+      if (!req.user || !allAllowedRoles.includes(req.user.role?.name || '')) {
         return ResponseHelper.forbidden(res, MessageHelper.getError('USER', 'INSUFFICIENT_PERMISSIONS'));
       }
 
       // If user is PPM or DQM, they can only update SS role users
-      if (['ppm', 'dqm'].includes(req.user.role?.name || '')) {
+      // Super Admin, Portal Admin, and Admin can update any role users
+      if (limitedRoles.includes(req.user.role?.name || '')) {
         const { id } = req.params;
         
         // Get the target user to check their role
@@ -481,9 +502,12 @@ export class UserManagementController {
    */
   public deleteUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      // Check if user has permission to delete users (Super Admin, PPM, or DQM)
-      const allowedRoles = ['super_admin', 'ppm', 'dqm'];
-      if (!req.user || !allowedRoles.includes(req.user.role?.name || '')) {
+      // Check if user has permission to delete users (Super Admin, Portal Admin, PPM, or DQM)
+      const adminRoles = ['super_admin', 'portal_admin', 'admin'];
+      const limitedRoles = ['ppm', 'dqm'];
+      const allAllowedRoles = [...adminRoles, ...limitedRoles];
+      
+      if (!req.user || !allAllowedRoles.includes(req.user.role?.name || '')) {
         return ResponseHelper.forbidden(res, MessageHelper.getError('USER', 'INSUFFICIENT_PERMISSIONS'));
       }
 
@@ -495,7 +519,8 @@ export class UserManagementController {
       }
 
       // If user is PPM or DQM, they can only delete SS role users
-      if (['ppm', 'dqm'].includes(req.user.role?.name || '')) {
+      // Super Admin, Portal Admin, and Admin can delete any role users
+      if (limitedRoles.includes(req.user.role?.name || '')) {
         // Get the target user to check their role
         const targetUser = await this.userService.getUserById(Number(id));
         if (!targetUser) {
