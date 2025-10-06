@@ -576,7 +576,11 @@ export class InterviewMastersController {
         assigned_ac: updateDto.assigned_ac
       };
 
-      const result = await this.interviewMastersService.updateInterviewMaster(user_id, updateData);
+      // Get the logged-in user's agency ID for update operations
+      const userAgencyId = req.user?.agency;
+      const agencyIdForAssignment = userAgencyId || req.user?.id;
+      
+      const result = await this.interviewMastersService.updateInterviewMaster(user_id, updateData, agencyIdForAssignment);
 
       ResponseHelper.success(res, result, 'Interview master AC assignments updated successfully');
 
@@ -760,6 +764,13 @@ export class InterviewMastersController {
         return;
       }
 
+      // Get the logged-in user's agency ID
+      const userAgencyId = req.user?.agency;
+      
+      // If user has no agency, use their own user ID for assignment
+      // This allows admin/super admin users to assign ACs with their own ID
+      const agencyIdForAssignment = userAgencyId || req.user?.id;
+
       const assignmentDto = plainToClass(SingleUserACAssignmentDto, req.body);
       
       // Validate request body
@@ -777,7 +788,7 @@ export class InterviewMastersController {
         assigned_ac: assignmentDto.assigned_ac
       };
 
-      const result = await this.interviewMastersService.updateInterviewMaster(user_id, updateData);
+      const result = await this.interviewMastersService.updateInterviewMaster(user_id, updateData, agencyIdForAssignment);
 
       ResponseHelper.success(res, result, 'AC assignments updated successfully');
 
@@ -847,7 +858,12 @@ export class InterviewMastersController {
    */
   async getInterviewAssignedList(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
-      const result = await this.interviewMastersService.getInterviewAssignedList();
+      // Get the logged-in user's agency ID
+      const userAgencyId = req.user?.agency;
+      
+      // If user has no agency, show all records (for admin/super admin users)
+      // If user has agency, filter by their agency
+      const result = await this.interviewMastersService.getInterviewAssignedList(userAgencyId);
 
       ResponseHelper.success(res, result, 'Interview assigned list retrieved successfully');
 

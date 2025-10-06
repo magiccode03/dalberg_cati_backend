@@ -380,7 +380,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
   /**
    * Update interview master data and AC assignments
    */
-  async updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData): Promise<IInterviewMasterUpdateResponse> {
+  async updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData, agencyId?: number): Promise<IInterviewMasterUpdateResponse> {
     try {
       this.validateId(user_id, 'User ID');
 
@@ -448,7 +448,13 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
           );
 
           const username = userDetails?.fullname || `user_${user_id}`;
-          const agency_id = 1; // Default agency ID, can be made configurable
+          const agency_id = agencyId || 1; // Use provided agency ID or default to 1
+          
+          this.logInfo('updateInterviewMaster', `Using agency_id: ${agency_id} for user_id: ${user_id}`, {
+            providedAgencyId: agencyId,
+            finalAgencyId: agency_id,
+            username
+          });
 
           for (const ac_code of updateData.assigned_ac) {
             // Check if record exists
@@ -458,10 +464,10 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
             );
 
             if (existingRecord) {
-              // Update existing record
+              // Update existing record with new agency_id
               await executeAnalyticsUpdate(
-                'UPDATE enumerator_user SET status = 1 WHERE user_id = ? AND ac_code = ?',
-                [user_id, ac_code]
+                'UPDATE enumerator_user SET status = 1, agency_id = ? WHERE user_id = ? AND ac_code = ?',
+                [agency_id, user_id, ac_code]
               );
             } else {
               // Insert new record without timestamp columns
@@ -615,11 +621,11 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
   }
 
   /**
-   * Get interview assigned list with AC assignments
+   * Get interview assigned list with AC assignments filtered by agency
    */
-  async getInterviewAssignedList(): Promise<IInterviewAssignedListResponse> {
+  async getInterviewAssignedList(agencyId?: number): Promise<IInterviewAssignedListResponse> {
     try {
-      this.logInfo('getInterviewAssignedList', 'Starting to fetch interview assigned list');
+      this.logInfo('getInterviewAssignedList', 'Starting to fetch interview assigned list', { agencyId });
 
       // Get all active interviewers from main database
       const usersQuery = `
@@ -634,17 +640,37 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
 
       const users = await this.executeQuery<{ id: number; fullname: string; login_id: string }>(usersQuery);
 
-      // Get all AC assignments from analytics database
-      const assignedACsQuery = `
-        SELECT 
-          user_id,
-          ac_code
-        FROM enumerator_user 
-        WHERE status = 1
-        ORDER BY user_id ASC, ac_code ASC
-      `;
+      // Get AC assignments from analytics database, filtered by agency (if provided)
+      let assignedACsQuery: string;
+      let queryParams: any[];
 
-      const assignedACs = await executeAnalyticsQuery<{ user_id: number; ac_code: number }>(assignedACsQuery);
+      if (agencyId) {
+        // Filter by specific agency
+        assignedACsQuery = `
+          SELECT 
+            eu.user_id,
+            eu.ac_code
+          FROM enumerator_user eu
+          INNER JOIN master_ac ma ON eu.ac_code = ma.ac_code
+          WHERE eu.status = 1 
+          AND ma.agency_id = ?
+          ORDER BY eu.user_id ASC, eu.ac_code ASC
+        `;
+        queryParams = [agencyId];
+      } else {
+        // Show all records (for admin/super admin users)
+        assignedACsQuery = `
+          SELECT 
+            eu.user_id,
+            eu.ac_code
+          FROM enumerator_user eu
+          WHERE eu.status = 1
+          ORDER BY eu.user_id ASC, eu.ac_code ASC
+        `;
+        queryParams = [];
+      }
+
+      const assignedACs = await executeAnalyticsQuery<{ user_id: number; ac_code: number }>(assignedACsQuery, queryParams);
 
       // Group AC assignments by user_id
       const acAssignmentsByUser: { [key: number]: number[] } = {};
@@ -671,6 +697,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
       };
 
       this.logInfo('getInterviewAssignedList', `Retrieved interview assigned list`, {
+        agencyId,
         total_users_with_assignments: response.total,
         total_active_users: users.length
       });
