@@ -59,6 +59,7 @@ export class DropdownRepository {
       const query = `
         SELECT ac_code, ac_name 
         FROM master_ac 
+        WHERE ac_code != 0
         ORDER BY ac_code ASC
       `;
       
