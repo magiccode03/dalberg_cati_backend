@@ -623,9 +623,9 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
   /**
    * Get interview assigned list with AC assignments filtered by agency or user ID
    */
-  async getInterviewAssignedList(agencyId?: number, userId?: number): Promise<IInterviewAssignedListResponse> {
+  async getInterviewAssignedList(agencyId?: number, userId?: number, isPpmUser?: boolean): Promise<IInterviewAssignedListResponse> {
     try {
-      this.logInfo('getInterviewAssignedList', 'Starting to fetch interview assigned list', { agencyId, userId });
+      this.logInfo('getInterviewAssignedList', 'Starting to fetch interview assigned list', { agencyId, userId, isPpmUser });
 
       // Get all active interviewers from main database
       const usersQuery = `
@@ -644,8 +644,21 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
       let assignedACsQuery: string;
       let queryParams: any[];
 
-      if (agencyId) {
+      if (isPpmUser) {
+        // PPM users see all records regardless of agency or user
+        assignedACsQuery = `
+          SELECT 
+            eu.user_id,
+            eu.ac_code
+          FROM enumerator_user eu
+          WHERE eu.status = 1
+          ORDER BY eu.user_id ASC, eu.ac_code ASC
+        `;
+        queryParams = [];
+      } else if (agencyId) {
         // Filter by specific agency (for agency users)
+        // Show records where the AC belongs to the agency AND the assignment was made by agency users
+        // Agency users use their agency_id as the assignment agency_id
         assignedACsQuery = `
           SELECT 
             eu.user_id,
@@ -654,11 +667,14 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
           INNER JOIN master_ac ma ON eu.ac_code = ma.ac_code
           WHERE eu.status = 1 
           AND ma.agency_id = ?
+          AND eu.agency_id = ?
           ORDER BY eu.user_id ASC, eu.ac_code ASC
         `;
-        queryParams = [agencyId];
+        queryParams = [agencyId, agencyId];
       } else if (userId) {
         // Filter by user ID (for admin users without agency)
+        // Show records where the assignment was made by this specific admin user
+        // Admin users use user_id + 1000 as the assignment agency_id
         assignedACsQuery = `
           SELECT 
             eu.user_id,
@@ -668,7 +684,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
           AND eu.agency_id = ?
           ORDER BY eu.user_id ASC, eu.ac_code ASC
         `;
-        queryParams = [userId];
+        queryParams = [userId + 1000];
       } else {
         // Show all records (fallback)
         assignedACsQuery = `
@@ -711,6 +727,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
       this.logInfo('getInterviewAssignedList', `Retrieved interview assigned list`, {
         agencyId,
         userId,
+        isPpmUser,
         total_users_with_assignments: response.total,
         total_active_users: users.length
       });
