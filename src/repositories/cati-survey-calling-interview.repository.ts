@@ -89,10 +89,12 @@ export class CatiSurveyCallingInterviewRepository {
       q7_12: row.q7_12,
       q7_13: row.q7_13,
       q7_44: row.q7_44,
+      q7_55: row.q7_55,
       q7_99: row.q7_99,
       q7_other: row.q7_other,
       
       // Survey questions q8 series
+      q8_2: row.q8_2,
       q8_3: row.q8_3,
       q8_4: row.q8_4,
       q8_5: row.q8_5,
@@ -123,6 +125,8 @@ export class CatiSurveyCallingInterviewRepository {
       q9_13: row.q9_13,
       q9_44: row.q9_44,
       q9_99: row.q9_99,
+      q9_ind: row.q9_ind,
+      q9_other: row.q9_other,
       
       // Survey questions q10 series
       q10_1: row.q10_1,
@@ -141,6 +145,7 @@ export class CatiSurveyCallingInterviewRepository {
       q10_14: row.q10_14,
       q10_44: row.q10_44,
       q10_99: row.q10_99,
+      q10_other: row.q10_other,
       
       // Additional questions
       q8a: row.q8a,
@@ -839,6 +844,44 @@ export class CatiSurveyCallingInterviewRepository {
   }
 
   /**
+   * Valid columns in cati_survey_calling_interview table
+   * Used to filter out invalid column names from updates
+   */
+  private readonly VALID_COLUMNS = new Set([
+    'survey_data_id', 'agency_id', 'supervisor_id', 'teleform_user_id', 'generate_date',
+    'track', 'calling_group', 'priority', 'status', 'ac_code', 'part_no', 'phone',
+    'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'callid',
+    'starttime', 'endtime', 'survey_complete_date', 'q_call_status', 'q_consent',
+    'q_age', 'q_locality', 'q_register_voter', 'q_gender',
+    'q1_1', 'q1_2', 'q1_3', 'q1_4', 'q1_5', 'q1_44', 'q1_other',
+    'q2', 'q2_other', 'q3', 'q3_other', 'q4', 'q5', 'q6',
+    'q7_3', 'q7_4', 'q7_5', 'q7_6', 'q7_7', 'q7_8', 'q7_10', 'q7_11', 'q7_12', 'q7_13', 'q7_44', 'q7_55', 'q7_99', 'q7_other',
+    'q8_2', 'q8_3', 'q8_4', 'q8_5', 'q8_7', 'q8_9', 'q8_10', 'q8_11', 'q8_12', 'q8_13', 'q8_14', 'q8_44', 'q8_99', 'q8_other',
+    'q8a', 'q8b', 'q8c',
+    'q9_1', 'q9_2', 'q9_3', 'q9_4', 'q9_5', 'q9_6', 'q9_7', 'q9_8', 'q9_9', 'q9_10', 'q9_11', 'q9_12', 'q9_13', 'q9_44', 'q9_99',
+    'q10_1', 'q10_2', 'q10_3', 'q10_4', 'q10_5', 'q10_6', 'q10_7', 'q10_8', 'q10_9', 'q10_10', 'q10_11', 'q10_12', 'q10_13', 'q10_14', 'q10_44', 'q10_99',
+    'q30a_1_1', 'q30a_1_2', 'q30a_1_3', 'q30a_1_4', 'q30a_1_5', 'q30a_1_other',
+    'q30a_2_1', 'q30a_2_2', 'q30a_2_3', 'q30a_2_4', 'q30a_2_5', 'q30a_2_other',
+    'q30a_3_1', 'q30a_3_2', 'q30a_3_3', 'q30a_3_4', 'q30a_3_5', 'q30a_3_other',
+    'q30a_4_1', 'q30a_4_2', 'q30a_4_3', 'q30a_4_4', 'q30a_4_5', 'q30a_4_other',
+    'q11', 'q11_other', 'q12', 'q12_other', 'q13', 'q13_other', 'q13_a', 'q13_a_other',
+    'q14', 'q14_other', 'q15', 'q15_other',
+    'q_religion', 'q_religion_other', 'q_social_category', 'q_caste_jati', 'q_caste_jati_other',
+    'q_female_education', 'resp_education', 'q_occupation', 'q_future_contact', 'q_interview_status',
+    'cloud_api_id', 'calling_request_id', 'invalid_phone', 'invalid_phone_verify_by',
+    'invalid_phone_verify_date', 'reject_reason', 'reject_date', 'recomplete', 'recomplete_date',
+    'recomplete_by', 'pre_survey_calling_id', 're_sent_for_calling',
+    'qc_teleform_user_id', 'qc', 'qc_assign_date', 'qc_q_intro', 'qc_q12', 'qc_q11',
+    'qc_q16', 'qc_q14', 'qc_q28', 'qc_remark', 'qc_complete_date', 'qc_status',
+    're_qc_teleform_user_id', 're_qc', 're_qc_assign_date', 're_qc_q_intro', 're_qc_q12',
+    're_qc_q11', 're_qc_q16', 're_qc_q14', 're_qc_q28', 're_qc_remark', 're_qc_complete_date', 're_qc_status',
+    'weight', 'non_weight', 'created_at', 'created_by', 'updated_at', 'updated_by',
+    'form_duration_seconds', 'language_used', 'user_timezone', 'user_localdatetime',
+    'final_submit', 'number_status', 'call_not_ring', 'call_ring_status', 'call_reschedule_datetime',
+    'q5_ind', 'q6_oth', 'q6_ind', 'q7_oth', 'q7_ind', 'q8_ind', 'q9_ind', 'q10_other', 'q19_oth', 'response'
+  ]);
+
+  /**
    * Update interview by ID
    * @param id - Interview ID
    * @param data - Partial interview data to update
@@ -851,6 +894,7 @@ export class CatiSurveyCallingInterviewRepository {
       // Build SET clause dynamically based on provided fields
       const updateFields: string[] = [];
       const values: any[] = [];
+      const skippedFields: string[] = [];
 
       Object.entries(data).forEach(([key, value]) => {
         // Skip id field
@@ -859,9 +903,23 @@ export class CatiSurveyCallingInterviewRepository {
         // Skip undefined values (only update fields that are explicitly provided)
         if (value === undefined) return;
         
+        // Skip fields that don't exist in the database schema
+        if (!this.VALID_COLUMNS.has(key)) {
+          skippedFields.push(key);
+          logger.warn(`Skipping unknown column: ${key}`);
+          return;
+        }
+        
         updateFields.push(`${key} = ?`);
         values.push(value);
       });
+
+      if (skippedFields.length > 0) {
+        logger.warn(`Skipped ${skippedFields.length} unknown columns in update:`, { 
+          interviewId: id, 
+          skippedFields 
+        });
+      }
 
       if (updateFields.length === 0) {
         logger.warn(`No fields to update for interview ID: ${id}`);
