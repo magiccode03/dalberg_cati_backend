@@ -688,13 +688,13 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         `;
         queryParams = [userId + 1000];
       } else {
-        // Show all records (fallback)
+        // Show no records (fallback - no valid user context)
         assignedACsQuery = `
           SELECT 
             eu.user_id,
             eu.ac_code
           FROM enumerator_user eu
-          WHERE eu.status = 1
+          WHERE eu.status = 1 AND 1 = 0
           ORDER BY eu.user_id ASC, eu.ac_code ASC
         `;
         queryParams = [];
