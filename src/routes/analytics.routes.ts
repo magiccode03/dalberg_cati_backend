@@ -41,7 +41,7 @@ import {
 
 // Import reports DTOs from separate reports.dto.ts file
 import {
-  ProgressReportDto
+  PerformanceReportDto
 } from '@/dto/reports.dto';
 
 // Import interview log DTOs
@@ -107,7 +107,7 @@ import { DemographicPCDto } from '@/dto/dataquality/demographic-pc.dto';
 import { gpsMapController as dataQualityGpsController } from '@/controllers/dataquality/gps-map.controller';
 import { GpsMapQueryDto } from '@/dto/dataquality/gps-map.dto';
 import {
-  getProgressReport
+  getPerformanceReport
 } from '@/controllers/analytics/reports.controller';
 import {
   getQCFailReport,
@@ -1171,14 +1171,14 @@ router.get('/demographic/castewise',
  */
 
 /**
- * GET /api/progress-report
- * Get progress report with filtering options
- * PRIMARY USED IN PMT DASHBOARD - Progress tracking
+ * GET /api/performance-report
+ * Get performance report with filtering options
+ * PRIMARY USED IN PMT DASHBOARD - Performance tracking
  */
-router.get('/progress-report', 
+router.get('/performance-report', 
   requireAuthMiddleware,
-  validateQuery(ProgressReportDto),
-  asyncHandler(getProgressReport)
+  validateQuery(PerformanceReportDto),
+  asyncHandler(getPerformanceReport)
 );
 
 

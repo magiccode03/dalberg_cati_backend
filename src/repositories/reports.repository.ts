@@ -6,17 +6,17 @@
 
 import { 
   IReportsRepository,
-  IProgressReportFilters,
-  IProgressReport
+  IPerformanceReportFilters,
+  IPerformanceReport
 } from '@/interfaces/reports.interfaces';
 import { executeAnalyticsQuery } from '@/database/analytics';
 import { BaseRepository } from './base.repository';
 
 export class ReportsRepository extends BaseRepository implements IReportsRepository {
   
-  async getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport> {
+  async getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport> {
     try {
-      const { report_level = 'ac', report_days, type = 'progress', level = 'ac', custom_date, custom_date_end, ac_code } = filters;
+      const { report_level = 'ac', report_days, type = 'performance', level = 'ac', custom_date, custom_date_end, ac_code } = filters;
 
       // Build base WHERE conditions
       const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end);
@@ -30,14 +30,14 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
           if (type === 'quality') {
             return await this.getACLevelQualityReport(baseConditions, acSample, ac_code);
           } else {
-            return await this.getACLevelProgressReport(baseConditions, acSample, ac_code);
+            return await this.getACLevelPerformanceReport(baseConditions, acSample, ac_code);
           }
         
         case 'pc':
           if (type === 'quality') {
             return await this.getPCLevelQualityReport(baseConditions, pcSample);
           } else {
-            return await this.getPCLevelProgressReport(baseConditions, pcSample);
+            return await this.getPCLevelPerformanceReport(baseConditions, pcSample);
           }
         
         case 'polingstation':
@@ -47,7 +47,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
           if (type === 'quality') {
             return await this.getPollingStationLevelQualityReport(baseConditions, pollingStationSample, ac_code);
           } else {
-            return await this.getPollingStationLevelProgressReport(baseConditions, pollingStationSample, ac_code);
+            return await this.getPollingStationLevelPerformanceReport(baseConditions, pollingStationSample, ac_code);
           }
         
         case 'interviewer':
@@ -57,14 +57,14 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
           if (type === 'quality') {
             return await this.getInterviewerLevelQualityReport(baseConditions, enumeratorSample, ac_code);
           } else {
-            return await this.getInterviewerLevelProgressReport(baseConditions, enumeratorSample, ac_code);
+            return await this.getInterviewerLevelPerformanceReport(baseConditions, enumeratorSample, ac_code);
           }
         
         default:
           throw new Error(`Invalid report level: ${level}`);
       }
     } catch (error) {
-      this.logError('getProgressReport', error);
+      this.logError('getPerformanceReport', error);
       throw error;
     }
   }
@@ -162,7 +162,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     }
   }
 
-  private async getACLevelProgressReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IProgressReport> {
+  private async getACLevelPerformanceReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IPerformanceReport> {
     // Build the comprehensive AC-level query from MD documentation
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
@@ -271,7 +271,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     });
 
     // Get summary data
-    const summary = await this.getProgressReportSummary(baseConditions, acSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, acSample);
 
     return {
       summary,
@@ -279,7 +279,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPCLevelProgressReport(baseConditions: string, pcSample: number): Promise<IProgressReport> {
+  private async getPCLevelPerformanceReport(baseConditions: string, pcSample: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         record_table.pc_code,
@@ -371,7 +371,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     });
 
     // Get summary data
-    const summary = await this.getProgressReportSummary(baseConditions, pcSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, pcSample);
 
     return {
       summary,
@@ -379,7 +379,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getProgressReportSummary(baseConditions: string, acSample: number): Promise<any> {
+  private async getPerformanceReportSummary(baseConditions: string, acSample: number): Promise<any> {
     const summaryQuery = `
       SELECT 
         (SELECT sc from master_ac where ac_code=0 limit 1) as sc,
@@ -480,7 +480,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
   }
 
   // Quality Report Methods
-  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IProgressReport> {
+  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IPerformanceReport> {
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
     const query = `
@@ -525,7 +525,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, acSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, acSample);
 
     return {
       summary,
@@ -533,7 +533,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPCLevelQualityReport(baseConditions: string, pcSample: number): Promise<IProgressReport> {
+  private async getPCLevelQualityReport(baseConditions: string, pcSample: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         record_table.pc_code,
@@ -581,7 +581,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, pcSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, pcSample);
 
     return {
       summary,
@@ -589,7 +589,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPollingStationLevelProgressReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IProgressReport> {
+  private async getPollingStationLevelPerformanceReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         i.ps_code as polling_station_no,
@@ -625,7 +625,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, pollingStationSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, pollingStationSample);
 
     return {
       summary,
@@ -633,7 +633,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPollingStationLevelQualityReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IProgressReport> {
+  private async getPollingStationLevelQualityReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         i.ps_code as polling_station_no,
@@ -665,7 +665,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, pollingStationSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, pollingStationSample);
 
     return {
       summary,
@@ -673,7 +673,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getInterviewerLevelProgressReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IProgressReport> {
+  private async getInterviewerLevelPerformanceReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         i.interviewer_id,
@@ -710,7 +710,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, enumeratorSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, enumeratorSample);
 
     return {
       summary,
@@ -718,7 +718,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getInterviewerLevelQualityReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IProgressReport> {
+  private async getInterviewerLevelQualityReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         i.interviewer_id,
@@ -744,7 +744,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, enumeratorSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, enumeratorSample);
 
     return {
       summary,

@@ -1,13 +1,13 @@
 /**
  * Reports Interfaces
  * PRIMARY USED IN PMT DASHBOARD - Type definitions for reports functionality
- * Based on comprehensive API documentation from ac_progress_api.md
+ * Based on comprehensive API documentation from ac_performance_api.md
  */
 
-// Progress Report Interfaces - Comprehensive structure from MD documentation
+// Performance Report Interfaces - Comprehensive structure from MD documentation
 
-// AC Level Progress Report Row
-export interface IACProgressReportRow {
+// AC Level Performance Report Row
+export interface IACPerformanceReportRow {
   ac_code: string;
   ac_name: string;
   district_name: string;
@@ -60,8 +60,8 @@ export interface IACProgressReportRow {
   age_50_above_per: number;
 }
 
-// PC Level Progress Report Row
-export interface IPCProgressReportRow {
+// PC Level Performance Report Row
+export interface IPCPerformanceReportRow {
   pc_code: string;
   pc_name: string;
   target_sample: number;
@@ -110,8 +110,8 @@ export interface IPCProgressReportRow {
   age_50_above_per: number;
 }
 
-// Polling Station Level Progress Report Row
-export interface IPollingStationProgressReportRow {
+// Polling Station Level Performance Report Row
+export interface IPollingStationPerformanceReportRow {
   polling_station_no: string;
   polling_station_name: string;
   ac_code: string;
@@ -135,8 +135,8 @@ export interface IPollingStationProgressReportRow {
   age_50_above_per: number;
 }
 
-// Interviewer Level Progress Report Row
-export interface IInterviewerProgressReportRow {
+// Interviewer Level Performance Report Row
+export interface IInterviewerPerformanceReportRow {
   interviewer_id: string;
   target_sample: number;
   no_of_ac: number;
@@ -261,10 +261,10 @@ export interface IInterviewerQualityReportRow {
   rejection_per: number;
 }
 
-// Union type for all progress report rows
-export type IProgressReportRow = IACProgressReportRow | IPCProgressReportRow | IPollingStationProgressReportRow | IInterviewerProgressReportRow;
+// Union type for all performance report rows
+export type IPerformanceReportRow = IACPerformanceReportRow | IPCPerformanceReportRow | IPollingStationPerformanceReportRow | IInterviewerPerformanceReportRow;
 
-export interface IProgressReportSummary {
+export interface IPerformanceReportSummary {
   sc: number;
   muslim: number;
   ac: number;
@@ -347,14 +347,14 @@ export interface IProgressReportSummary {
   max_achivement: number;
 }
 
-export interface IProgressReport {
-  summary: IProgressReportSummary;
-  data: IProgressReportRow[];
+export interface IPerformanceReport {
+  summary: IPerformanceReportSummary;
+  data: IPerformanceReportRow[];
 }
 
 
 // Filter Interfaces
-export interface IProgressReportFilters {
+export interface IPerformanceReportFilters {
   report_level?: string;
   report_days?: string;
   type?: string;
@@ -367,10 +367,10 @@ export interface IProgressReportFilters {
 
 // Service Interfaces
 export interface IReportsService {
-  getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport>;
+  getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport>;
 }
 
 // Repository Interfaces
 export interface IReportsRepository {
-  getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport>;
+  getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport>;
 }
