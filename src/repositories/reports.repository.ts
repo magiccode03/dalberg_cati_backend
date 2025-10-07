@@ -14,7 +14,7 @@ import { BaseRepository } from './base.repository';
 
 export class ReportsRepository extends BaseRepository implements IReportsRepository {
   
-  async getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport> {
+  async getProgressReport(filters: IProgressReportFilters, agencyFilter?: { condition: string; params: any[] }): Promise<IProgressReport> {
     try {
       const { report_level = 'ac', report_days, type = 'progress', level = 'ac', custom_date, custom_date_end, ac_code } = filters;
 
@@ -28,9 +28,9 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       switch (level) {
         case 'ac':
           if (type === 'quality') {
-            return await this.getACLevelQualityReport(baseConditions, acSample, ac_code);
+            return await this.getACLevelQualityReport(baseConditions, acSample, ac_code, agencyFilter);
           } else {
-            return await this.getACLevelProgressReport(baseConditions, acSample, ac_code);
+            return await this.getACLevelProgressReport(baseConditions, acSample, ac_code, agencyFilter);
           }
         
         case 'pc':
@@ -162,7 +162,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     }
   }
 
-  private async getACLevelProgressReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IProgressReport> {
+  private async getACLevelProgressReport(baseConditions: string, acSample: number, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IProgressReport> {
     // Build the comprehensive AC-level query from MD documentation
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
@@ -244,6 +244,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         WHERE ${baseConditions} AND i.ac_code != 0 AND i.ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})
         ${acFilter}
+        ${agencyFilter?.condition || ''}
         GROUP BY i.ac_code, ma.ac_name, ma.district_name, ma.pc_name, ma.sc, ma.muslim
         ORDER BY i.ac_code ASC 
       ) record_table
@@ -252,7 +253,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       ORDER BY record_table.ac_code
     `;
 
-    const results = await executeAnalyticsQuery(query);
+    const results = await executeAnalyticsQuery(query, agencyFilter?.params || []);
 
     // Calculate percentages and additional metrics
     const processedResults = results.map((row: any) => {
@@ -480,7 +481,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
   }
 
   // Quality Report Methods
-  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IProgressReport> {
+  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IProgressReport> {
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
     const query = `
@@ -516,6 +517,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         WHERE ${baseConditions} AND i.ac_code != 0 AND i.ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})
         ${acFilter}
+        ${agencyFilter?.condition || ''}
         GROUP BY i.ac_code, ma.ac_name, ma.district_name, ma.pc_name
         ORDER BY i.ac_code ASC 
       ) record_table
@@ -524,7 +526,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       ORDER BY record_table.ac_code
     `;
 
-    const results = await executeAnalyticsQuery(query);
+    const results = await executeAnalyticsQuery(query, agencyFilter?.params || []);
     const summary = await this.getProgressReportSummary(baseConditions, acSample);
 
     return {

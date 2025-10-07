@@ -5,6 +5,9 @@ import { ResponseHelper } from '@/utils/response';
 import { InterviewLogQueryDto } from '@/dto/interview-log.dto';
 import { plainToClass } from 'class-transformer';
 import { validate } from 'class-validator';
+import { AgencyFilterService } from '@/services/agency-filter.service';
+import { AuthenticatedRequest } from '@/types';
+import { logger } from '@/utils/logger';
 
 /**
  * Interview Log Controller
@@ -13,9 +16,11 @@ import { validate } from 'class-validator';
  */
 export class InterviewLogController {
   private service: InterviewLogService;
+  private agencyFilterService: AgencyFilterService;
 
   constructor() {
     this.service = new InterviewLogService();
+    this.agencyFilterService = new AgencyFilterService();
   }
 
   /**
@@ -288,13 +293,27 @@ export class InterviewLogController {
    *                   type: string
    *                   format: date-time
    */
-  getInterviewLogs = asyncHandler(async (req: Request, res: Response) => {
+  getInterviewLogs = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const validatedQuery = await this.validateQueryParams<InterviewLogQueryDto>(req, InterviewLogQueryDto);
     
     try {
+      logger.info('Fetching interview logs', { userId: req.user?.id });
+
+      // Get agency_id from query parameter or selected agency
+      const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+      const selectedAgencyId = queryAgencyId || await this.agencyFilterService.getSelectedAgencyId(req.user?.id);
+      const agencyFilter = await this.agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
       const normalizedParams = this.service.validateAndNormalizeParams(validatedQuery);
-      const result = await this.service.getInterviewLogs(normalizedParams);
+      const result = await this.service.getInterviewLogs(normalizedParams, agencyFilter);
       
+      logger.info('Interview logs retrieved successfully', { 
+        userId: req.user?.id,
+        totalInterviews: result.interviews.length,
+        agencyFilter: agencyFilter?.condition,
+        selectedAgencyId
+      });
+
       return ResponseHelper.success(res, result, 'Interview logs retrieved successfully');
     } catch (error: any) {
       if (error.message.includes('Validation failed')) {

@@ -19,11 +19,11 @@ export class ReportsService extends BaseService implements IReportsService {
     this.reportsRepository = new ReportsRepository();
   }
 
-  async getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport> {
+  async getProgressReport(filters: IProgressReportFilters, agencyFilter?: { condition: string; params: any[] }): Promise<IProgressReport> {
     try {
-      this.logInfo('ReportsService: Getting progress report', { filters });
-      const progressReport = await this.reportsRepository.getProgressReport(filters);
-      this.logInfo('ReportsService: Progress report retrieved successfully');
+      this.logInfo('ReportsService: Getting progress report', { filters, agencyFilter: agencyFilter?.condition });
+      const progressReport = await this.reportsRepository.getProgressReport(filters, agencyFilter);
+      this.logInfo('ReportsService: Progress report retrieved successfully', { agencyFilter: agencyFilter?.condition });
       return progressReport;
     } catch (error) {
       this.handleServiceError(error, 'Error getting progress report:');

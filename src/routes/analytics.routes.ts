@@ -69,6 +69,7 @@ import {
 import { interviewLogController } from '@/controllers/analytics/interview-log.controller';
 import { rejectionReportController } from '@/controllers/analytics/rejection-report.controller';
 import { dropdownController } from '@/controllers/dropdown.controller';
+import { getAgencies, getCurrentAgency, selectAgency } from '@/controllers/agency-selection.controller';
 import fieldworkProgressRoutes from '@/routes/fd/fieldwork-progress.routes';
 import basicDemographicsRoutes from '@/routes/fd/basic-demographics.routes';
 import demographicsCasteRoutes from '@/routes/fd/demographics-caste.routes';
@@ -8237,6 +8238,90 @@ router.get('/progress/gpsmap',
 router.get('/progress/gpsmap/interviewdetail', 
   requireAuthMiddleware,
   asyncHandler(dataQualityGpsController.getInterviewDetail)
+);
+
+/**
+ * @swagger
+ * /api/agencies:
+ *   get:
+ *     summary: Get all agencies for agency selection
+ *     description: Retrieve all agencies for the agency selection dropdown with "All State Teams" option
+ *     tags:
+ *       - Agency Selection
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Agencies retrieved successfully
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/agencies', 
+  requireAuthMiddleware,
+  asyncHandler(getAgencies)
+);
+
+/**
+ * @swagger
+ * /api/agencies/current:
+ *   get:
+ *     summary: Get currently selected agency
+ *     description: Get the currently selected agency for the user
+ *     tags:
+ *       - Agency Selection
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Current agency retrieved successfully
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/agencies/current', 
+  requireAuthMiddleware,
+  asyncHandler(getCurrentAgency)
+);
+
+/**
+ * @swagger
+ * /api/agencies/select:
+ *   post:
+ *     summary: Select an agency for filtering
+ *     description: Select an agency to filter data for role_id = 5 users
+ *     tags:
+ *       - Agency Selection
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               agencyId:
+ *                 type: number
+ *                 description: Agency ID to select (0 for "All State Teams")
+ *                 example: 1
+ *             required:
+ *               - agencyId
+ *     responses:
+ *       200:
+ *         description: Agency selected successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.post('/agencies/select', 
+  requireAuthMiddleware,
+  asyncHandler(selectAgency)
 );
 
 export default router;

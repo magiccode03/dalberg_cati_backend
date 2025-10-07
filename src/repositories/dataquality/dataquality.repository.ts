@@ -14,7 +14,7 @@ import { BaseRepository } from '../base.repository';
 
 export class DataQualityRepository extends BaseRepository implements IDataQualityRepository {
   
-  async getDataQuality(): Promise<IDataQualityResponse> {
+  async getDataQuality(agencyFilter?: { condition: string; params: any[] }): Promise<IDataQualityResponse> {
     try {
       // Get total sample size from survey_setting table
       const totalSampleQuery = `
@@ -32,8 +32,12 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
         FROM interview 
         WHERE status IN (10,30,40,50,60,70,80)
           AND status != 0
+          ${agencyFilter?.condition || ''}
       `;
-      const sampleAchievedResult = await executeAnalyticsQueryOne<{ sample_achieved: number }>(sampleAchievedQuery);
+      const sampleAchievedResult = await executeAnalyticsQueryOne<{ sample_achieved: number }>(
+        sampleAchievedQuery, 
+        agencyFilter?.params || []
+      );
       const sampleAchieved = sampleAchievedResult?.sample_achieved || 0;
 
       // Calculate sample achieved percentage
@@ -61,6 +65,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
           FROM master_ac ma
           LEFT JOIN interview i ON ma.ac_code = i.ac_code 
             AND i.status IN (10,30,40,50,60,70,80)
+            ${agencyFilter?.condition ? `AND i.${agencyFilter.condition.replace('AND ', '').replace('agency_id', 'agency_id')}` : ''}
           WHERE ma.ac_code != 0 
             AND ma.ac_code != 999
           GROUP BY ma.ac_code, ma.ac_name, ma.agency_id
@@ -69,7 +74,10 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
         FROM ac_progress
         WHERE achieved_sample >= target_sample
       `;
-      const acsCompletedResult = await executeAnalyticsQueryOne<{ completed_acs: number }>(acsCompletedQuery);
+      const acsCompletedResult = await executeAnalyticsQueryOne<{ completed_acs: number }>(
+        acsCompletedQuery,
+        agencyFilter?.params || []
+      );
       const acsCompleted = acsCompletedResult?.completed_acs || 0;
 
       // Get ACs in progress (10 < achieved < target)
@@ -84,6 +92,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
           FROM master_ac ma
           LEFT JOIN interview i ON ma.ac_code = i.ac_code 
             AND i.status IN (10,30,40,50,60,70,80)
+            ${agencyFilter?.condition ? `AND i.${agencyFilter.condition.replace('AND ', '').replace('agency_id', 'agency_id')}` : ''}
           WHERE ma.ac_code != 0 
             AND ma.ac_code != 999
           GROUP BY ma.ac_code, ma.ac_name, ma.agency_id
@@ -93,7 +102,10 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
         WHERE achieved_sample > 10 
           AND achieved_sample < target_sample
       `;
-      const acsInProgressResult = await executeAnalyticsQueryOne<{ in_progress_acs: number }>(acsInProgressQuery);
+      const acsInProgressResult = await executeAnalyticsQueryOne<{ in_progress_acs: number }>(
+        acsInProgressQuery,
+        agencyFilter?.params || []
+      );
       const acsInProgress = acsInProgressResult?.in_progress_acs || 0;
 
       // Get ACs yet to be initiated (< 10 interviews)
@@ -107,6 +119,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
           FROM master_ac ma
           LEFT JOIN interview i ON ma.ac_code = i.ac_code 
             AND i.status IN (10,30,40,50,60,70,80)
+            ${agencyFilter?.condition ? `AND i.${agencyFilter.condition.replace('AND ', '').replace('agency_id', 'agency_id')}` : ''}
           WHERE ma.ac_code != 0 
             AND ma.ac_code != 999
           GROUP BY ma.ac_code, ma.ac_name, ma.agency_id
@@ -115,7 +128,10 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
         FROM ac_progress
         WHERE achieved_sample < 10
       `;
-      const acsYetToInitiateResult = await executeAnalyticsQueryOne<{ yet_to_initiate_acs: number }>(acsYetToInitiateQuery);
+      const acsYetToInitiateResult = await executeAnalyticsQueryOne<{ yet_to_initiate_acs: number }>(
+        acsYetToInitiateQuery,
+        agencyFilter?.params || []
+      );
       const acsYetToInitiate = acsYetToInitiateResult?.yet_to_initiate_acs || 0;
 
       // Create summary
@@ -162,6 +178,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
             COUNT(*) as valid_count
           FROM interview 
           WHERE status = 10
+          ${agencyFilter?.condition || ''}
           GROUP BY ac_code
         ) valid_data ON ma.ac_code = valid_data.ac_code
 
@@ -171,6 +188,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
             COUNT(*) as underqc_count
           FROM interview 
           WHERE status IN (30,40,50,60,70,80)
+          ${agencyFilter?.condition || ''}
           GROUP BY ac_code
         ) underqc_data ON ma.ac_code = underqc_data.ac_code
 
@@ -180,6 +198,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
             COUNT(*) as total_count
           FROM interview 
           WHERE status IN (10,30,40,50,60,70,80)
+          ${agencyFilter?.condition || ''}
           GROUP BY ac_code
         ) total_data ON ma.ac_code = total_data.ac_code
 
@@ -190,6 +209,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
           FROM interview 
           WHERE status = 20
             AND status_reason_reject NOT IN (21,22,50,24)
+          ${agencyFilter?.condition || ''}
           GROUP BY ac_code
         ) reject_data ON ma.ac_code = reject_data.ac_code
 
@@ -198,7 +218,15 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
         ORDER BY ma.ac_code ASC
       `;
 
-      const acWiseResults = await executeAnalyticsQuery<any>(acWiseProgressQuery);
+      const acWiseResults = await executeAnalyticsQuery<any>(
+        acWiseProgressQuery,
+        [
+          ...(agencyFilter?.params || []),
+          ...(agencyFilter?.params || []),
+          ...(agencyFilter?.params || []),
+          ...(agencyFilter?.params || [])
+        ]
+      );
 
       // Process AC-wise data and determine status
       const acWiseProgress: IACWiseProgress[] = acWiseResults.map((row: any) => {

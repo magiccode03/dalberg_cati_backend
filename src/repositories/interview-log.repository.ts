@@ -18,7 +18,7 @@ export class InterviewLogRepository {
   /**
    * Get interview logs with filtering and pagination
    */
-  async getInterviewLogs(params: InterviewLogQueryParams): Promise<InterviewLogResponse> {
+  async getInterviewLogs(params: InterviewLogQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<InterviewLogResponse> {
     const {
       ...filters
     } = params;
@@ -216,6 +216,12 @@ export class InterviewLogRepository {
     if (filters.broadcast_call_report !== undefined) {
       whereConditions.push('i.broadcast_call_report LIKE ?');
       queryParams.push(`%${filters.broadcast_call_report}%`);
+    }
+
+    // Add agency filter if provided
+    if (agencyFilter?.condition) {
+      whereConditions.push(agencyFilter.condition);
+      queryParams.push(...agencyFilter.params);
     }
 
     // Add WHERE conditions to query

@@ -3,14 +3,16 @@ import { AuthenticatedRequest } from '@/types';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 import { AnalyticsService } from '@/services/analytics.service';
+import { AgencyFilterService } from '@/services/agency-filter.service';
 
 /**
  * Demographic Controller
  * PRIMARY USED IN PMT DASHBOARD - Demographic analytics by gender, age, religion, social category, caste
  */
 
-// Initialize service
+// Initialize services
 const analyticsService = new AnalyticsService();
+const agencyFilterService = new AgencyFilterService();
 
 /**
  * @swagger
@@ -20,6 +22,13 @@ const analyticsService = new AnalyticsService();
  *     tags: [Demographic Analytics]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Agency ID to filter data (optional, overrides selected agency)
+ *         example: 1
  *     responses:
  *       200:
  *         description: Gender-wise demographic data retrieved successfully
@@ -38,13 +47,20 @@ export const getGenderWiseDemographic = async (req: AuthenticatedRequest, res: R
   try {
     logger.info('Fetching gender-wise demographic data', { userId: req.user?.id });
 
-    // Use service layer for business logic
-    const response = await analyticsService.getGenderWiseDemographic();
+    // Get agency_id from query parameter or selected agency
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
+    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
+    // Use service layer for business logic with agency filtering
+    const response = await analyticsService.getGenderWiseDemographic(agencyFilter);
 
     logger.info('Gender-wise demographic data retrieved successfully', { 
       userId: req.user?.id,
       totalConstituencies: response.constituencies.length,
-      totalSample: response.summary.total_sample_achieved
+      totalSample: response.summary.total_sample_achieved,
+      agencyFilter: agencyFilter?.condition,
+      selectedAgencyId
     });
 
     return ResponseHelper.success(res, response, 'Gender-wise demographic data retrieved successfully');
@@ -62,6 +78,13 @@ export const getGenderWiseDemographic = async (req: AuthenticatedRequest, res: R
  *     tags: [Demographic Analytics]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Agency ID to filter data (optional, overrides selected agency)
+ *         example: 1
  *     responses:
  *       200:
  *         description: Age-wise demographic data retrieved successfully
@@ -80,13 +103,20 @@ export const getAgeWiseDemographic = async (req: AuthenticatedRequest, res: Resp
   try {
     logger.info('Fetching age-wise demographic data', { userId: req.user?.id });
 
-    // Use service layer for business logic
-    const response = await analyticsService.getAgeWiseDemographic();
+    // Get agency_id from query parameter or selected agency
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
+    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
+    // Use service layer for business logic with agency filtering
+    const response = await analyticsService.getAgeWiseDemographic(agencyFilter);
 
     logger.info('Age-wise demographic data retrieved successfully', { 
       userId: req.user?.id,
       totalConstituencies: response.constituencies.length,
-      totalSample: response.summary.total_sample_achieved
+      totalSample: response.summary.total_sample_achieved,
+      agencyFilter: agencyFilter?.condition,
+      selectedAgencyId
     });
 
     return ResponseHelper.success(res, response, 'Age-wise demographic data retrieved successfully');
@@ -125,6 +155,13 @@ export const getAgeWiseDemographic = async (req: AuthenticatedRequest, res: Resp
  *     tags: [Demographic Analytics]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Agency ID to filter data (optional, overrides selected agency)
+ *         example: 1
  *     responses:
  *       200:
  *         description: Religion-wise demographic data retrieved successfully
@@ -277,8 +314,13 @@ export const getReligionWiseDemographic = async (req: AuthenticatedRequest, res:
   try {
     logger.info('Fetching religion-wise demographic data', { userId: req.user?.id });
 
-    // Use service layer for business logic
-    const response = await analyticsService.getReligionWiseDemographic();
+    // Get agency_id from query parameter or selected agency
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
+    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
+    // Use service layer for business logic with agency filtering
+    const response = await analyticsService.getReligionWiseDemographic(agencyFilter);
 
     logger.info('Religion-wise demographic data retrieved successfully', { 
       userId: req.user?.id,
@@ -320,6 +362,13 @@ export const getReligionWiseDemographic = async (req: AuthenticatedRequest, res:
  *     tags: [Demographic Analytics]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Agency ID to filter data (optional, overrides selected agency)
+ *         example: 1
  *     responses:
  *       200:
  *         description: Social category-wise demographic data retrieved successfully
@@ -448,8 +497,13 @@ export const getSocialCategoryWiseDemographic = async (req: AuthenticatedRequest
   try {
     logger.info('Fetching social category-wise demographic data', { userId: req.user?.id });
 
-    // Use service layer for business logic
-    const response = await analyticsService.getSocialCategoryWiseDemographic();
+    // Get agency_id from query parameter or selected agency
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
+    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
+    // Use service layer for business logic with agency filtering
+    const response = await analyticsService.getSocialCategoryWiseDemographic(agencyFilter);
 
     logger.info('Social category-wise demographic data retrieved successfully', { 
       userId: req.user?.id,
@@ -472,6 +526,13 @@ export const getSocialCategoryWiseDemographic = async (req: AuthenticatedRequest
  *     tags: [Demographic Analytics]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Agency ID to filter data (optional, overrides selected agency)
+ *         example: 1
  *     responses:
  *       200:
  *         description: Caste-wise demographic data retrieved successfully
@@ -490,8 +551,13 @@ export const getCasteWiseDemographic = async (req: AuthenticatedRequest, res: Re
   try {
     logger.info('Fetching caste-wise demographic data', { userId: req.user?.id });
 
-    // Use service layer for business logic
-    const response = await analyticsService.getCasteWiseDemographic();
+    // Get agency_id from query parameter or selected agency
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
+    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
+    // Use service layer for business logic with agency filtering
+    const response = await analyticsService.getCasteWiseDemographic(agencyFilter);
 
     logger.info('Caste-wise demographic data retrieved successfully', { 
       userId: req.user?.id,

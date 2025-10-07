@@ -587,7 +587,7 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getGenderWiseDemographic(): Promise<IGenderWiseDemographic> {
+  async getGenderWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<IGenderWiseDemographic> {
     try {
       const query = `
         SELECT 
@@ -603,11 +603,12 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
         FROM master_ac ma
         LEFT JOIN interview i ON ma.ac_code = i.ac_code
         WHERE ma.ac_code != 0
+        ${agencyFilter?.condition || ''}
         GROUP BY ma.ac_code, ma.ac_name, ma.male_min_sample, ma.female_min_sample
         ORDER BY ma.ac_code
       `;
 
-      const results = await executeAnalyticsQuery<any>(query);
+      const results = await executeAnalyticsQuery<any>(query, agencyFilter?.params || []);
 
       // Process results to ensure balance calculations are correct
       const processedResults = results.map((row: any) => ({
@@ -654,7 +655,7 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getAgeWiseDemographic(): Promise<any> {
+  async getAgeWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<any> {
     try {
       const query = `
         SELECT 
@@ -672,11 +673,12 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
         FROM master_ac ma
         LEFT JOIN interview i ON ma.ac_code = i.ac_code
         WHERE ma.ac_code != 0
+        ${agencyFilter?.condition || ''}
         GROUP BY ma.ac_code, ma.ac_name, ma.age_18_24_min_sample, ma.age_25_34_min_sample, ma.age_35_50_min_sample, ma.age_50_above_min_sample
         ORDER BY ma.ac_code
       `;
 
-      const results = await executeAnalyticsQuery<any>(query);
+      const results = await executeAnalyticsQuery<any>(query, agencyFilter?.params || []);
 
       // Calculate summary totals
       const summary = results.reduce((acc, row) => {
@@ -716,7 +718,7 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getReligionWiseDemographic(): Promise<IReligionWiseDemographic> {
+  async getReligionWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<IReligionWiseDemographic> {
     try {
       // Get overall population data from AC code 0 (summary data)
       const summaryPopulationQuery = `
@@ -869,10 +871,11 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
 
         FROM master_ac ma
         WHERE ma.ac_code != 0
+        ${agencyFilter?.condition || ''}
         ORDER BY ma.ac_code ASC
       `;
 
-      const acResults = await executeAnalyticsQuery<any>(acDataQuery);
+      const acResults = await executeAnalyticsQuery<any>(acDataQuery, agencyFilter?.params || []);
 
       // Process AC data
       const acData: IReligionWiseDemographicRow[] = acResults.map((row: any) => {
@@ -931,7 +934,7 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getSocialCategoryWiseDemographic(): Promise<ISocialCategoryWiseDemographic> {
+  async getSocialCategoryWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<ISocialCategoryWiseDemographic> {
     try {
       // Get overall population data from AC code 0 (summary data)
       const summaryPopulationQuery = `
@@ -1080,10 +1083,11 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
           GROUP BY ac_code
         ) ac_samples ON ma.ac_code = ac_samples.ac_code
         WHERE ma.ac_code != 0
+        ${agencyFilter?.condition || ''}
         ORDER BY ma.ac_code ASC
       `;
 
-      const acResults = await executeAnalyticsQuery<any>(acDataQuery);
+      const acResults = await executeAnalyticsQuery<any>(acDataQuery, agencyFilter?.params || []);
 
       // Process AC data
       const acData: ISocialCategoryWiseDemographicRow[] = acResults.map((row: any) => {
@@ -1119,7 +1123,7 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getCasteWiseDemographic(): Promise<any> {
+  async getCasteWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<any> {
     try {
       const query = `
         SELECT 
@@ -1135,11 +1139,12 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
         LEFT JOIN master_ac_caste mac ON ma.ac_code = mac.ac_code
         LEFT JOIN interview i ON ma.ac_code = i.ac_code
         WHERE ma.ac_code != 0
+        ${agencyFilter?.condition || ''}
         GROUP BY ma.ac_code, ma.ac_name, mac.caste_name, mac.caste_code, mac.minsample, mac.rank
         ORDER BY ma.ac_code, mac.rank
       `;
 
-      const results = await executeAnalyticsQuery<any>(query);
+      const results = await executeAnalyticsQuery<any>(query, agencyFilter?.params || []);
 
       // Calculate summary totals
       const summary = {

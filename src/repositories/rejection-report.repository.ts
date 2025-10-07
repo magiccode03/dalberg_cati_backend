@@ -23,7 +23,7 @@ export class RejectionReportRepository {
   /**
    * Get rejection report with filtering and pagination
    */
-  async getRejectionReport(params: RejectionReportQueryParams, agencyId: number): Promise<RejectionReportResponse> {
+  async getRejectionReport(params: RejectionReportQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<RejectionReportResponse> {
     const filters = params;
 
     // Build the main query
@@ -92,6 +92,12 @@ export class RejectionReportRepository {
     }
 
 
+    // Add agency filter if provided
+    if (agencyFilter?.condition) {
+      whereConditions.push(agencyFilter.condition);
+      queryParams.push(...agencyFilter.params);
+    }
+
     // Add WHERE conditions to query
     if (whereConditions.length > 0) {
       query += ' AND ' + whereConditions.join(' AND ');
@@ -152,7 +158,7 @@ export class RejectionReportRepository {
 
     // Add summary for custom date ranges
     if (filters.report_days === 'custom') {
-      response.summary = await this.getRejectionSummary(filters, agencyId);
+      response.summary = await this.getRejectionSummary(filters, agencyFilter);
     }
 
     return response;
@@ -405,7 +411,7 @@ export class RejectionReportRepository {
   /**
    * Get rejection summary statistics
    */
-  private async getRejectionSummary(filters: RejectionReportQueryParams, agencyId: number): Promise<RejectionSummary> {
+  private async getRejectionSummary(filters: RejectionReportQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<RejectionSummary> {
     // This would involve multiple queries to get different rejection categories
     // For now, returning a placeholder structure
     return {

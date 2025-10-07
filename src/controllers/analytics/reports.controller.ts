@@ -4,8 +4,10 @@ import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 import { ReportsService } from '@/services/reports.service';
 import { IProgressReportFilters } from '@/interfaces/reports.interfaces';
+import { AgencyFilterService } from '@/services/agency-filter.service';
 
 const reportsService = new ReportsService();
+const agencyFilterService = new AgencyFilterService();
 
 /**
  * @swagger
@@ -63,6 +65,13 @@ const reportsService = new ReportsService();
  *         schema:
  *           type: integer
  *         description: AC code (required for polingstation and interviewer levels)
+ *         example: 1
+ *       - in: query
+ *         name: agency_id
+ *         required: false
+ *         schema:
+ *           type: integer
+ *         description: Agency ID to filter data (optional, overrides selected agency)
  *         example: 1
  *     responses:
  *       200:
@@ -231,6 +240,11 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
       query: req.query 
     });
 
+    // Get agency_id from query parameter or selected agency
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
+    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
     const filters: IProgressReportFilters = {
       report_days: req.query.report_days as string,
       type: req.query.type as string,
@@ -240,7 +254,7 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
       ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined
     };
 
-    const response = await reportsService.getProgressReport(filters);
+    const response = await reportsService.getProgressReport(filters, agencyFilter);
 
     logger.info('Progress report retrieved successfully', { 
       userId: req.user?.id,
