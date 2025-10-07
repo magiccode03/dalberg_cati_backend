@@ -220,9 +220,9 @@ export class InterviewMastersService implements IInterviewMastersService {
   /**
    * Update interview master data and AC assignments
    */
-  async updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData): Promise<IInterviewMasterUpdateResponse> {
+  async updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData, agencyId?: number): Promise<IInterviewMasterUpdateResponse> {
     try {
-      logger.info('InterviewMastersService.updateInterviewMaster: Starting', { user_id, updateData });
+      logger.info('InterviewMastersService.updateInterviewMaster: Starting', { user_id, updateData, agencyId });
 
       if (!user_id || user_id <= 0) {
         throw new Error('Invalid user ID');
@@ -247,10 +247,11 @@ export class InterviewMastersService implements IInterviewMastersService {
         }
       }
 
-      const result = await this.interviewMastersRepository.updateInterviewMaster(user_id, updateData);
+      const result = await this.interviewMastersRepository.updateInterviewMaster(user_id, updateData, agencyId);
 
       logger.info('InterviewMastersService.updateInterviewMaster: Success', {
         user_id,
+        agencyId,
         fullname: result.fullname,
         updated_fields: Object.keys(updateData),
         assigned_ac_count: result.assigned_ac.length
@@ -262,6 +263,7 @@ export class InterviewMastersService implements IInterviewMastersService {
       logger.error('InterviewMastersService.updateInterviewMaster: Error', {
         error: error instanceof Error ? error.message : error,
         user_id,
+        agencyId,
         updateData
       });
       throw error;
@@ -315,15 +317,18 @@ export class InterviewMastersService implements IInterviewMastersService {
   }
 
   /**
-   * Get interview assigned list with AC assignments
+   * Get interview assigned list with AC assignments filtered by agency or user ID
    */
-  async getInterviewAssignedList(): Promise<IInterviewAssignedListResponse> {
+  async getInterviewAssignedList(agencyId?: number, userId?: number, isPpmUser?: boolean): Promise<IInterviewAssignedListResponse> {
     try {
-      logger.info('InterviewMastersService.getInterviewAssignedList: Starting');
+      logger.info('InterviewMastersService.getInterviewAssignedList: Starting', { agencyId, userId, isPpmUser });
 
-      const result = await this.interviewMastersRepository.getInterviewAssignedList();
+      const result = await this.interviewMastersRepository.getInterviewAssignedList(agencyId, userId, isPpmUser);
 
       logger.info('InterviewMastersService.getInterviewAssignedList: Success', {
+        agencyId,
+        userId,
+        isPpmUser,
         total_users_with_assignments: result.total
       });
 
@@ -331,6 +336,9 @@ export class InterviewMastersService implements IInterviewMastersService {
 
     } catch (error) {
       logger.error('InterviewMastersService.getInterviewAssignedList: Error', {
+        agencyId,
+        userId,
+        isPpmUser,
         error: error instanceof Error ? error.message : error
       });
       throw error;
