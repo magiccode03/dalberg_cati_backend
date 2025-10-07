@@ -177,6 +177,7 @@ export interface IInterviewAssignedItem {
   fullname: string;
   login_id: string;
   assigned_ac: number[];
+  agency_name?: string; // Only included for PPM users
 }
 
 /**
