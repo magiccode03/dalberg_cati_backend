@@ -129,10 +129,12 @@ export interface ICatiSurveyCallingInterview {
   q7_12: number | null;
   q7_13: number | null;
   q7_44: number | null;
+  q7_55: number | null;
   q7_99: number | null;
   q7_other: string | null;
 
-  /** Survey questions q8_3 to q8_14 */
+  /** Survey questions q8_2 to q8_14 */
+  q8_2: number | null;
   q8_3: number | null;
   q8_4: number | null;
   q8_5: number | null;
@@ -147,7 +149,7 @@ export interface ICatiSurveyCallingInterview {
   q8_99: number | null;
   q8_other: string | null;
 
-  /** Survey questions q9_1 to q9_13 */
+  /** Survey questions q9_1 to q9_99 */
   q9_1: number | null;
   q9_2: number | null;
   q9_3: number | null;
@@ -163,8 +165,10 @@ export interface ICatiSurveyCallingInterview {
   q9_13: number | null;
   q9_44: number | null;
   q9_99: number | null;
+  q9_ind: string | null;
+  q9_other: string | null;
 
-  /** Survey questions q10_1 to q10_14 */
+  /** Survey questions q10_1 to q10_99 */
   q10_1: number | null;
   q10_2: number | null;
   q10_3: number | null;
@@ -181,6 +185,7 @@ export interface ICatiSurveyCallingInterview {
   q10_14: number | null;
   q10_44: number | null;
   q10_99: number | null;
+  q10_other: string | null;
 
   /** Additional questions q8a, q8b, q8c */
   q8a: number | null;

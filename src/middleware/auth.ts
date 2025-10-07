@@ -63,6 +63,8 @@ const getUserById = async (userId: string): Promise<User | null> => {
       created_at: user.created_at,
       updated_at: user.updated_at,
       password: user.password,
+      mobile: user.mobile,
+      agency: user.agency,
       role: user.role_name ? {
         id: user.role_id,
         name: user.role_name,
