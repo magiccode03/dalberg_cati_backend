@@ -646,10 +646,12 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
 
       if (isPpmUser) {
         // PPM users see all records regardless of agency or user
+        // Include agency_id to determine agency names
         assignedACsQuery = `
           SELECT 
             eu.user_id,
-            eu.ac_code
+            eu.ac_code,
+            eu.agency_id
           FROM enumerator_user eu
           WHERE eu.status = 1
           ORDER BY eu.user_id ASC, eu.ac_code ASC
@@ -698,25 +700,94 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
         queryParams = [];
       }
 
-      const assignedACs = await executeAnalyticsQuery<{ user_id: number; ac_code: number }>(assignedACsQuery, queryParams);
+      const assignedACs = await executeAnalyticsQuery<{ user_id: number; ac_code: number; agency_id?: number }>(assignedACsQuery, queryParams);
 
       // Group AC assignments by user_id
       const acAssignmentsByUser: { [key: number]: number[] } = {};
+      const agencyIdsByUser: { [key: number]: number } = {}; // Store agency_id for each user
+      
       assignedACs.forEach(assignment => {
         if (!acAssignmentsByUser[assignment.user_id]) {
           acAssignmentsByUser[assignment.user_id] = [];
         }
         acAssignmentsByUser[assignment.user_id].push(assignment.ac_code);
+        
+        // Store agency_id for PPM users
+        if (isPpmUser && assignment.agency_id) {
+          agencyIdsByUser[assignment.user_id] = assignment.agency_id;
+        }
       });
+
+      // Fetch agency names for PPM users
+      let agencyNames: { [key: number]: string } = {};
+      let userNames: { [key: number]: string } = {};
+      
+      if (isPpmUser) {
+        // Get unique agency IDs
+        const uniqueAgencyIds = [...new Set(Object.values(agencyIdsByUser))];
+        
+        if (uniqueAgencyIds.length > 0) {
+          // Fetch agency names from analytics database
+          const agencyIdsPlaceholder = uniqueAgencyIds.map(() => '?').join(',');
+          const agencyQuery = `
+            SELECT id, agency_name 
+            FROM agency 
+            WHERE id IN (${agencyIdsPlaceholder}) AND status = 1
+          `;
+          const agencyResults = await executeAnalyticsQuery<{ id: number; agency_name: string }>(agencyQuery, uniqueAgencyIds);
+          
+          // Create agency names mapping
+          agencyResults.forEach(agency => {
+            agencyNames[agency.id] = agency.agency_name;
+          });
+          
+          // For admin users (agency_id = user_id + 1000), fetch user names
+          const adminUserIds = uniqueAgencyIds
+            .filter(agencyId => agencyId > 1000)
+            .map(agencyId => agencyId - 1000);
+          
+          if (adminUserIds.length > 0) {
+            const userIdsPlaceholder = adminUserIds.map(() => '?').join(',');
+            const userQuery = `
+              SELECT id, CONCAT(first_name, ' ', last_name) as full_name
+              FROM user 
+              WHERE id IN (${userIdsPlaceholder})
+            `;
+            const userResults = await this.executeQuery<{ id: number; full_name: string }>(userQuery, adminUserIds);
+            
+            // Create user names mapping
+            userResults.forEach(user => {
+              userNames[user.id + 1000] = user.full_name; // Map back to agency_id format
+            });
+          }
+        }
+      }
 
       // Build the response data - only include users with assigned ACs
       const data: IInterviewAssignedItem[] = users
-        .map(user => ({
-          user_id: user.id,
-          fullname: user.fullname,
-          login_id: user.login_id,
-          assigned_ac: acAssignmentsByUser[user.id] || []
-        }))
+        .map(user => {
+          const baseItem: IInterviewAssignedItem = {
+            user_id: user.id,
+            fullname: user.fullname,
+            login_id: user.login_id,
+            assigned_ac: acAssignmentsByUser[user.id] || []
+          };
+          
+          // Add agency_name for PPM users
+          if (isPpmUser && agencyIdsByUser[user.id]) {
+            const agencyId = agencyIdsByUser[user.id];
+            
+            // Check if it's an admin user (agency_id > 1000)
+            if (agencyId > 1000) {
+              baseItem.agency_name = userNames[agencyId] || `Admin User ${agencyId - 1000}`;
+            } else {
+              // It's a real agency
+              baseItem.agency_name = agencyNames[agencyId] || `Agency ${agencyId}`;
+            }
+          }
+          
+          return baseItem;
+        })
         .filter(user => user.assigned_ac.length > 0); // Only users with assigned ACs
 
       const response: IInterviewAssignedListResponse = {
