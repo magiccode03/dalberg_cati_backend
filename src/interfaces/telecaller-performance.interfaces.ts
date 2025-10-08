@@ -11,6 +11,9 @@ export interface ITelecallerPerformanceMetrics {
   total_ivr_duration: string;  // Format: "HH:MM:SS"
   total_talk_duration: string; // Format: "HH:MM:SS"
   
+  // Call Reports Metrics
+  call_connected: number;
+  
   // Call Dial Status Metrics
   call_not_received: number;
   ringing: number;

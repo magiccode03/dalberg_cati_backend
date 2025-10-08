@@ -94,6 +94,16 @@ export class TelecallerPerformanceRepository {
 
       const result = await executeCatiQueryOne<any>(query, params);
 
+      // Get call_connected from call_reports table
+      const callConnectedQuery = `SELECT COUNT(id) as call_connected FROM call_reports`;
+      const callConnectedResult = await executeCatiQueryOne<{ call_connected: number }>(callConnectedQuery, []);
+      const callConnected = callConnectedResult?.call_connected || 0;
+
+      // Get successful_interview from call_reports with talk_duration > 180
+      const successfulInterviewQuery = `SELECT COUNT(id) as successful_interview FROM call_reports WHERE talk_duration > 180`;
+      const successfulInterviewResult = await executeCatiQueryOne<{ successful_interview: number }>(successfulInterviewQuery, []);
+      const successfulInterviewFromCallReports = successfulInterviewResult?.successful_interview || 0;
+
       if (!result) {
         return this.getDefaultMetrics();
       }
@@ -105,6 +115,7 @@ export class TelecallerPerformanceRepository {
         days_till_now: parseInt(result.days_till_now) || 0,
         total_ivr_duration: result.total_ivr_duration || '00:00:00',
         total_talk_duration: result.total_talk_duration || '00:00:00',
+        call_connected: callConnected,
         call_not_received: parseInt(result.call_not_received) || 0,
         ringing: parseInt(result.ringing) || 0,
         not_ringing: parseInt(result.not_ringing) || 0,
@@ -121,7 +132,7 @@ export class TelecallerPerformanceRepository {
         reschedule_call: parseInt(result.reschedule_call) || 0,
         picked_no_response: parseInt(result.picked_no_response) || 0,
         number_exhausted: parseInt(result.number_exhausted) || 0,
-        successful_interview: parseInt(result.successful_interview) || 0,
+        successful_interview: successfulInterviewFromCallReports,
         incomplete_interview: parseInt(result.incomplete_interview) || 0,
         reject_interview: parseInt(result.reject_interview) || 0
       };
@@ -206,6 +217,7 @@ export class TelecallerPerformanceRepository {
           days_till_now: 1,
           total_ivr_duration: row.total_ivr_duration || '00:00:00',
           total_talk_duration: row.total_talk_duration || '00:00:00',
+          call_connected: 0, // Not applicable for day-wise breakdown
           call_not_received: parseInt(row.call_not_received) || 0,
           ringing: parseInt(row.ringing) || 0,
           not_ringing: parseInt(row.not_ringing) || 0,
@@ -250,6 +262,7 @@ export class TelecallerPerformanceRepository {
       days_till_now: 0,
       total_ivr_duration: '00:00:00',
       total_talk_duration: '00:00:00',
+      call_connected: 0,
       call_not_received: 0,
       ringing: 0,
       not_ringing: 0,
