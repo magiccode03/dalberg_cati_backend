@@ -6,17 +6,17 @@
 
 import { 
   IReportsRepository,
-  IProgressReportFilters,
-  IProgressReport
+  IPerformanceReportFilters,
+  IPerformanceReport
 } from '@/interfaces/reports.interfaces';
 import { executeAnalyticsQuery } from '@/database/analytics';
 import { BaseRepository } from './base.repository';
 
 export class ReportsRepository extends BaseRepository implements IReportsRepository {
   
-  async getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport> {
+  async getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport> {
     try {
-      const { report_level = 'ac', report_days, type = 'progress', level = 'ac', custom_date, custom_date_end, ac_code } = filters;
+      const { report_level = 'ac', report_days, type = 'performance', level = 'ac', custom_date, custom_date_end, ac_code } = filters;
 
       // Build base WHERE conditions
       const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end);
@@ -30,14 +30,14 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
           if (type === 'quality') {
             return await this.getACLevelQualityReport(baseConditions, acSample, ac_code);
           } else {
-            return await this.getACLevelProgressReport(baseConditions, acSample, ac_code);
+            return await this.getACLevelPerformanceReport(baseConditions, acSample, ac_code);
           }
         
         case 'pc':
           if (type === 'quality') {
             return await this.getPCLevelQualityReport(baseConditions, pcSample);
           } else {
-            return await this.getPCLevelProgressReport(baseConditions, pcSample);
+            return await this.getPCLevelPerformanceReport(baseConditions, pcSample);
           }
         
         case 'polingstation':
@@ -47,7 +47,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
           if (type === 'quality') {
             return await this.getPollingStationLevelQualityReport(baseConditions, pollingStationSample, ac_code);
           } else {
-            return await this.getPollingStationLevelProgressReport(baseConditions, pollingStationSample, ac_code);
+            return await this.getPollingStationLevelPerformanceReport(baseConditions, pollingStationSample, ac_code);
           }
         
         case 'interviewer':
@@ -57,14 +57,14 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
           if (type === 'quality') {
             return await this.getInterviewerLevelQualityReport(baseConditions, enumeratorSample, ac_code);
           } else {
-            return await this.getInterviewerLevelProgressReport(baseConditions, enumeratorSample, ac_code);
+            return await this.getInterviewerLevelPerformanceReport(baseConditions, enumeratorSample, ac_code);
           }
         
         default:
           throw new Error(`Invalid report level: ${level}`);
       }
     } catch (error) {
-      this.logError('getProgressReport', error);
+      this.logError('getPerformanceReport', error);
       throw error;
     }
   }
@@ -162,7 +162,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     }
   }
 
-  private async getACLevelProgressReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IProgressReport> {
+  private async getACLevelPerformanceReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IPerformanceReport> {
     // Build the comprehensive AC-level query from MD documentation
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
@@ -219,8 +219,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         ( SELECT count(i2.server_id) as without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) as without_phone, 
         
         -- Social category calculations
-        ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category IN (1)) as sc_category, 
-        ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category IN (6)) as muslim_category, 
+        ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 6) as sc_category, 
+        ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 2) as muslim_category, 
         
         -- Age group calculations
         ( SELECT count(i2.server_id) as age_18_24 FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.age between 18 and 24) as age_18_24, 
@@ -254,24 +254,42 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
 
     const results = await executeAnalyticsQuery(query);
 
-    // Calculate percentages and additional metrics
+    // Calculate percentages and additional metrics - return only requested keys for AC level
     const processedResults = results.map((row: any) => {
       const totalValid = (row.interview_gps_pending || 0) + (row.interview_gps_completed || 0) + (row.valid || 0) + (row.interview_in_qc || 0) + (row.interview_in_reqc || 0) + (row.interview_in_reqc_complete || 0) + (row.interview_in_qc_complete || 0);
       
       return {
-        ...row,
-        male_per: totalValid > 0 ? ((row.interview_male || 0) * 100) / totalValid : 0,
-        female_per: totalValid > 0 ? ((row.interview_female || 0) * 100) / totalValid : 0,
-        without_phone_per: (row.total_interview || 0) > 0 ? ((row.without_phone || 0) * 100) / (row.total_interview || 1) : 0,
-        sc_category_per: (row.valid_with_qc || 0) > 0 ? ((row.sc_category || 0) * 100) / (row.valid_with_qc || 1) : 0,
-        muslim_category_per: (row.valid_with_qc || 0) > 0 ? ((row.muslim_category || 0) * 100) / (row.valid_with_qc || 1) : 0,
-        age_18_24_per: (row.valid_with_qc || 0) > 0 ? ((row.age_18_24 || 0) * 100) / (row.valid_with_qc || 1) : 0,
-        age_50_above_per: (row.valid_with_qc || 0) > 0 ? ((row.age_50_above || 0) * 100) / (row.valid_with_qc || 1) : 0
+        ac_code: row.ac_code,
+        ac_name: row.ac_name,
+        pc_name: row.pc_name,
+        target_sample: row.target_sample,
+        interviewer: row.interviewer,
+        pscovered: row.pscovered,
+        total_interview: row.total_interview,
+        invalid: row.invalid,
+        reject_auto: row.reject_auto,
+        count_after_termination_and_rejection: row.count_after_termination_and_rejection,
+        interview_gps_pending: row.interview_gps_pending,
+        interview_gps_reject: row.interview_gps_reject,
+        interview_in_qc: row.interview_in_qc,
+        interview_in_qc_complete: row.interview_in_qc_complete,
+        interview_in_reqc: row.interview_in_reqc,
+        interview_in_reqc_complete: row.interview_in_reqc_complete,
+        valid: row.valid,
+        reject: row.reject,
+        sc: row.sc,
+        muslim: row.muslim,
+        female_per: totalValid > 0 ? Math.round(((row.interview_female || 0) * 100) / totalValid * 10) / 10 : 0,
+        without_phone_per: (row.total_interview || 0) > 0 ? Math.round(((row.without_phone || 0) * 100) / (row.total_interview || 1) * 10) / 10 : 0,
+        sc_category_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.sc_category || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
+        muslim_category_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.muslim_category || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
+        age_18_24_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.age_18_24 || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
+        age_50_above_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.age_50_above || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0
       };
     });
 
     // Get summary data
-    const summary = await this.getProgressReportSummary(baseConditions, acSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, acSample);
 
     return {
       summary,
@@ -279,7 +297,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPCLevelProgressReport(baseConditions: string, pcSample: number): Promise<IProgressReport> {
+  private async getPCLevelPerformanceReport(baseConditions: string, pcSample: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         record_table.pc_code,
@@ -326,9 +344,9 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         @valid_interviews_with_qc := ( SELECT count(i2.server_id) as valid_with_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80)) as valid_with_qc, 
         @without_phone := ( SELECT count(i2.server_id) as without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) as without_phone, 
         ((@without_phone * 100) / @total_interview) as without_phone_per,
-        @sc_category := ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category IN (1)) as sc_category, 
+        @sc_category := ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 6) as sc_category, 
         ((@sc_category * 100) / @valid_interviews_with_qc) as sc_category_per,
-        @muslim_category := ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category IN (6)) as muslim_category, 
+        @muslim_category := ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 2) as muslim_category, 
         ((@muslim_category * 100) / @valid_interviews_with_qc) as muslim_category_per,
         @age_18_24 := ( SELECT count(i2.server_id) as age_18_24 FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.age between 18 and 24) as age_18_24, 
         ((@age_18_24 * 100) / @valid_interviews_with_qc) as age_18_24_per,
@@ -360,18 +378,18 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       
       return {
         ...row,
-        male_per: totalValid > 0 ? ((row.interview_male || 0) * 100) / totalValid : 0,
-        female_per: totalValid > 0 ? ((row.interview_female || 0) * 100) / totalValid : 0,
-        without_phone_per: (row.total_interview || 0) > 0 ? ((row.without_phone || 0) * 100) / (row.total_interview || 1) : 0,
-        sc_category_per: (row.valid_with_qc || 0) > 0 ? ((row.sc_category || 0) * 100) / (row.valid_with_qc || 1) : 0,
-        muslim_category_per: (row.valid_with_qc || 0) > 0 ? ((row.muslim_category || 0) * 100) / (row.valid_with_qc || 1) : 0,
-        age_18_24_per: (row.valid_with_qc || 0) > 0 ? ((row.age_18_24 || 0) * 100) / (row.valid_with_qc || 1) : 0,
-        age_50_above_per: (row.valid_with_qc || 0) > 0 ? ((row.age_50_above || 0) * 100) / (row.valid_with_qc || 1) : 0
+        male_per: totalValid > 0 ? Math.round(((row.interview_male || 0) * 100) / totalValid * 10) / 10 : 0,
+        female_per: totalValid > 0 ? Math.round(((row.interview_female || 0) * 100) / totalValid * 10) / 10 : 0,
+        without_phone_per: (row.total_interview || 0) > 0 ? Math.round(((row.without_phone || 0) * 100) / (row.total_interview || 1) * 10) / 10 : 0,
+        sc_category_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.sc_category || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
+        muslim_category_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.muslim_category || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
+        age_18_24_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.age_18_24 || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
+        age_50_above_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.age_50_above || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0
       };
     });
 
     // Get summary data
-    const summary = await this.getProgressReportSummary(baseConditions, pcSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, pcSample);
 
     return {
       summary,
@@ -379,7 +397,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getProgressReportSummary(baseConditions: string, acSample: number): Promise<any> {
+  private async getPerformanceReportSummary(baseConditions: string, acSample: number): Promise<any> {
     const summaryQuery = `
       SELECT 
         (SELECT sc from master_ac where ac_code=0 limit 1) as sc,
@@ -417,8 +435,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         ( SELECT count(server_id) as interview_male FROM interview WHERE ${baseConditions}  and gender = 1 and status IN (10,40,30,50,60,70,80)) as interview_male,
         ( SELECT count(server_id) as interview_female FROM interview WHERE ${baseConditions}  and gender = 2 and status IN (10,40,30,50,60,70,80)) as interview_female,
         ( SELECT count(server_id) as without_phone FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and (mobile_no='' OR mobile_no IS NULL)) as without_phone, 
-        ( SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and social_category IN (1)) as sc_category, 
-        ( SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and social_category IN (6)) as muslim_category, 
+        ( SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and social_category = 6) as sc_category, 
+        ( SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and social_category = 2) as muslim_category, 
         ( SELECT count(server_id) as age_18_24 FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and age between 18 and 24) as age_18_24, 
         ( SELECT count(server_id) as age_50_above FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and age >=50) as age_50_above
     `;
@@ -443,12 +461,12 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       average_per_day: totalInterviews / noOfDay,
       average_per_day_valid: validInterviews / noOfDay,
       valid_after_qc: (summary.valid_with_qc || 0) - (summary.interview_in_qc || 0),
-      without_phone_per: totalInterviews > 0 ? ((summary.without_phone || 0) * 100) / totalInterviews : 0,
-      sc_category_per: (summary.valid_with_qc || 0) > 0 ? ((summary.sc_category || 0) * 100) / (summary.valid_with_qc || 1) : 0,
-      muslim_category_per: (summary.valid_with_qc || 0) > 0 ? ((summary.muslim_category || 0) * 100) / (summary.valid_with_qc || 1) : 0,
-      age_18_24_per: (summary.valid_with_qc || 0) > 0 ? ((summary.age_18_24 || 0) * 100) / (summary.valid_with_qc || 1) : 0,
-      age_50_above_per: (summary.valid_with_qc || 0) > 0 ? ((summary.age_50_above || 0) * 100) / (summary.valid_with_qc || 1) : 0,
-      rejection_per: totalInterviews > 0 ? ((summary.reject || 0) * 100) / totalInterviews : 0,
+      without_phone_per: totalInterviews > 0 ? Math.round(((summary.without_phone || 0) * 100) / totalInterviews * 10) / 10 : 0,
+      sc_category_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.sc_category || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
+      muslim_category_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.muslim_category || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
+      age_18_24_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.age_18_24 || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
+      age_50_above_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.age_50_above || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
+      rejection_per: totalInterviews > 0 ? Math.round(((summary.reject || 0) * 100) / totalInterviews * 10) / 10 : 0,
       min_achivement: 0, // This would need additional query
       max_achivement: 0, // This would need additional query
       // Add missing fields with default values
@@ -468,7 +486,9 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       reject_qc_audio_blank: 0,
       reject_qc_audio_gender: 0,
       reject_qc_audio_irrelevant: 0,
-      reject_qc_audio_notclear: 0,
+      reject_qc_audio_interviewer_more: 0,
+      reject_qc_audio_mechanical: 0,
+      reject_qc_audio_respondent: 0,
       reject_qc_gps: 0,
       without_audio: 0,
       without_audio_valid: 0,
@@ -480,7 +500,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
   }
 
   // Quality Report Methods
-  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IProgressReport> {
+  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IPerformanceReport> {
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
     const query = `
@@ -505,7 +525,16 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (SELECT count(i2.server_id) as reject_short FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=21) as reject_short, 
         (SELECT count(i2.server_id) as reject_duplicatephone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=22) as reject_duplicatephone, 
         (SELECT count(i2.server_id) as reject_qc_audio FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36))) as reject_qc_audio,
-        (SELECT count(i2.server_id) as reject_rta FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=39) as reject_rta
+        (SELECT count(i2.server_id) as reject_rta FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=39) as reject_rta,
+        
+        -- Audio QC Rejection Details (matching your key mappings)
+        (SELECT count(i2.server_id) as reject_qc_audio_blank FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 2)) as reject_qc_audio_blank,
+        (SELECT count(i2.server_id) as reject_qc_audio_gender FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 1)) as reject_qc_audio_gender,
+        (SELECT count(i2.server_id) as reject_qc_audio_irrelevant FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 3)) as reject_qc_audio_irrelevant,
+        (SELECT count(i2.server_id) as reject_qc_audio_interviewer_more FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 4)) as reject_qc_audio_interviewer_more,
+        (SELECT count(i2.server_id) as reject_qc_audio_mechanical FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 5)) as reject_qc_audio_mechanical,
+        (SELECT count(i2.server_id) as reject_qc_audio_respondent FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 6)) as reject_qc_audio_respondent,
+        (SELECT count(i2.server_id) as reject_qc_gps FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=26 OR i2.status_reason_reject=27))) as reject_qc_gps
       FROM ( 
         SELECT 
           i.ac_code, 
@@ -525,7 +554,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, acSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, acSample);
 
     return {
       summary,
@@ -533,7 +562,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPCLevelQualityReport(baseConditions: string, pcSample: number): Promise<IProgressReport> {
+  private async getPCLevelQualityReport(baseConditions: string, pcSample: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         record_table.pc_code,
@@ -581,7 +610,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, pcSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, pcSample);
 
     return {
       summary,
@@ -589,7 +618,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPollingStationLevelProgressReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IProgressReport> {
+  private async getPollingStationLevelPerformanceReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         i.ps_code as polling_station_no,
@@ -609,8 +638,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         COUNT(CASE WHEN i.status = 80 THEN 1 END) as interview_in_reqc_complete,
         (COUNT(CASE WHEN i.gender = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as female_per,
         (COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as without_phone_per,
-        (COUNT(CASE WHEN i.social_category = 1 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as sc_category_per,
-        (COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as muslim_category_per,
+        (COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as sc_category_per,
+        (COUNT(CASE WHEN i.social_category = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as muslim_category_per,
         (COUNT(CASE WHEN i.age BETWEEN 18 AND 24 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_18_24_per,
         (COUNT(CASE WHEN i.age >= 50 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_50_above_per,
         
@@ -625,7 +654,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, pollingStationSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, pollingStationSample);
 
     return {
       summary,
@@ -633,7 +662,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPollingStationLevelQualityReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IProgressReport> {
+  private async getPollingStationLevelQualityReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         i.ps_code as polling_station_no,
@@ -665,7 +694,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, pollingStationSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, pollingStationSample);
 
     return {
       summary,
@@ -673,7 +702,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getInterviewerLevelProgressReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IProgressReport> {
+  private async getInterviewerLevelPerformanceReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         i.interviewer_id,
@@ -693,13 +722,14 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         COUNT(DISTINCT i.interview_date) as no_of_day,
         COUNT(CASE WHEN (i.audio = '' OR i.audio IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) as without_audio,
         COUNT(*) / NULLIF(COUNT(DISTINCT i.interview_date), 0) as average_per_day,
-        MIN(COUNT(*)) OVER() as min_achivement,
-        MAX(COUNT(*)) OVER() as max_achivement,
+        (SELECT MIN(achiviment.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id AND ac_code = ${ac_code} GROUP BY interview_date) achiviment) as min_achivement,
+        (SELECT MAX(achiviment.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id AND ac_code = ${ac_code} GROUP BY interview_date) achiviment) as max_achivement,
         (COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as without_phone_per,
-        (COUNT(CASE WHEN i.social_category = 1 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as sc_category_per,
-        (COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as muslim_category_per,
+        (COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as sc_category_per,
+        (COUNT(CASE WHEN i.social_category = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as muslim_category_per,
         (COUNT(CASE WHEN i.age BETWEEN 18 AND 24 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_18_24_per,
         (COUNT(CASE WHEN i.age >= 50 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as age_50_above_per,
+        ((COUNT(CASE WHEN i.status = 20 THEN 1 END) + COUNT(CASE WHEN i.status = 0 THEN 1 END)) * 100.0) / NULLIF(COUNT(*), 0) as rejection_per,
         
         -- Calculated field: total_interview - (invalid + reject_auto)
         (COUNT(*) - (COUNT(CASE WHEN i.status = 0 THEN 1 END) + COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject IN (21,22,50,24) THEN 1 END))) as count_after_termination_and_rejection
@@ -710,7 +740,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, enumeratorSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, enumeratorSample);
 
     return {
       summary,
@@ -718,7 +748,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getInterviewerLevelQualityReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IProgressReport> {
+  private async getInterviewerLevelQualityReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IPerformanceReport> {
     const query = `
       SELECT 
         i.interviewer_id,
@@ -736,7 +766,16 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 22 THEN 1 END) as reject_duplicatephone,
         COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) THEN 1 END) as reject_qc_audio,
         COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 39 THEN 1 END) as reject_rta,
-        (COUNT(CASE WHEN i.status = 20 THEN 1 END) * 100.0) / NULLIF(COUNT(*), 0) as rejection_per
+        (COUNT(CASE WHEN i.status = 20 THEN 1 END) * 100.0) / NULLIF(COUNT(*), 0) as rejection_per,
+        
+        -- Audio QC Rejection Details (matching your key mappings)
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 2 THEN 1 END) as reject_qc_audio_blank,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 1 THEN 1 END) as reject_qc_audio_gender,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 3 THEN 1 END) as reject_qc_audio_irrelevant,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 4 THEN 1 END) as reject_qc_audio_interviewer_more,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 5 THEN 1 END) as reject_qc_audio_mechanical,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 6 THEN 1 END) as reject_qc_audio_respondent,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject IN (26,27)) THEN 1 END) as reject_qc_gps
       FROM interview i
       WHERE ${baseConditions} AND i.ac_code = ${ac_code}
       GROUP BY i.interviewer_id
@@ -744,12 +783,62 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getProgressReportSummary(baseConditions, enumeratorSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, enumeratorSample);
 
     return {
       summary,
       data: results as any
     };
+  }
+
+  async getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string): Promise<Array<{ac_code: number, ac_name: string, acnameandcode: string}>> {
+    try {
+      // Build base WHERE conditions
+      const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end);
+      
+      const query = `
+        SELECT DISTINCT i.ac_code
+        FROM interview i
+        WHERE ${baseConditions}
+        ORDER BY i.ac_code ASC
+      `;
+      
+      const acCodes = await executeAnalyticsQuery(query);
+      
+      if (!acCodes || acCodes.length === 0) {
+        return [];
+      }
+      
+      // Get AC details from master_ac table
+      const acCodeList = acCodes.map((row: any) => row.ac_code).filter(code => code !== 0);
+      
+      if (acCodeList.length === 0) {
+        return [];
+      }
+      
+      const acDetailsQuery = `
+        SELECT 
+          ac_code,
+          ac_name,
+          CONCAT(ac_name, ' (', ac_code, ')') as acnameandcode
+        FROM master_ac 
+        WHERE ac_code != 0 
+        AND ac_code IN (${acCodeList.join(',')})
+        ORDER BY ac_code ASC
+      `;
+      
+      const acDetails = await executeAnalyticsQuery(acDetailsQuery);
+      
+      return acDetails.map((row: any) => ({
+        ac_code: row.ac_code,
+        ac_name: row.ac_name,
+        acnameandcode: row.acnameandcode
+      }));
+      
+    } catch (error) {
+      this.logError('getACListForDropdown', error);
+      throw error;
+    }
   }
 
 }
