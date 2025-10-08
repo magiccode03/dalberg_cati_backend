@@ -29,6 +29,24 @@ function TransformEmpty() {
 }
 
 /**
+ * Custom transformer to handle arrays by taking the first element
+ * Used for fields that frontend sends as arrays but should be single values
+ */
+function TransformArrayToSingle() {
+  return Transform(({ value }) => {
+    // Convert empty string to undefined
+    if (value === '') return undefined;
+    // Convert empty array to undefined
+    if (Array.isArray(value) && value.length === 0) return undefined;
+    // Convert null to undefined
+    if (value === null) return undefined;
+    // If array with elements, take the first element
+    if (Array.isArray(value) && value.length > 0) return value[0];
+    return value;
+  });
+}
+
+/**
  * DTO for updating CATI Survey Calling Interview
  * Based on cati_survey_calling_interview table schema
  * 
@@ -202,6 +220,33 @@ export class UpdateCatiSurveyCallingInterviewDto {
   @Type(() => Number)
   @IsInt()
   q_gender?: number;
+
+  // Alternative field names for consent, age, voter, gender
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  consent?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(150)
+  resp_age?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  resp_registered_voter?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  resp_gender?: number;
 
   // Q1 Series
   @IsOptional()
@@ -422,9 +467,16 @@ export class UpdateCatiSurveyCallingInterviewDto {
   @IsInt()
   q8c?: number;
 
+  // Q10 field (frontend sends as array)
+  @IsOptional()
+  @TransformArrayToSingle()
+  @Type(() => Number)
+  @IsInt()
+  q10?: number;
+
   // Q9-Q15 Series (simplified, add more as needed)
   @IsOptional()
-  @TransformEmpty()
+  @TransformArrayToSingle()
   @Type(() => Number)
   @IsInt()
   q11?: number;
@@ -434,6 +486,97 @@ export class UpdateCatiSurveyCallingInterviewDto {
   @IsString()
   @Length(0, 255)
   q11_other?: string;
+
+  // Q11 series fields
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_1?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_2?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_3?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_4?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_5?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_6?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_7?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_8?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_9?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_11?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_13?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_14?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_15?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_44?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q11_99?: number;
 
   @IsOptional()
   @TransformEmpty()
@@ -447,6 +590,85 @@ export class UpdateCatiSurveyCallingInterviewDto {
   @Length(0, 255)
   q12_other?: string;
 
+  // Q12 series fields
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_1?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_2?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_3?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_5?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_6?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_7?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_8?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_9?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_11?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_12?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_14?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_44?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q12_99?: number;
+
   @IsOptional()
   @TransformEmpty()
   @Type(() => Number)
@@ -458,6 +680,85 @@ export class UpdateCatiSurveyCallingInterviewDto {
   @IsString()
   @Length(0, 255)
   q13_other?: string;
+
+  // Q13 series fields
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_2?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_3?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_4?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_5?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_6?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_7?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_8?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_9?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_10?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_11?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_12?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_13?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q13_44?: number;
 
   @IsOptional()
   @TransformEmpty()
@@ -490,6 +791,159 @@ export class UpdateCatiSurveyCallingInterviewDto {
   @IsString()
   @Length(0, 255)
   q15_other?: string;
+
+  // Additional question fields (alternative naming)
+  @IsOptional()
+  @TransformEmpty()
+  @IsString()
+  @Length(0, 255)
+  q5_oth?: string;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q7?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q8?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q9?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q16?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @IsString()
+  @Length(0, 255)
+  q8_oth?: string;
+
+  @IsOptional()
+  @TransformEmpty()
+  @IsString()
+  @Length(0, 255)
+  q9_oth?: string;
+
+  @IsOptional()
+  @TransformEmpty()
+  @IsString()
+  @Length(0, 255)
+  q10_oth?: string;
+
+  @IsOptional()
+  @TransformEmpty()
+  @IsString()
+  @Length(0, 255)
+  q11_oth?: string;
+
+  @IsOptional()
+  @TransformEmpty()
+  @IsString()
+  @Length(0, 255)
+  q12_oth?: string;
+
+  @IsOptional()
+  @TransformEmpty()
+  @IsString()
+  @Length(0, 255)
+  q13_oth?: string;
+
+  // Additional question fields
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q16_a?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q16_b?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q17?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @IsString()
+  @Length(0, 255)
+  q17_oth?: string;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q18?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q19?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @IsString()
+  @Length(0, 255)
+  q19_oth?: string;
+
+  // Response fields (new naming convention)
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  resp_religion?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @IsString()
+  @Length(0, 255)
+  resp_religion_oth?: string;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  resp_social_cat?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  resp_female_edu?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  resp_male_edu?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  resp_occupation?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  thanks_future?: number;
 
   // Demographic Fields
   @IsOptional()
@@ -654,6 +1108,61 @@ export class UpdateCatiSurveyCallingInterviewDto {
   @IsInt()
   qc_status?: number;
 
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  qc_audio_status?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  qc_q2?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  qc_q3?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  qc_q4?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  qc_q5?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  qc_q6?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  qc_q7?: number;
+
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  qc_q8?: number;
+
+  // Call drop field
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  q_call_drop?: number;
+
   // Re-QC Fields
   @IsOptional()
   @Type(() => Number)
@@ -726,8 +1235,8 @@ export class UpdateCatiSurveyCallingInterviewDto {
   form_duration_seconds?: number;
 
   @IsOptional()
-  @IsEnum(['english', 'bengali'], { message: 'Language must be either english or bengali' })
-  language_used?: 'english' | 'bengali';
+  @IsEnum(['english', 'bengali', 'hindi'], { message: 'Language must be either english, bengali, or hindi' })
+  language_used?: 'english' | 'bengali' | 'hindi';
 
   @IsOptional()
   @IsString()

@@ -11,6 +11,7 @@ import { logger } from '@/utils/logger';
 export class CatiSurveyCallingInterviewRepository {
   private readonly TABLE_NAME = 'cati_survey_calling_interview';
   private readonly AC_TABLE_NAME = 'survey_master_ac';
+  private readonly CALL_REPORTS_TABLE_NAME = 'call_reports';
 
   /**
    * Maps database row to ICatiSurveyCallingInterview interface
@@ -848,7 +849,7 @@ export class CatiSurveyCallingInterviewRepository {
    * Used to filter out invalid column names from updates
    */
   private readonly VALID_COLUMNS = new Set([
-    'survey_data_id', 'agency_id', 'supervisor_id', 'teleform_user_id', 'generate_date',
+    'supervisor_id', 'teleform_user_id', 'generate_date',
     'track', 'calling_group', 'priority', 'status', 'ac_code', 'part_no', 'phone',
     'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'callid',
     'starttime', 'endtime', 'survey_complete_date', 'q_call_status', 'q_consent',
@@ -857,22 +858,28 @@ export class CatiSurveyCallingInterviewRepository {
     'q2', 'q2_other', 'q3', 'q3_other', 'q4', 'q5', 'q6',
     'q7_3', 'q7_4', 'q7_5', 'q7_6', 'q7_7', 'q7_8', 'q7_10', 'q7_11', 'q7_12', 'q7_13', 'q7_44', 'q7_55', 'q7_99', 'q7_other',
     'q8_2', 'q8_3', 'q8_4', 'q8_5', 'q8_7', 'q8_9', 'q8_10', 'q8_11', 'q8_12', 'q8_13', 'q8_14', 'q8_44', 'q8_99', 'q8_other',
-    'q8a', 'q8b', 'q8c',
+    'q8a', 'q8b', 'q8c', 'q10',
     'q9_1', 'q9_2', 'q9_3', 'q9_4', 'q9_5', 'q9_6', 'q9_7', 'q9_8', 'q9_9', 'q9_10', 'q9_11', 'q9_12', 'q9_13', 'q9_44', 'q9_99',
     'q10_1', 'q10_2', 'q10_3', 'q10_4', 'q10_5', 'q10_6', 'q10_7', 'q10_8', 'q10_9', 'q10_10', 'q10_11', 'q10_12', 'q10_13', 'q10_14', 'q10_44', 'q10_99',
     'q30a_1_1', 'q30a_1_2', 'q30a_1_3', 'q30a_1_4', 'q30a_1_5', 'q30a_1_other',
     'q30a_2_1', 'q30a_2_2', 'q30a_2_3', 'q30a_2_4', 'q30a_2_5', 'q30a_2_other',
     'q30a_3_1', 'q30a_3_2', 'q30a_3_3', 'q30a_3_4', 'q30a_3_5', 'q30a_3_other',
     'q30a_4_1', 'q30a_4_2', 'q30a_4_3', 'q30a_4_4', 'q30a_4_5', 'q30a_4_other',
-    'q11', 'q11_other', 'q12', 'q12_other', 'q13', 'q13_other', 'q13_a', 'q13_a_other',
-    'q14', 'q14_other', 'q15', 'q15_other',
+    'q11', 'q11_other', 'q11_1', 'q11_2', 'q11_3', 'q11_4', 'q11_5', 'q11_6', 'q11_7', 'q11_8', 'q11_9', 'q11_11', 'q11_13', 'q11_14', 'q11_15', 'q11_44', 'q11_99',
+    'q12', 'q12_other', 'q12_1', 'q12_2', 'q12_3', 'q12_5', 'q12_6', 'q12_7', 'q12_8', 'q12_9', 'q12_11', 'q12_12', 'q12_14', 'q12_44', 'q12_99',
+    'q13', 'q13_other', 'q13_a', 'q13_a_other', 'q13_2', 'q13_3', 'q13_4', 'q13_5', 'q13_6', 'q13_7', 'q13_8', 'q13_9', 'q13_10', 'q13_11', 'q13_12', 'q13_13', 'q13_44',
+    'q14', 'q14_other', 'q15', 'q15_other', 'q16', 'q16_a', 'q16_b', 'q17', 'q17_oth', 'q18', 'q19', 'q19_oth',
+    'q5_oth', 'q7', 'q8', 'q8_oth', 'q9', 'q9_oth', 'q10_oth', 'q11_oth', 'q12_oth', 'q13_oth',
+    'consent', 'resp_age', 'resp_registered_voter', 'resp_gender', 'q_call_drop',
     'q_religion', 'q_religion_other', 'q_social_category', 'q_caste_jati', 'q_caste_jati_other',
     'q_female_education', 'resp_education', 'q_occupation', 'q_future_contact', 'q_interview_status',
+    'resp_religion', 'resp_religion_oth', 'resp_social_cat', 'resp_female_edu', 'resp_male_edu', 'resp_occupation', 'thanks_future',
     'cloud_api_id', 'calling_request_id', 'invalid_phone', 'invalid_phone_verify_by',
     'invalid_phone_verify_date', 'reject_reason', 'reject_date', 'recomplete', 'recomplete_date',
     'recomplete_by', 'pre_survey_calling_id', 're_sent_for_calling',
     'qc_teleform_user_id', 'qc', 'qc_assign_date', 'qc_q_intro', 'qc_q12', 'qc_q11',
     'qc_q16', 'qc_q14', 'qc_q28', 'qc_remark', 'qc_complete_date', 'qc_status',
+    'qc_audio_status', 'qc_q2', 'qc_q3', 'qc_q4', 'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8',
     're_qc_teleform_user_id', 're_qc', 're_qc_assign_date', 're_qc_q_intro', 're_qc_q12',
     're_qc_q11', 're_qc_q16', 're_qc_q14', 're_qc_q28', 're_qc_remark', 're_qc_complete_date', 're_qc_status',
     'weight', 'non_weight', 'created_at', 'created_by', 'updated_at', 'updated_by',
@@ -1009,6 +1016,254 @@ export class CatiSurveyCallingInterviewRepository {
       return result;
     } catch (error) {
       logger.error(`Error fetching teleform user statistics for user ID: ${teleformUserId}`, { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get AC-wise interview audio by joining call reports where recordings JSON has at least one file
+   * Joins call_reports.customer_number to cati_survey_calling_interview.phone and AC table for ac_name
+   */
+  async findAcWiseAudio(acCode?: number, limit: number = 100, offset: number = 0): Promise<Array<{ id: number; ac_code: number | null; ac_name: string | null; file: string; interview_date: string | null }>> {
+    try {
+      const conditions: string[] = [
+        // ensure recordings is valid JSON array with at least one item having a file
+        `JSON_VALID(cr.recordings)`,
+        `JSON_TYPE(JSON_EXTRACT(cr.recordings, '$')) = 'ARRAY'`,
+        `JSON_LENGTH(JSON_EXTRACT(cr.recordings, '$')) > 0`,
+        `JSON_EXTRACT(cr.recordings, '$[0].file') IS NOT NULL`,
+        `cr.talk_duration > 180` // Filter for calls with talk duration > 180 seconds
+      ];
+      const params: any[] = [];
+
+      if (acCode !== undefined) {
+        conditions.push('i.ac_code = ?');
+        params.push(acCode);
+      }
+
+      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+      const query = `
+        SELECT 
+          i.id,
+          i.ac_code,
+          ac.ac_name,
+          JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS file,
+          FROM_UNIXTIME(i.updated_at) AS interview_date
+        FROM ${this.CALL_REPORTS_TABLE_NAME} cr
+        INNER JOIN ${this.TABLE_NAME} i ON RIGHT(cr.customer_number, 10) = i.phone
+        LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
+        ${whereClause}
+        ORDER BY i.id DESC
+        LIMIT ? OFFSET ?
+      `;
+
+      const rows = await executeCatiQuery<any>(query, [...params, limit, offset]);
+      return rows.map((r: any) => ({ id: r.id, ac_code: r.ac_code, ac_name: r.ac_name || null, file: r.file, interview_date: r.interview_date || null }));
+    } catch (error) {
+      logger.error('Error fetching AC-wise audio', { error, acCode, limit });
+      throw error;
+    }
+  }
+
+  /**
+   * Get total count of AC-wise interview audio records for pagination
+   */
+  async getAcWiseAudioCount(acCode?: number): Promise<number> {
+    try {
+      const conditions: string[] = [
+        // ensure recordings is valid JSON array with at least one item having a file
+        `JSON_VALID(cr.recordings)`,
+        `JSON_TYPE(JSON_EXTRACT(cr.recordings, '$')) = 'ARRAY'`,
+        `JSON_LENGTH(JSON_EXTRACT(cr.recordings, '$')) > 0`,
+        `JSON_EXTRACT(cr.recordings, '$[0].file') IS NOT NULL`,
+        `cr.talk_duration > 180` // Filter for calls with talk duration > 180 seconds
+      ];
+      const params: any[] = [];
+
+      if (acCode !== undefined) {
+        conditions.push('i.ac_code = ?');
+        params.push(acCode);
+      }
+
+      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+      const query = `
+        SELECT COUNT(*) as total
+        FROM ${this.CALL_REPORTS_TABLE_NAME} cr
+        INNER JOIN ${this.TABLE_NAME} i ON RIGHT(cr.customer_number, 10) = i.phone
+        LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
+        ${whereClause}
+      `;
+
+      const result = await executeCatiQuery<{ total: number }>(query, params);
+      return result[0]?.total || 0;
+    } catch (error) {
+      logger.error('Error fetching AC-wise audio count', { error, acCode });
+      throw error;
+    }
+  }
+
+  /**
+   * Get call details by joining teleform_user, cati_survey_calling_interview, and call_reports
+   */
+  async findCallDetails(
+    teleformUserId?: number,
+    acCode?: number,
+    callReceived?: number,
+    filter?: 'today' | 'week',
+    dateFrom?: string,
+    dateTo?: string,
+    limit: number = 100,
+    offset: number = 0
+  ): Promise<Array<{
+    id: number;
+    caller_id: number;
+    caller_name: string | null;
+    phone: string;
+    ac_code: number | null;
+    call_time: string | null;
+    call_received: number;
+    ivr_duration: number | null;
+    talk_duration: number | null;
+    audio_file: string | null;
+  }>> {
+    try {
+      const conditions: string[] = [];
+      const params: any[] = [];
+
+      if (teleformUserId !== undefined) {
+        conditions.push('i.teleform_user_id = ?');
+        params.push(teleformUserId);
+      }
+
+      if (acCode !== undefined) {
+        conditions.push('i.ac_code = ?');
+        params.push(acCode);
+      }
+
+      if (callReceived !== undefined) {
+        conditions.push('i.call_received = ?');
+        params.push(callReceived);
+      }
+
+      // Date filtering logic
+      if (filter === 'today') {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = CURDATE()');
+      } else if (filter === 'week') {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+      } else if (dateFrom && dateTo) {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) BETWEEN ? AND ?');
+        params.push(dateFrom, dateTo);
+      } else if (dateFrom) {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= ?');
+        params.push(dateFrom);
+      } else if (dateTo) {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) <= ?');
+        params.push(dateTo);
+      }
+
+      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+      const query = `
+        SELECT 
+          i.id,
+          i.teleform_user_id AS caller_id,
+          COALESCE(tu.name, CONCAT('User_', i.teleform_user_id)) AS caller_name,
+          i.phone,
+          i.ac_code,
+          FROM_UNIXTIME(i.updated_at) AS call_time,
+          i.call_received,
+          cr.ivr_duration,
+          cr.talk_duration,
+          JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
+        FROM ${this.TABLE_NAME} i
+        LEFT JOIN wbtele_poll2024.teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
+        LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
+        ${whereClause}
+        ORDER BY i.id DESC
+        LIMIT ? OFFSET ?
+      `;
+
+      const rows = await executeCatiQuery<any>(query, [...params, limit, offset]);
+      return rows.map((r: any) => ({
+        id: r.id,
+        caller_id: r.caller_id,
+        caller_name: r.caller_name || null,
+        phone: r.phone,
+        ac_code: r.ac_code,
+        call_time: r.call_time,
+        call_received: r.call_received,
+        ivr_duration: r.ivr_duration,
+        talk_duration: r.talk_duration,
+        audio_file: r.audio_file
+      }));
+    } catch (error) {
+      logger.error('Error fetching call details', { error, teleformUserId, acCode, callReceived });
+      throw error;
+    }
+  }
+
+  /**
+   * Get total count of call details for pagination
+   */
+  async getCallDetailsCount(
+    teleformUserId?: number,
+    acCode?: number,
+    callReceived?: number,
+    filter?: 'today' | 'week',
+    dateFrom?: string,
+    dateTo?: string
+  ): Promise<number> {
+    try {
+      const conditions: string[] = [];
+      const params: any[] = [];
+
+      if (teleformUserId !== undefined) {
+        conditions.push('i.teleform_user_id = ?');
+        params.push(teleformUserId);
+      }
+
+      if (acCode !== undefined) {
+        conditions.push('i.ac_code = ?');
+        params.push(acCode);
+      }
+
+      if (callReceived !== undefined) {
+        conditions.push('i.call_received = ?');
+        params.push(callReceived);
+      }
+
+      // Date filtering logic
+      if (filter === 'today') {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = CURDATE()');
+      } else if (filter === 'week') {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+      } else if (dateFrom && dateTo) {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) BETWEEN ? AND ?');
+        params.push(dateFrom, dateTo);
+      } else if (dateFrom) {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= ?');
+        params.push(dateFrom);
+      } else if (dateTo) {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) <= ?');
+        params.push(dateTo);
+      }
+
+      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+      const query = `
+        SELECT COUNT(*) as total
+        FROM ${this.TABLE_NAME} i
+        LEFT JOIN wbtele_poll2024.teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
+        LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
+        ${whereClause}
+      `;
+
+      const result = await executeCatiQuery<{ total: number }>(query, params);
+      return result[0]?.total || 0;
+    } catch (error) {
+      logger.error('Error fetching call details count', { error, teleformUserId, acCode, callReceived });
       throw error;
     }
   }

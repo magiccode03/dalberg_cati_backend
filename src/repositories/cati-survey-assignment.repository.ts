@@ -114,13 +114,9 @@ export class CatiSurveyAssignmentRepository {
         try {
           // Prepare survey calling interview record
           const surveyInterviewRecord: Partial<ICatiSurveyCallingInterview> = {
-            survey_data_id: 0, // Default value
-            agency_id: 1, // Default agency ID
             teleform_user_id: teleformUserId,
             generate_date: new Date(),
-            track: 0,
             calling_group: 1,
-            priority: 0,
             status: 0, // Assigned but not called yet
             ac_code: acCode,
             phone: caller.phone,
@@ -135,21 +131,16 @@ export class CatiSurveyAssignmentRepository {
           // Insert into survey calling interview table
           const insertQuery = `
             INSERT INTO ${this.surveyInterviewTable} (
-              survey_data_id, agency_id, teleform_user_id, generate_date,
-              track, calling_group, priority, status, ac_code, phone,
-              call_attempt, call_received, created_at, created_by,
-              updated_at, updated_by
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              teleform_user_id, generate_date, calling_group,
+              status, ac_code, phone, call_attempt, call_received,
+              created_at, created_by, updated_at, updated_by
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `;
 
           const insertParams = [
-            surveyInterviewRecord.survey_data_id,
-            surveyInterviewRecord.agency_id,
             surveyInterviewRecord.teleform_user_id,
             surveyInterviewRecord.generate_date,
-            surveyInterviewRecord.track,
             surveyInterviewRecord.calling_group,
-            surveyInterviewRecord.priority,
             surveyInterviewRecord.status,
             surveyInterviewRecord.ac_code,
             surveyInterviewRecord.phone,
