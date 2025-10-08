@@ -512,6 +512,209 @@ router.get('/teleform-user/:teleformUserId',
 
 /**
  * @swagger
+ * /api/cati/interviews/ac-audio:
+ *   get:
+ *     summary: Get AC-wise interview audio with pagination
+ *     description: Join call_reports with cati_survey_calling_interview by phone/customer_number and AC table for ac_name. Only rows with recordings JSON containing a file and talk_duration > 180 seconds are returned.
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code
+ *         example: 121
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 1000
+ *           default: 100
+ *         description: Number of items per page
+ *         example: 100
+ *     responses:
+ *       200:
+ *         description: AC-wise interview audio retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     data:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id: { type: integer, example: 421 }
+ *                           ac_code: { type: integer, example: 121 }
+ *                           ac_name: { type: string, example: "XYZ" }
+ *                           audio: { type: string, example: "https://s-ct3.sarv.com/Audio/v1/recording?data={...}" }
+ *                           interview_date: { type: string, format: date-time, example: "2025-10-07T14:13:25.480Z" }
+ *                     pagination:
+ *                       type: object
+ *                       properties:
+ *                         page: { type: integer, example: 1 }
+ *                         limit: { type: integer, example: 100 }
+ *                         total: { type: integer, example: 500 }
+ *                         totalPages: { type: integer, example: 5 }
+ *                         hasNext: { type: boolean, example: true }
+ *                         hasPrev: { type: boolean, example: false }
+ *                 message:
+ *                   type: string
+ *                   example: "AC-wise interview audio retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *       500:
+ *         description: Server error
+ */
+router.get('/ac-audio', 
+  requireAuthMiddleware,
+  catiSurveyCallingInterviewController.getAcWiseAudio
+);
+
+/**
+ * @swagger
+ * /api/cati/interviews/call-details:
+ *   get:
+ *     summary: Get call details with caller info and audio
+ *     description: Retrieve call details by joining teleform_user, cati_survey_calling_interview, and call_reports tables. Includes caller information, call time, durations, and audio file URLs. Supports date filtering (today, week, or custom date range).
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by teleform user ID (caller ID)
+ *         example: 150
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code
+ *         example: 121
+ *       - in: query
+ *         name: call_received
+ *         schema:
+ *           type: integer
+ *           enum: [0, 1]
+ *         description: Filter by call received status (0=No, 1=Yes)
+ *         example: 1
+ *       - in: query
+ *         name: filter
+ *         schema:
+ *           type: string
+ *           enum: [today, week]
+ *         description: Quick date filter (today or last 7 days)
+ *         example: today
+ *       - in: query
+ *         name: date_from
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter from date (YYYY-MM-DD). Used for custom date range.
+ *         example: "2025-10-01"
+ *       - in: query
+ *         name: date_to
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter to date (YYYY-MM-DD). Used for custom date range.
+ *         example: "2025-10-08"
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 1000
+ *           default: 100
+ *         description: Number of items per page
+ *         example: 100
+ *     responses:
+ *       200:
+ *         description: Call details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     data:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id: { type: integer, description: "Interview ID", example: 421 }
+ *                           caller_id: { type: integer, description: "Caller ID (teleform_user_id)", example: 150 }
+ *                           caller_name: { type: string, nullable: true, description: "Caller Name", example: "John Doe" }
+ *                           phone: { type: string, description: "Phone Number", example: "9876543210" }
+ *                           ac_code: { type: integer, nullable: true, description: "AC Code", example: 121 }
+ *                           call_time: { type: string, format: date-time, nullable: true, description: "Call Time (IVR start time)", example: "2025-10-08T14:30:00.000Z" }
+ *                           call_received: { type: integer, description: "Call Received (1=Yes, 0=No)", example: 1 }
+ *                           ivr_duration: { type: integer, nullable: true, description: "IVR Duration (seconds)", example: 120 }
+ *                           talk_duration: { type: integer, nullable: true, description: "Talk Duration (seconds)", example: 300 }
+ *                           audio: { type: string, nullable: true, description: "Audio file URL", example: "https://s-ct3.sarv.com/Audio/v1/recording?data={...}" }
+ *                     pagination:
+ *                       type: object
+ *                       properties:
+ *                         page: { type: integer, example: 1 }
+ *                         limit: { type: integer, example: 100 }
+ *                         total: { type: integer, example: 500 }
+ *                         totalPages: { type: integer, example: 5 }
+ *                         hasNext: { type: boolean, example: true }
+ *                         hasPrev: { type: boolean, example: false }
+ *                 message:
+ *                   type: string
+ *                   example: "Call details retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *       500:
+ *         description: Server error
+ */
+router.get('/call-details',
+  requireAuthMiddleware,
+  catiSurveyCallingInterviewController.getCallDetails
+);
+
+/**
+ * @swagger
  * /api/cati/interviews/{id}:
  *   get:
  *     summary: Get interview by ID
@@ -968,5 +1171,4 @@ router.get('/call-stats',
   requireAuthMiddleware,
   catiSurveyCallingInterviewController.getInterviewsWithCallStats
 );
-
 export default router;
