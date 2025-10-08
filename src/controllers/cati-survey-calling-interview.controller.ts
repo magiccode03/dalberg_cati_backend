@@ -563,4 +563,67 @@ export class CatiSurveyCallingInterviewController {
       ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
     }
   };
+
+  /**
+   * GET /api/cati/interviews/ac-audio
+   * List AC-wise interview audio with pagination
+   */
+  getAcWiseAudio = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const { ac_code, page = 1, limit = 100 } = req.query as { ac_code?: string; page?: string; limit?: string };
+
+      const acCode = ac_code ? parseInt(ac_code, 10) : undefined;
+      const pageNum = Math.max(parseInt(String(page), 10) || 1, 1);
+      const lim = Math.min(Math.max(parseInt(String(limit), 10) || 100, 1), 1000);
+
+      const result = await this.service.getAcWiseAudio(acCode, pageNum, lim);
+
+      ResponseHelper.success(res, result, 'AC-wise interview audio retrieved successfully');
+    } catch (error) {
+      logger.error('Error in getAcWiseAudio:', { error, userId: req.user?.id });
+      ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
+    }
+  };
+
+  /**
+   * GET /api/cati/interviews/call-details
+   * Get call details with caller info and audio
+   */
+  public getCallDetails = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { teleform_user_id, ac_code, call_received, filter, date_from, date_to, page, limit } = req.query;
+
+      logger.info('Getting call details', {
+        teleform_user_id,
+        ac_code,
+        call_received,
+        filter,
+        date_from,
+        date_to,
+        page,
+        limit,
+        userId: req.user?.id
+      });
+
+      const result = await this.service.getCallDetails(
+        teleform_user_id ? parseInt(String(teleform_user_id), 10) : undefined,
+        ac_code ? parseInt(String(ac_code), 10) : undefined,
+        call_received !== undefined ? parseInt(String(call_received), 10) : undefined,
+        filter as 'today' | 'week' | undefined,
+        date_from as string | undefined,
+        date_to as string | undefined,
+        page ? parseInt(String(page), 10) : 1,
+        limit ? parseInt(String(limit), 10) : 100
+      );
+
+      ResponseHelper.success(res, result, 'Call details retrieved successfully');
+    } catch (error) {
+      logger.error('Error in getCallDetails:', {
+        error,
+        query: req.query,
+        userId: req.user?.id
+      });
+      next(error);
+    }
+  };
 }

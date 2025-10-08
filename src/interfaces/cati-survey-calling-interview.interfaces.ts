@@ -6,8 +6,8 @@ export interface ICatiSurveyCallingInterview {
   /** Primary key */
   id: number;
 
-  /** Survey data ID */
-  survey_data_id: number;
+  /** Survey data ID (legacy field, not in current schema) */
+  survey_data_id?: number;
 
   /** Agency ID */
   agency_id: number | null;
