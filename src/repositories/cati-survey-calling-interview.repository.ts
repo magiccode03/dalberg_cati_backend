@@ -1172,7 +1172,7 @@ export class CatiSurveyCallingInterviewRepository {
           COALESCE(tu.name, CONCAT('User_', i.teleform_user_id)) AS caller_name,
           i.phone,
           i.ac_code,
-          FROM_UNIXTIME(cr.ivr_start_time) AS call_time,
+          FROM_UNIXTIME(i.updated_at) AS call_time,
           i.call_received,
           cr.ivr_duration,
           cr.talk_duration,
