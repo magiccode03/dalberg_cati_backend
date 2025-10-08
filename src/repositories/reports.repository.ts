@@ -254,13 +254,31 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
 
     const results = await executeAnalyticsQuery(query);
 
-    // Calculate percentages and additional metrics
+    // Calculate percentages and additional metrics - return only requested keys for AC level
     const processedResults = results.map((row: any) => {
       const totalValid = (row.interview_gps_pending || 0) + (row.interview_gps_completed || 0) + (row.valid || 0) + (row.interview_in_qc || 0) + (row.interview_in_reqc || 0) + (row.interview_in_reqc_complete || 0) + (row.interview_in_qc_complete || 0);
       
       return {
-        ...row,
-        male_per: totalValid > 0 ? Math.round(((row.interview_male || 0) * 100) / totalValid * 10) / 10 : 0,
+        ac_code: row.ac_code,
+        ac_name: row.ac_name,
+        pc_name: row.pc_name,
+        target_sample: row.target_sample,
+        interviewer: row.interviewer,
+        pscovered: row.pscovered,
+        total_interview: row.total_interview,
+        invalid: row.invalid,
+        reject_auto: row.reject_auto,
+        count_after_termination_and_rejection: row.count_after_termination_and_rejection,
+        interview_gps_pending: row.interview_gps_pending,
+        interview_gps_reject: row.interview_gps_reject,
+        interview_in_qc: row.interview_in_qc,
+        interview_in_qc_complete: row.interview_in_qc_complete,
+        interview_in_reqc: row.interview_in_reqc,
+        interview_in_reqc_complete: row.interview_in_reqc_complete,
+        valid: row.valid,
+        reject: row.reject,
+        sc: row.sc,
+        muslim: row.muslim,
         female_per: totalValid > 0 ? Math.round(((row.interview_female || 0) * 100) / totalValid * 10) / 10 : 0,
         without_phone_per: (row.total_interview || 0) > 0 ? Math.round(((row.without_phone || 0) * 100) / (row.total_interview || 1) * 10) / 10 : 0,
         sc_category_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.sc_category || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,

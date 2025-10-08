@@ -6,57 +6,33 @@
 
 // Performance Report Interfaces - Comprehensive structure from MD documentation
 
-// AC Level Performance Report Row
+// AC Level Performance Report Row - Simplified structure
 export interface IACPerformanceReportRow {
-  ac_code: string;
+  ac_code: number;
   ac_name: string;
-  district_name: string;
   pc_name: string;
-  sc: number;
-  muslim: number;
   target_sample: number;
   interviewer: number;
   pscovered: number;
   total_interview: number;
   invalid: number;
+  reject_auto: number;
+  count_after_termination_and_rejection: number;
   interview_gps_pending: number;
-  interview_gps_completed: number;
+  interview_gps_reject: number;
   interview_in_qc: number;
+  interview_in_qc_complete: number;
   interview_in_reqc: number;
   interview_in_reqc_complete: number;
-  interview_in_qc_complete: number;
   valid: number;
   reject: number;
-  interview_gps_reject: number;
-  reject_auto: number;
-  reject_without_system: number;
-  sent_for_1st_level: number;
-  sent_for_1st_level_passed: number;
-  '1st_level_passed_without_checking': number;
-  sent_for_1st_level_failed: number;
-  sent_for_1st_level_pending: number;
-  sent_for_2nd_level: number;
-  sent_for_2nd_level_passed: number;
-  sent_for_2nd_level_failed: number;
-  sent_for_2nd_level_pending: number;
-  red: number;
-  blue: number;
-  amber: number;
-  green: number;
-  interview_male: number;
-  interview_female: number;
-  male_per: number;
+  sc: string;
+  muslim: string;
   female_per: number;
-  valid_with_qc: number;
-  without_phone: number;
   without_phone_per: number;
-  sc_category: number;
   sc_category_per: number;
-  muslim_category: number;
   muslim_category_per: number;
-  age_18_24: number;
   age_18_24_per: number;
-  age_50_above: number;
   age_50_above_per: number;
 }
 
