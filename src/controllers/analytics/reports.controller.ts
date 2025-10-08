@@ -3,7 +3,7 @@ import { AuthenticatedRequest } from '@/types';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 import { ReportsService } from '@/services/reports.service';
-import { IPerformanceReportFilters } from '@/interfaces/reports.interfaces';
+import { IPerformanceReportFilters, IACDropdownItem } from '@/interfaces/reports.interfaces';
 
 const reportsService = new ReportsService();
 
@@ -252,6 +252,116 @@ export const getPerformanceReport = async (req: AuthenticatedRequest, res: Respo
     return ResponseHelper.success(res, response, 'Performance report retrieved successfully');
   } catch (error) {
     logger.error('Error fetching performance report:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/performance-report/aclist:
+ *   get:
+ *     summary: Get AC list for dropdown (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve list of Assembly Constituencies for dropdown selection in performance reports
+ *     tags: [Performance Reports]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: report_days
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [all, today, yesterday, dby, l3, l7, l15, currentmonth, custom]
+ *         description: Report period for filtering ACs with data
+ *         example: "all"
+ *       - in: query
+ *         name: custom_date
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Start date for custom period (YYYY-MM-DD) - Required when report_days=custom
+ *         example: "2024-01-01"
+ *       - in: query
+ *         name: custom_date_end
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: End date for custom period (YYYY-MM-DD) - Required when report_days=custom
+ *         example: "2024-01-31"
+ *     responses:
+ *       200:
+ *         description: AC list retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   description: List of ACs with data
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       ac_code:
+ *                         type: number
+ *                         description: Assembly Constituency code
+ *                         example: 1
+ *                       ac_name:
+ *                         type: string
+ *                         description: Assembly Constituency name
+ *                         example: "Valmiki Nagar"
+ *                       acnameandcode:
+ *                         type: string
+ *                         description: AC name with code for display
+ *                         example: "Valmiki Nagar (1)"
+ *                 message:
+ *                   type: string
+ *                   example: "AC list retrieved successfully"
+ *       400:
+ *         description: Bad request - Invalid parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const getACListForDropdown = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching AC list for dropdown', { 
+      userId: req.user?.id, 
+      query: req.query 
+    });
+
+    const report_days = req.query.report_days as string;
+    const custom_date = req.query.custom_date as string;
+    const custom_date_end = req.query.custom_date_end as string;
+
+    const acList: IACDropdownItem[] = await reportsService.getACListForDropdown(report_days, custom_date, custom_date_end);
+
+    logger.info('AC list retrieved successfully', { 
+      userId: req.user?.id,
+      count: acList.length
+    });
+
+    return ResponseHelper.success(res, acList, 'AC list retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching AC list for dropdown:', { error, userId: req.user?.id });
     next(error);
   }
 };

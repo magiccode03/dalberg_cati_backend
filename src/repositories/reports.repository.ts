@@ -773,4 +773,54 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
+  async getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string): Promise<Array<{ac_code: number, ac_name: string, acnameandcode: string}>> {
+    try {
+      // Build base WHERE conditions
+      const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end);
+      
+      const query = `
+        SELECT DISTINCT i.ac_code
+        FROM interview i
+        WHERE ${baseConditions}
+        ORDER BY i.ac_code ASC
+      `;
+      
+      const acCodes = await executeAnalyticsQuery(query);
+      
+      if (!acCodes || acCodes.length === 0) {
+        return [];
+      }
+      
+      // Get AC details from master_ac table
+      const acCodeList = acCodes.map((row: any) => row.ac_code).filter(code => code !== 0);
+      
+      if (acCodeList.length === 0) {
+        return [];
+      }
+      
+      const acDetailsQuery = `
+        SELECT 
+          ac_code,
+          ac_name,
+          CONCAT(ac_name, ' (', ac_code, ')') as acnameandcode
+        FROM master_ac 
+        WHERE ac_code != 0 
+        AND ac_code IN (${acCodeList.join(',')})
+        ORDER BY ac_code ASC
+      `;
+      
+      const acDetails = await executeAnalyticsQuery(acDetailsQuery);
+      
+      return acDetails.map((row: any) => ({
+        ac_code: row.ac_code,
+        ac_name: row.ac_name,
+        acnameandcode: row.acnameandcode
+      }));
+      
+    } catch (error) {
+      this.logError('getACListForDropdown', error);
+      throw error;
+    }
+  }
+
 }

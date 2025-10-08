@@ -107,7 +107,8 @@ import { DemographicPCDto } from '@/dto/dataquality/demographic-pc.dto';
 import { gpsMapController as dataQualityGpsController } from '@/controllers/dataquality/gps-map.controller';
 import { GpsMapQueryDto } from '@/dto/dataquality/gps-map.dto';
 import {
-  getPerformanceReport
+  getPerformanceReport,
+  getACListForDropdown
 } from '@/controllers/analytics/reports.controller';
 import {
   getQCFailReport,
@@ -1179,6 +1180,16 @@ router.get('/performance-report',
   requireAuthMiddleware,
   validateQuery(PerformanceReportDto),
   asyncHandler(getPerformanceReport)
+);
+
+/**
+ * GET /api/performance-report/aclist
+ * Get AC list for dropdown selection
+ * PRIMARY USED IN PMT DASHBOARD - AC dropdown for performance reports
+ */
+router.get('/performance-report/aclist', 
+  requireAuthMiddleware,
+  asyncHandler(getACListForDropdown)
 );
 
 

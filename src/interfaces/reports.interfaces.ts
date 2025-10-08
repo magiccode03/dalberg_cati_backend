@@ -368,9 +368,18 @@ export interface IPerformanceReportFilters {
 // Service Interfaces
 export interface IReportsService {
   getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport>;
+  getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string): Promise<IACDropdownItem[]>;
+}
+
+// AC List for Dropdown Interface
+export interface IACDropdownItem {
+  ac_code: number;
+  ac_name: string;
+  acnameandcode: string;
 }
 
 // Repository Interfaces
 export interface IReportsRepository {
   getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport>;
+  getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string): Promise<IACDropdownItem[]>;
 }
