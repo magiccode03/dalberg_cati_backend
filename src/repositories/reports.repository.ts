@@ -468,7 +468,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       reject_qc_audio_blank: 0,
       reject_qc_audio_gender: 0,
       reject_qc_audio_irrelevant: 0,
-      reject_qc_audio_notclear: 0,
+      reject_qc_audio_interviewer_more: 0,
+      reject_qc_audio_mechanical: 0,
       reject_qc_audio_respondent: 0,
       reject_qc_gps: 0,
       without_audio: 0,
@@ -512,7 +513,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (SELECT count(i2.server_id) as reject_qc_audio_blank FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 2)) as reject_qc_audio_blank,
         (SELECT count(i2.server_id) as reject_qc_audio_gender FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 1)) as reject_qc_audio_gender,
         (SELECT count(i2.server_id) as reject_qc_audio_irrelevant FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 3)) as reject_qc_audio_irrelevant,
-        (SELECT count(i2.server_id) as reject_qc_audio_notclear FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status IN (4,5))) as reject_qc_audio_notclear,
+        (SELECT count(i2.server_id) as reject_qc_audio_interviewer_more FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 4)) as reject_qc_audio_interviewer_more,
+        (SELECT count(i2.server_id) as reject_qc_audio_mechanical FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 5)) as reject_qc_audio_mechanical,
         (SELECT count(i2.server_id) as reject_qc_audio_respondent FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 6)) as reject_qc_audio_respondent,
         (SELECT count(i2.server_id) as reject_qc_gps FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=26 OR i2.status_reason_reject=27))) as reject_qc_gps
       FROM ( 
@@ -746,7 +748,16 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 22 THEN 1 END) as reject_duplicatephone,
         COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) THEN 1 END) as reject_qc_audio,
         COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 39 THEN 1 END) as reject_rta,
-        (COUNT(CASE WHEN i.status = 20 THEN 1 END) * 100.0) / NULLIF(COUNT(*), 0) as rejection_per
+        (COUNT(CASE WHEN i.status = 20 THEN 1 END) * 100.0) / NULLIF(COUNT(*), 0) as rejection_per,
+        
+        -- Audio QC Rejection Details (matching your key mappings)
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 2 THEN 1 END) as reject_qc_audio_blank,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 1 THEN 1 END) as reject_qc_audio_gender,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 3 THEN 1 END) as reject_qc_audio_irrelevant,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 4 THEN 1 END) as reject_qc_audio_interviewer_more,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 5 THEN 1 END) as reject_qc_audio_mechanical,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 6 THEN 1 END) as reject_qc_audio_respondent,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject IN (26,27)) THEN 1 END) as reject_qc_gps
       FROM interview i
       WHERE ${baseConditions} AND i.ac_code = ${ac_code}
       GROUP BY i.interviewer_id
