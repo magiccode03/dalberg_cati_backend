@@ -41,7 +41,7 @@ import {
 
 // Import reports DTOs from separate reports.dto.ts file
 import {
-  ProgressReportDto
+  PerformanceReportDto
 } from '@/dto/reports.dto';
 
 // Import interview log DTOs
@@ -105,7 +105,8 @@ import { EnumeratorWiseDto } from '@/dto/dataquality/enumerator-wise.dto';
 import { AssignedAcReportDto } from '@/dto/dataquality/assigned-ac-report.dto';
 import { DemographicPCDto } from '@/dto/dataquality/demographic-pc.dto';
 import {
-  getProgressReport
+  getPerformanceReport,
+  getACListForDropdown
 } from '@/controllers/analytics/reports.controller';
 import {
   getQCFailReport,
@@ -1169,14 +1170,24 @@ router.get('/demographic/castewise',
  */
 
 /**
- * GET /api/progress-report
- * Get progress report with filtering options
- * PRIMARY USED IN PMT DASHBOARD - Progress tracking
+ * GET /api/performance-report
+ * Get performance report with filtering options
+ * PRIMARY USED IN PMT DASHBOARD - Performance tracking
  */
-router.get('/progress-report', 
+router.get('/performance-report', 
   requireAuthMiddleware,
-  validateQuery(ProgressReportDto),
-  asyncHandler(getProgressReport)
+  validateQuery(PerformanceReportDto),
+  asyncHandler(getPerformanceReport)
+);
+
+/**
+ * GET /api/performance-report/aclist
+ * Get AC list for dropdown selection
+ * PRIMARY USED IN PMT DASHBOARD - AC dropdown for performance reports
+ */
+router.get('/performance-report/aclist', 
+  requireAuthMiddleware,
+  asyncHandler(getACListForDropdown)
 );
 
 

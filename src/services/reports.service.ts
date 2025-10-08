@@ -5,8 +5,9 @@
 
 import { 
   IReportsService,
-  IProgressReportFilters,
-  IProgressReport
+  IPerformanceReportFilters,
+  IPerformanceReport,
+  IACDropdownItem
 } from '@/interfaces/reports.interfaces';
 import { ReportsRepository } from '@/repositories/reports.repository';
 import { BaseService } from './base.service';
@@ -19,14 +20,25 @@ export class ReportsService extends BaseService implements IReportsService {
     this.reportsRepository = new ReportsRepository();
   }
 
-  async getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport> {
+  async getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport> {
     try {
-      this.logInfo('ReportsService: Getting progress report', { filters });
-      const progressReport = await this.reportsRepository.getProgressReport(filters);
-      this.logInfo('ReportsService: Progress report retrieved successfully');
-      return progressReport;
+      this.logInfo('ReportsService: Getting performance report', { filters });
+      const performanceReport = await this.reportsRepository.getPerformanceReport(filters);
+      this.logInfo('ReportsService: Performance report retrieved successfully');
+      return performanceReport;
     } catch (error) {
-      this.handleServiceError(error, 'Error getting progress report:');
+      this.handleServiceError(error, 'Error getting performance report:');
+    }
+  }
+
+  async getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string): Promise<IACDropdownItem[]> {
+    try {
+      this.logInfo('ReportsService: Getting AC list for dropdown', { report_days, custom_date, custom_date_end });
+      const acList = await this.reportsRepository.getACListForDropdown(report_days, custom_date, custom_date_end);
+      this.logInfo('ReportsService: AC list retrieved successfully', { count: acList.length });
+      return acList;
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting AC list for dropdown:');
     }
   }
 
