@@ -70,8 +70,6 @@ export class InterviewLogRepository {
         i.audio_1_quality,
         i.qc_recheck_audio_value,
         i.qc_scenario,
-        i.qc_scenario_color,
-        i.outcome_color,
         i.qc_id,
         i.broadcast_call_report,
         i.broadcast_status,
@@ -177,15 +175,15 @@ export class InterviewLogRepository {
       queryParams.push(filters.qc_scenario);
     }
 
-    if (filters.outcome_color !== undefined) {
-      whereConditions.push('i.outcome_color = ?');
-      queryParams.push(filters.outcome_color);
-    }
+    // if (filters.outcome_color !== undefined) { // Column doesn't exist in MySQL
+    //   whereConditions.push('i.outcome_color = ?');
+    //   queryParams.push(filters.outcome_color);
+    // }
 
-    if (filters.qc_scenario_color !== undefined) {
-      whereConditions.push('i.qc_scenario_color = ?');
-      queryParams.push(filters.qc_scenario_color);
-    }
+    // if (filters.qc_scenario_color !== undefined) { // Column doesn't exist in MySQL
+    //   whereConditions.push('i.qc_scenario_color = ?');
+    //   queryParams.push(filters.qc_scenario_color);
+    // }
 
     if (filters.over_achievement !== undefined) {
       whereConditions.push('i.over_achievement = ?');
@@ -338,8 +336,8 @@ export class InterviewLogRepository {
       audio_1_quality: row.audio_1_quality,
       qc_recheck_audio_value: row.qc_recheck_audio_value,
       qc_scenario: row.qc_scenario,
-      qc_scenario_color: row.qc_scenario_color,
-      outcome_color: row.outcome_color,
+      // qc_scenario_color: row.qc_scenario_color, // Column doesn't exist in MySQL
+      // outcome_color: row.outcome_color, // Column doesn't exist in MySQL
       qc_outcome: this.getQCOutcome(row.audio_qc_status, row.tele_qc_status, row.gps_qc_status),
       qc_id: row.qc_id,
       

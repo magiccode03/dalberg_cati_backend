@@ -45,8 +45,6 @@ export class RejectionReportRepository {
         i.audio_qc_id,
         i.audio1_status,
         i.qc_recheck_status_audio,
-        i.outcome_color,
-        i.qc_scenario_color,
         i.agency_id,
         i.device_id,
         i.start_time,
@@ -268,7 +266,7 @@ export class RejectionReportRepository {
         whereConditions.push(`(i.status IN (20, 80) AND (i.status_reason_reject = ${REJECTION_REASONS.AUDIO} OR i.audio_qc_status = ${REJECTION_REASONS.AUDIO_INCONCLUSIVE}) AND i.qc_recheck_audio = 2)`);
         break;
       case 'qcrejectstatus':
-        whereConditions.push(`(i.outcome_color = 'red' AND i.status_reason_reject IN (${REJECTION_REASONS.QC_WRONG_NUMBER}, ${REJECTION_REASONS.QC_WRONG_NAME}, ${REJECTION_REASONS.QC_NO_INTERVIEW}, ${REJECTION_REASONS.QC_REFUSED}, ${REJECTION_REASONS.QC_NOT_ASKED}, ${REJECTION_REASONS.QC_OTHER_63}, ${REJECTION_REASONS.QC_OTHER_62}))`);
+        // whereConditions.push(`(i.outcome_color = 'red' AND i.status_reason_reject IN (${REJECTION_REASONS.QC_WRONG_NUMBER}, ${REJECTION_REASONS.QC_WRONG_NAME}, ${REJECTION_REASONS.QC_NO_INTERVIEW}, ${REJECTION_REASONS.QC_REFUSED}, ${REJECTION_REASONS.QC_NOT_ASKED}, ${REJECTION_REASONS.QC_OTHER_63}, ${REJECTION_REASONS.QC_OTHER_62}))`); // Column doesn't exist in MySQL
         break;
     }
   }
@@ -302,9 +300,9 @@ export class RejectionReportRepository {
       audio1_status_label: this.getAudio1StatusLabel(row.audio1_status),
       qc_recheck_status_audio: row.qc_recheck_status_audio,
       qc_recheck_status_audio_label: this.getQCStatusLabel(row.qc_recheck_status_audio),
-      outcome_color: row.outcome_color,
-      qc_scenario_color: row.qc_scenario_color,
-      qc_outcome: this.getQCOutcome(row.outcome_color),
+      // outcome_color: row.outcome_color, // Column doesn't exist in MySQL
+      // qc_scenario_color: row.qc_scenario_color, // Column doesn't exist in MySQL
+      qc_outcome: 'unknown', // this.getQCOutcome(row.outcome_color), // Column doesn't exist in MySQL
       agency_id: row.agency_id,
       agency_name: row.agency_name,
       device_id: row.device_id,
