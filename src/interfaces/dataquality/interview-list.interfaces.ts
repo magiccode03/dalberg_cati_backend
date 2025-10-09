@@ -13,7 +13,7 @@ export interface IInterviewListFilters {
   qc_id?: number;
   audio_qc_status?: number;
   audio1_status?: number;
-  qc_scenario_color?: string;
+  // qc_scenario_color?: string; // Column doesn't exist in MySQL
   status?: number;
   tele_qc_status?: number;
   gps_qc_status?: number;
@@ -48,7 +48,7 @@ export interface IInterviewRecord {
   tele_qc_complete_date: string | null;
   tele_qc_id: number | null;
   qc_scenario: number | null;
-  qc_scenario_color: string | null;
+  // qc_scenario_color: string | null; // Column doesn't exist in MySQL
 }
 
 // Pagination Information

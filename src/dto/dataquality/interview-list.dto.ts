@@ -50,7 +50,7 @@ export class InterviewListDto {
 
   @IsOptional()
   @IsString()
-  qc_scenario_color?: string;
+  // qc_scenario_color?: string; // Column doesn't exist in MySQL
 
   @IsOptional()
   @Transform(({ value }) => value ? parseInt(value) : undefined)
