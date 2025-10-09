@@ -45,8 +45,6 @@ export class RejectionReportRepository {
         i.audio_qc_id,
         i.audio1_status,
         i.qc_recheck_status_audio,
-        // i.outcome_color, // Column doesn't exist in MySQL
-        // i.qc_scenario_color, // Column doesn't exist in MySQL
         i.agency_id,
         i.device_id,
         i.start_time,
