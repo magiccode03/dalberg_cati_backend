@@ -22,7 +22,10 @@ const telecallerPerformanceController = new TelecallerPerformanceController();
  * /api/cati/telecaller-performance:
  *   get:
  *     summary: Get overall telecaller performance metrics
- *     description: Retrieve comprehensive performance metrics for telecallers with optional filtering by user, AC, or date range
+ *     description: |
+ *       Retrieve comprehensive performance metrics for telecallers with optional filtering.
+ *       Date filters use cati_survey_calling_interview.updated_at for records with status > 1.
+ *       Supports quick filters (today/week), specific date, or custom date range.
  *     tags: [Telecaller Performance]
  *     security:
  *       - bearerAuth: []
@@ -40,26 +43,33 @@ const telecallerPerformanceController = new TelecallerPerformanceController();
  *         description: Filter by specific Assembly Constituency code
  *         example: 105
  *       - in: query
+ *         name: filter
+ *         schema:
+ *           type: string
+ *           enum: [today, week]
+ *         description: Quick date filter (today or last 7 days) - filters status > 1 records by updated_at
+ *         example: today
+ *       - in: query
  *         name: date
  *         schema:
  *           type: string
  *           format: date
- *         description: Filter by specific date (YYYY-MM-DD)
- *         example: "2025-01-15"
+ *         description: Filter by specific date (YYYY-MM-DD) - filters status > 1 records by updated_at
+ *         example: "2025-10-08"
  *       - in: query
  *         name: start_date
  *         schema:
  *           type: string
  *           format: date
- *         description: Filter from date (YYYY-MM-DD)
- *         example: "2025-01-01"
+ *         description: Filter from date (YYYY-MM-DD) - filters status > 1 records by updated_at
+ *         example: "2025-10-01"
  *       - in: query
  *         name: end_date
  *         schema:
  *           type: string
  *           format: date
- *         description: Filter to date (YYYY-MM-DD)
- *         example: "2025-01-15"
+ *         description: Filter to date (YYYY-MM-DD) - filters status > 1 records by updated_at
+ *         example: "2025-10-08"
  *     responses:
  *       200:
  *         description: Performance metrics retrieved successfully

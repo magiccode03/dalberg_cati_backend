@@ -1024,7 +1024,7 @@ export class CatiSurveyCallingInterviewRepository {
    * Get AC-wise interview audio by joining call reports where recordings JSON has at least one file
    * Joins call_reports.customer_number to cati_survey_calling_interview.phone and AC table for ac_name
    */
-  async findAcWiseAudio(acCode?: number, limit: number = 100, offset: number = 0): Promise<Array<{ id: number; ac_code: number | null; ac_name: string | null; file: string; interview_date: string | null }>> {
+  async findAcWiseAudio(acCode?: number, date?: string, dateFrom?: string, dateTo?: string, limit: number = 100, offset: number = 0): Promise<Array<{ id: number; ac_code: number | null; ac_name: string | null; file: string; interview_date: string | null }>> {
     try {
       const conditions: string[] = [
         // ensure recordings is valid JSON array with at least one item having a file
@@ -1039,6 +1039,21 @@ export class CatiSurveyCallingInterviewRepository {
       if (acCode !== undefined) {
         conditions.push('i.ac_code = ?');
         params.push(acCode);
+      }
+
+      // Date filtering using call_reports.created_at
+      if (date) {
+        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) = ?');
+        params.push(date);
+      } else if (dateFrom && dateTo) {
+        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) BETWEEN ? AND ?');
+        params.push(dateFrom, dateTo);
+      } else if (dateFrom) {
+        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) >= ?');
+        params.push(dateFrom);
+      } else if (dateTo) {
+        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) <= ?');
+        params.push(dateTo);
       }
 
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -1069,7 +1084,7 @@ export class CatiSurveyCallingInterviewRepository {
   /**
    * Get total count of AC-wise interview audio records for pagination
    */
-  async getAcWiseAudioCount(acCode?: number): Promise<number> {
+  async getAcWiseAudioCount(acCode?: number, date?: string, dateFrom?: string, dateTo?: string): Promise<number> {
     try {
       const conditions: string[] = [
         // ensure recordings is valid JSON array with at least one item having a file
@@ -1084,6 +1099,21 @@ export class CatiSurveyCallingInterviewRepository {
       if (acCode !== undefined) {
         conditions.push('i.ac_code = ?');
         params.push(acCode);
+      }
+
+      // Date filtering using call_reports.created_at
+      if (date) {
+        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) = ?');
+        params.push(date);
+      } else if (dateFrom && dateTo) {
+        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) BETWEEN ? AND ?');
+        params.push(dateFrom, dateTo);
+      } else if (dateFrom) {
+        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) >= ?');
+        params.push(dateFrom);
+      } else if (dateTo) {
+        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) <= ?');
+        params.push(dateTo);
       }
 
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';

@@ -514,8 +514,11 @@ router.get('/teleform-user/:teleformUserId',
  * @swagger
  * /api/cati/interviews/ac-audio:
  *   get:
- *     summary: Get AC-wise interview audio with pagination
- *     description: Join call_reports with cati_survey_calling_interview by phone/customer_number and AC table for ac_name. Only rows with recordings JSON containing a file and talk_duration > 180 seconds are returned.
+ *     summary: Get AC-wise interview audio with pagination and date filtering
+ *     description: |
+ *       Join call_reports with cati_survey_calling_interview by phone/customer_number and AC table for ac_name. 
+ *       Only rows with recordings JSON containing a file and talk_duration > 180 seconds are returned.
+ *       Date filtering uses call_reports.created_at column.
  *     tags: [CATI Survey Calling Interview]
  *     security:
  *       - bearerAuth: []
@@ -526,6 +529,27 @@ router.get('/teleform-user/:teleformUserId',
  *           type: integer
  *         description: Filter by AC code
  *         example: 121
+ *       - in: query
+ *         name: date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by specific date (YYYY-MM-DD) using call_reports.created_at
+ *         example: "2025-10-08"
+ *       - in: query
+ *         name: date_from
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter from date (YYYY-MM-DD) using call_reports.created_at
+ *         example: "2025-10-01"
+ *       - in: query
+ *         name: date_to
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter to date (YYYY-MM-DD) using call_reports.created_at
+ *         example: "2025-10-08"
  *       - in: query
  *         name: page
  *         schema:

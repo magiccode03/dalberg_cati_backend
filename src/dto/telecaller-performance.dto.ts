@@ -1,4 +1,4 @@
-import { IsString, IsNumber, IsOptional, IsInt, Min, IsDateString } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsInt, Min, IsDateString, IsEnum } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 
 /**
@@ -16,6 +16,10 @@ export class TelecallerPerformanceQueryDto {
   @IsInt({ message: 'AC code must be an integer' })
   @Min(1, { message: 'AC code must be positive' })
   ac_code?: number;
+
+  @IsOptional()
+  @IsEnum(['today', 'week'], { message: 'Filter must be either today or week' })
+  filter?: 'today' | 'week';
 
   @IsOptional()
   @IsDateString({}, { message: 'Date must be in YYYY-MM-DD format' })

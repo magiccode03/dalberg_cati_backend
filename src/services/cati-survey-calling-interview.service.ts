@@ -376,7 +376,7 @@ export class CatiSurveyCallingInterviewService {
   /**
    * Get AC-wise interview audio and construct Sarv audio URLs with pagination
    */
-  async getAcWiseAudio(acCode?: number, page: number = 1, limit: number = 100): Promise<{
+  async getAcWiseAudio(acCode?: number, date?: string, dateFrom?: string, dateTo?: string, page: number = 1, limit: number = 100): Promise<{
     data: Array<{ id: number; ac_code: number | null; ac_name: string | null; audio: string; interview_date: string | null }>;
     pagination: {
       page: number;
@@ -390,8 +390,8 @@ export class CatiSurveyCallingInterviewService {
     try {
       const offset = (page - 1) * limit;
       const [rows, total] = await Promise.all([
-        this.repository.findAcWiseAudio(acCode, limit, offset),
-        this.repository.getAcWiseAudioCount(acCode)
+        this.repository.findAcWiseAudio(acCode, date, dateFrom, dateTo, limit, offset),
+        this.repository.getAcWiseAudioCount(acCode, date, dateFrom, dateTo)
       ]);
 
       const { baseUrl, userId, token } = externalApiConfig.sarvCtc;

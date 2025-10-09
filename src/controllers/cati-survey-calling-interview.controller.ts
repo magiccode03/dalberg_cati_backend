@@ -570,13 +570,13 @@ export class CatiSurveyCallingInterviewController {
    */
   getAcWiseAudio = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
-      const { ac_code, page = 1, limit = 100 } = req.query as { ac_code?: string; page?: string; limit?: string };
+      const { ac_code, date, date_from, date_to, page = 1, limit = 100 } = req.query as { ac_code?: string; date?: string; date_from?: string; date_to?: string; page?: string; limit?: string };
 
       const acCode = ac_code ? parseInt(ac_code, 10) : undefined;
       const pageNum = Math.max(parseInt(String(page), 10) || 1, 1);
       const lim = Math.min(Math.max(parseInt(String(limit), 10) || 100, 1), 1000);
 
-      const result = await this.service.getAcWiseAudio(acCode, pageNum, lim);
+      const result = await this.service.getAcWiseAudio(acCode, date, date_from, date_to, pageNum, lim);
 
       ResponseHelper.success(res, result, 'AC-wise interview audio retrieved successfully');
     } catch (error) {
