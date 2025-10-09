@@ -100,7 +100,7 @@ export class TelecallerPerformanceRepository {
       const callConnected = callConnectedResult?.call_connected || 0;
 
       // Get successful_interview from call_reports with talk_duration > 180
-      const successfulInterviewQuery = `SELECT COUNT(id) as successful_interview FROM call_reports WHERE talk_duration > 180`;
+      const successfulInterviewQuery = `SELECT COUNT(id) as successful_interview FROM call_reports WHERE talk_duration > 180 AND talk_duration IS NOT NULL`;
       const successfulInterviewResult = await executeCatiQueryOne<{ successful_interview: number }>(successfulInterviewQuery, []);
       const successfulInterviewFromCallReports = successfulInterviewResult?.successful_interview || 0;
 
@@ -208,6 +208,11 @@ export class TelecallerPerformanceRepository {
 
       const results = await executeCatiQuery<any>(query, params);
 
+      // Get call_connected count (total across all days, not day-wise)
+      const callConnectedQuery = `SELECT COUNT(id) as call_connected FROM call_reports`;
+      const callConnectedResult = await executeCatiQueryOne<{ call_connected: number }>(callConnectedQuery, []);
+      const totalCallConnected = callConnectedResult?.call_connected || 0;
+
       const daywiseMetrics: IDaywisePerformanceMetrics[] = results.map((row: any) => ({
         date: row.date,
         metrics: {
@@ -217,7 +222,7 @@ export class TelecallerPerformanceRepository {
           days_till_now: 1,
           total_ivr_duration: row.total_ivr_duration || '00:00:00',
           total_talk_duration: row.total_talk_duration || '00:00:00',
-          call_connected: 0, // Not applicable for day-wise breakdown
+          call_connected: totalCallConnected, // Total system-wide calls connected
           call_not_received: parseInt(row.call_not_received) || 0,
           ringing: parseInt(row.ringing) || 0,
           not_ringing: parseInt(row.not_ringing) || 0,
