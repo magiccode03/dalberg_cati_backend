@@ -28,7 +28,6 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         qc_id,
         audio_qc_status,
         audio1_status,
-        // qc_scenario_color, // Column doesn't exist in MySQL
         status,
         tele_qc_status,
         gps_qc_status,
@@ -212,7 +211,6 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
           i.tele_qc_complete_date,
           i.tele_qc_id,
           i.qc_scenario,
-          // i.qc_scenario_color, // Column doesn't exist in MySQL
         FROM interview i
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         ${whereClause}
@@ -276,7 +274,6 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
           interviewer_id,
           qc_id,
           audio_qc_status,
-          // qc_scenario_color, // Column doesn't exist in MySQL
         }
       });
 

@@ -70,8 +70,6 @@ export class InterviewLogRepository {
         i.audio_1_quality,
         i.qc_recheck_audio_value,
         i.qc_scenario,
-        // i.qc_scenario_color, // Column doesn't exist in MySQL
-        // i.outcome_color, // Column doesn't exist in MySQL
         i.qc_id,
         i.broadcast_call_report,
         i.broadcast_status,

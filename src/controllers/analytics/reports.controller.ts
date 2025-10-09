@@ -231,13 +231,19 @@ export const getPerformanceReport = async (req: AuthenticatedRequest, res: Respo
       query: req.query 
     });
 
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
+    const userAgencyId = req.user?.agency || null;
+
     const filters: IPerformanceReportFilters = {
       report_days: req.query.report_days as string,
       type: req.query.type as string,
       level: req.query.level as string,
       custom_date: req.query.custom_date as string,
       custom_date_end: req.query.custom_date_end as string,
-      ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined
+      ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined,
+      agency_id: userAgencyId,
+      is_ppm_user: isPpmUser
     };
 
     const response = await reportsService.getPerformanceReport(filters);
@@ -348,11 +354,15 @@ export const getACListForDropdown = async (req: AuthenticatedRequest, res: Respo
       query: req.query 
     });
 
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
+    const userAgencyId = req.user?.agency || null;
+
     const report_days = req.query.report_days as string;
     const custom_date = req.query.custom_date as string;
     const custom_date_end = req.query.custom_date_end as string;
 
-    const acList: IACDropdownItem[] = await reportsService.getACListForDropdown(report_days, custom_date, custom_date_end);
+    const acList: IACDropdownItem[] = await reportsService.getACListForDropdown(report_days, custom_date, custom_date_end, userAgencyId, isPpmUser);
 
     logger.info('AC list retrieved successfully', { 
       userId: req.user?.id,

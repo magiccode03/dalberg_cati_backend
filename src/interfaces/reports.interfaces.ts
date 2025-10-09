@@ -338,13 +338,15 @@ export interface IPerformanceReportFilters {
   custom_date?: string;
   custom_date_end?: string;
   ac_code?: number;
+  agency_id?: number | null; // For agency-wise filtering
+  is_ppm_user?: boolean; // Flag to indicate if user is PPM (can see all data)
 }
 
 
 // Service Interfaces
 export interface IReportsService {
   getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport>;
-  getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string): Promise<IACDropdownItem[]>;
+  getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string, agency_id?: number | null, is_ppm_user?: boolean): Promise<IACDropdownItem[]>;
 }
 
 // AC List for Dropdown Interface
@@ -357,5 +359,5 @@ export interface IACDropdownItem {
 // Repository Interfaces
 export interface IReportsRepository {
   getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport>;
-  getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string): Promise<IACDropdownItem[]>;
+  getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string, agency_id?: number | null, is_ppm_user?: boolean): Promise<IACDropdownItem[]>;
 }
