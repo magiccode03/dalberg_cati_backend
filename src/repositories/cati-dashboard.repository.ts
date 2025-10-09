@@ -7,13 +7,54 @@ export class CatiDashboardRepository {
   private readonly CALL_REPORTS_TABLE = 'call_reports';
 
   /**
-   * Get today's dashboard metrics
+   * Get dashboard metrics with filters
    */
-  async getTodayMetrics(): Promise<ICatiDashboardMetrics> {
-    logger.debug('Fetching today\'s CATI dashboard metrics');
+  async getTodayMetrics(
+    teleformUserId?: number,
+    acCode?: number,
+    date?: string,
+    startDate?: string,
+    endDate?: string
+  ): Promise<ICatiDashboardMetrics> {
+    logger.debug('Fetching CATI dashboard metrics', { teleformUserId, acCode, date, startDate, endDate });
 
     try {
-      // Main query for cati_survey_calling_interview metrics (today's data based on updated_at)
+      const conditions: string[] = [];
+      const params: any[] = [];
+
+      // Filter by teleform_user_id
+      if (teleformUserId !== undefined) {
+        conditions.push('teleform_user_id = ?');
+        params.push(teleformUserId);
+      }
+
+      // Filter by ac_code
+      if (acCode !== undefined) {
+        conditions.push('ac_code = ?');
+        params.push(acCode);
+      }
+
+      // Date filtering
+      if (date) {
+        conditions.push('DATE(FROM_UNIXTIME(updated_at)) = ?');
+        params.push(date);
+      } else if (startDate && endDate) {
+        conditions.push('DATE(FROM_UNIXTIME(updated_at)) BETWEEN ? AND ?');
+        params.push(startDate, endDate);
+      } else if (startDate) {
+        conditions.push('DATE(FROM_UNIXTIME(updated_at)) >= ?');
+        params.push(startDate);
+      } else if (endDate) {
+        conditions.push('DATE(FROM_UNIXTIME(updated_at)) <= ?');
+        params.push(endDate);
+      } else {
+        // Default to today if no date filter provided
+        conditions.push('DATE(FROM_UNIXTIME(updated_at)) = CURDATE()');
+      }
+
+      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+      // Main query for cati_survey_calling_interview metrics
       const mainQuery = `
         SELECT 
           COUNT(DISTINCT teleform_user_id) as total_callers,
@@ -26,37 +67,55 @@ export class CatiDashboardRepository {
           SUM(CASE WHEN q_call_status = 5 THEN 1 ELSE 0 END) as picked_and_refused,
           SUM(CASE WHEN status > 1 THEN 1 ELSE 0 END) as total_number_exhausted
         FROM ${this.TABLE_NAME}
-        WHERE DATE(FROM_UNIXTIME(updated_at)) = CURDATE()
+        ${whereClause}
       `;
 
-      const mainResult = await executeCatiQueryOne<any>(mainQuery, []);
+      const mainResult = await executeCatiQueryOne<any>(mainQuery, params);
 
-      // Get IVR duration from call_reports (sum for today)
+      // Build date condition for call_reports queries
+      let callReportsDateCondition = 'DATE(created_at) = CURDATE()'; // Default to today
+      const callReportsParams: any[] = [];
+
+      if (date) {
+        callReportsDateCondition = 'DATE(created_at) = ?';
+        callReportsParams.push(date);
+      } else if (startDate && endDate) {
+        callReportsDateCondition = 'DATE(created_at) BETWEEN ? AND ?';
+        callReportsParams.push(startDate, endDate);
+      } else if (startDate) {
+        callReportsDateCondition = 'DATE(created_at) >= ?';
+        callReportsParams.push(startDate);
+      } else if (endDate) {
+        callReportsDateCondition = 'DATE(created_at) <= ?';
+        callReportsParams.push(endDate);
+      }
+
+      // Get IVR duration from call_reports
       const ivrDurationQuery = `
         SELECT 
           SEC_TO_TIME(COALESCE(SUM(ivr_duration), 0)) as total_ivr_duration
         FROM ${this.CALL_REPORTS_TABLE}
-        WHERE DATE(FROM_UNIXTIME(created_at)) = CURDATE()
+        WHERE ${callReportsDateCondition}
       `;
-      const ivrResult = await executeCatiQueryOne<{ total_ivr_duration: string }>(ivrDurationQuery, []);
+      const ivrResult = await executeCatiQueryOne<{ total_ivr_duration: string }>(ivrDurationQuery, callReportsParams);
 
-      // Get talk duration from call_reports (sum for today)
+      // Get talk duration from call_reports
       const talkDurationQuery = `
         SELECT 
           SEC_TO_TIME(COALESCE(SUM(talk_duration), 0)) as total_talk_duration
         FROM ${this.CALL_REPORTS_TABLE}
-        WHERE DATE(FROM_UNIXTIME(created_at)) = CURDATE()
+        WHERE ${callReportsDateCondition}
       `;
-      const talkResult = await executeCatiQueryOne<{ total_talk_duration: string }>(talkDurationQuery, []);
+      const talkResult = await executeCatiQueryOne<{ total_talk_duration: string }>(talkDurationQuery, callReportsParams);
 
-      // Get picked and call continue (talk_duration > 180 from call_reports today)
+      // Get picked and call continue (talk_duration > 180 from call_reports)
       const pickedContinueQuery = `
         SELECT COUNT(id) as picked_and_call_continue
         FROM ${this.CALL_REPORTS_TABLE}
         WHERE talk_duration > 180 
-          AND DATE(FROM_UNIXTIME(created_at)) = CURDATE()
+          AND ${callReportsDateCondition}
       `;
-      const pickedContinueResult = await executeCatiQueryOne<{ picked_and_call_continue: number }>(pickedContinueQuery, []);
+      const pickedContinueResult = await executeCatiQueryOne<{ picked_and_call_continue: number }>(pickedContinueQuery, callReportsParams);
 
       const metrics: ICatiDashboardMetrics = {
         total_callers: parseInt(mainResult?.total_callers) || 0,

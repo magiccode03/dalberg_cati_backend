@@ -16,24 +16,58 @@ const catiDashboardController = new CatiDashboardController();
  * @swagger
  * /api/cati/dashboard:
  *   get:
- *     summary: Get today's CATI dashboard metrics
+ *     summary: Get CATI dashboard metrics with filtering
  *     description: |
- *       Retrieve comprehensive calling metrics for today, including:
- *       - Total unique callers working today
+ *       Retrieve comprehensive calling metrics with flexible filtering:
+ *       - Total unique callers
  *       - Number of dials (status > 1)
  *       - Total IVR and Talk durations from call_reports
  *       - Call status breakdowns (did not pick, picked, refused, etc.)
  *       - Calls with talk duration > 180 seconds (picked and continue)
+ *       Default: Today's data if no date filter provided
  *     tags: [CATI Dashboard]
  *     security:
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by specific telecaller ID
+ *         example: 150
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by Assembly Constituency code
+ *         example: 121
+ *       - in: query
+ *         name: date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by specific date (YYYY-MM-DD)
+ *         example: "2025-10-08"
+ *       - in: query
+ *         name: start_date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter from date (YYYY-MM-DD)
+ *         example: "2025-10-01"
+ *       - in: query
+ *         name: end_date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter to date (YYYY-MM-DD)
+ *         example: "2025-10-08"
+ *       - in: query
  *         name: filter
  *         schema:
  *           type: string
  *           enum: [today]
- *         description: Filter for today's data (default is today)
+ *         description: Quick filter (default is today if no date provided)
  *         example: today
  *     responses:
  *       200:

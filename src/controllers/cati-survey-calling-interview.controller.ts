@@ -572,6 +572,8 @@ export class CatiSurveyCallingInterviewController {
     try {
       const { ac_code, date, date_from, date_to, page = 1, limit = 100 } = req.query as { ac_code?: string; date?: string; date_from?: string; date_to?: string; page?: string; limit?: string };
 
+      logger.info('AC-wise audio request', { ac_code, date, date_from, date_to, page, limit });
+
       const acCode = ac_code ? parseInt(ac_code, 10) : undefined;
       const pageNum = Math.max(parseInt(String(page), 10) || 1, 1);
       const lim = Math.min(Math.max(parseInt(String(limit), 10) || 100, 1), 1000);
@@ -591,13 +593,15 @@ export class CatiSurveyCallingInterviewController {
    */
   public getCallDetails = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const { teleform_user_id, ac_code, call_received, filter, date_from, date_to, page, limit } = req.query;
+      const { teleform_user_id, ac_code, call_received, duration, filter, date, date_from, date_to, page, limit } = req.query;
 
       logger.info('Getting call details', {
         teleform_user_id,
         ac_code,
         call_received,
+        duration,
         filter,
+        date,
         date_from,
         date_to,
         page,
@@ -609,7 +613,9 @@ export class CatiSurveyCallingInterviewController {
         teleform_user_id ? parseInt(String(teleform_user_id), 10) : undefined,
         ac_code ? parseInt(String(ac_code), 10) : undefined,
         call_received !== undefined ? parseInt(String(call_received), 10) : undefined,
+        duration !== undefined ? parseInt(String(duration), 10) : undefined,
         filter as 'today' | 'week' | undefined,
+        date as string | undefined,
         date_from as string | undefined,
         date_to as string | undefined,
         page ? parseInt(String(page), 10) : 1,

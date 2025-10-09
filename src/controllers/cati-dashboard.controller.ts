@@ -18,13 +18,26 @@ export class CatiDashboardController {
    */
   public getTodayMetrics = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      logger.info('Getting today\'s CATI dashboard metrics', {
+      const { teleform_user_id, ac_code, date, start_date, end_date } = req.query;
+
+      logger.info('Getting CATI dashboard metrics', {
+        teleform_user_id,
+        ac_code,
+        date,
+        start_date,
+        end_date,
         userId: req.user?.id
       });
 
-      const metrics = await this.service.getTodayMetrics();
+      const metrics = await this.service.getTodayMetrics(
+        teleform_user_id ? parseInt(String(teleform_user_id), 10) : undefined,
+        ac_code ? parseInt(String(ac_code), 10) : undefined,
+        date as string | undefined,
+        start_date as string | undefined,
+        end_date as string | undefined
+      );
 
-      ResponseHelper.success(res, metrics, 'Today\'s dashboard metrics retrieved successfully');
+      ResponseHelper.success(res, metrics, 'Dashboard metrics retrieved successfully');
     } catch (error) {
       logger.error('Error in getTodayMetrics:', {
         error,

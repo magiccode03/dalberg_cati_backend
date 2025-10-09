@@ -972,7 +972,7 @@ export class CatiSurveyCallingInterviewRepository {
           i.ac_code,
           ac.ac_name,
           COUNT(*) as total_assigned,
-          SUM(CASE WHEN i.status = 1 THEN 1 ELSE 0 END) as call_attempted,
+          SUM(CASE WHEN i.status > 0 THEN 1 ELSE 0 END) as call_attempted,
           SUM(CASE WHEN i.status = 0 THEN 1 ELSE 0 END) as call_pending
         FROM ${this.TABLE_NAME} i
         LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
@@ -985,7 +985,7 @@ export class CatiSurveyCallingInterviewRepository {
       const totalsQuery = `
         SELECT 
           COUNT(*) as total_assigned_count,
-          SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as total_call_attempted,
+          SUM(CASE WHEN status > 0 THEN 1 ELSE 0 END) as total_call_attempted,
           SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) as total_call_pending
         FROM ${this.TABLE_NAME}
         WHERE teleform_user_id = ?
@@ -1043,16 +1043,16 @@ export class CatiSurveyCallingInterviewRepository {
 
       // Date filtering using call_reports.created_at
       if (date) {
-        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) = ?');
+        conditions.push('DATE(cr.created_at) = ?');
         params.push(date);
       } else if (dateFrom && dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) BETWEEN ? AND ?');
+        conditions.push('DATE(cr.created_at) BETWEEN ? AND ?');
         params.push(dateFrom, dateTo);
       } else if (dateFrom) {
-        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) >= ?');
+        conditions.push('DATE(cr.created_at) >= ?');
         params.push(dateFrom);
       } else if (dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) <= ?');
+        conditions.push('DATE(cr.created_at) <= ?');
         params.push(dateTo);
       }
 
@@ -1103,16 +1103,16 @@ export class CatiSurveyCallingInterviewRepository {
 
       // Date filtering using call_reports.created_at
       if (date) {
-        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) = ?');
+        conditions.push('DATE(cr.created_at) = ?');
         params.push(date);
       } else if (dateFrom && dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) BETWEEN ? AND ?');
+        conditions.push('DATE(cr.created_at) BETWEEN ? AND ?');
         params.push(dateFrom, dateTo);
       } else if (dateFrom) {
-        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) >= ?');
+        conditions.push('DATE(cr.created_at) >= ?');
         params.push(dateFrom);
       } else if (dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(cr.created_at)) <= ?');
+        conditions.push('DATE(cr.created_at) <= ?');
         params.push(dateTo);
       }
 
@@ -1141,7 +1141,9 @@ export class CatiSurveyCallingInterviewRepository {
     teleformUserId?: number,
     acCode?: number,
     callReceived?: number,
+    duration?: number,
     filter?: 'today' | 'week',
+    date?: string,
     dateFrom?: string,
     dateTo?: string,
     limit: number = 100,
@@ -1177,8 +1179,12 @@ export class CatiSurveyCallingInterviewRepository {
         params.push(callReceived);
       }
 
+
       // Date filtering logic
-      if (filter === 'today') {
+      if (date) {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = ?');
+        params.push(date);
+      } else if (filter === 'today') {
         conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = CURDATE()');
       } else if (filter === 'week') {
         conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
@@ -1210,7 +1216,9 @@ export class CatiSurveyCallingInterviewRepository {
         FROM ${this.TABLE_NAME} i
         LEFT JOIN wbtele_poll2024.teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
-        ${whereClause}
+        WHERE cr.talk_duration > 180
+        AND i.status > 1
+        ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
         ORDER BY i.id DESC
         LIMIT ? OFFSET ?
       `;
@@ -1241,7 +1249,9 @@ export class CatiSurveyCallingInterviewRepository {
     teleformUserId?: number,
     acCode?: number,
     callReceived?: number,
+    duration?: number,
     filter?: 'today' | 'week',
+    date?: string,
     dateFrom?: string,
     dateTo?: string
   ): Promise<number> {
@@ -1264,8 +1274,12 @@ export class CatiSurveyCallingInterviewRepository {
         params.push(callReceived);
       }
 
+
       // Date filtering logic
-      if (filter === 'today') {
+      if (date) {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = ?');
+        params.push(date);
+      } else if (filter === 'today') {
         conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = CURDATE()');
       } else if (filter === 'week') {
         conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
@@ -1287,7 +1301,9 @@ export class CatiSurveyCallingInterviewRepository {
         FROM ${this.TABLE_NAME} i
         LEFT JOIN wbtele_poll2024.teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
-        ${whereClause}
+        WHERE cr.talk_duration > 180
+        AND i.status > 1
+        ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
       `;
 
       const result = await executeCatiQuery<{ total: number }>(query, params);

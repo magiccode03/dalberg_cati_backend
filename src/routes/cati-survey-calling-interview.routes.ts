@@ -646,12 +646,26 @@ router.get('/ac-audio',
  *         description: Filter by call received status (0=No, 1=Yes)
  *         example: 1
  *       - in: query
+ *         name: duration
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *         description: Filter by minimum talk duration in seconds (from call_reports.talk_duration)
+ *         example: 180
+ *       - in: query
  *         name: filter
  *         schema:
  *           type: string
  *           enum: [today, week]
  *         description: Quick date filter (today or last 7 days)
  *         example: today
+ *       - in: query
+ *         name: date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter by specific date (YYYY-MM-DD)
+ *         example: "2025-10-09"
  *       - in: query
  *         name: date_from
  *         schema:

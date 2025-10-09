@@ -97,7 +97,6 @@ export class TelecallerPerformanceRepository {
           SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND q_call_status = 6 THEN 1 ELSE 0 END) as reschedule_call,
           SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as picked_no_response,
           SUM(CASE WHEN number_status = 0 THEN 1 ELSE 0 END) as number_exhausted,
-          SUM(CASE WHEN final_submit = 1 THEN 1 ELSE 0 END) as successful_interview,
           SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as incomplete_interview,
           SUM(CASE WHEN call_attempt > 0 AND q_call_status = 7 THEN 1 ELSE 0 END) as reject_interview,
           SUM(CASE WHEN call_attempt > 0 AND q_call_status > 0 THEN 1 ELSE 0 END) as call_connected,
@@ -138,7 +137,7 @@ export class TelecallerPerformanceRepository {
         reschedule_call: parseInt(result.reschedule_call) || 0,
         picked_no_response: parseInt(result.picked_no_response) || 0,
         number_exhausted: parseInt(result.number_exhausted) || 0,
-        successful_interview: parseInt(result.success_interview),
+        successful_interview: parseInt(result.successful_interview) || 0,
         incomplete_interview: parseInt(result.incomplete_interview) || 0,
         reject_interview: parseInt(result.reject_interview) || 0
       };
