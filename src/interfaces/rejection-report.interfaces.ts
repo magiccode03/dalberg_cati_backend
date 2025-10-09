@@ -53,8 +53,8 @@ export interface RejectionInterviewRecord {
   audio1_status_label?: string;
   qc_recheck_status_audio?: number;
   qc_recheck_status_audio_label?: string;
-  outcome_color?: string;
-  qc_scenario_color?: string;
+  // outcome_color?: string; // Column doesn't exist in MySQL
+  // qc_scenario_color?: string; // Column doesn't exist in MySQL
   qc_outcome?: string;
   agency_id?: number;
   agency_name?: string;
@@ -204,8 +204,8 @@ export interface RejectionDBResult {
   audio_qc_id?: string;
   audio1_status?: number;
   qc_recheck_status_audio?: number;
-  outcome_color?: string;
-  qc_scenario_color?: string;
+  // outcome_color?: string; // Column doesn't exist in MySQL
+  // qc_scenario_color?: string; // Column doesn't exist in MySQL
   agency_id?: number;
   device_id?: string;
   start_time?: string;

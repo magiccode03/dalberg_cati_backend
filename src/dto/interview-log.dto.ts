@@ -188,7 +188,7 @@ export class InterviewLogQueryDto {
   @IsOptional()
   @IsString({ message: 'QC scenario color must be a string' })
   @IsIn(['blue', 'green', 'red', 'amber'], { message: 'QC scenario color must be blue, green, red, or amber' })
-  qc_scenario_color?: string;
+  // qc_scenario_color?: string; // Column doesn't exist in MySQL
 
   /**
    * Audio quality
