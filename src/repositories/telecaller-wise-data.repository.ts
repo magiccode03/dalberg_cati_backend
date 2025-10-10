@@ -115,9 +115,9 @@ export class TelecallerWiseDataRepository {
           COUNT(CASE WHEN csci.call_ring_status = 2 THEN 1 END) as caller_did_not_pick,
           COUNT(CASE WHEN csci.call_not_ring = 3 THEN 1 END) as number_does_not_exist,
           COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as respondent_picked_call,
-          COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as picked_and_refused,
+          COUNT(CASE WHEN csci.q_call_status > 1 THEN 1 END) as picked_and_refused,
           COUNT(CASE WHEN csci.status > 0 THEN 1 END) as number_exhausted,
-          COUNT(CASE WHEN csci.status = 2 THEN 1 END) as successful_interviews,
+          COUNT(CASE WHEN csci.consent = 1 AND csci.resp_registered_voter = 1 AND csci.status = 2 THEN 1 END) as successful_interviews,
           COUNT(CASE WHEN csci.status > 2 THEN 1 END) as incomplete_interviews,
           COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as number_picked_the_call,
           COUNT(CASE WHEN csci.number_status = 2 THEN 1 END) as number_does_not_working
