@@ -209,6 +209,8 @@ export class RejectionReportRepository {
 
   /**
    * Apply level-based filters to the query
+   * Note: Level filters are optional - if report_level is specified but no specific
+   * ac_code or interviewer_id is provided, all data at that level will be shown
    */
   private applyLevelFilters(filters: RejectionReportQueryParams, whereConditions: string[], queryParams: any[]): void {
     if (!filters.report_level || filters.report_level === '0') {
@@ -218,22 +220,31 @@ export class RejectionReportRepository {
 
     switch (filters.report_level) {
       case 'ac':
+        // If ac_code is provided, filter by specific AC
+        // If not provided, show all ACs (no additional filter applied)
         if (filters.ac_code) {
           whereConditions.push('i.ac_code = ?');
           queryParams.push(filters.ac_code);
         }
+        // No ac_code means show all ACs - no filter applied
         break;
       case 'polingstation':
+        // If ac_code is provided, filter by specific AC for polling station level
+        // If not provided, show all polling stations across all ACs
         if (filters.ac_code) {
           whereConditions.push('i.ac_code = ?');
           queryParams.push(filters.ac_code);
         }
+        // No ac_code means show all polling stations - no filter applied
         break;
       case 'interviewer':
+        // If interviewer_id is provided, filter by specific interviewer
+        // If not provided, show all interviewers
         if (filters.interviewer_id) {
           whereConditions.push('i.interviewer_id = ?');
           queryParams.push(filters.interviewer_id);
         }
+        // No interviewer_id means show all interviewers - no filter applied
         break;
     }
   }
@@ -372,21 +383,27 @@ export class RejectionReportRepository {
   private getLevelFilterInfo(filters: RejectionReportQueryParams): LevelFilterInfo {
     const levelType = filters.report_level || 'all';
     let levelId: string | number | undefined;
+    let description: string;
 
     switch (levelType) {
       case 'ac':
         levelId = filters.ac_code;
+        description = filters.ac_code ? `AC Level (AC Code: ${filters.ac_code})` : 'AC Level (All ACs)';
         break;
       case 'interviewer':
         levelId = filters.interviewer_id;
+        description = filters.interviewer_id ? `Interviewer Level (ID: ${filters.interviewer_id})` : 'Interviewer Level (All Interviewers)';
         break;
       case 'polingstation':
         levelId = filters.ac_code;
+        description = filters.ac_code ? `Polling Station Level (AC Code: ${filters.ac_code})` : 'Polling Station Level (All Polling Stations)';
         break;
+      default:
+        description = 'All Levels';
     }
 
     return {
-      type: `${levelType.charAt(0).toUpperCase() + levelType.slice(1)} Level`,
+      type: description,
       level_id: levelId,
       total_rejections: 0 // This would be calculated from the actual results
     };
