@@ -77,6 +77,7 @@ export class CatiAcProgressReportRepository {
         SELECT 
           sma.ac_code,
           sma.ac_name,
+          sma.district_name,
           COALESCE(SUM(csi.call_attempt), 0) as call_attempt,
           COALESCE(COUNT(CASE WHEN cr.talk_duration >= 30 THEN 1 END), 0) as call_connected,
           COALESCE(COUNT(CASE WHEN cr.talk_duration >= 180 THEN 1 END), 0) as success,
@@ -91,7 +92,7 @@ export class CatiAcProgressReportRepository {
           AND DATE(cr.created_at) = DATE(csi.generate_date)
         )
         ${clause}
-        GROUP BY sma.ac_code, sma.ac_name
+        GROUP BY sma.ac_code, sma.ac_name, sma.district_name
         ORDER BY sma.ac_code
       `;
 
@@ -100,6 +101,7 @@ export class CatiAcProgressReportRepository {
       const progressReports: ICatiAcProgressReport[] = results.map((row: any) => ({
         ac_code: parseInt(row.ac_code) || 0,
         ac_name: row.ac_name || '',
+        district_name: row.district_name || '',
         call_attempt: parseInt(row.call_attempt) || 0,
         call_connected: parseInt(row.call_connected) || 0,
         success: parseInt(row.success) || 0,
@@ -128,6 +130,7 @@ export class CatiAcProgressReportRepository {
         SELECT 
           sma.ac_code,
           sma.ac_name,
+          sma.district_name,
           COALESCE(SUM(csi.call_attempt), 0) as call_attempt,
           COALESCE(COUNT(CASE WHEN cr.talk_duration >= 30 THEN 1 END), 0) as call_connected,
           COALESCE(COUNT(CASE WHEN cr.talk_duration >= 180 THEN 1 END), 0) as success,
@@ -141,7 +144,7 @@ export class CatiAcProgressReportRepository {
           END = csi.phone
           AND DATE(cr.created_at) = DATE(csi.generate_date)
         )
-        GROUP BY sma.ac_code, sma.ac_name
+        GROUP BY sma.ac_code, sma.ac_name, sma.district_name
         ORDER BY sma.ac_code
       `;
 
@@ -150,6 +153,7 @@ export class CatiAcProgressReportRepository {
       const progressReports: ICatiAcProgressReport[] = results.map((row: any) => ({
         ac_code: parseInt(row.ac_code) || 0,
         ac_name: row.ac_name || '',
+        district_name: row.district_name || '',
         call_attempt: parseInt(row.call_attempt) || 0,
         call_connected: parseInt(row.call_connected) || 0,
         success: parseInt(row.success) || 0,

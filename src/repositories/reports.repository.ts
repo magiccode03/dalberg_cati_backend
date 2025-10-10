@@ -41,9 +41,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
           }
         
         case 'polingstation':
-          if (!ac_code) {
-            throw new Error('ac_code is required for polling station level reports');
-          }
+          // ac_code is optional for polling station level reports
+          // When not provided, shows all polling stations across all ACs
           if (type === 'quality') {
             return await this.getPollingStationLevelQualityReport(baseConditions, pollingStationSample, ac_code, agency_id, is_ppm_user);
           } else {
@@ -51,9 +50,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
           }
         
         case 'interviewer':
-          if (!ac_code) {
-            throw new Error('ac_code is required for interviewer level reports');
-          }
+          // ac_code is optional for interviewer level reports
+          // When not provided, shows all interviewers across all ACs
           if (type === 'quality') {
             return await this.getInterviewerLevelQualityReport(baseConditions, enumeratorSample, ac_code, agency_id, is_ppm_user);
           } else {
@@ -650,12 +648,15 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPollingStationLevelPerformanceReport(baseConditions: string, pollingStationSample: number, ac_code: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+  private async getPollingStationLevelPerformanceReport(baseConditions: string, pollingStationSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build agency filter for main query
     let agencyFilter = '';
     if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
       agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
     }
+    
+    // Build AC filter - if ac_code is provided, filter by it; otherwise show all ACs
+    const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
     const query = `
       SELECT 
@@ -686,7 +687,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       FROM interview i
       LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
       LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-      WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      WHERE ${baseConditions}${acFilter}
       ${agencyFilter}
       GROUP BY i.ps_code, mps.polling_station_name, i.ac_code, ma.ac_name
       ORDER BY i.ps_code
@@ -701,12 +702,15 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPollingStationLevelQualityReport(baseConditions: string, pollingStationSample: number, ac_code: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+  private async getPollingStationLevelQualityReport(baseConditions: string, pollingStationSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build agency filter for main query
     let agencyFilter = '';
     if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
       agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
     }
+    
+    // Build AC filter - if ac_code is provided, filter by it; otherwise show all ACs
+    const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
     const query = `
       SELECT 
@@ -733,7 +737,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       FROM interview i
       LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
       LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-      WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      WHERE ${baseConditions}${acFilter}
       ${agencyFilter}
       GROUP BY i.ps_code, mps.polling_station_name, i.ac_code, ma.ac_name
       ORDER BY i.ps_code
@@ -748,12 +752,15 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getInterviewerLevelPerformanceReport(baseConditions: string, enumeratorSample: number, ac_code: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+  private async getInterviewerLevelPerformanceReport(baseConditions: string, enumeratorSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build agency filter for main query
     let agencyFilter = '';
     if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
       agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
     }
+    
+    // Build AC filter - if ac_code is provided, filter by it; otherwise show all ACs
+    const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
     const query = `
       SELECT 
@@ -774,8 +781,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         COUNT(DISTINCT i.interview_date) as no_of_day,
         COUNT(CASE WHEN (i.audio = '' OR i.audio IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) as without_audio,
         COUNT(*) / NULLIF(COUNT(DISTINCT i.interview_date), 0) as average_per_day,
-        (SELECT MIN(achiviment.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id AND ac_code = ${ac_code} GROUP BY interview_date) achiviment) as min_achivement,
-        (SELECT MAX(achiviment.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id AND ac_code = ${ac_code} GROUP BY interview_date) achiviment) as max_achivement,
+        (SELECT MIN(achiviment.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id${acFilter} GROUP BY interview_date) achiviment) as min_achivement,
+        (SELECT MAX(achiviment.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id${acFilter} GROUP BY interview_date) achiviment) as max_achivement,
         (COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as without_phone_per,
         (COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as sc_category_per,
         (COUNT(CASE WHEN i.social_category = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0) as muslim_category_per,
@@ -786,7 +793,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         -- Calculated field: total_interview - (invalid + reject_auto)
         (COUNT(*) - (COUNT(CASE WHEN i.status = 0 THEN 1 END) + COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject IN (21,22,50,24) THEN 1 END))) as count_after_termination_and_rejection
       FROM interview i
-      WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      WHERE ${baseConditions}${acFilter}
       ${agencyFilter}
       GROUP BY i.interviewer_id
       ORDER BY total_interview DESC
@@ -801,12 +808,15 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getInterviewerLevelQualityReport(baseConditions: string, enumeratorSample: number, ac_code: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+  private async getInterviewerLevelQualityReport(baseConditions: string, enumeratorSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build agency filter for main query
     let agencyFilter = '';
     if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
       agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
     }
+    
+    // Build AC filter - if ac_code is provided, filter by it; otherwise show all ACs
+    const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
     const query = `
       SELECT 
@@ -836,7 +846,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 6 THEN 1 END) as reject_qc_audio_respondent,
         COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject IN (26,27)) THEN 1 END) as reject_qc_gps
       FROM interview i
-      WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      WHERE ${baseConditions}${acFilter}
       ${agencyFilter}
       GROUP BY i.interviewer_id
       ORDER BY total_interview DESC
