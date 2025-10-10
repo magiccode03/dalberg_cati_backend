@@ -22,6 +22,7 @@ export class TelecallerPerformanceController {
       const filters: ITelecallerPerformanceFilters = {
         teleform_user_id: req.query.teleform_user_id ? Number(req.query.teleform_user_id) : undefined,
         ac_code: req.query.ac_code ? Number(req.query.ac_code) : undefined,
+        filter: req.query.filter as 'today' | 'week' | undefined,
         date: req.query.date as string | undefined,
         start_date: req.query.start_date as string | undefined,
         end_date: req.query.end_date as string | undefined

@@ -11,6 +11,7 @@ export class TelecallerPerformanceRepository {
 
   /**
    * Build WHERE clause from filters
+   * Uses updated_at for date filtering (for status > 1 records)
    */
   private buildWhereClause(filters: ITelecallerPerformanceFilters): { clause: string; params: any[] } {
     const conditions: string[] = [];
@@ -26,17 +27,28 @@ export class TelecallerPerformanceRepository {
       params.push(filters.ac_code);
     }
 
-    if (filters.date) {
-      conditions.push('DATE(call_date) = ?');
+    // Date filtering based on updated_at for status > 1 records
+    if (filters.filter === 'today') {
+      conditions.push('DATE(FROM_UNIXTIME(updated_at)) = CURDATE()');
+      conditions.push('status > 1');
+    } else if (filters.filter === 'week') {
+      conditions.push('DATE(FROM_UNIXTIME(updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+      conditions.push('status > 1');
+    } else if (filters.date) {
+      conditions.push('DATE(FROM_UNIXTIME(updated_at)) = ?');
+      conditions.push('status > 1');
       params.push(filters.date);
     } else if (filters.start_date && filters.end_date) {
-      conditions.push('DATE(call_date) BETWEEN ? AND ?');
+      conditions.push('DATE(FROM_UNIXTIME(updated_at)) BETWEEN ? AND ?');
+      conditions.push('status > 1');
       params.push(filters.start_date, filters.end_date);
     } else if (filters.start_date) {
-      conditions.push('DATE(call_date) >= ?');
+      conditions.push('DATE(FROM_UNIXTIME(updated_at)) >= ?');
+      conditions.push('status > 1');
       params.push(filters.start_date);
     } else if (filters.end_date) {
-      conditions.push('DATE(call_date) <= ?');
+      conditions.push('DATE(FROM_UNIXTIME(updated_at)) <= ?');
+      conditions.push('status > 1');
       params.push(filters.end_date);
     }
 
@@ -56,7 +68,6 @@ export class TelecallerPerformanceRepository {
       const query = `
         SELECT 
           COUNT(DISTINCT teleform_user_id) as total_callers,
-          COALESCE(SUM(call_attempt), 0) as number_of_dials,
           SUM(CASE WHEN call_attempt > 0 AND call_received = 0 THEN 1 ELSE 0 END) as caller_did_not_pick,
           COALESCE(DATEDIFF(NOW(), MIN(call_date)), 0) + 1 as days_till_now,
           SEC_TO_TIME(COALESCE(SUM(
@@ -69,10 +80,11 @@ export class TelecallerPerformanceRepository {
           SEC_TO_TIME(COALESCE(SUM(
             CASE WHEN final_submit = 1 THEN form_duration_seconds ELSE 0 END
           ), 0)) as total_talk_duration,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 0 THEN 1 ELSE 0 END) as call_not_received,
+          SUM(CASE WHEN status > 0 THEN 1 ELSE 0 END) as number_of_dials,
+          SUM(CASE WHEN call_attempt > 0 AND q_call_status = 0 THEN 1 ELSE 0 END) as call_not_received,
           SUM(CASE WHEN call_attempt > 0 AND call_ring_status = 1 THEN 1 ELSE 0 END) as ringing,
           SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 THEN 1 ELSE 0 END) as not_ringing,
-          SUM(CASE WHEN call_attempt > 0 AND q_call_status = 0 THEN 1 ELSE 0 END) as no_response,
+          SUM(CASE WHEN call_attempt > 0 AND (q_call_status = 0 OR q_call_status IS NULL) THEN 1 ELSE 0 END) as no_response,
           SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 AND q_call_status = 1 THEN 1 ELSE 0 END) as switch_off,
           SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 AND q_call_status = 2 THEN 1 ELSE 0 END) as number_not_reachable,
           SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 AND q_call_status = 3 THEN 1 ELSE 0 END) as number_does_not_exist,
@@ -85,24 +97,17 @@ export class TelecallerPerformanceRepository {
           SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND q_call_status = 6 THEN 1 ELSE 0 END) as reschedule_call,
           SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as picked_no_response,
           SUM(CASE WHEN number_status = 0 THEN 1 ELSE 0 END) as number_exhausted,
-          SUM(CASE WHEN final_submit = 1 THEN 1 ELSE 0 END) as successful_interview,
           SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as incomplete_interview,
-          SUM(CASE WHEN call_attempt > 0 AND q_call_status = 7 THEN 1 ELSE 0 END) as reject_interview
+          SUM(CASE WHEN call_attempt > 0 AND q_call_status = 7 THEN 1 ELSE 0 END) as reject_interview,
+          SUM(CASE WHEN call_attempt > 0 AND q_call_status > 0 THEN 1 ELSE 0 END) as call_connected,
+          SUM(CASE WHEN call_attempt > 0 AND q_call_status > 0 AND final_submit = 1 THEN 1 ELSE 0 END) as successful_interview
         FROM ${this.TABLE_NAME}
         ${clause}
       `;
 
       const result = await executeCatiQueryOne<any>(query, params);
 
-      // Get call_connected from call_reports table
-      const callConnectedQuery = `SELECT COUNT(id) as call_connected FROM call_reports`;
-      const callConnectedResult = await executeCatiQueryOne<{ call_connected: number }>(callConnectedQuery, []);
-      const callConnected = callConnectedResult?.call_connected || 0;
-
-      // Get successful_interview from call_reports with talk_duration > 180
-      const successfulInterviewQuery = `SELECT COUNT(id) as successful_interview FROM call_reports WHERE talk_duration > 180 AND talk_duration IS NOT NULL`;
-      const successfulInterviewResult = await executeCatiQueryOne<{ successful_interview: number }>(successfulInterviewQuery, []);
-      const successfulInterviewFromCallReports = successfulInterviewResult?.successful_interview || 0;
+      
 
       if (!result) {
         return this.getDefaultMetrics();
@@ -115,7 +120,7 @@ export class TelecallerPerformanceRepository {
         days_till_now: parseInt(result.days_till_now) || 0,
         total_ivr_duration: result.total_ivr_duration || '00:00:00',
         total_talk_duration: result.total_talk_duration || '00:00:00',
-        call_connected: callConnected,
+        call_connected: parseInt(result.call_connected) || 0,
         call_not_received: parseInt(result.call_not_received) || 0,
         ringing: parseInt(result.ringing) || 0,
         not_ringing: parseInt(result.not_ringing) || 0,
@@ -132,7 +137,7 @@ export class TelecallerPerformanceRepository {
         reschedule_call: parseInt(result.reschedule_call) || 0,
         picked_no_response: parseInt(result.picked_no_response) || 0,
         number_exhausted: parseInt(result.number_exhausted) || 0,
-        successful_interview: successfulInterviewFromCallReports,
+        successful_interview: parseInt(result.successful_interview) || 0,
         incomplete_interview: parseInt(result.incomplete_interview) || 0,
         reject_interview: parseInt(result.reject_interview) || 0
       };
@@ -165,7 +170,7 @@ export class TelecallerPerformanceRepository {
         SELECT 
           DATE(call_date) as date,
           COUNT(DISTINCT teleform_user_id) as total_callers,
-          COALESCE(SUM(call_attempt), 0) as number_of_dials,
+          COALESCE(SUM(status), 0) as number_of_dials,
           SUM(CASE WHEN call_attempt > 0 AND call_received = 0 THEN 1 ELSE 0 END) as caller_did_not_pick,
           1 as days_till_now,
           SEC_TO_TIME(COALESCE(SUM(

@@ -58,6 +58,7 @@ export interface IDaywisePerformanceMetrics {
 export interface ITelecallerPerformanceFilters {
   teleform_user_id?: number;
   ac_code?: number;
+  filter?: 'today' | 'week';
   date?: string;
   start_date?: string;
   end_date?: string;

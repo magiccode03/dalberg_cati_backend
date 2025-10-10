@@ -972,7 +972,7 @@ export class CatiSurveyCallingInterviewRepository {
           i.ac_code,
           ac.ac_name,
           COUNT(*) as total_assigned,
-          SUM(CASE WHEN i.status = 1 THEN 1 ELSE 0 END) as call_attempted,
+          SUM(CASE WHEN i.status > 0 THEN 1 ELSE 0 END) as call_attempted,
           SUM(CASE WHEN i.status = 0 THEN 1 ELSE 0 END) as call_pending
         FROM ${this.TABLE_NAME} i
         LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
@@ -985,7 +985,7 @@ export class CatiSurveyCallingInterviewRepository {
       const totalsQuery = `
         SELECT 
           COUNT(*) as total_assigned_count,
-          SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as total_call_attempted,
+          SUM(CASE WHEN status > 0 THEN 1 ELSE 0 END) as total_call_attempted,
           SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) as total_call_pending
         FROM ${this.TABLE_NAME}
         WHERE teleform_user_id = ?
@@ -1024,7 +1024,7 @@ export class CatiSurveyCallingInterviewRepository {
    * Get AC-wise interview audio by joining call reports where recordings JSON has at least one file
    * Joins call_reports.customer_number to cati_survey_calling_interview.phone and AC table for ac_name
    */
-  async findAcWiseAudio(acCode?: number, limit: number = 100, offset: number = 0): Promise<Array<{ id: number; ac_code: number | null; ac_name: string | null; file: string; interview_date: string | null }>> {
+  async findAcWiseAudio(acCode?: number, date?: string, dateFrom?: string, dateTo?: string, limit: number = 100, offset: number = 0): Promise<Array<{ id: number; ac_code: number | null; ac_name: string | null; file: string; interview_date: string | null }>> {
     try {
       const conditions: string[] = [
         // ensure recordings is valid JSON array with at least one item having a file
@@ -1039,6 +1039,21 @@ export class CatiSurveyCallingInterviewRepository {
       if (acCode !== undefined) {
         conditions.push('i.ac_code = ?');
         params.push(acCode);
+      }
+
+      // Date filtering using call_reports.created_at
+      if (date) {
+        conditions.push('DATE(cr.created_at) = ?');
+        params.push(date);
+      } else if (dateFrom && dateTo) {
+        conditions.push('DATE(cr.created_at) BETWEEN ? AND ?');
+        params.push(dateFrom, dateTo);
+      } else if (dateFrom) {
+        conditions.push('DATE(cr.created_at) >= ?');
+        params.push(dateFrom);
+      } else if (dateTo) {
+        conditions.push('DATE(cr.created_at) <= ?');
+        params.push(dateTo);
       }
 
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -1069,7 +1084,7 @@ export class CatiSurveyCallingInterviewRepository {
   /**
    * Get total count of AC-wise interview audio records for pagination
    */
-  async getAcWiseAudioCount(acCode?: number): Promise<number> {
+  async getAcWiseAudioCount(acCode?: number, date?: string, dateFrom?: string, dateTo?: string): Promise<number> {
     try {
       const conditions: string[] = [
         // ensure recordings is valid JSON array with at least one item having a file
@@ -1084,6 +1099,21 @@ export class CatiSurveyCallingInterviewRepository {
       if (acCode !== undefined) {
         conditions.push('i.ac_code = ?');
         params.push(acCode);
+      }
+
+      // Date filtering using call_reports.created_at
+      if (date) {
+        conditions.push('DATE(cr.created_at) = ?');
+        params.push(date);
+      } else if (dateFrom && dateTo) {
+        conditions.push('DATE(cr.created_at) BETWEEN ? AND ?');
+        params.push(dateFrom, dateTo);
+      } else if (dateFrom) {
+        conditions.push('DATE(cr.created_at) >= ?');
+        params.push(dateFrom);
+      } else if (dateTo) {
+        conditions.push('DATE(cr.created_at) <= ?');
+        params.push(dateTo);
       }
 
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -1111,7 +1141,9 @@ export class CatiSurveyCallingInterviewRepository {
     teleformUserId?: number,
     acCode?: number,
     callReceived?: number,
+    duration?: number,
     filter?: 'today' | 'week',
+    date?: string,
     dateFrom?: string,
     dateTo?: string,
     limit: number = 100,
@@ -1147,8 +1179,12 @@ export class CatiSurveyCallingInterviewRepository {
         params.push(callReceived);
       }
 
+
       // Date filtering logic
-      if (filter === 'today') {
+      if (date) {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = ?');
+        params.push(date);
+      } else if (filter === 'today') {
         conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = CURDATE()');
       } else if (filter === 'week') {
         conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
@@ -1178,9 +1214,11 @@ export class CatiSurveyCallingInterviewRepository {
           cr.talk_duration,
           JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
         FROM ${this.TABLE_NAME} i
-        LEFT JOIN wbtele_poll2024.teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
+        LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
-        ${whereClause}
+        WHERE cr.talk_duration > 180
+        AND i.status > 1
+        ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
         ORDER BY i.id DESC
         LIMIT ? OFFSET ?
       `;
@@ -1211,7 +1249,9 @@ export class CatiSurveyCallingInterviewRepository {
     teleformUserId?: number,
     acCode?: number,
     callReceived?: number,
+    duration?: number,
     filter?: 'today' | 'week',
+    date?: string,
     dateFrom?: string,
     dateTo?: string
   ): Promise<number> {
@@ -1234,8 +1274,12 @@ export class CatiSurveyCallingInterviewRepository {
         params.push(callReceived);
       }
 
+
       // Date filtering logic
-      if (filter === 'today') {
+      if (date) {
+        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = ?');
+        params.push(date);
+      } else if (filter === 'today') {
         conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = CURDATE()');
       } else if (filter === 'week') {
         conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
@@ -1255,9 +1299,11 @@ export class CatiSurveyCallingInterviewRepository {
       const query = `
         SELECT COUNT(*) as total
         FROM ${this.TABLE_NAME} i
-        LEFT JOIN wbtele_poll2024.teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
+        LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
-        ${whereClause}
+        WHERE cr.talk_duration > 180
+        AND i.status > 1
+        ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
       `;
 
       const result = await executeCatiQuery<{ total: number }>(query, params);

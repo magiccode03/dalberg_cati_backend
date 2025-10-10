@@ -16,10 +16,10 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
   
   async getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport> {
     try {
-      const { report_level = 'ac', report_days, type = 'performance', level = 'ac', custom_date, custom_date_end, ac_code } = filters;
+      const { report_level = 'ac', report_days, type = 'performance', level = 'ac', custom_date, custom_date_end, ac_code, agency_id, is_ppm_user } = filters;
 
       // Build base WHERE conditions
-      const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end);
+      const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end, agency_id, is_ppm_user);
       
       // Get sample sizes from survey_setting table
       const { acSample, pcSample, pollingStationSample, enumeratorSample } = await this.getSampleSizesFromSettings();
@@ -28,16 +28,16 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       switch (level) {
         case 'ac':
           if (type === 'quality') {
-            return await this.getACLevelQualityReport(baseConditions, acSample, ac_code);
+            return await this.getACLevelQualityReport(baseConditions, acSample, ac_code, agency_id, is_ppm_user);
           } else {
-            return await this.getACLevelPerformanceReport(baseConditions, acSample, ac_code);
+            return await this.getACLevelPerformanceReport(baseConditions, acSample, ac_code, agency_id, is_ppm_user);
           }
         
         case 'pc':
           if (type === 'quality') {
-            return await this.getPCLevelQualityReport(baseConditions, pcSample);
+            return await this.getPCLevelQualityReport(baseConditions, pcSample, agency_id, is_ppm_user);
           } else {
-            return await this.getPCLevelPerformanceReport(baseConditions, pcSample);
+            return await this.getPCLevelPerformanceReport(baseConditions, pcSample, agency_id, is_ppm_user);
           }
         
         case 'polingstation':
@@ -45,9 +45,9 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
             throw new Error('ac_code is required for polling station level reports');
           }
           if (type === 'quality') {
-            return await this.getPollingStationLevelQualityReport(baseConditions, pollingStationSample, ac_code);
+            return await this.getPollingStationLevelQualityReport(baseConditions, pollingStationSample, ac_code, agency_id, is_ppm_user);
           } else {
-            return await this.getPollingStationLevelPerformanceReport(baseConditions, pollingStationSample, ac_code);
+            return await this.getPollingStationLevelPerformanceReport(baseConditions, pollingStationSample, ac_code, agency_id, is_ppm_user);
           }
         
         case 'interviewer':
@@ -55,9 +55,9 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
             throw new Error('ac_code is required for interviewer level reports');
           }
           if (type === 'quality') {
-            return await this.getInterviewerLevelQualityReport(baseConditions, enumeratorSample, ac_code);
+            return await this.getInterviewerLevelQualityReport(baseConditions, enumeratorSample, ac_code, agency_id, is_ppm_user);
           } else {
-            return await this.getInterviewerLevelPerformanceReport(baseConditions, enumeratorSample, ac_code);
+            return await this.getInterviewerLevelPerformanceReport(baseConditions, enumeratorSample, ac_code, agency_id, is_ppm_user);
           }
         
         default:
@@ -69,8 +69,12 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     }
   }
 
-  private buildBaseConditions(report_days?: string, custom_date?: string, custom_date_end?: string): string {
+  private buildBaseConditions(report_days?: string, custom_date?: string, custom_date_end?: string, agency_id?: number | null, is_ppm_user?: boolean): string {
     let conditions = '1=1';
+
+    // Agency filtering - only apply if user is not PPM
+    // Note: Agency filtering will be handled in the main query JOIN, not in base conditions
+    // This is because the subqueries don't have access to the main table alias
 
     // Date filtering based on report_days
     if (report_days && report_days !== 'all') {
@@ -162,9 +166,15 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     }
   }
 
-  private async getACLevelPerformanceReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IPerformanceReport> {
+  private async getACLevelPerformanceReport(baseConditions: string, acSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build the comprehensive AC-level query from MD documentation
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
+    
+    // Build agency filter for main query
+    let agencyFilter = '';
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      agencyFilter = ` AND ma.agency_id = ${agency_id}`;
+    }
     
     const query = `
       SELECT 
@@ -244,6 +254,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         WHERE ${baseConditions} AND i.ac_code != 0 AND i.ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})
         ${acFilter}
+        ${agencyFilter}
         GROUP BY i.ac_code, ma.ac_name, ma.district_name, ma.pc_name, ma.sc, ma.muslim
         ORDER BY i.ac_code ASC 
       ) record_table
@@ -297,7 +308,13 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPCLevelPerformanceReport(baseConditions: string, pcSample: number): Promise<IPerformanceReport> {
+  private async getPCLevelPerformanceReport(baseConditions: string, pcSample: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+    // Build agency filter for main query
+    let agencyFilter = '';
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
+    }
+    
     const query = `
       SELECT 
         record_table.pc_code,
@@ -362,6 +379,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         FROM interview i
         LEFT JOIN master_pc mp ON i.pc_code = mp.pc_code
         WHERE ${baseConditions} AND i.pc_code != 0 AND i.pc_code IN (SELECT pc_code FROM interview WHERE ${baseConditions})
+        ${agencyFilter}
         GROUP BY i.pc_code, mp.pc_name
         ORDER BY i.pc_code ASC 
       ) record_table
@@ -500,8 +518,14 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
   }
 
   // Quality Report Methods
-  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number): Promise<IPerformanceReport> {
+  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
+    
+    // Build agency filter for main query
+    let agencyFilter = '';
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      agencyFilter = ` AND ma.agency_id = ${agency_id}`;
+    }
     
     const query = `
       SELECT 
@@ -545,6 +569,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         WHERE ${baseConditions} AND i.ac_code != 0 AND i.ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})
         ${acFilter}
+        ${agencyFilter}
         GROUP BY i.ac_code, ma.ac_name, ma.district_name, ma.pc_name
         ORDER BY i.ac_code ASC 
       ) record_table
@@ -562,7 +587,13 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPCLevelQualityReport(baseConditions: string, pcSample: number): Promise<IPerformanceReport> {
+  private async getPCLevelQualityReport(baseConditions: string, pcSample: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+    // Build agency filter for main query
+    let agencyFilter = '';
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
+    }
+    
     const query = `
       SELECT 
         record_table.pc_code,
@@ -601,6 +632,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         FROM interview i
         LEFT JOIN master_pc mp ON i.pc_code = mp.pc_code
         WHERE ${baseConditions} AND i.pc_code != 0 AND i.pc_code IN (SELECT pc_code FROM interview WHERE ${baseConditions})
+        ${agencyFilter}
         GROUP BY i.pc_code, mp.pc_name
         ORDER BY i.pc_code ASC 
       ) record_table
@@ -618,7 +650,13 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPollingStationLevelPerformanceReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IPerformanceReport> {
+  private async getPollingStationLevelPerformanceReport(baseConditions: string, pollingStationSample: number, ac_code: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+    // Build agency filter for main query
+    let agencyFilter = '';
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
+    }
+    
     const query = `
       SELECT 
         i.ps_code as polling_station_no,
@@ -649,6 +687,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
       LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
       WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      ${agencyFilter}
       GROUP BY i.ps_code, mps.polling_station_name, i.ac_code, ma.ac_name
       ORDER BY i.ps_code
     `;
@@ -662,7 +701,13 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPollingStationLevelQualityReport(baseConditions: string, pollingStationSample: number, ac_code: number): Promise<IPerformanceReport> {
+  private async getPollingStationLevelQualityReport(baseConditions: string, pollingStationSample: number, ac_code: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+    // Build agency filter for main query
+    let agencyFilter = '';
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
+    }
+    
     const query = `
       SELECT 
         i.ps_code as polling_station_no,
@@ -689,6 +734,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
       LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
       WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      ${agencyFilter}
       GROUP BY i.ps_code, mps.polling_station_name, i.ac_code, ma.ac_name
       ORDER BY i.ps_code
     `;
@@ -702,7 +748,13 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getInterviewerLevelPerformanceReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IPerformanceReport> {
+  private async getInterviewerLevelPerformanceReport(baseConditions: string, enumeratorSample: number, ac_code: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+    // Build agency filter for main query
+    let agencyFilter = '';
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
+    }
+    
     const query = `
       SELECT 
         i.interviewer_id,
@@ -735,6 +787,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (COUNT(*) - (COUNT(CASE WHEN i.status = 0 THEN 1 END) + COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject IN (21,22,50,24) THEN 1 END))) as count_after_termination_and_rejection
       FROM interview i
       WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      ${agencyFilter}
       GROUP BY i.interviewer_id
       ORDER BY total_interview DESC
     `;
@@ -748,7 +801,13 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getInterviewerLevelQualityReport(baseConditions: string, enumeratorSample: number, ac_code: number): Promise<IPerformanceReport> {
+  private async getInterviewerLevelQualityReport(baseConditions: string, enumeratorSample: number, ac_code: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+    // Build agency filter for main query
+    let agencyFilter = '';
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
+    }
+    
     const query = `
       SELECT 
         i.interviewer_id,
@@ -778,6 +837,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject IN (26,27)) THEN 1 END) as reject_qc_gps
       FROM interview i
       WHERE ${baseConditions} AND i.ac_code = ${ac_code}
+      ${agencyFilter}
       GROUP BY i.interviewer_id
       ORDER BY total_interview DESC
     `;
@@ -791,10 +851,10 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  async getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string): Promise<Array<{ac_code: number, ac_name: string, acnameandcode: string}>> {
+  async getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string, agency_id?: number | null, is_ppm_user?: boolean): Promise<Array<{ac_code: number, ac_name: string, acnameandcode: string}>> {
     try {
       // Build base WHERE conditions
-      const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end);
+      const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end, agency_id, is_ppm_user);
       
       const query = `
         SELECT DISTINCT i.ac_code
@@ -816,6 +876,12 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         return [];
       }
       
+      // Build agency filter for AC details query
+      let agencyFilter = '';
+      if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+        agencyFilter = ` AND agency_id = ${agency_id}`;
+      }
+
       const acDetailsQuery = `
         SELECT 
           ac_code,
@@ -824,6 +890,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         FROM master_ac 
         WHERE ac_code != 0 
         AND ac_code IN (${acCodeList.join(',')})
+        ${agencyFilter}
         ORDER BY ac_code ASC
       `;
       

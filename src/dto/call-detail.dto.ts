@@ -23,8 +23,18 @@ export class CallDetailQueryDto {
   call_received?: number;
 
   @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Duration must be an integer' })
+  @Min(0, { message: 'Duration must be positive' })
+  duration?: number;
+
+  @IsOptional()
   @IsEnum(['today', 'week'], { message: 'Filter must be either today or week' })
   filter?: 'today' | 'week';
+
+  @IsOptional()
+  @IsDateString({}, { message: 'Date must be a valid date (YYYY-MM-DD)' })
+  date?: string;
 
   @IsOptional()
   @IsDateString({}, { message: 'Date from must be a valid date (YYYY-MM-DD)' })
