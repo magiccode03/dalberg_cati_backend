@@ -9,6 +9,7 @@ import { logger } from '@/utils/logger';
 export class TelecallerWiseDataRepository {
   /**
    * Build WHERE clause from filters
+   * Uses updated_at with FROM_UNIXTIME for date filtering (matching telecaller-performance pattern)
    */
   private buildWhereClause(filters: ITelecallerWiseDataFilters): { clause: string; params: any[] } {
     const conditions: string[] = [];
@@ -24,33 +25,51 @@ export class TelecallerWiseDataRepository {
       params.push(filters.teleform_user_id);
     }
 
-    // Date filtering
+    // Date filtering - using updated_at with FROM_UNIXTIME (matching telecaller-performance pattern)
     if (filters.date) {
-      conditions.push('DATE(csci.call_date) = ?');
+      conditions.push('DATE(FROM_UNIXTIME(csci.updated_at)) = ?');
       params.push(filters.date);
     } else if (filters.date_from && filters.date_to) {
-      conditions.push('DATE(csci.call_date) BETWEEN ? AND ?');
+      conditions.push('DATE(FROM_UNIXTIME(csci.updated_at)) BETWEEN ? AND ?');
       params.push(filters.date_from, filters.date_to);
     } else if (filters.date_from) {
-      conditions.push('DATE(csci.call_date) >= ?');
+      conditions.push('DATE(FROM_UNIXTIME(csci.updated_at)) >= ?');
       params.push(filters.date_from);
     } else if (filters.date_to) {
-      conditions.push('DATE(csci.call_date) <= ?');
+      conditions.push('DATE(FROM_UNIXTIME(csci.updated_at)) <= ?');
       params.push(filters.date_to);
     }
 
     const clause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    console.log('buildWhereClause result:', { conditions, params, clause });
     return { clause, params };
   }
 
   /**
    * Get telecaller-wise performance data
+   * 
+   * Performance optimizations:
+   * - Uses 3-step approach to avoid complex JOINs
+   * - Simple phone number matching (direct match only)
+   * - Minimal logging to reduce overhead
+   * 
+   * Recommended indexes:
+   * - cati_survey_calling_interview: (teleform_user_id, updated_at) - for FROM_UNIXTIME filtering
+   * - call_reports: (customer_number)
    */
   async getTelecallerWiseData(filters: ITelecallerWiseDataFilters = {}): Promise<ITelecallerWiseDataResponse> {
     logger.debug('Fetching telecaller-wise data', { filters });
-
+    console.log('Date filters received:', { 
+      date: filters.date, 
+      date_from: filters.date_from, 
+      date_to: filters.date_to,
+      all_filters: filters
+    });
+    
     try {
       const { clause, params } = this.buildWhereClause(filters);
+      console.log('Generated WHERE clause:', { clause, params });
+      
       const page = filters.page || 1;
       const limit = filters.limit || 20;
       const offset = (page - 1) * limit;
@@ -67,7 +86,9 @@ export class TelecallerWiseDataRepository {
       `;
 
       params.push(limit, offset);
+      console.log('Step 1 - Telecaller IDs Query:', { query: telecallerIdsQuery, params });
       const telecallerIds = await executeCatiQuery<any>(telecallerIdsQuery, params);
+      console.log('Step 1 - Results:', { telecallerCount: telecallerIds.length, telecallerIds });
 
       if (telecallerIds.length === 0) {
         return {
@@ -94,10 +115,10 @@ export class TelecallerWiseDataRepository {
           COUNT(CASE WHEN csci.call_ring_status = 2 THEN 1 END) as caller_did_not_pick,
           COUNT(CASE WHEN csci.call_not_ring = 3 THEN 1 END) as number_does_not_exist,
           COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as respondent_picked_call,
-          COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as picked_and_refused,
+          COUNT(CASE WHEN csci.q_call_status > 1 THEN 1 END) as picked_and_refused,
           COUNT(CASE WHEN csci.status > 0 THEN 1 END) as number_exhausted,
-          COUNT(CASE WHEN csci.final_submit = 1 THEN 1 END) as successful_interviews,
-          COUNT(CASE WHEN csci.final_submit > 2 THEN 1 END) as incomplete_interviews,
+          COUNT(CASE WHEN csci.consent = 1 AND csci.resp_registered_voter = 1 AND csci.status = 2 THEN 1 END) as successful_interviews,
+          COUNT(CASE WHEN csci.status > 2 THEN 1 END) as incomplete_interviews,
           COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as number_picked_the_call,
           COUNT(CASE WHEN csci.number_status = 2 THEN 1 END) as number_does_not_working
           
@@ -109,7 +130,7 @@ export class TelecallerWiseDataRepository {
 
       const metricsResults = await executeCatiQuery<any>(metricsQuery, [...telecallerIdList, ...metricsParams]);
 
-      // Step 3: Get call_reports data for these telecallers' phones (direct match only)
+      // Step 3: Get call_reports data for these telecallers' phones (optimized for performance)
       const { clause: phonesClause, params: phonesParams } = this.buildWhereClause(filters);
       const callReportsQuery = `
         SELECT 
@@ -123,6 +144,7 @@ export class TelecallerWiseDataRepository {
         ${phonesClause ? phonesClause.replace('WHERE', 'AND') : ''}
         GROUP BY csci.teleform_user_id
       `;
+
 
       const callReportsResults = await executeCatiQuery<any>(callReportsQuery, [...telecallerIdList, ...phonesParams]);
 
@@ -174,10 +196,7 @@ export class TelecallerWiseDataRepository {
         };
       });
 
-      logger.debug('Telecaller-wise data retrieved successfully', {
-        count: data.length,
-        total
-      });
+      // Data retrieved successfully
 
       return {
         data,

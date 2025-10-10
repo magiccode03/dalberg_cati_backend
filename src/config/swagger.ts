@@ -2386,6 +2386,185 @@ const swaggerOptions: swaggerJsdoc.Options = {
               description: 'Number of records per page'
             }
           }
+        },
+        PSCoveredReport: {
+          type: 'object',
+          description: 'PS Covered Report - Polling station coverage statistics (PRIMARY USED IN PMT DASHBOARD)',
+          properties: {
+            title: {
+              type: 'string',
+              example: 'PS Covered Report',
+              description: 'Report title based on ps_covered type'
+            },
+            ps_covered_type: {
+              type: 'string',
+              example: 'pscovered',
+              description: 'Type of PS coverage report'
+            },
+            total_ps_covered: {
+              type: 'number',
+              example: 150,
+              description: 'Total number of polling stations covered'
+            },
+            ps_list: {
+              type: 'array',
+              description: 'List of polling stations with detailed metrics',
+              items: {
+                $ref: '#/components/schemas/PSCoveredItem'
+              }
+            },
+            applied_filters: {
+              $ref: '#/components/schemas/PSCoveredFilters'
+            }
+          }
+        },
+        PSCoveredItem: {
+          type: 'object',
+          description: 'PS Covered Item - Individual polling station coverage data',
+          properties: {
+            sr_no: {
+              type: 'number',
+              example: 1,
+              description: 'Sequential number'
+            },
+            ps_code: {
+              type: 'string',
+              example: '001',
+              description: 'Polling Station Code'
+            },
+            no_of_interviewers_worked: {
+              type: 'number',
+              example: 3,
+              description: 'Count of unique interviewers'
+            },
+            completed_interviews: {
+              type: 'number',
+              example: 45,
+              description: 'Total interview count'
+            },
+            valid_interviews: {
+              type: 'number',
+              example: 42,
+              description: 'Completed interviews with status=10'
+            },
+            interviews_under_qc: {
+              type: 'number',
+              example: 2,
+              description: 'QC pending interviews'
+            },
+            rejected_interviews: {
+              type: 'number',
+              example: 1,
+              description: 'Rejected interviews'
+            },
+            interviewers: {
+              type: 'array',
+              description: 'Interviewer sub-table for each PS',
+              items: {
+                $ref: '#/components/schemas/PSCoveredInterviewer'
+              }
+            }
+          }
+        },
+        PSCoveredInterviewer: {
+          type: 'object',
+          description: 'PS Covered Interviewer - Interviewer details for each polling station',
+          properties: {
+            interviewer_id: {
+              type: 'string',
+              example: 'INT001',
+              description: 'Unique identifier'
+            },
+            full_interviews: {
+              type: 'number',
+              example: 15,
+              description: 'Total interviews by that interviewer'
+            }
+          }
+        },
+        PSCoveredFilters: {
+          type: 'object',
+          description: 'PS Covered Filters - Applied filters for the report',
+          properties: {
+            ps_covered: {
+              type: 'string',
+              example: 'pscovered',
+              description: 'Type of PS coverage report'
+            },
+            report_days: {
+              type: 'string',
+              example: 'all',
+              description: 'Report period for data filtering'
+            },
+            custom_date: {
+              type: 'string',
+              format: 'date',
+              example: '2024-01-01',
+              description: 'Start date for custom period'
+            },
+            custom_date_end: {
+              type: 'string',
+              format: 'date',
+              example: '2024-01-31',
+              description: 'End date for custom period'
+            },
+            district_code: {
+              type: 'string',
+              example: '001',
+              description: 'District filter'
+            },
+            ac_code: {
+              type: 'number',
+              example: 1,
+              description: 'Assembly Constituency filter'
+            },
+            pc_code: {
+              type: 'string',
+              example: '001',
+              description: 'Parliamentary Constituency filter'
+            },
+            interviewer_id: {
+              type: 'string',
+              example: 'INT001',
+              description: 'Interviewer filter'
+            },
+            supervisor_id: {
+              type: 'string',
+              example: 'SUP001',
+              description: 'Supervisor filter'
+            },
+            enumerator_id: {
+              type: 'string',
+              example: 'ENU001',
+              description: 'Enumerator filter'
+            },
+            mandal_id: {
+              type: 'string',
+              example: 'MAN001',
+              description: 'Mandal filter'
+            }
+          }
+        },
+        PSCoveredType: {
+          type: 'object',
+          description: 'PS Covered Type - Available PS coverage report types',
+          properties: {
+            value: {
+              type: 'string',
+              example: 'pscovered',
+              description: 'PS coverage type value'
+            },
+            label: {
+              type: 'string',
+              example: 'Basic PS Coverage',
+              description: 'PS coverage type label'
+            },
+            description: {
+              type: 'string',
+              example: 'Shows all polling stations with interviews',
+              description: 'PS coverage type description'
+            }
+          }
         }
       },
     },
@@ -2446,6 +2625,10 @@ const swaggerOptions: swaggerJsdoc.Options = {
       {
         name: 'Interview Audio',
         description: 'Interview Audio management APIs for audio QC and file management',
+      },
+      {
+        name: 'PS Covered Reports',
+        description: 'PS Covered reporting system for tracking polling station coverage statistics (PRIMARY USED IN PMT DASHBOARD)',
       },
     ],
   },

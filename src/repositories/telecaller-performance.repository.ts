@@ -100,7 +100,7 @@ export class TelecallerPerformanceRepository {
           SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as incomplete_interview,
           SUM(CASE WHEN call_attempt > 0 AND q_call_status = 7 THEN 1 ELSE 0 END) as reject_interview,
           SUM(CASE WHEN call_attempt > 0 AND q_call_status > 0 THEN 1 ELSE 0 END) as call_connected,
-          SUM(CASE WHEN call_attempt > 0 AND q_call_status > 0 AND final_submit = 1 THEN 1 ELSE 0 END) as successful_interview
+          SUM(CASE WHEN status = 2 AND consent = 1 AND resp_registered_voter = 1 THEN 1 ELSE 0 END) as successful_interview
         FROM ${this.TABLE_NAME}
         ${clause}
       `;

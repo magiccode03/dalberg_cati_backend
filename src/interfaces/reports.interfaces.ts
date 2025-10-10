@@ -337,7 +337,7 @@ export interface IPerformanceReportFilters {
   level?: string;
   custom_date?: string;
   custom_date_end?: string;
-  ac_code?: number;
+  ac_code?: number; // Optional for polingstation and interviewer levels (shows all records for that level when not provided)
   agency_id?: number | null; // For agency-wise filtering
   is_ppm_user?: boolean; // Flag to indicate if user is PPM (can see all data)
 }

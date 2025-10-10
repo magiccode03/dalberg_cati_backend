@@ -73,11 +73,11 @@ export class PollingStationPerformanceReportDto extends PerformanceReportDto {
   level?: string = 'polingstation';
 
   @IsOptional()
-  @Transform(({ value }) => parseInt(value))
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
   @IsNumber()
   @Min(1)
   @Max(1000)
-  declare ac_code?: number; // Required for polling station level
+  declare ac_code?: number; // Optional for polling station level - when not provided, shows all polling stations
 }
 
 // Interviewer Level Performance Report DTO
@@ -93,11 +93,11 @@ export class InterviewerPerformanceReportDto extends PerformanceReportDto {
   level?: string = 'interviewer';
 
   @IsOptional()
-  @Transform(({ value }) => parseInt(value))
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
   @IsNumber()
   @Min(1)
   @Max(1000)
-  declare ac_code?: number; // Required for interviewer level
+  declare ac_code?: number; // Optional for interviewer level - when not provided, shows all interviewers
 }
 
 // Quality Report DTOs
@@ -137,11 +137,11 @@ export class PollingStationQualityReportDto extends PerformanceReportDto {
   level?: string = 'polingstation';
 
   @IsOptional()
-  @Transform(({ value }) => parseInt(value))
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
   @IsNumber()
   @Min(1)
   @Max(1000)
-  declare ac_code?: number; // Required for polling station level
+  declare ac_code?: number; // Optional for polling station level - when not provided, shows all polling stations
 }
 
 export class InterviewerQualityReportDto extends PerformanceReportDto {
@@ -156,11 +156,11 @@ export class InterviewerQualityReportDto extends PerformanceReportDto {
   level?: string = 'interviewer';
 
   @IsOptional()
-  @Transform(({ value }) => parseInt(value))
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
   @IsNumber()
   @Min(1)
   @Max(1000)
-  declare ac_code?: number; // Required for interviewer level
+  declare ac_code?: number; // Optional for interviewer level - when not provided, shows all interviewers
 }
 
 // Reject Report DTOs

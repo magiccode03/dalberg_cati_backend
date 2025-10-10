@@ -17,11 +17,11 @@ export class CatiSurveyAssignmentRepository {
     try {
       logger.info('Fetching available caller data for assignment', { acCode, limit });
 
+      // OPTIMIZED: Remove ORDER BY for faster query
       const query = `
         SELECT ac_code, phone, status
         FROM ${this.callerMasterDataTable}
         WHERE ac_code = ? AND status = 1
-        ORDER BY RAND()
         LIMIT ?
       `;
 
@@ -92,7 +92,7 @@ export class CatiSurveyAssignmentRepository {
   }
 
   /**
-   * Assign caller data to telecaller
+   * Assign caller data to telecaller (OPTIMIZED - Batch Operations)
    */
   async assignCallerDataToTelecaller(
     callerData: ICallerMasterData[],
@@ -100,100 +100,75 @@ export class CatiSurveyAssignmentRepository {
     acCode: number
   ): Promise<{ assignedCount: number; assignedPhones: string[] }> {
     try {
-      logger.info('Assigning caller data to telecaller', { 
+      logger.info('Assigning caller data to telecaller (BATCH MODE)', { 
         teleformUserId, 
         acCode, 
         dataCount: callerData.length 
       });
 
-      const assignedPhones: string[] = [];
-      let assignedCount = 0;
-
-      // Process each caller data record
-      for (const caller of callerData) {
-        try {
-          // Prepare survey calling interview record
-          const surveyInterviewRecord: Partial<ICatiSurveyCallingInterview> = {
-            teleform_user_id: teleformUserId,
-            generate_date: new Date(),
-            calling_group: 1,
-            status: 0, // Assigned but not called yet
-            ac_code: acCode,
-            phone: caller.phone,
-            call_attempt: 0,
-            call_received: 0,
-            created_at: Math.floor(Date.now() / 1000), // Unix timestamp
-            created_by: teleformUserId,
-            updated_at: Math.floor(Date.now() / 1000),
-            updated_by: teleformUserId
-          };
-
-          // Insert into survey calling interview table
-          const insertQuery = `
-            INSERT INTO ${this.surveyInterviewTable} (
-              teleform_user_id, generate_date, calling_group,
-              status, ac_code, phone, call_attempt, call_received,
-              created_at, created_by, updated_at, updated_by
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `;
-
-          const insertParams = [
-            surveyInterviewRecord.teleform_user_id,
-            surveyInterviewRecord.generate_date,
-            surveyInterviewRecord.calling_group,
-            surveyInterviewRecord.status,
-            surveyInterviewRecord.ac_code,
-            surveyInterviewRecord.phone,
-            surveyInterviewRecord.call_attempt,
-            surveyInterviewRecord.call_received,
-            surveyInterviewRecord.created_at,
-            surveyInterviewRecord.created_by,
-            surveyInterviewRecord.updated_at,
-            surveyInterviewRecord.updated_by
-          ];
-
-          const insertResult = await executeCatiInsert(insertQuery, insertParams);
-
-          if (insertResult.affectedRows > 0) {
-            assignedCount++;
-            assignedPhones.push(caller.phone);
-
-            // Update caller master data status to 0 (assigned)
-            const updateQuery = `
-              UPDATE ${this.callerMasterDataTable}
-              SET status = 0
-              WHERE ac_code = ? AND phone = ?
-            `;
-
-            await executeCatiQuery(updateQuery, [caller.ac_code, caller.phone]);
-
-            logger.debug('Caller data assigned successfully', {
-              phone: caller.phone,
-              acCode: caller.ac_code,
-              teleformUserId
-            });
-          }
-        } catch (recordError) {
-          logger.error('Error assigning individual caller record:', {
-            caller,
-            teleformUserId,
-            error: recordError
-          });
-          // Continue with next record instead of failing entire batch
-        }
+      if (callerData.length === 0) {
+        return { assignedCount: 0, assignedPhones: [] };
       }
 
-      logger.info('Caller data assignment completed', {
+      const assignedPhones = callerData.map(c => c.phone);
+      const timestamp = Math.floor(Date.now() / 1000);
+      const generateDate = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+      // BATCH INSERT - Much faster than individual inserts (using parameterized query)
+      const valuePlaceholders = callerData.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(',');
+      const insertParams: any[] = [];
+      
+      callerData.forEach(caller => {
+        insertParams.push(
+          teleformUserId,
+          generateDate,
+          1,              // calling_group
+          0,              // status (assigned but not called)
+          acCode,
+          caller.phone,
+          0,              // call_attempt
+          0,              // call_received
+          timestamp,      // created_at
+          teleformUserId, // created_by
+          timestamp,      // updated_at
+          teleformUserId  // updated_by
+        );
+      });
+
+      const batchInsertQuery = `
+        INSERT INTO ${this.surveyInterviewTable} (
+          teleform_user_id, generate_date, calling_group,
+          status, ac_code, phone, call_attempt, call_received,
+          created_at, created_by, updated_at, updated_by
+        ) VALUES ${valuePlaceholders}
+      `;
+
+      const insertResult = await executeCatiInsert(batchInsertQuery, insertParams);
+      const assignedCount = insertResult.affectedRows;
+
+      // BATCH UPDATE - Update all assigned phones in one query
+      if (assignedPhones.length > 0) {
+        const phonesPlaceholder = assignedPhones.map(() => '?').join(',');
+        const batchUpdateQuery = `
+          UPDATE ${this.callerMasterDataTable}
+          SET status = 0
+          WHERE ac_code = ? AND phone IN (${phonesPlaceholder})
+        `;
+
+        await executeCatiQuery(batchUpdateQuery, [acCode, ...assignedPhones]);
+      }
+
+      logger.info('Caller data assignment completed (BATCH MODE)', {
         teleformUserId,
         acCode,
         totalRequested: callerData.length,
         assignedCount,
-        assignedPhones
+        phoneCount: assignedPhones.length
       });
 
       return { assignedCount, assignedPhones };
     } catch (error) {
-      logger.error('Error assigning caller data to telecaller:', {
+      logger.error('Error assigning caller data to telecaller (BATCH MODE):', {
         teleformUserId,
         acCode,
         dataCount: callerData.length,
