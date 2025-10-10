@@ -62,7 +62,7 @@ const reportsService = new ReportsService();
  *         required: false
  *         schema:
  *           type: integer
- *         description: AC code (required for polingstation and interviewer levels)
+ *         description: AC code (optional for polingstation and interviewer levels - when not provided shows all records for that level)
  *         example: 1
  *     responses:
  *       200:
