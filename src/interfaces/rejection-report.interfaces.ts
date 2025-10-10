@@ -46,6 +46,7 @@ export interface RejectionInterviewRecord {
   status_reason_reject?: number;
   fail_reason?: string;
   total_duration?: number;
+  interview_duration_human?: string;
   audio_duration?: number;
   audio_qc_id?: string;
   audio_fail_reason?: string;
@@ -150,6 +151,26 @@ export const REJECTION_REASONS = {
   QC_NOT_ASKED: 35,                // Not Asked
   QC_OTHER_62: 62,                 // Other QC reason
   QC_OTHER_63: 63                  // Other QC reason
+} as const;
+
+// Audio QC Options
+export const AUDIO_QC_OPTIONS = {
+  1: "Survey Conversation can be heard",
+  2: "Complete Blank Audios",
+  3: "Irrelevant Audios",
+  4: "Only the Interviewer voice can be heard",
+  5: "Interviewer acting as respondent",
+  6: "Only Background voice",
+  7: "Inconclusive",
+  8: "Pre Recorded Audios",
+} as const;
+
+// Audio QC Rechecking Options
+export const AUDIO_QC_RECHECKING_OPTIONS = {
+  1: 'Survey conversation can be heard',
+  2: 'Complete Audio blank',
+  3: 'Irrelevant conversation',
+  4: 'Gender Mismatch',
 } as const;
 
 // Quality report status options

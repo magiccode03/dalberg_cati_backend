@@ -10,7 +10,9 @@ import {
   RejectionSummary,
   REJECTION_STATUS,
   REJECTION_REASONS,
-  QUALITY_REPORT_STATUS
+  QUALITY_REPORT_STATUS,
+  AUDIO_QC_OPTIONS,
+  AUDIO_QC_RECHECKING_OPTIONS
 } from '@/interfaces/rejection-report.interfaces';
 
 /**
@@ -275,6 +277,10 @@ export class RejectionReportRepository {
    * Transform database result to RejectionInterviewRecord
    */
   private transformRejectionRecord(row: RejectionDBResult): RejectionInterviewRecord {
+    // Determine if this is an audio-related rejection
+    const isAudioRejection = row.status_reason_reject === REJECTION_REASONS.AUDIO || 
+                            row.status_reason_reject === REJECTION_REASONS.AUDIO_INCONCLUSIVE;
+    
     return {
       server_id: row.server_id,
       interview_date: row.interview_date,
@@ -291,13 +297,14 @@ export class RejectionReportRepository {
       mobile_no: row.mobile_no,
       status: row.status,
       status_reason_reject: row.status_reason_reject,
-      fail_reason: this.getFailReason(row.status_reason_reject),
+      fail_reason: this.getFailReason(row.status_reason_reject, row.audio_duration),
       total_duration: row.total_duration,
+      interview_duration_human: this.formatDuration(row.total_duration),
       audio_duration: row.audio_duration,
-      audio_qc_id: row.audio_qc_id,
-      audio_fail_reason: this.getAudioFailReason(row.audio1_status),
+      audio_qc_id: isAudioRejection ? row.audio_qc_id : null,
+      audio_fail_reason: isAudioRejection ? this.getAudioFailReason(row.audio1_status) : '',
       audio1_status: row.audio1_status,
-      audio1_status_label: this.getAudio1StatusLabel(row.audio1_status),
+      audio1_status_label: isAudioRejection ? this.getAudio1StatusLabel(row.audio1_status) : '',
       qc_recheck_status_audio: row.qc_recheck_status_audio,
       qc_recheck_status_audio_label: this.getQCStatusLabel(row.qc_recheck_status_audio),
       // outcome_color: row.outcome_color, // Column doesn't exist in MySQL
@@ -418,39 +425,42 @@ export class RejectionReportRepository {
   /**
    * Helper methods for label transformation
    */
-  private getFailReason(statusReasonReject?: number): string {
+  private getFailReason(statusReasonReject?: number, audioDuration?: number): string {
     if (!statusReasonReject) return 'Unknown';
     
-    const reasonMap: { [key: number]: string } = {
-      [REJECTION_REASONS.MIN_TIME]: 'System Fail : Short Interview',
-      [REJECTION_REASONS.REPEAT_MOBILE]: 'System Fail: Duplicate Mobile Number',
-      [REJECTION_REASONS.NO_AUDIO_NO_PHONE]: 'System Fail: No Audio',
-      [REJECTION_REASONS.AUDIO]: 'Audio QC Fail',
-      [REJECTION_REASONS.GPS]: 'GPS Check Fail',
-      [REJECTION_REASONS.GPS_BULK]: 'GPS Check Fail',
-      [REJECTION_REASONS.AUDIO_INCONCLUSIVE]: 'Audio QC Fail',
-      [REJECTION_REASONS.LESS_RTA]: 'N+W+RTA Rejected (Manually)',
-      [REJECTION_REASONS.OUT_OF_RANGE_POLING_STATION]: 'System Fail: PS Out of Range'
-    };
+    // Match PHP getStatusvalue() method exactly
+    if (statusReasonReject === REJECTION_REASONS.AUDIO) {
+      return 'Rejected (Audio reject)';
+    } else if (statusReasonReject === REJECTION_REASONS.MIN_TIME) {
+      return `Rejected (Short Interview - ${audioDuration || 0} sec)`;
+    } else if (statusReasonReject === REJECTION_REASONS.REPEAT_MOBILE) {
+      return 'Rejected (Duplicate Mobile)';
+    } else if (statusReasonReject === REJECTION_REASONS.GPS) {
+      return 'Rejected (GPS cluster)';
+    } else if (statusReasonReject === REJECTION_REASONS.GPS_BULK) {
+      return 'Rejected (GPS cluster Bulk)';
+    } else if (statusReasonReject === REJECTION_REASONS.QC_WRONG_NUMBER || statusReasonReject === REJECTION_REASONS.QC_WRONG_NAME) {
+      return 'Rejected (WRONG_NAME)';
+    } else if (statusReasonReject === REJECTION_REASONS.QC_NO_INTERVIEW || statusReasonReject === REJECTION_REASONS.QC_REFUSED || statusReasonReject === REJECTION_REASONS.QC_NOT_ASKED) {
+      return 'Rejected (NO_INTERVIEW)';
+    } else if (statusReasonReject === REJECTION_REASONS.AUDIO_INCONCLUSIVE) {
+      return 'Rejected (Audio reject)';
+    } else if (statusReasonReject === REJECTION_REASONS.LESS_RTA) {
+      return 'N+W+RTA Rejected (Manually)';
+    } else if (statusReasonReject === REJECTION_REASONS.NO_AUDIO_NO_PHONE) {
+      return 'System Fail: No Audio';
+    } else if (statusReasonReject === REJECTION_REASONS.OUT_OF_RANGE_POLING_STATION) {
+      return 'System Fail: PS Out of Range';
+    }
     
-    return reasonMap[statusReasonReject] || 'Unknown Rejection';
+    return 'Unknown Rejection';
   }
 
   private getAudioFailReason(audio1Status?: number): string {
     if (!audio1Status) return '';
     
-    const audioReasons: { [key: number]: string } = {
-      1: 'Survey Conversation can be heard',
-      2: 'Complete Blank Audios',
-      3: 'Irrelevant Audios',
-      4: 'Only the Interviewer voice can be heard',
-      5: 'Interviewer acting as respondent',
-      6: 'Only Background voice',
-      7: 'Inconclusive',
-      8: 'Pre Recorded Audios'
-    };
-    
-    return audioReasons[audio1Status] || 'Unknown';
+    // Use the AUDIO_QC_OPTIONS constant
+    return AUDIO_QC_OPTIONS[audio1Status as keyof typeof AUDIO_QC_OPTIONS] || '';
   }
 
   private getAudio1StatusLabel(status?: number): string {
@@ -459,6 +469,11 @@ export class RejectionReportRepository {
 
   private getQCStatusLabel(status?: number): string {
     if (!status) return 'NA';
+    
+    // For audio recheck status, use the rechecking options
+    if (status >= 1 && status <= 4) {
+      return AUDIO_QC_RECHECKING_OPTIONS[status as keyof typeof AUDIO_QC_RECHECKING_OPTIONS] || 'Unknown';
+    }
     
     const statusMap: { [key: number]: string } = {
       0: 'NA',
@@ -483,5 +498,18 @@ export class RejectionReportRepository {
       default:
         return 'Unknown';
     }
+  }
+
+  /**
+   * Convert seconds to human readable format (HH:MM:SS)
+   */
+  private formatDuration(seconds?: number): string {
+    if (!seconds || seconds === 0) return '00:00:00';
+    
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainingSeconds = seconds % 60;
+    
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
   }
 }
