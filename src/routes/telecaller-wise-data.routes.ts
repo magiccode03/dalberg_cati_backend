@@ -86,7 +86,7 @@ const telecallerWiseDataController = new TelecallerWiseDataController();
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 1000
  *           default: 20
  *         description: Number of results per page
  *         example: 20

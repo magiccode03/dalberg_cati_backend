@@ -90,6 +90,11 @@ export class CatiSurveyAssignmentService {
       // Validate the request
       const validation = await this.validateAssignmentRequest(request);
       if (!validation.isValid) {
+        logger.error('Assignment validation failed', { 
+          request, 
+          validation,
+          errors: validation.errors 
+        });
         throw new ValidationError(`Assignment validation failed: ${validation.errors.join(', ')}`);
       }
 
