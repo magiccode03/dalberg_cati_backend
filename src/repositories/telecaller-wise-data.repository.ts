@@ -48,7 +48,7 @@ export class TelecallerWiseDataRepository {
    */
   async getTelecallerWiseData(filters: ITelecallerWiseDataFilters = {}): Promise<ITelecallerWiseDataResponse> {
     logger.debug('Fetching telecaller-wise data', { filters });
-
+    
     try {
       const { clause, params } = this.buildWhereClause(filters);
       const page = filters.page || 1;
@@ -67,7 +67,9 @@ export class TelecallerWiseDataRepository {
       `;
 
       params.push(limit, offset);
+      logger.debug('Executing telecaller IDs query', { query: telecallerIdsQuery, params });
       const telecallerIds = await executeCatiQuery<any>(telecallerIdsQuery, params);
+      logger.debug('Step 1 completed', { telecallerCount: telecallerIds.length });
 
       if (telecallerIds.length === 0) {
         return {
@@ -96,8 +98,8 @@ export class TelecallerWiseDataRepository {
           COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as respondent_picked_call,
           COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as picked_and_refused,
           COUNT(CASE WHEN csci.status > 0 THEN 1 END) as number_exhausted,
-          COUNT(CASE WHEN csci.final_submit = 1 THEN 1 END) as successful_interviews,
-          COUNT(CASE WHEN csci.final_submit > 2 THEN 1 END) as incomplete_interviews,
+          COUNT(CASE WHEN csci.status = 2 THEN 1 END) as successful_interviews,
+          COUNT(CASE WHEN csci.status > 2 THEN 1 END) as incomplete_interviews,
           COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as number_picked_the_call,
           COUNT(CASE WHEN csci.number_status = 2 THEN 1 END) as number_does_not_working
           
@@ -107,9 +109,11 @@ export class TelecallerWiseDataRepository {
         GROUP BY csci.teleform_user_id
       `;
 
+      logger.debug('Executing metrics query', { query: metricsQuery, params: [...telecallerIdList, ...metricsParams] });
       const metricsResults = await executeCatiQuery<any>(metricsQuery, [...telecallerIdList, ...metricsParams]);
+      logger.debug('Step 2 completed', { metricsCount: metricsResults.length });
 
-      // Step 3: Get call_reports data for these telecallers' phones (direct match only)
+      // Step 3: Get call_reports data for these telecallers' phones (simplified)
       const { clause: phonesClause, params: phonesParams } = this.buildWhereClause(filters);
       const callReportsQuery = `
         SELECT 
@@ -124,7 +128,9 @@ export class TelecallerWiseDataRepository {
         GROUP BY csci.teleform_user_id
       `;
 
+      logger.debug('Executing call reports query', { query: callReportsQuery, params: [...telecallerIdList, ...phonesParams] });
       const callReportsResults = await executeCatiQuery<any>(callReportsQuery, [...telecallerIdList, ...phonesParams]);
+      logger.debug('Step 3 completed', { callReportsCount: callReportsResults.length });
 
       // Build maps for quick lookup
       const metricsMap = new Map(metricsResults.map((m: any) => [m.telecaller_id, m]));
