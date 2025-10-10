@@ -17,12 +17,11 @@ export class CatiSurveyAssignmentRepository {
     try {
       logger.info('Fetching available caller data for assignment', { acCode, limit });
 
-      // OPTIMIZED: Use id-based random selection instead of ORDER BY RAND()
+      // OPTIMIZED: Remove ORDER BY for faster query
       const query = `
         SELECT ac_code, phone, status
         FROM ${this.callerMasterDataTable}
         WHERE ac_code = ? AND status = 1
-        ORDER BY id
         LIMIT ?
       `;
 
