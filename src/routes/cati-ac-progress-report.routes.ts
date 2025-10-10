@@ -81,6 +81,10 @@ const catiAcProgressReportController = new CatiAcProgressReportController();
  *                         type: string
  *                         description: Assembly Constituency name
  *                         example: "Kolkata North"
+ *                       district_name:
+ *                         type: string
+ *                         description: District name
+ *                         example: "Kolkata"
  *                       call_attempt:
  *                         type: integer
  *                         description: Total number of call attempts
@@ -161,6 +165,10 @@ router.get('/',
  *                         type: string
  *                         description: Assembly Constituency name
  *                         example: "Kolkata North"
+ *                       district_name:
+ *                         type: string
+ *                         description: District name
+ *                         example: "Kolkata"
  *                       call_attempt:
  *                         type: integer
  *                         description: Total number of call attempts
