@@ -55,75 +55,11 @@ export class TelecallerWiseDataRepository {
       const limit = filters.limit || 20;
       const offset = (page - 1) * limit;
 
-      // Main query with JOIN to call_reports
-      // Handle both 10 and 12 digit numbers (remove "91" prefix from 12-digit numbers)
-      const query = `
-        SELECT 
-          tu.teleform_user_id as telecaller_id,
-          tu.name as caller_name,
-          
-          -- Number of dials (count of status > 0)
-          SUM(CASE WHEN csci.status > 0 THEN 1 ELSE 0 END) as number_of_dials,
-          
-          -- IVR Duration (sum from call_reports)
-          SEC_TO_TIME(COALESCE(SUM(
-            CASE 
-              WHEN cr.ivr_duration IS NOT NULL 
-              THEN cr.ivr_duration 
-              ELSE 0 
-            END
-          ), 0)) as ivr_duration,
-          
-          -- Talk Duration (sum from call_reports)
-          SEC_TO_TIME(COALESCE(SUM(
-            CASE 
-              WHEN cr.talk_duration IS NOT NULL 
-              THEN cr.talk_duration 
-              ELSE 0 
-            END
-          ), 0)) as talk_duration,
-          
-          -- Caller did not pick (call_ring_status = 2)
-          SUM(CASE WHEN csci.call_ring_status = 2 THEN 1 ELSE 0 END) as caller_did_not_pick,
-          
-          -- Number does not exist (call_not_ring = 3)
-          SUM(CASE WHEN csci.call_not_ring = 3 THEN 1 ELSE 0 END) as number_does_not_exist,
-          
-          -- Respondent picked the call (call_ring_status = 1)
-          SUM(CASE WHEN csci.call_ring_status = 1 THEN 1 ELSE 0 END) as respondent_picked_call,
-          
-          -- Picked and refused (call_ring_status = 1) - same as above
-          SUM(CASE WHEN csci.call_ring_status = 1 THEN 1 ELSE 0 END) as picked_and_refused,
-          
-          -- Number exhausted (status > 0) - same as number_of_dials
-          SUM(CASE WHEN csci.status > 0 THEN 1 ELSE 0 END) as number_exhausted,
-          
-          -- Successful interviews (final_submit = 1)
-          SUM(CASE WHEN csci.final_submit = 1 THEN 1 ELSE 0 END) as successful_interviews,
-          
-          -- Rejected interviews (talk_duration < 180 seconds)
-          SUM(CASE WHEN cr.talk_duration < 180 THEN 1 ELSE 0 END) as rejected_interviews,
-          
-          -- Incomplete interviews (final_submit > 2)
-          SUM(CASE WHEN csci.final_submit > 2 THEN 1 ELSE 0 END) as incomplete_interviews,
-          
-          -- Number: Picked The Call (call_ring_status = 1)
-          SUM(CASE WHEN csci.call_ring_status = 1 THEN 1 ELSE 0 END) as number_picked_the_call,
-          
-          -- Number: Does Not Working (number_status = 2)
-          SUM(CASE WHEN csci.number_status = 2 THEN 1 ELSE 0 END) as number_does_not_working
-          
+      // Step 1: Get telecaller IDs first (fast query with pagination)
+      const telecallerIdsQuery = `
+        SELECT DISTINCT tu.teleform_user_id, tu.name
         FROM cati_survey_calling_interview csci
         INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id
-        LEFT JOIN call_reports cr ON (
-          csci.phone = cr.customer_number 
-          OR 
-          csci.phone = CASE 
-            WHEN LENGTH(cr.customer_number) = 12 AND LEFT(cr.customer_number, 2) = '91'
-            THEN SUBSTRING(cr.customer_number, 3)
-            ELSE cr.customer_number
-          END
-        )
         ${clause}
         GROUP BY tu.teleform_user_id, tu.name
         ORDER BY tu.teleform_user_id
@@ -131,8 +67,68 @@ export class TelecallerWiseDataRepository {
       `;
 
       params.push(limit, offset);
+      const telecallerIds = await executeCatiQuery<any>(telecallerIdsQuery, params);
 
-      const results = await executeCatiQuery<any>(query, params);
+      if (telecallerIds.length === 0) {
+        return {
+          data: [],
+          pagination: {
+            page,
+            limit,
+            total: 0,
+            totalPages: 0,
+          },
+        };
+      }
+
+      // Extract telecaller IDs for next queries
+      const telecallerIdList = telecallerIds.map((t: any) => t.teleform_user_id);
+
+      // Step 2: Get main metrics for these telecallers only
+      const { clause: metricsClause, params: metricsParams } = this.buildWhereClause(filters);
+      const metricsQuery = `
+        SELECT 
+          csci.teleform_user_id as telecaller_id,
+          
+          COUNT(CASE WHEN csci.status > 0 THEN 1 END) as number_of_dials,
+          COUNT(CASE WHEN csci.call_ring_status = 2 THEN 1 END) as caller_did_not_pick,
+          COUNT(CASE WHEN csci.call_not_ring = 3 THEN 1 END) as number_does_not_exist,
+          COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as respondent_picked_call,
+          COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as picked_and_refused,
+          COUNT(CASE WHEN csci.status > 0 THEN 1 END) as number_exhausted,
+          COUNT(CASE WHEN csci.final_submit = 1 THEN 1 END) as successful_interviews,
+          COUNT(CASE WHEN csci.final_submit > 2 THEN 1 END) as incomplete_interviews,
+          COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as number_picked_the_call,
+          COUNT(CASE WHEN csci.number_status = 2 THEN 1 END) as number_does_not_working
+          
+        FROM cati_survey_calling_interview csci
+        WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
+        ${metricsClause ? metricsClause.replace('WHERE', 'AND') : ''}
+        GROUP BY csci.teleform_user_id
+      `;
+
+      const metricsResults = await executeCatiQuery<any>(metricsQuery, [...telecallerIdList, ...metricsParams]);
+
+      // Step 3: Get call_reports data for these telecallers' phones (direct match only)
+      const { clause: phonesClause, params: phonesParams } = this.buildWhereClause(filters);
+      const callReportsQuery = `
+        SELECT 
+          csci.teleform_user_id,
+          COALESCE(SUM(cr.ivr_duration), 0) as total_ivr_duration,
+          COALESCE(SUM(cr.talk_duration), 0) as total_talk_duration,
+          COUNT(CASE WHEN cr.talk_duration < 180 THEN 1 END) as rejected_count
+        FROM cati_survey_calling_interview csci
+        LEFT JOIN call_reports cr ON cr.customer_number = csci.phone
+        WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
+        ${phonesClause ? phonesClause.replace('WHERE', 'AND') : ''}
+        GROUP BY csci.teleform_user_id
+      `;
+
+      const callReportsResults = await executeCatiQuery<any>(callReportsQuery, [...telecallerIdList, ...phonesParams]);
+
+      // Build maps for quick lookup
+      const metricsMap = new Map(metricsResults.map((m: any) => [m.telecaller_id, m]));
+      const callReportsMap = new Map(callReportsResults.map((cr: any) => [cr.teleform_user_id, cr]));
 
       // Get total count for pagination
       const { clause: countClause, params: countParams } = this.buildWhereClause(filters);
@@ -146,23 +142,37 @@ export class TelecallerWiseDataRepository {
       const countResult = await executeCatiQueryOne<{ total: number }>(countQuery, countParams);
       const total = countResult?.total || 0;
 
-      const data: ITelecallerWiseData[] = results.map((row: any) => ({
-        telecaller_id: parseInt(row.telecaller_id) || 0,
-        caller_name: row.caller_name || '',
-        number_of_dials: parseInt(row.number_of_dials) || 0,
-        ivr_duration: row.ivr_duration || '00:00:00',
-        talk_duration: row.talk_duration || '00:00:00',
-        caller_did_not_pick: parseInt(row.caller_did_not_pick) || 0,
-        number_does_not_exist: parseInt(row.number_does_not_exist) || 0,
-        respondent_picked_call: parseInt(row.respondent_picked_call) || 0,
-        picked_and_refused: parseInt(row.picked_and_refused) || 0,
-        number_exhausted: parseInt(row.number_exhausted) || 0,
-        successful_interviews: parseInt(row.successful_interviews) || 0,
-        rejected_interviews: parseInt(row.rejected_interviews) || 0,
-        incomplete_interviews: parseInt(row.incomplete_interviews) || 0,
-        number_picked_the_call: parseInt(row.number_picked_the_call) || 0,
-        number_does_not_working: parseInt(row.number_does_not_working) || 0,
-      }));
+      // Step 4: Merge all data
+      // Convert seconds to HH:MM:SS format helper
+      const formatDuration = (seconds: number): string => {
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const secs = seconds % 60;
+        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      };
+
+      const data: ITelecallerWiseData[] = telecallerIds.map((tc: any) => {
+        const metrics = metricsMap.get(tc.teleform_user_id) || {};
+        const callReports = callReportsMap.get(tc.teleform_user_id) || {};
+
+        return {
+          telecaller_id: tc.teleform_user_id,
+          caller_name: tc.name || '',
+          number_of_dials: parseInt(metrics.number_of_dials) || 0,
+          ivr_duration: formatDuration(parseInt(callReports.total_ivr_duration) || 0),
+          talk_duration: formatDuration(parseInt(callReports.total_talk_duration) || 0),
+          caller_did_not_pick: parseInt(metrics.caller_did_not_pick) || 0,
+          number_does_not_exist: parseInt(metrics.number_does_not_exist) || 0,
+          respondent_picked_call: parseInt(metrics.respondent_picked_call) || 0,
+          picked_and_refused: parseInt(metrics.picked_and_refused) || 0,
+          number_exhausted: parseInt(metrics.number_exhausted) || 0,
+          successful_interviews: parseInt(metrics.successful_interviews) || 0,
+          rejected_interviews: parseInt(callReports.rejected_count) || 0,
+          incomplete_interviews: parseInt(metrics.incomplete_interviews) || 0,
+          number_picked_the_call: parseInt(metrics.number_picked_the_call) || 0,
+          number_does_not_working: parseInt(metrics.number_does_not_working) || 0,
+        };
+      });
 
       logger.debug('Telecaller-wise data retrieved successfully', {
         count: data.length,
