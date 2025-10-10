@@ -1214,7 +1214,7 @@ export class CatiSurveyCallingInterviewRepository {
           cr.talk_duration,
           JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
         FROM ${this.TABLE_NAME} i
-        LEFT JOIN wbtele_poll2024.teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
+        LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
         WHERE cr.talk_duration > 180
         AND i.status > 1
@@ -1299,7 +1299,7 @@ export class CatiSurveyCallingInterviewRepository {
       const query = `
         SELECT COUNT(*) as total
         FROM ${this.TABLE_NAME} i
-        LEFT JOIN wbtele_poll2024.teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
+        LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
         WHERE cr.talk_duration > 180
         AND i.status > 1
