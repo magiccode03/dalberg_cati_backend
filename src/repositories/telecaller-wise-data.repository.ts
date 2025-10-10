@@ -147,7 +147,7 @@ export class TelecallerWiseDataRepository {
 
 
       const callReportsResults = await executeCatiQuery<any>(callReportsQuery, [...telecallerIdList, ...phonesParams]);
-console.log(callReportsResults);
+
       // Build maps for quick lookup
       const metricsMap = new Map(metricsResults.map((m: any) => [m.telecaller_id, m]));
       const callReportsMap = new Map(callReportsResults.map((cr: any) => [cr.teleform_user_id, cr]));
