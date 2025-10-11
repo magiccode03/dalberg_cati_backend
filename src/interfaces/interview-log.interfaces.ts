@@ -253,7 +253,7 @@ export interface AudioDataResponse {
   interview_date: string;
   device_id?: string;
   interviewer_id?: string;
-  audio1_status_label?: string;
+  status_label?: string;
   audio1?: string;
 }
 

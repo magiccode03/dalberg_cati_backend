@@ -284,7 +284,8 @@ export class InterviewLogRepository {
         i.device_id,
         i.interviewer_id,
         i.ps_code,
-        i.audio1_status,
+        i.status,
+        i.status_reason_reject,
         ac.ac_name,
         inst.audio1
       FROM interview i
@@ -307,7 +308,15 @@ export class InterviewLogRepository {
       interview_date: row.interview_date,
       device_id: row.device_id,
       interviewer_id: row.interviewer_id,
-      audio1_status_label: this.getAudio1StatusLabel(row.audio1_status),
+      status_label: this.getStatusLabelWithReason(
+        row.status, 
+        row.status_reason_reject ? Number(row.status_reason_reject) : undefined,
+        undefined, // audio_duration - not available in database
+        undefined, // distancefrompolingstation - not available in database
+        undefined, // audio - not available in database
+        row.interviewer_id,
+        undefined // qc_recheck_audio_value - not available in database
+      ),
       audio1: row.audio1
     };
   }

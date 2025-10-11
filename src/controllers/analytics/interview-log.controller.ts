@@ -351,7 +351,7 @@ export class InterviewLogController {
    * /api/overview/interview-log/audio-data:
    *   get:
    *     summary: "Get audio data for specific interview"
-   *     description: "Retrieve audio data information for a specific interview by server_id. Returns AC name, PS code, server ID, interview date, device ID, interviewer ID, and audio status label."
+   *     description: "Retrieve audio data information for a specific interview by server_id. Returns AC name, PS code, server ID, interview date, device ID, interviewer ID, and status label."
    *     tags:
    *       - Interview Log
    *     security:
@@ -401,9 +401,9 @@ export class InterviewLogController {
    *                     interviewer_id:
    *                       type: string
    *                       example: "1001"
-   *                     audio1_status_label:
+   *                     status_label:
    *                       type: string
-   *                       example: "Survey Conversation can be heard"
+   *                       example: "Rejected (N+W+RTA)"
    *                     audio1:
    *                       type: string
    *                       example: "audio_file_12345.wav"
