@@ -80,6 +80,11 @@ export class InterviewMastersQueryDto {
   @IsString()
   @Length(1, 100)
   login_id?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 255)
+  fullname?: string;
 }
 
 /**
@@ -278,6 +283,26 @@ export class InterviewAssignedItemDto {
 
   @IsInt({ each: true })
   assigned_ac!: number[];
+}
+
+/**
+ * DTO for Interview Assigned List query parameters
+ */
+export class InterviewAssignedListQueryDto {
+  @IsOptional()
+  @IsString()
+  @Length(1, 255)
+  fullname?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 100)
+  login_id?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 255)
+  agency_name?: string;
 }
 
 /**
