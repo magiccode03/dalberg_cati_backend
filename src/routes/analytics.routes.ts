@@ -69,6 +69,7 @@ import {
 import { interviewLogController } from '@/controllers/analytics/interview-log.controller';
 import { rejectionReportController } from '@/controllers/analytics/rejection-report.controller';
 import { dropdownController } from '@/controllers/dropdown.controller';
+import { getAgencies, getCurrentAgency, selectAgency } from '@/controllers/agency-selection.controller';
 import fieldworkProgressRoutes from '@/routes/fd/fieldwork-progress.routes';
 import basicDemographicsRoutes from '@/routes/fd/basic-demographics.routes';
 import demographicsCasteRoutes from '@/routes/fd/demographics-caste.routes';
@@ -94,9 +95,11 @@ import { getEnumeratorWiseReport } from '@/controllers/dataquality/enumerator-wi
 import { getAcWiseReport } from '@/controllers/dataquality/ac-wise-report.controller';
 import { getAssignedAcReport } from '@/controllers/dataquality/assigned-ac-report.controller';
 import { DemographicPCController } from '@/controllers/dataquality/demographic-pc.controller';
+import { gpsMapController } from '@/controllers/dataquality/gps-map.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
 import { QCUserProgressQueryDto } from '@/dto/dataquality/qc-user-progress.dto';
+import { GpsMapQueryDto } from '@/dto/dataquality/gps-map.dto';
 import { InterviewListDto } from '@/dto/dataquality/interview-list.dto';
 import { QCUserPendingDataDto } from '@/dto/dataquality/qc-user-pending-data.dto';
 import { ACWisePendingDataDto } from '@/dto/dataquality/ac-wise-pending-data.dto';
@@ -5921,117 +5924,6 @@ router.get('/overview/interview-log',
 );
 
 /**
- * @swagger
- * /api/project-setting:
- *   get:
- *     summary: Get current project settings (PRIMARY USED IN PMT DASHBOARD)
- *     tags: [Project Setting]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Project settings retrieved successfully
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: integer
- *         description: Master Polling Station record ID to update
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               polling_station_name:
- *                 type: string
- *                 maxLength: 255
- *                 description: Primary polling station name
- *                 example: "Government School No. 1"
- *               polling_station_name_l2:
- *                 type: string
- *                 maxLength: 255
- *                 description: Secondary polling station name (can be empty)
- *                 example: "Government School No. 1 L2"
- *               gps:
- *                 type: string
- *                 maxLength: 65
- *                 description: GPS coordinates string
- *                 example: "28.6139 77.2090"
- *               gps_lat:
- *                 type: number
- *                 description: GPS latitude coordinate
- *                 example: 28.6139
- *               gps_lng:
- *                 type: number
- *                 description: GPS longitude coordinate
- *                 example: 77.2090
- *     responses:
- *       200:
- *         description: Master Polling Station updated successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: "Master Polling Station updated successfully"
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- *       400:
- *         description: Bad request - Invalid input or validation errors
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 error:
- *                   type: string
- *                   example: "Validation failed"
- *                 details:
- *                   type: array
- *                   items:
- *                     type: string
- *                   example: ["Polling station name must be between 1 and 255 characters"]
- *       401:
- *         description: Unauthorized
- *       404:
- *         description: Master Polling Station not found
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: false
- *                 error:
- *                   type: string
- *                   example: "Master Polling Station not found"
- *       500:
- *         description: Internal server error
- */
-router.get('/dashboard/master-polling-station/update/:id', 
-  requireAuthMiddleware,
-  asyncHandler(masterPollingStationController.getMasterPollingStationForUpdate)
-);
-
-router.put('/dashboard/master-polling-station/update/:id', 
-  requireAuthMiddleware,
-  asyncHandler(masterPollingStationController.updateMasterPollingStation)
-);
-
-/**
  * ========================================
  * DROPDOWN ROUTES
  * ========================================
@@ -6735,6 +6627,36 @@ router.get('/overview/interview-log',
  *                     ps_cricle_radius:
  *                       type: integer
  *                       example: 5
+ *                     survey_start_date:
+ *                       type: string
+ *                       format: date
+ *                       example: "2024-01-01"
+ *                       description: "Survey start date (YYYY-MM-DD format)"
+ *                     survey_end_date:
+ *                       type: string
+ *                       format: date
+ *                       example: "2024-12-31"
+ *                       description: "Survey end date (YYYY-MM-DD format)"
+ *                     qc_theme:
+ *                       type: integer
+ *                       description: "1 => 'Light', 2 => 'Dark'"
+ *                       enum: [1, 2]
+ *                       example: 1
+ *                     client_theme:
+ *                       type: integer
+ *                       description: "1 => 'Light', 2 => 'Dark'"
+ *                       enum: [1, 2]
+ *                       example: 1
+ *                     pmt_theme:
+ *                       type: integer
+ *                       description: "1 => 'Light', 2 => 'Dark'"
+ *                       enum: [1, 2]
+ *                       example: 1
+ *                     quality_theme:
+ *                       type: integer
+ *                       description: "1 => 'Light', 2 => 'Dark'"
+ *                       enum: [1, 2]
+ *                       example: 1
  *                 message:
  *                   type: string
  *                   example: "Project settings retrieved successfully"
@@ -7133,6 +7055,142 @@ router.put('/project-setting/update/sample',
   })
 );
 
+/**
+ * @swagger
+ * /api/project-setting/update/dates:
+ *   put:
+ *     summary: Update project setting dates fields (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Project Setting]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               survey_start_date:
+ *                 type: string
+ *                 format: date
+ *                 description: Survey start date (DD/MM/YYYY or YYYY-MM-DD format, optional)
+ *                 example: "01/10/2025"
+ *               survey_end_date:
+ *                 type: string
+ *                 format: date
+ *                 description: Survey end date (DD/MM/YYYY or YYYY-MM-DD format, optional)
+ *                 example: "31/12/2025"
+ *     responses:
+ *       200:
+ *         description: Project setting dates updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     form_id:
+ *                       type: integer
+ *                       example: 22
+ *                     project_name:
+ *                       type: string
+ *                       example: "Survey Project 2024"
+ *                     pm_ids:
+ *                       type: string
+ *                       example: "1390,1392,1393"
+ *                     audio_qc_form_id:
+ *                       type: integer
+ *                       example: 1
+ *                     audio_re_qc_form_id:
+ *                       type: integer
+ *                       example: 2
+ *                     voice_broadcast_announcement_id:
+ *                       type: integer
+ *                       example: 1
+ *                     instance_loi:
+ *                       type: string
+ *                       example: "LOI_001"
+ *                     instance_audio1:
+ *                       type: string
+ *                       example: "AUDIO1_001"
+ *                     instance_audio2:
+ *                       type: string
+ *                       example: "AUDIO2_001"
+ *                     instance_audio3:
+ *                       type: string
+ *                       example: "AUDIO3_001"
+ *                     quality_check_type:
+ *                       type: string
+ *                       example: "QC_TYPE_001"
+ *                     total_sample:
+ *                       type: integer
+ *                       example: 1000
+ *                     ac_sample:
+ *                       type: integer
+ *                       example: 50
+ *                     pollingstation_sample:
+ *                       type: integer
+ *                       example: 20
+ *                     enumerator_sample:
+ *                       type: integer
+ *                       example: 10
+ *                     female_quota:
+ *                       type: integer
+ *                       example: 500
+ *                     ps_cricle_radius:
+ *                       type: integer
+ *                       example: 5
+ *                     survey_start_date:
+ *                       type: string
+ *                       format: date
+ *                       example: "2024-01-01"
+ *                     survey_end_date:
+ *                       type: string
+ *                       format: date
+ *                       example: "2024-12-31"
+ *                     qc_theme:
+ *                       type: integer
+ *                       example: 1
+ *                     client_theme:
+ *                       type: integer
+ *                       example: 1
+ *                     pmt_theme:
+ *                       type: integer
+ *                       example: 1
+ *                     quality_theme:
+ *                       type: integer
+ *                       example: 1
+ *                 message:
+ *                   type: string
+ *                   example: "Project setting dates updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.put('/project-setting/update/dates',
+  requireAuthMiddleware,
+  asyncHandler(async (req, res, next) => {
+    const controller = getProjectSettingController();
+    await controller.updateProjectSettingDates(req, res, next);
+  })
+);
+
 // ==================== DROPDOWN ROUTES ====================
 
 /**
@@ -7498,6 +7556,111 @@ router.get('/progress/rejectreport/export',
 router.get('/progress/rejectreport/filter-options', 
   requireAuthMiddleware,
   asyncHandler(rejectionReportController.getFilterOptions)
+);
+
+/**
+ * GET /api/progress/gpsmap
+ * Get GPS map data with interview markers
+ * PRIMARY USED IN PMT DASHBOARD - GPS mapping functionality
+ */
+router.get('/progress/gpsmap', 
+  requireAuthMiddleware,
+  validateQuery(GpsMapQueryDto),
+  asyncHandler(gpsMapController.getGpsMapData)
+);
+
+/**
+ * GET /api/progress/gpsmap/interviewdetail
+ * Get detailed interview information for map info window
+ * PRIMARY USED IN PMT DASHBOARD - GPS mapping functionality
+ */
+router.get('/progress/gpsmap/interviewdetail', 
+  requireAuthMiddleware,
+  asyncHandler(gpsMapController.getInterviewDetail)
+);
+
+/**
+ * @swagger
+ * /api/agencies:
+ *   get:
+ *     summary: Get all agencies for agency selection
+ *     description: Retrieve all agencies for the agency selection dropdown with "All State Teams" option
+ *     tags:
+ *       - Agency Selection
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Agencies retrieved successfully
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/agencies', 
+  requireAuthMiddleware,
+  asyncHandler(getAgencies)
+);
+
+/**
+ * @swagger
+ * /api/agencies/current:
+ *   get:
+ *     summary: Get currently selected agency
+ *     description: Get the currently selected agency for the user
+ *     tags:
+ *       - Agency Selection
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Current agency retrieved successfully
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/agencies/current', 
+  requireAuthMiddleware,
+  asyncHandler(getCurrentAgency)
+);
+
+/**
+ * @swagger
+ * /api/agencies/select:
+ *   post:
+ *     summary: Select an agency for filtering
+ *     description: Select an agency to filter data for role_id = 5 users
+ *     tags:
+ *       - Agency Selection
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               agencyId:
+ *                 type: number
+ *                 description: Agency ID to select (0 for "All State Teams")
+ *                 example: 1
+ *             required:
+ *               - agencyId
+ *     responses:
+ *       200:
+ *         description: Agency selected successfully
+ *       400:
+ *         description: Bad request
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.post('/agencies/select', 
+  requireAuthMiddleware,
+  asyncHandler(selectAgency)
 );
 
 export default router;

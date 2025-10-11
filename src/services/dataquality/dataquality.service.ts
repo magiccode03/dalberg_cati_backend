@@ -19,11 +19,11 @@ export class DataQualityService extends BaseService implements IDataQualityServi
     this.dataQualityRepository = new DataQualityRepository();
   }
 
-  async getDataQuality(): Promise<IDataQualityResponse> {
+  async getDataQuality(agencyFilter?: { condition: string; params: any[] }): Promise<IDataQualityResponse> {
     try {
-      this.logInfo('DataQualityService: Getting data quality information');
+      this.logInfo('DataQualityService: Getting data quality information', { agencyFilter: agencyFilter?.condition });
       
-      const dataQuality = await this.dataQualityRepository.getDataQuality();
+      const dataQuality = await this.dataQualityRepository.getDataQuality(agencyFilter);
       
       this.logInfo('DataQualityService: Data quality information retrieved successfully', {
         totalSample: dataQuality.summary.total_sample,
@@ -31,7 +31,8 @@ export class DataQualityService extends BaseService implements IDataQualityServi
         totalACs: dataQuality.ac_wise_progress.length,
         completedACs: dataQuality.summary.acs_completed,
         inProgressACs: dataQuality.summary.acs_in_progress,
-        yetToInitiateACs: dataQuality.summary.acs_yet_to_initiate
+        yetToInitiateACs: dataQuality.summary.acs_yet_to_initiate,
+        agencyFilter: agencyFilter?.condition
       });
 
       return dataQuality;

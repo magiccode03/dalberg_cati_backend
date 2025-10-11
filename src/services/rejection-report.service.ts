@@ -20,14 +20,14 @@ export class RejectionReportService {
   /**
    * Get rejection report with filtering and pagination
    */
-  async getRejectionReport(params: RejectionReportQueryParams, agencyId: number): Promise<RejectionReportResponse> {
+  async getRejectionReport(params: RejectionReportQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<RejectionReportResponse> {
     try {
-      logger.info('RejectionReportService: Getting rejection report', { params, agencyId });
+      logger.info('RejectionReportService: Getting rejection report', { params, agencyFilter: agencyFilter?.condition });
       
       // Validate and normalize parameters
       const normalizedParams = this.validateAndNormalizeParams(params);
       
-      const result = await this.repository.getRejectionReport(normalizedParams, agencyId);
+      const result = await this.repository.getRejectionReport(normalizedParams, agencyFilter);
       
       // Add message based on results
       if (result.interviews.length === 0) {
@@ -37,14 +37,14 @@ export class RejectionReportService {
       }
       
       logger.info('RejectionReportService: Successfully retrieved rejection report', { 
-        agencyId, 
+        agencyFilter: agencyFilter?.condition, 
         totalCount: result.pagination.total_count,
         currentPage: result.pagination.current_page
       });
       
       return result;
     } catch (error) {
-      logger.error('RejectionReportService: Error retrieving rejection report', { error, params, agencyId });
+      logger.error('RejectionReportService: Error retrieving rejection report', { error, params, agencyFilter: agencyFilter?.condition });
       throw new Error(`Failed to retrieve rejection report: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
@@ -145,16 +145,16 @@ export class RejectionReportService {
   /**
    * Export rejection report data
    */
-  async exportRejectionReport(params: RejectionReportQueryParams, agencyId: number, format: 'csv' | 'excel' = 'csv'): Promise<{
+  async exportRejectionReport(params: RejectionReportQueryParams, agencyFilter?: { condition: string; params: any[] }, format: 'csv' | 'excel' = 'csv'): Promise<{
     data: any[];
     filename: string;
     contentType: string;
   }> {
     try {
-      logger.info('RejectionReportService: Exporting rejection report', { params, agencyId, format });
+      logger.info('RejectionReportService: Exporting rejection report', { params, agencyFilter: agencyFilter?.condition, format });
       
       // Get all data for export
-      const result = await this.repository.getRejectionReport(params, agencyId);
+      const result = await this.repository.getRejectionReport(params, agencyFilter);
       
       // Transform data for export
       const exportData = result.interviews.map((interview, index) => ({
@@ -176,7 +176,7 @@ export class RejectionReportService {
       const contentType = format === 'csv' ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       
       logger.info('RejectionReportService: Successfully prepared export data', { 
-        agencyId, 
+        agencyFilter: agencyFilter?.condition, 
         recordCount: exportData.length,
         format 
       });
@@ -187,7 +187,7 @@ export class RejectionReportService {
         contentType
       };
     } catch (error) {
-      logger.error('RejectionReportService: Error exporting rejection report', { error, params, agencyId, format });
+      logger.error('RejectionReportService: Error exporting rejection report', { error, params, agencyFilter: agencyFilter?.condition, format });
       throw new Error(`Failed to export rejection report: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }

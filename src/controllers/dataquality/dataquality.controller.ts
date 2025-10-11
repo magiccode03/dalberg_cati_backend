@@ -3,14 +3,16 @@ import { AuthenticatedRequest } from '@/types';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 import { DataQualityService } from '@/services/dataquality/dataquality.service';
+import { AgencyFilterService } from '@/services/agency-filter.service';
 
 /**
  * Data Quality Controller
  * PRIMARY USED IN PMT DASHBOARD - Data quality analytics and progress tracking
  */
 
-// Initialize service
+// Initialize services
 const dataQualityService = new DataQualityService();
+const agencyFilterService = new AgencyFilterService();
 
 /**
  * @swagger
@@ -38,6 +40,13 @@ const dataQualityService = new DataQualityService();
  *     tags: [Data Quality Analytics]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Agency ID to filter data (optional, overrides selected agency)
+ *         example: 1
  *     responses:
  *       200:
  *         description: Data quality information retrieved successfully
@@ -143,8 +152,13 @@ export const getDataQuality = async (req: AuthenticatedRequest, res: Response, n
   try {
     logger.info('Fetching data quality information', { userId: req.user?.id });
 
-    // Use service layer for business logic
-    const response = await dataQualityService.getDataQuality();
+    // Get agency_id from query parameter or selected agency
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
+    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
+    // Use service layer for business logic with agency filtering
+    const response = await dataQualityService.getDataQuality(agencyFilter);
 
     logger.info('Data quality information retrieved successfully', { 
       userId: req.user?.id,
@@ -153,7 +167,9 @@ export const getDataQuality = async (req: AuthenticatedRequest, res: Response, n
       totalACs: response.ac_wise_progress.length,
       completedACs: response.summary.acs_completed,
       inProgressACs: response.summary.acs_in_progress,
-      yetToInitiateACs: response.summary.acs_yet_to_initiate
+      yetToInitiateACs: response.summary.acs_yet_to_initiate,
+      agencyFilter: agencyFilter?.condition,
+      selectedAgencyId
     });
 
     return ResponseHelper.success(res, response, 'Data quality information retrieved successfully');

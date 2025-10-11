@@ -32,11 +32,11 @@ export class InterviewAudioService {
 
       // Format records for response - simplified format as requested
       const formattedRecords = records.map(record => ({
-        server_token: record.server_token,
+        server_id: record.server_id,
         ac_code: record.ac_code,
         ac_name: record.ac_name,
         interview_date: record.interview_date,
-        interview_audio: record.interview_audio === 'Available' ? 'Available' : null
+        interview_audio: record.interview_audio && record.interview_audio !== 'Not Available' ? record.interview_audio : null
       }));
 
       // Get filter options (optional - don't fail if this fails)

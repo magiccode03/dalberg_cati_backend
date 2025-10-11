@@ -8,12 +8,49 @@ import { Type } from 'class-transformer';
 
 export class InterviewAudioSearchDto {
   @IsOptional()
-  @IsString()
-  ac_name?: string;
+  @Type(() => Number)
+  server_id?: number;
 
   @IsOptional()
-  @IsDateString()
+  @Type(() => Number)
+  @IsNumber()
+  agency_id?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  ac_code?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  status?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  audio_qc?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  audio_qc_status?: number;
+
+  @IsOptional()
+  @IsString()
   interview_date?: string;
+
+  @IsOptional()
+  @IsString()
+  server_date?: string;
+
+  @IsOptional()
+  @IsString()
+  device_id?: string;
+
+  @IsOptional()
+  @IsString()
+  submission_token?: string;
 
   @IsOptional()
   @Type(() => Number)
@@ -32,7 +69,6 @@ export class InterviewAudioSearchDto {
 export class InterviewAudioDetailsDto {
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
   server_id?: number;
 }
 

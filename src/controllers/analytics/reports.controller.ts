@@ -4,8 +4,10 @@ import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 import { ReportsService } from '@/services/reports.service';
 import { IPerformanceReportFilters, IACDropdownItem } from '@/interfaces/reports.interfaces';
+import { AgencyFilterService } from '@/services/agency-filter.service';
 
 const reportsService = new ReportsService();
+const agencyFilterService = new AgencyFilterService();
 
 /**
  * @swagger
@@ -63,6 +65,13 @@ const reportsService = new ReportsService();
  *         schema:
  *           type: integer
  *         description: AC code (optional for polingstation and interviewer levels - when not provided shows all records for that level)
+ *         example: 1
+ *       - in: query
+ *         name: agency_id
+ *         required: false
+ *         schema:
+ *           type: integer
+ *         description: Agency ID to filter data (optional, overrides selected agency)
  *         example: 1
  *     responses:
  *       200:
@@ -231,6 +240,11 @@ export const getPerformanceReport = async (req: AuthenticatedRequest, res: Respo
       query: req.query 
     });
 
+    // Get agency_id from query parameter or selected agency
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
+    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
     // Check if user is PPM (role_id=3 and role name='ppm')
     const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
     const userAgencyId = req.user?.agency || null;
@@ -246,7 +260,7 @@ export const getPerformanceReport = async (req: AuthenticatedRequest, res: Respo
       is_ppm_user: isPpmUser
     };
 
-    const response = await reportsService.getPerformanceReport(filters);
+    const response = await reportsService.getProgressReport(filters, agencyFilter);
 
     logger.info('Performance report retrieved successfully', { 
       userId: req.user?.id,

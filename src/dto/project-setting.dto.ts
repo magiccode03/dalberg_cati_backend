@@ -3,7 +3,7 @@
  * Data Transfer Objects for Project Setting API
  */
 
-import { IsString, IsNumber, IsOptional, IsArray, ValidateNested } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsArray, ValidateNested, IsDateString } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 
 export class ProjectSettingUpdateDto {
@@ -61,4 +61,38 @@ export class ProjectSettingSampleUpdateDto {
 
   @IsNumber()
   ps_cricle_radius!: number;
+}
+
+export class ProjectSettingDatesUpdateDto {
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => {
+    if (!value || value === '') return undefined;
+    // Convert DD/MM/YYYY to YYYY-MM-DD format
+    if (typeof value === 'string' && value.includes('/')) {
+      const parts = value.split('/');
+      if (parts.length === 3) {
+        const [day, month, year] = parts;
+        return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      }
+    }
+    return value;
+  })
+  survey_start_date?: string;
+
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => {
+    if (!value || value === '') return undefined;
+    // Convert DD/MM/YYYY to YYYY-MM-DD format
+    if (typeof value === 'string' && value.includes('/')) {
+      const parts = value.split('/');
+      if (parts.length === 3) {
+        const [day, month, year] = parts;
+        return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      }
+    }
+    return value;
+  })
+  survey_end_date?: string;
 }
