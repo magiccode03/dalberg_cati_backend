@@ -6431,6 +6431,15 @@ router.get('/overview/interview-log',
 );
 
 /**
+ * GET /api/overview/interview-log/audio-data
+ * Get audio data for specific interview by server_id
+ */
+router.get('/overview/interview-log/audio-data', 
+  requireAuthMiddleware,
+  asyncHandler(interviewLogController.getAudioData)
+);
+
+/**
  * @swagger
  * /api/dashboard/master-polling-station/update/{id}:
  *   get:

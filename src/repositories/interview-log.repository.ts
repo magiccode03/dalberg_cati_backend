@@ -4,6 +4,7 @@ import {
   InterviewRecord, 
   InterviewLogResponse,
   InterviewDBResult,
+  AudioDataResponse,
   INTERVIEW_STATUS,
   QC_STATUS,
   AUDIO_QC_OPTIONS,
@@ -79,11 +80,14 @@ export class InterviewLogRepository {
         ac.district_name,
         ac.pc_name,
         ps.polling_station_name as ps_name,
-        a.agency_name
+        a.agency_name,
+        -- Audio data from instance table
+        inst.audio1
       FROM interview i
       LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
       LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
       LEFT JOIN agency a ON i.agency_id = a.id
+      LEFT JOIN instance inst ON i.server_id = inst.server_id
       WHERE 1=1
     `;
 
@@ -235,6 +239,7 @@ export class InterviewLogRepository {
       LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
       LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
       LEFT JOIN agency a ON i.agency_id = a.id
+      LEFT JOIN instance inst ON i.server_id = inst.server_id
       WHERE 1=1
       ${whereConditions.length > 0 ? ' AND ' + whereConditions.join(' AND ') : ''}
     `;
@@ -265,6 +270,45 @@ export class InterviewLogRepository {
         field: 'interview_date',
         direction: 'DESC'
       }
+    };
+  }
+
+  /**
+   * Get audio data for specific server_id and audio parameter
+   */
+  async getAudioData(serverId: number, audioParam?: string): Promise<AudioDataResponse | null> {
+    const query = `
+      SELECT 
+        i.server_id,
+        i.interview_date,
+        i.device_id,
+        i.interviewer_id,
+        i.ps_code,
+        i.audio1_status,
+        ac.ac_name,
+        inst.audio1
+      FROM interview i
+      LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
+      LEFT JOIN instance inst ON i.server_id = inst.server_id
+      WHERE i.server_id = ?
+    `;
+
+    const results = await executeAnalyticsQuery(query, [serverId]) as any[];
+    
+    if (results.length === 0) {
+      return null;
+    }
+
+    const row = results[0];
+    return {
+      ac_name: row.ac_name,
+      ps_code: row.ps_code,
+      server_id: row.server_id,
+      interview_date: row.interview_date,
+      device_id: row.device_id,
+      interviewer_id: row.interviewer_id,
+      audio1_status_label: this.getAudio1StatusLabel(row.audio1_status),
+      audio1: row.audio1
     };
   }
 
@@ -373,7 +417,10 @@ export class InterviewLogRepository {
       gps_available: !!row.gps,
       ps_image_available: row.photo_ps === 1,
       selfie_image_available: row.photo_selfie === 1,
-      audio_playback_available: true // Assume available if record exists
+      audio_playback_available: true, // Assume available if record exists
+      
+      // Audio data
+      audio1: row.audio1
     };
   }
 

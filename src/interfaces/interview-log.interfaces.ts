@@ -137,6 +137,9 @@ export interface InterviewRecord {
   ps_image_available?: boolean;
   selfie_image_available?: boolean;
   audio_playback_available?: boolean;
+  
+  // Audio data
+  audio1?: string;
 }
 
 // Related data interfaces
@@ -242,6 +245,18 @@ export const STATUS_REJECT_REASONS = {
   63: "NO_INTERVIEW"
 } as const;
 
+// Audio data response interface
+export interface AudioDataResponse {
+  ac_name?: string;
+  ps_code?: number;
+  server_id: number;
+  interview_date: string;
+  device_id?: string;
+  interviewer_id?: string;
+  audio1_status_label?: string;
+  audio1?: string;
+}
+
 // Database result type
 export interface InterviewDBResult {
   server_id: number;
@@ -304,4 +319,7 @@ export interface InterviewDBResult {
   pc_name?: string;
   ps_name?: string;
   agency_name?: string;
+  
+  // Audio data from instance table
+  audio1?: string;
 }
