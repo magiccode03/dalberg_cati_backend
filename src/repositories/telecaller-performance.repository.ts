@@ -68,7 +68,7 @@ export class TelecallerPerformanceRepository {
       const query = `
         SELECT 
           COUNT(DISTINCT teleform_user_id) as total_callers,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 0 THEN 1 ELSE 0 END) as caller_did_not_pick,
+          SUM(CASE WHEN call_received = 0 THEN 1 ELSE 0 END) as caller_did_not_pick,
           COALESCE(DATEDIFF(NOW(), MIN(call_date)), 0) + 1 as days_till_now,
           SEC_TO_TIME(COALESCE(SUM(
             CASE 
@@ -81,25 +81,25 @@ export class TelecallerPerformanceRepository {
             CASE WHEN final_submit = 1 THEN form_duration_seconds ELSE 0 END
           ), 0)) as total_talk_duration,
           SUM(CASE WHEN status > 0 THEN 1 ELSE 0 END) as number_of_dials,
-          SUM(CASE WHEN call_attempt > 0 AND q_call_status = 0 THEN 1 ELSE 0 END) as call_not_received,
-          SUM(CASE WHEN call_attempt > 0 AND call_ring_status = 1 THEN 1 ELSE 0 END) as ringing,
-          SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 THEN 1 ELSE 0 END) as not_ringing,
-          SUM(CASE WHEN call_attempt > 0 AND (q_call_status = 0 OR q_call_status IS NULL) THEN 1 ELSE 0 END) as no_response,
-          SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 AND q_call_status = 1 THEN 1 ELSE 0 END) as switch_off,
-          SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 AND q_call_status = 2 THEN 1 ELSE 0 END) as number_not_reachable,
-          SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 AND q_call_status = 3 THEN 1 ELSE 0 END) as number_does_not_exist,
-          SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as not_ringing_no_response,
-          SUM(CASE WHEN call_attempt > 0 AND call_ring_status = 1 AND call_received = 1 THEN 1 ELSE 0 END) as picked,
-          SUM(CASE WHEN call_attempt > 0 AND call_ring_status = 1 AND call_received = 0 THEN 1 ELSE 0 END) as did_not_picked,
-          SUM(CASE WHEN call_attempt > 0 AND call_ring_status = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as ringing_no_response,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND final_submit = 1 THEN 1 ELSE 0 END) as call_continue,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND q_call_status = 5 THEN 1 ELSE 0 END) as wrong_number,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND q_call_status = 6 THEN 1 ELSE 0 END) as reschedule_call,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as picked_no_response,
+          SUM(CASE WHEN q_call_status = 0 THEN 1 ELSE 0 END) as call_not_received,
+          SUM(CASE WHEN call_ring_status = 1 THEN 1 ELSE 0 END) as ringing,
+          SUM(CASE WHEN call_not_ring = 1 THEN 1 ELSE 0 END) as not_ringing,
+          SUM(CASE WHEN (q_call_status = 0 OR q_call_status IS NULL) THEN 1 ELSE 0 END) as no_response,
+          SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 1 THEN 1 ELSE 0 END) as switch_off,
+          SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 2 THEN 1 ELSE 0 END) as number_not_reachable,
+          SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 3 THEN 1 ELSE 0 END) as number_does_not_exist,
+          SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as not_ringing_no_response,
+          SUM(CASE WHEN call_ring_status = 1 AND call_received = 1 THEN 1 ELSE 0 END) as picked,
+          SUM(CASE WHEN call_ring_status = 1 AND call_received = 0 THEN 1 ELSE 0 END) as did_not_picked,
+          SUM(CASE WHEN call_ring_status = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as ringing_no_response,
+          SUM(CASE WHEN call_received = 1 AND final_submit = 1 THEN 1 ELSE 0 END) as call_continue,
+          SUM(CASE WHEN call_received = 1 AND q_call_status = 5 THEN 1 ELSE 0 END) as wrong_number,
+          SUM(CASE WHEN call_received = 1 AND q_call_status = 6 THEN 1 ELSE 0 END) as reschedule_call,
+          SUM(CASE WHEN call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as picked_no_response,
           SUM(CASE WHEN number_status = 0 THEN 1 ELSE 0 END) as number_exhausted,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as incomplete_interview,
-          SUM(CASE WHEN call_attempt > 0 AND q_call_status = 7 THEN 1 ELSE 0 END) as reject_interview,
-          SUM(CASE WHEN call_attempt > 0 AND q_call_status > 0 THEN 1 ELSE 0 END) as call_connected,
+          SUM(CASE WHEN call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as incomplete_interview,
+          SUM(CASE WHEN q_call_status = 7 THEN 1 ELSE 0 END) as reject_interview,
+          SUM(CASE WHEN q_call_status > 0 THEN 1 ELSE 0 END) as call_connected,
           SUM(CASE WHEN status = 2 AND consent = 1 AND resp_registered_voter = 1 THEN 1 ELSE 0 END) as successful_interview
         FROM ${this.TABLE_NAME}
         ${clause}
@@ -171,7 +171,7 @@ export class TelecallerPerformanceRepository {
           DATE(call_date) as date,
           COUNT(DISTINCT teleform_user_id) as total_callers,
           COALESCE(SUM(status), 0) as number_of_dials,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 0 THEN 1 ELSE 0 END) as caller_did_not_pick,
+          SUM(CASE WHEN call_received = 0 THEN 1 ELSE 0 END) as caller_did_not_pick,
           1 as days_till_now,
           SEC_TO_TIME(COALESCE(SUM(
             CASE 
@@ -183,25 +183,25 @@ export class TelecallerPerformanceRepository {
           SEC_TO_TIME(COALESCE(SUM(
             CASE WHEN final_submit = 1 THEN form_duration_seconds ELSE 0 END
           ), 0)) as total_talk_duration,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 0 THEN 1 ELSE 0 END) as call_not_received,
-          SUM(CASE WHEN call_attempt > 0 AND call_ring_status = 1 THEN 1 ELSE 0 END) as ringing,
-          SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 THEN 1 ELSE 0 END) as not_ringing,
-          SUM(CASE WHEN call_attempt > 0 AND q_call_status = 0 THEN 1 ELSE 0 END) as no_response,
-          SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 AND q_call_status = 1 THEN 1 ELSE 0 END) as switch_off,
-          SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 AND q_call_status = 2 THEN 1 ELSE 0 END) as number_not_reachable,
-          SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 AND q_call_status = 3 THEN 1 ELSE 0 END) as number_does_not_exist,
-          SUM(CASE WHEN call_attempt > 0 AND call_not_ring = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as not_ringing_no_response,
-          SUM(CASE WHEN call_attempt > 0 AND call_ring_status = 1 AND call_received = 1 THEN 1 ELSE 0 END) as picked,
-          SUM(CASE WHEN call_attempt > 0 AND call_ring_status = 1 AND call_received = 0 THEN 1 ELSE 0 END) as did_not_picked,
-          SUM(CASE WHEN call_attempt > 0 AND call_ring_status = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as ringing_no_response,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND final_submit = 1 THEN 1 ELSE 0 END) as call_continue,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND q_call_status = 5 THEN 1 ELSE 0 END) as wrong_number,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND q_call_status = 6 THEN 1 ELSE 0 END) as reschedule_call,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as picked_no_response,
+          SUM(CASE WHEN call_received = 0 THEN 1 ELSE 0 END) as call_not_received,
+          SUM(CASE WHEN call_ring_status = 1 THEN 1 ELSE 0 END) as ringing,
+          SUM(CASE WHEN call_not_ring = 1 THEN 1 ELSE 0 END) as not_ringing,
+          SUM(CASE WHEN q_call_status = 0 THEN 1 ELSE 0 END) as no_response,
+          SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 1 THEN 1 ELSE 0 END) as switch_off,
+          SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 2 THEN 1 ELSE 0 END) as number_not_reachable,
+          SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 3 THEN 1 ELSE 0 END) as number_does_not_exist,
+          SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as not_ringing_no_response,
+          SUM(CASE WHEN call_ring_status = 1 AND call_received = 1 THEN 1 ELSE 0 END) as picked,
+          SUM(CASE WHEN call_ring_status = 1 AND call_received = 0 THEN 1 ELSE 0 END) as did_not_picked,
+          SUM(CASE WHEN call_ring_status = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as ringing_no_response,
+          SUM(CASE WHEN call_received = 1 AND final_submit = 1 THEN 1 ELSE 0 END) as call_continue,
+          SUM(CASE WHEN call_received = 1 AND q_call_status = 5 THEN 1 ELSE 0 END) as wrong_number,
+          SUM(CASE WHEN call_received = 1 AND q_call_status = 6 THEN 1 ELSE 0 END) as reschedule_call,
+          SUM(CASE WHEN call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as picked_no_response,
           SUM(CASE WHEN number_status = 0 THEN 1 ELSE 0 END) as number_exhausted,
           SUM(CASE WHEN final_submit = 1 THEN 1 ELSE 0 END) as successful_interview,
-          SUM(CASE WHEN call_attempt > 0 AND call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as incomplete_interview,
-          SUM(CASE WHEN call_attempt > 0 AND q_call_status = 7 THEN 1 ELSE 0 END) as reject_interview
+          SUM(CASE WHEN call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as incomplete_interview,
+          SUM(CASE WHEN q_call_status = 7 THEN 1 ELSE 0 END) as reject_interview
         FROM ${this.TABLE_NAME}
         ${clause}
         ${clause ? 'AND' : 'WHERE'} call_date IS NOT NULL 

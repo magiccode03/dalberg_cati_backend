@@ -1,0 +1,295 @@
+psu_code,district_code,district_name,pc_code,pc_name,region_code,region_name,ac_code,ac_name,mla_name,mp_name,bye_poll,gps_boundary
+1,4,Cooch Behar,3,Jalpaiguri (SC),2,Jalpaiguri,1,Mekliganj,ADHIKARY PARESH CHANDRA,NIRMAL CHANDRA ROY,No,0
+2,4,Cooch Behar,1,Cooch behar (SC),2,Jalpaiguri,2,Mathabhanga,Sushil Barman,NISITH PRAMANIK,No,0
+3,4,Cooch Behar,1,Cooch behar (SC),2,Jalpaiguri,3,Cooch Behar Uttar,SUKUMAR ROY,NISITH PRAMANIK,No,0
+4,4,Cooch Behar,1,Cooch behar (SC),2,Jalpaiguri,4,Cooch Behar Dakshin,Nikhil Ranjan Dey,JAGADISH CHANDRA BARMA BASUNIA,No,0
+5,4,Cooch Behar,1,Cooch behar (SC),2,Jalpaiguri,5,Sitalkuchi,Baren Chandra Barman,JAGADISH CHANDRA BARMA BASUNIA,No,0
+6,4,Cooch Behar,1,Cooch behar (SC),2,Jalpaiguri,6,Sitai,SANGITA ROY,JAGADISH CHANDRA BARMA BASUNIA,Yes,0
+7,4,Cooch Behar,1,Cooch behar (SC),2,Jalpaiguri,7,Dinhata,NISITH PRAMANIK,JAGADISH CHANDRA BARMA BASUNIA,Yes,0
+8,4,Cooch Behar,1,Cooch behar (SC),2,Jalpaiguri,8,Natabari,Mihir Goswami,NISITH PRAMANIK,No,0
+9,4,Cooch Behar,2,Alipurduars (ST),2,Jalpaiguri,9,Tufanganj,Malati Rava Roy,MANOJ TIGGA,No,0
+10,1,Alipurduars,2,Alipurduars (ST),2,Jalpaiguri,10,Kumargram,MANOJ KUMAR ORAON,MANOJ TIGGA,No,0
+11,1,Alipurduars,2,Alipurduars (ST),2,Jalpaiguri,11,Kalchini,BISHAL LAMA,MANOJ TIGGA,No,0
+12,1,Alipurduars,2,Alipurduars (ST),2,Jalpaiguri,12,Alipurduars,SUMAN KANJILAL,MANOJ TIGGA,No,0
+13,1,Alipurduars,2,Alipurduars (ST),2,Jalpaiguri,13,Falakata,DIPAK BARMAN,MANOJ TIGGA,No,0
+14,1,Alipurduars,2,Alipurduars (ST),2,Jalpaiguri,14,Madarihat,JAYPRAKASH TOPPO,MANOJ TIGGA,Yes,0
+15,9,Jalpaiguri,3,Jalpaiguri (SC),2,Jalpaiguri,15,Dhupguri,BISHNU PADA RAY,DR JAYANTA KUMAR ROY,Yes,0
+16,9,Jalpaiguri,3,Jalpaiguri (SC),2,Jalpaiguri,16,Maynaguri,Kaushik Roy,DR JAYANTA KUMAR ROY,No,0
+17,9,Jalpaiguri,3,Jalpaiguri (SC),2,Jalpaiguri,17,Jalpaiguri,DR. PRADIP KUMAR BARMA,DR JAYANTA KUMAR ROY,No,0
+18,9,Jalpaiguri,3,Jalpaiguri (SC),2,Jalpaiguri,18,Rajganj,KHAGESWAR ROY,NIRMAL CHANDRA ROY,No,0
+19,9,Jalpaiguri,3,Jalpaiguri (SC),2,Jalpaiguri,19,Dabgram-Fulbari,Sikha Chatterjee,DR JAYANTA KUMAR ROY,No,0
+20,9,Jalpaiguri,3,Jalpaiguri (SC),2,Jalpaiguri,20,Mal,BULU CHIK BARAIK,NIRMAL CHANDRA ROY,No,0
+21,9,Jalpaiguri,2,Alipurduars (ST),2,Jalpaiguri,21,Nagarkata,PUNA BHENGRA,PRAKASH CHIK BARAIK,No,0
+22,11,Kalimpong,4,Darjeeling,2,Jalpaiguri,22,Kalimpong,RUDEN SADA LEPCHA,RAJU BISTA,No,0
+23,6,Darjeeling,4,Darjeeling,2,Jalpaiguri,23,Darjeeling,NEERAJ TAMANG ZIMBA,RAJU BISTA,No,0
+24,6,Darjeeling,4,Darjeeling,2,Jalpaiguri,24,Kurseong,Bishnu Prasad Sharma (alias B.P. Bajgain),RAJU BISTA,No,0
+25,6,Darjeeling,4,Darjeeling,2,Jalpaiguri,25,Matigara-Naxalbari,Anandamay Barman,RAJU BISTA,No,0
+26,6,Darjeeling,4,Darjeeling,2,Jalpaiguri,26,Siliguri,Sankar Ghosh,RAJU BISTA,No,0
+27,6,Darjeeling,4,Darjeeling,2,Jalpaiguri,27,Phansidewa,Durga Murmu,RAJU BISTA,No,0
+28,23,Uttar Dinajpur,4,Darjeeling,3,Malda,28,Chopra,HAMIDUL RAHAMAN,GOPAL LAMA,No,0
+29,23,Uttar Dinajpur,5,Raiganj,3,Malda,29,Islamapur,ABDUL KARIM CHOWDHARY,KALYANI KRISHNA,No,0
+30,23,Uttar Dinajpur,5,Raiganj,3,Malda,30,Goalpokhar,MD. GHULAM RABBANI,KALYANI KRISHNA,No,0
+31,23,Uttar Dinajpur,5,Raiganj,3,Malda,31,Chakulia,AZAD MINHAJUL ARFIN,ALI IMRAN RAMZ (VICTOR),No,0
+32,23,Uttar Dinajpur,5,Raiganj,3,Malda,32,Karandighi,GOUTAM PAUL,KARTICK CHANDRA PAUL,No,0
+33,23,Uttar Dinajpur,5,Raiganj,3,Malda,33,Hemtabad,SATYAJIT BARMAN,KARTICK CHANDRA PAUL,No,0
+34,23,Uttar Dinajpur,5,Raiganj,3,Malda,34,Kaliaganj,SOUMEN ROY,KARTICK CHANDRA PAUL,No,0
+35,23,Uttar Dinajpur,5,Raiganj,3,Malda,35,Raiganj,KRISHNA KALYANI,KARTICK CHANDRA PAUL,Yes,0
+36,23,Uttar Dinajpur,6,Balurghat,3,Malda,36,Itahar,MOSARAF HUSSEN,BIPLAB MITRA,No,0
+37,5,Dakshin Dinajpur,6,Balurghat,3,Malda,37,Kushmandi,REKHA ROY,BIPLAB MITRA,No,0
+38,5,Dakshin Dinajpur,6,Balurghat,3,Malda,38,Kumarganj,TORAF HOSSAIN MANDAL,BIPLAB MITRA,No,0
+39,5,Dakshin Dinajpur,6,Balurghat,3,Malda,39,Balurghat,Ashok Kumar Lahiri,SUKANTA MAJUMDAR,No,0
+40,5,Dakshin Dinajpur,6,Balurghat,3,Malda,40,Tapan,BUDHRAI TUDU,SUKANTA MAJUMDAR,No,0
+41,5,Dakshin Dinajpur,6,Balurghat,3,Malda,41,Gangarampur,SATYENDRA NATH RAY,SUKANTA MAJUMDAR,No,0
+42,5,Dakshin Dinajpur,6,Balurghat,3,Malda,42,Harirampur,BIPLAB MITRA,BIPLAB MITRA,No,0
+43,13,Maldaha,7,Maldaha Uttar,3,Malda,43,Habibpur,JOYEL MURMU,KHAGEN MURMU,No,0
+44,13,Maldaha,7,Maldaha Uttar,3,Malda,44,Gazole,CHINMOY DEB BARMAN,KHAGEN MURMU,No,0
+45,13,Maldaha,7,Maldaha Uttar,3,Malda,45,Chanchal,Nihar Ranjan Ghosh,ALAM MOSTAQUE,No,0
+46,13,Maldaha,7,Maldaha Uttar,3,Malda,46,Harischandrapur,TAJMUL HOSSAIN,ALAM MOSTAQUE,No,0
+47,13,Maldaha,7,Maldaha Uttar,3,Malda,47,Malatipur,ABDUR RAHIM BOXI,ALAM MOSTAQUE,No,0
+48,13,Maldaha,7,Maldaha Uttar,3,Malda,48,Ratua,Samar Mukherjee,ALAM MOSTAQUE,No,0
+49,13,Maldaha,8,Maldaha Dakshin,3,Malda,49,Manikchak,SABITRI MITRA,SREERUPA MITRA CHAUDHURY (NIRBHAYA DIDI),No,0
+50,13,Maldaha,7,Maldaha Uttar,3,Malda,50,Maldaha,Gopal Chandra Saha,KHAGEN MURMU,No,0
+51,13,Maldaha,8,Maldaha Dakshin,3,Malda,51,Englishbazar,SREERUPA MITRA CHAUDHURY(NIRBHOY DIDI),SREERUPA MITRA CHAUDHURY (NIRBHAYA DIDI),No,0
+52,13,Maldaha,8,Maldaha Dakshin,3,Malda,52,Mothabari,YEASMIN SABINA,ISHA KHAN CHOUDHURY,No,0
+53,13,Maldaha,8,Maldaha Dakshin,3,Malda,53,Sujapur,Md Abdul Ghani,ISHA KHAN CHOUDHURY,No,0
+54,13,Maldaha,8,Maldaha Dakshin,3,Malda,54,Baisnabnagar,CHANDANA SARKAR,SREERUPA MITRA CHAUDHURY (NIRBHAYA DIDI),No,0
+55,14,Murshidabad,8,Maldaha Dakshin,3,Malda,55,Farakka,MANIRUL ISLAM,ISHA KHAN CHOUDHURY,No,0
+56,14,Murshidabad,8,Maldaha Dakshin,3,Malda,56,Samserganj,Amirul Islam,ISHA KHAN CHOUDHURY,No,0
+57,14,Murshidabad,9,Jangipur,3,Malda,57,Suti,EMANI BISWAS,KHALILUR RAHAMAN,No,0
+58,14,Murshidabad,9,Jangipur,3,Malda,58,Jangipur,JAKIR HOSSAIN,DHANANJAY GHOSH,No,0
+59,14,Murshidabad,9,Jangipur,3,Malda,59,Raghunathganj,Akhruzzaman,KHALILUR RAHAMAN,No,0
+60,14,Murshidabad,9,Jangipur,3,Malda,60,Sagardighi,SUBRATA SAHA,KHALILUR RAHAMAN,Yes,0
+61,14,Murshidabad,9,Jangipur,3,Malda,61,Lalgola,ALI MOHAMMAD,MURTOJA HOSSAIN BOKUL,No,0
+62,14,Murshidabad,11,Murshidabad,3,Malda,62,Bhagabangola,IDRIS ALI,ABU TAHER KHAN,Yes,0
+63,14,Murshidabad,11,Murshidabad,3,Malda,63,Raninagar,ABDUL SOUMIK HOSSAIN,MD SALIM,No,0
+64,14,Murshidabad,11,Murshidabad,3,Malda,64,Murshidabad,GOURI SANKAR GHOSH,GOURI SANKAR GHOSH,No,0
+65,14,Murshidabad,9,Jangipur,3,Malda,65,Nabagram,KANAI CHANDRA MONDAL,KHALILUR RAHAMAN,No,0
+66,14,Murshidabad,9,Jangipur,3,Malda,66,Khargram,ASHIS MARJIT,KHALILUR RAHAMAN,No,0
+67,14,Murshidabad,10,Baharampur,3,Malda,67,Burwan,JIBAN KRISHNA SAHA,DR. NIRMAL KUMAR SAHA,No,0
+68,14,Murshidabad,10,Baharampur,3,Malda,68,Kandi,APURBA SARKAR (DAVID),PATHAN YUSUF,No,0
+69,14,Murshidabad,10,Baharampur,3,Malda,69,Bharatpur,HUMAYUN KABIR,PATHAN YUSUF,No,0
+70,14,Murshidabad,10,Baharampur,3,Malda,70,Rejinagar,RABIUL ALAM CHOWDHURY,PATHAN YUSUF,No,0
+71,14,Murshidabad,10,Baharampur,3,Malda,71,Beldanga,HASANUZZAMAN SK,PATHAN YUSUF,No,0
+72,14,Murshidabad,10,Baharampur,3,Malda,72,Baharampur,Subrata Maitra (Kanchan),ADHIR RANJAN CHOWDHURY,No,0
+73,14,Murshidabad,11,Murshidabad,3,Malda,73,Hariharpara,NIAMOT SHEIKH,ABU TAHER KHAN,No,0
+74,14,Murshidabad,10,Baharampur,3,Malda,74,Naoda,SAHINA MOMTAZ KHAN,PATHAN YUSUF,No,0
+75,14,Murshidabad,11,Murshidabad,3,Malda,75,Domkal,JAFIKUL ISLAM,ABU TAHER KHAN,No,0
+76,14,Murshidabad,11,Murshidabad,3,Malda,76,Jalangi,ABDUR RAZZAK,ABU TAHER KHAN,No,0
+77,15,Nadia,11,Murshidabad,5,Presidency,77,Karimpur,Bimalendu Sinha Roy,ABU TAHER KHAN,No,0
+78,15,Nadia,12,Krishnanagar,5,Presidency,78,Tehatta,Tapas Kumar Saha,AMRITA ROY,No,0
+79,15,Nadia,12,Krishnanagar,5,Presidency,79,Palashipara,Dr. Manik Bhattacharya,MAHUA MOITRA,No,0
+80,15,Nadia,12,Krishnanagar,5,Presidency,80,Kaliganj,NASIRUDDIN AHAMED (LAL),MAHUA MOITRA,No,0
+81,15,Nadia,12,Krishnanagar,5,Presidency,81,Nakashipara,Kallol Khan,MAHUA MOITRA,No,0
+82,15,Nadia,12,Krishnanagar,5,Presidency,82,Chapra,RUKBANUR RAHMAN,MAHUA MOITRA,No,0
+83,15,Nadia,12,Krishnanagar,5,Presidency,83,Krishnanagar Uttar,MUKUL ROY,AMRITA ROY,No,0
+84,15,Nadia,13,Ranaghat (SC),5,Presidency,84,Nabadwip,PUNDARIKAKSHYA SAHA,MUKUT MANI ADHIKARI,No,0
+85,15,Nadia,12,Krishnanagar,5,Presidency,85,Krishnanagar Dakshin,UJJAL BISWAS,AMRITA ROY,No,0
+86,15,Nadia,13,Ranaghat (SC),5,Presidency,86,Santipur,JAGANNATH SARKAR,JAGANNATH SARKAR,Yes,0
+87,15,Nadia,13,Ranaghat (SC),5,Presidency,87,Ranaghat Uttar Paschim,PARTHASARATHI CHATTERJEE,JAGANNATH SARKAR,No,0
+88,15,Nadia,13,Ranaghat (SC),5,Presidency,88,Krishnaganj,ASHIS KUMAR BISWAS,JAGANNATH SARKAR,No,0
+89,15,Nadia,13,Ranaghat (SC),5,Presidency,89,Ranaghat Uttar Purba,ASHIM BISWAS,JAGANNATH SARKAR,No,0
+90,15,Nadia,13,Ranaghat (SC),5,Presidency,90,Ranaghat Dakshin,MUKUT MANI ADHIKARI,JAGANNATH SARKAR,Yes,0
+91,15,Nadia,13,Ranaghat (SC),5,Presidency,91,Chakdaha,Bankim Chandra Ghosh,JAGANNATH SARKAR,No,0
+92,15,Nadia,14,Bangaon (SC),5,Presidency,92,Kalyani,AMBIKA ROY,SHANTANU THAKUR,No,0
+93,15,Nadia,14,Bangaon (SC),5,Presidency,93,Haringhata,ASIM KUMAR SARKAR,SHANTANU THAKUR,No,0
+94,16,North 24 Parganas,14,Bangaon (SC),5,Presidency,94,Bagda,MADHUPARNA THAKUR,SHANTANU THAKUR,Yes,0
+95,16,North 24 Parganas,14,Bangaon (SC),5,Presidency,95,Bangaon Uttar,ASHOK KIRTANIA,SHANTANU THAKUR,No,0
+96,16,North 24 Parganas,14,Bangaon (SC),5,Presidency,96,Bangaon Dakshin,SWAPAN MAJUMDER,SHANTANU THAKUR,No,0
+97,16,North 24 Parganas,14,Bangaon (SC),5,Presidency,97,Gaighata,SUBRATA THAKUR,SHANTANU THAKUR,No,0
+98,16,North 24 Parganas,14,Bangaon (SC),5,Presidency,98,Swarupnagar,BINA MONDAL,BISWAJIT DAS S/O LATE BIJAY KRISHNA DAS,No,0
+99,16,North 24 Parganas,18,Basirhat,5,Presidency,99,Baduria,ABDUR RAHIM QUAZI,SK NURUL ISLAM,No,0
+100,16,North 24 Parganas,17,Barasat,5,Presidency,100,Habra,JYOTI PRIYA MALLICK,SWAPAN MAJUMDER,No,0
+101,16,North 24 Parganas,17,Barasat,5,Presidency,101,Ashoknagar,NARAYAN GOSWAMI,Dr. KAKOLI GHOSH DASTIDAR,No,0
+102,16,North 24 Parganas,15,Barrackpore,5,Presidency,102,Amdanga,RAFIQUR RAHAMAN,PARTHA BHOWMICK,No,0
+103,16,North 24 Parganas,15,Barrackpore,5,Presidency,103,Bijpur,SUBODH ADHIKARY,PARTHA BHOWMICK,No,0
+104,16,North 24 Parganas,15,Barrackpore,5,Presidency,104,Naihati,SANAT DEY,PARTHA BHOWMICK,Yes,0
+105,16,North 24 Parganas,15,Barrackpore,5,Presidency,105,Bhatpara,PAWAN KUMAR SINGH,ARJUN SINGH,No,0
+106,16,North 24 Parganas,15,Barrackpore,5,Presidency,106,Jagatdal,SOMENATH SHYAM ICHINI,PARTHA BHOWMICK,No,0
+107,16,North 24 Parganas,15,Barrackpore,5,Presidency,107,Noapara,MANJU BASU,PARTHA BHOWMICK,No,0
+108,16,North 24 Parganas,15,Barrackpore,5,Presidency,108,Barrackpur,RAJU CHAKRABORTY (RAJ),PARTHA BHOWMICK,No,0
+109,16,North 24 Parganas,16,Dum dum,5,Presidency,109,Khardaha,KAJAL SINHA,SOUGATA RAY,Yes,0
+110,16,North 24 Parganas,16,Dum dum,5,Presidency,110,Dum Dum Uttar,CHANDRIMA BHATTACHARYA,SOUGATA RAY,No,0
+111,16,North 24 Parganas,16,Dum dum,5,Presidency,111,Panihati,NIRMAL GHOSH,SOUGATA RAY,No,0
+112,16,North 24 Parganas,16,Dum dum,5,Presidency,112,Kamarhati,MADAN MITRA,SOUGATA RAY,No,0
+113,16,North 24 Parganas,16,Dum dum,5,Presidency,113,Baranagar,TAPAS ROY,SOUGATA RAY,Yes,0
+114,16,North 24 Parganas,16,Dum dum,5,Presidency,114,Dum Dum,BRATYA BASU,SOUGATA RAY,No,0
+115,16,North 24 Parganas,17,Barasat,5,Presidency,115,Rajarhat New Town,TAPASH CHATTERJEE,Dr. KAKOLI GHOSH DASTIDAR,No,0
+116,16,North 24 Parganas,17,Barasat,5,Presidency,116,Bidhannagar,SUJIT BOSE S/O - LATE AJIT BOSE,SWAPAN MAJUMDER,No,0
+117,16,North 24 Parganas,16,Dum dum,5,Presidency,117,Rajarhat Gopalpur,ADITI MUNSHI,SOUGATA RAY,No,0
+118,16,North 24 Parganas,17,Barasat,5,Presidency,118,Madhyamgram,RATHIN GHOSH,Dr. KAKOLI GHOSH DASTIDAR,No,0
+119,16,North 24 Parganas,17,Barasat,5,Presidency,119,Barasat,CHIRANJEET CHAKRABARTI,Dr. KAKOLI GHOSH DASTIDAR,No,0
+120,16,North 24 Parganas,17,Barasat,5,Presidency,120,Deganga,RAHIMA MONDAL,Dr. KAKOLI GHOSH DASTIDAR,No,0
+121,16,North 24 Parganas,18,Basirhat,5,Presidency,121,Haroa,SK RABIUL ISLAM,SK NURUL ISLAM,Yes,0
+122,16,North 24 Parganas,18,Basirhat,5,Presidency,122,Minakhan,USHA RANI MONDAL,SK NURUL ISLAM,No,0
+123,16,North 24 Parganas,18,Basirhat,5,Presidency,123,Sandeshkhali,SUKUMAR MAHATA,REKHA PATRA,No,0
+124,16,North 24 Parganas,18,Basirhat,5,Presidency,124,Basirhat Dakshin,DR. SAPTARSHI BANERJEE,SK NURUL ISLAM,No,0
+125,16,North 24 Parganas,18,Basirhat,5,Presidency,125,Basirhat Uttar,RAFIKUL ISLAM MONDAL,SK NURUL ISLAM,No,0
+126,16,North 24 Parganas,18,Basirhat,5,Presidency,126,Hingalganj,DEBES MANDAL,SK NURUL ISLAM,No,0
+127,22,South 24 Parganas,19,Jaynagar (SC),5,Presidency,127,Gosaba,JAYANTA NASKAR,PRATIMA MONDAL,Yes,0
+128,22,South 24 Parganas,19,Jaynagar (SC),5,Presidency,128,Basanti,SHYAMAL MONDAL,PRATIMA MONDAL,No,0
+129,22,South 24 Parganas,19,Jaynagar (SC),5,Presidency,129,Kultali,Ganesh Chandra Mondal,PRATIMA MONDAL,No,0
+130,22,South 24 Parganas,20,Mathurapur (SC),5,Presidency,130,Patharpratima,SAMIR KUMAR JANA,BAPI HALDAR,No,0
+131,22,South 24 Parganas,20,Mathurapur (SC),5,Presidency,131,Kakdwip,MANTURAM PAKHIRA,BAPI HALDAR,No,0
+132,22,South 24 Parganas,20,Mathurapur (SC),5,Presidency,132,Sagar,BANKIM CHANDRA HAZRA,BAPI HALDAR,No,0
+133,22,South 24 Parganas,20,Mathurapur (SC),5,Presidency,133,Kulpi,JOGARANJAN HALDER,BAPI HALDAR,No,0
+134,22,South 24 Parganas,20,Mathurapur (SC),5,Presidency,134,Raidighi,ALOKE JALDATA,BAPI HALDAR,No,0
+135,22,South 24 Parganas,20,Mathurapur (SC),5,Presidency,135,Mandirbazar,JOYDEB HALDER,BAPI HALDAR,No,0
+136,22,South 24 Parganas,19,Jaynagar (SC),5,Presidency,136,Joynagar,BISWANATH DAS,PRATIMA MONDAL,No,0
+137,22,South 24 Parganas,22,Jadavpur,5,Presidency,137,Baruipur Purba,BIVAS SARDAR (VOBO),SAYANI GHOSH,No,0
+138,22,South 24 Parganas,19,Jaynagar (SC),5,Presidency,138,Canning Paschim,Paresh Ram Das,PRATIMA MONDAL,No,0
+139,22,South 24 Parganas,19,Jaynagar (SC),5,Presidency,139,Canning Purba,SAOKAT MOLLA,PRATIMA MONDAL,No,0
+140,22,South 24 Parganas,22,Jadavpur,5,Presidency,140,Baruipur Paschim,BIMAN BANERJEE,SAYANI GHOSH,No,0
+141,22,South 24 Parganas,19,Jaynagar (SC),5,Presidency,141,Magrahat Purba,NAMITA SAHA,PRATIMA MONDAL,No,0
+142,22,South 24 Parganas,20,Mathurapur (SC),5,Presidency,142,Magrahat Paschim,GIAS UDDIN MOLLA,BAPI HALDAR,No,0
+143,22,South 24 Parganas,21,Diamond harbour,5,Presidency,143,Diamond Harbour,PANNALAL HALDER,ABHISHEK BANERJEE,No,0
+144,22,South 24 Parganas,21,Diamond harbour,5,Presidency,144,Falta,SANKAR KUMAR NASKAR,ABHISHEK BANERJEE,No,0
+145,22,South 24 Parganas,21,Diamond harbour,5,Presidency,145,Satgachhia,MOHAN CHANDRA NASKAR,ABHISHEK BANERJEE,No,0
+146,22,South 24 Parganas,21,Diamond harbour,5,Presidency,146,Bishnupur,DILIP MONDAL,ABHISHEK BANERJEE,No,0
+147,22,South 24 Parganas,22,Jadavpur,5,Presidency,147,Sonarpur Dakshin,ARUNDHUTI MAITRA (LOVELY),SAYANI GHOSH,No,0
+148,22,South 24 Parganas,22,Jadavpur,5,Presidency,148,Bhangar,MD. NAWSAD SIDDIQUE,SAYANI GHOSH,No,0
+149,22,South 24 Parganas,23,Kolkata Dakshin,5,Presidency,149,Kasba,AHMED JAVED KHAN,MALA ROY,No,0
+150,22,South 24 Parganas,22,Jadavpur,5,Presidency,150,Jadavpur,DEBABRATA MAJUMDAR (MALAY),SAYANI GHOSH,No,0
+151,22,South 24 Parganas,22,Jadavpur,5,Presidency,151,Sonarpur Uttar,FIRDOUSI BEGUM,SAYANI GHOSH,No,0
+152,22,South 24 Parganas,22,Jadavpur,5,Presidency,152,Tollyganj,AROOP BISWAS,SAYANI GHOSH,No,0
+153,22,South 24 Parganas,23,Kolkata Dakshin,5,Presidency,153,Behala Purba,Ratna Chatterjee,MALA ROY,No,0
+154,22,South 24 Parganas,23,Kolkata Dakshin,5,Presidency,154,Behala Paschim,PARTHA CHATTERJEE,MALA ROY,No,0
+155,22,South 24 Parganas,21,Diamond harbour,5,Presidency,155,Maheshtala,DULAL CHANDRA DAS,ABHISHEK BANERJEE,No,0
+156,22,South 24 Parganas,21,Diamond harbour,5,Presidency,156,Budge Budge,ASHOK KUMAR DEB,ABHISHEK BANERJEE,No,0
+157,22,South 24 Parganas,21,Diamond harbour,5,Presidency,157,Metiaburuz,ABDUL KHALEQUE MOLLA,ABHISHEK BANERJEE,No,0
+158,12,Kolkata Corporation,23,Kolkata Dakshin,5,Presidency,158,Kolkata Port,Firhad Hakim,MALA ROY,No,0
+159,12,Kolkata Corporation,23,Kolkata Dakshin,5,Presidency,159,Bhabanipur,Sobhandeb Chattopadhyay,MALA ROY,Yes,0
+160,12,Kolkata Corporation,23,Kolkata Dakshin,5,Presidency,160,Rashbehari,DEBASISH KUMAR,MALA ROY,No,0
+161,12,Kolkata Corporation,23,Kolkata Dakshin,5,Presidency,161,Ballygunge,Subrata Mukherjee,MALA ROY,Yes,0
+162,12,Kolkata Corporation,24,Kolkata Uttar,5,Presidency,162,Chowrangee,BANDYOPADHYAY NAYNA,BANDYOPADHYAY SUDIP,No,0
+163,12,Kolkata Corporation,24,Kolkata Uttar,5,Presidency,163,Entally,Swarna Kamal Saha,BANDYOPADHYAY SUDIP,No,0
+164,12,Kolkata Corporation,24,Kolkata Uttar,5,Presidency,164,Beleghata,PARESH PAUL,BANDYOPADHYAY SUDIP,No,0
+165,12,Kolkata Corporation,24,Kolkata Uttar,5,Presidency,165,Jorasanko,VIVEK GUPTA,TAPAS ROY,No,0
+166,12,Kolkata Corporation,24,Kolkata Uttar,5,Presidency,166,Shyampukur,Dr. SHASHI PANJA,TAPAS ROY,No,0
+167,12,Kolkata Corporation,24,Kolkata Uttar,5,Presidency,167,Maniktola,SUPTI PANDEY,BANDYOPADHYAY SUDIP,Yes,0
+168,12,Kolkata Corporation,24,Kolkata Uttar,5,Presidency,168,Kashipur-Belgachhia,Atin Ghosh,BANDYOPADHYAY SUDIP,No,0
+169,8,Howrah,25,Howrah,5,Presidency,169,Bally,RANA CHATTERJEE,PRASUN BANERJEE,No,0
+170,8,Howrah,25,Howrah,5,Presidency,170,Howrah Uttar,GAUTAM CHOWDHURI,PRASUN BANERJEE,No,0
+171,8,Howrah,25,Howrah,5,Presidency,171,Howrah Madhya,"Arup Roy, S/o Late Prabhat Roy",PRASUN BANERJEE,No,0
+172,8,Howrah,25,Howrah,5,Presidency,172,Shibpur,Manoj Tiwary,PRASUN BANERJEE,No,0
+173,8,Howrah,25,Howrah,5,Presidency,173,Howrah Dakshin,NANDITA CHOWDHURY,PRASUN BANERJEE,No,0
+174,8,Howrah,25,Howrah,5,Presidency,174,Sankrail,PRIYA PAUL,PRASUN BANERJEE,No,0
+175,8,Howrah,25,Howrah,5,Presidency,175,Panchla,GULSAN MULLICK,PRASUN BANERJEE,No,0
+176,8,Howrah,26,Uluberia,5,Presidency,176,Uluberia Purba,BIDESH RANJAN BOSE,SAJDA AHMED,No,0
+177,8,Howrah,26,Uluberia,5,Presidency,177,Uluberia Uttar,Dr. Nirmal Maji,SAJDA AHMED,No,0
+178,8,Howrah,26,Uluberia,5,Presidency,178,Uluberia Dakshin,PULAK ROY,SAJDA AHMED,No,0
+179,8,Howrah,26,Uluberia,5,Presidency,179,Shyampur,KALIPADA MANDAL,SAJDA AHMED,No,0
+180,8,Howrah,26,Uluberia,5,Presidency,180,Bagnan,Arunava Sen (Raja),SAJDA AHMED,No,0
+181,8,Howrah,26,Uluberia,5,Presidency,181,Amta,SUKANTA KUMAR PAUL,SAJDA AHMED,No,0
+182,8,Howrah,26,Uluberia,5,Presidency,182,Udaynarayanpur,SAMIR KUMAR PANJA,SAJDA AHMED,No,0
+183,8,Howrah,27,Srerampur,5,Presidency,183,Jagatballavpur,SITANATH GHOSH,KALYAN BANERJEE,No,0
+184,8,Howrah,27,Srerampur,5,Presidency,184,Domjur,KALYAN GHOSH,KALYAN BANERJEE,No,0
+185,7,Hooghly,27,Srerampur,1,Burdwan,185,Uttarpara,KANCHAN MULLICK,KALYAN BANERJEE,No,0
+186,7,Hooghly,27,Srerampur,1,Burdwan,186,Sreerampur,DR. SUDIPTO ROY,KALYAN BANERJEE,No,0
+187,7,Hooghly,27,Srerampur,1,Burdwan,187,Champdani,ARINDAM GUIN (BUBAI),KALYAN BANERJEE,No,0
+188,7,Hooghly,28,Hooghly,1,Burdwan,188,Singur,BECHARAM MANNA,RACHNA BANERJEE,No,0
+189,7,Hooghly,28,Hooghly,1,Burdwan,189,Chandannagar,INDRANIL SEN,RACHNA BANERJEE,No,0
+190,7,Hooghly,28,Hooghly,1,Burdwan,190,Chunchura,Asit Mazumder (Tapan),LOCKET CHATTERJEE,No,0
+191,7,Hooghly,28,Hooghly,1,Burdwan,191,Balagarh,MANORANJAN BAPARI,LOCKET CHATTERJEE,No,0
+192,7,Hooghly,28,Hooghly,1,Burdwan,192,Pandua,Dr. Ratna De Nag,RACHNA BANERJEE,No,0
+193,7,Hooghly,28,Hooghly,1,Burdwan,193,Saptagram,TAPAN DASGUPTA,LOCKET CHATTERJEE,No,0
+194,7,Hooghly,27,Srerampur,1,Burdwan,194,Chanditala,SWATI KHANDOKER,KALYAN BANERJEE,No,0
+195,7,Hooghly,27,Srerampur,1,Burdwan,195,Jangipara,SNEHASIS CHAKRABORTY,KALYAN BANERJEE,No,0
+196,7,Hooghly,29,Arambagh (SC),1,Burdwan,196,Haripal,Dr. Karabi Manna,BAG MITALI,No,0
+197,7,Hooghly,28,Hooghly,1,Burdwan,197,Dhanekhali,ASIMA PATRA,RACHNA BANERJEE,No,0
+198,7,Hooghly,29,Arambagh (SC),1,Burdwan,198,Tarakeswar,RAMENDU SINHARAY,BAG MITALI,No,0
+199,7,Hooghly,29,Arambagh (SC),1,Burdwan,199,Pursurah,BIMAN GHOSH,ARUP KANTI DIGAR,No,0
+200,7,Hooghly,29,Arambagh (SC),1,Burdwan,200,Arambag,MADHUSUDAN BAG,BAG MITALI,No,0
+201,7,Hooghly,29,Arambagh (SC),1,Burdwan,201,Goghat,BISWANATH KARAK,ARUP KANTI DIGAR,No,0
+202,7,Hooghly,29,Arambagh (SC),1,Burdwan,202,Khanakul,SUSANTA GHOSH,ARUP KANTI DIGAR,No,0
+203,20,Purbo Medinipur,30,Tamluk,4,Medinipur,203,Tamluk,Saumen Kumar Mahapatra,ABHIJIT GANGOPADHYAY,No,0
+204,20,Purbo Medinipur,30,Tamluk,4,Medinipur,204,Panskura Purba,Biplab Roy Chowdhury,ABHIJIT GANGOPADHYAY,No,0
+205,20,Purbo Medinipur,32,Ghatal,4,Medinipur,205,Panskura Paschim,PHIROJA BIBI,DR. HIRANMOY CHATTOPADHYAYA,No,0
+206,20,Purbo Medinipur,30,Tamluk,4,Medinipur,206,Moyna,Ashoke Dinda,ABHIJIT GANGOPADHYAY,No,0
+207,20,Purbo Medinipur,30,Tamluk,4,Medinipur,207,Nandakumar,SUKUMAR DE,ABHIJIT GANGOPADHYAY,No,0
+208,20,Purbo Medinipur,30,Tamluk,4,Medinipur,208,Mahishadal,TILAK KUMAR CHAKRABORTY,ABHIJIT GANGOPADHYAY,No,0
+209,20,Purbo Medinipur,30,Tamluk,4,Medinipur,209,Haldia,Tapasi Mondal,ABHIJIT GANGOPADHYAY,No,0
+210,20,Purbo Medinipur,30,Tamluk,4,Medinipur,210,Nandigram,ADHIKARI SUVENDU,ABHIJIT GANGOPADHYAY,No,0
+211,20,Purbo Medinipur,31,Kanthi,4,Medinipur,211,Chandipur,Soham Chakraborty,ADHIKARI SOUMENDU,No,0
+212,20,Purbo Medinipur,31,Kanthi,4,Medinipur,212,Patashpur,UTTAM BARIK,UTTAM BARIK SON OF LATE BIRENDRA BARIK,No,0
+213,20,Purbo Medinipur,31,Kanthi,4,Medinipur,213,Kanthi Uttar,SUMITA SINHA,ADHIKARI SOUMENDU,No,0
+214,20,Purbo Medinipur,31,Kanthi,4,Medinipur,214,Bhagabanpur,RABINDRANATH MAITY,ADHIKARI SOUMENDU,No,0
+215,20,Purbo Medinipur,31,Kanthi,4,Medinipur,215,Khejuri,SANTANU PRAMANIK,ADHIKARI SOUMENDU,No,0
+216,20,Purbo Medinipur,31,Kanthi,4,Medinipur,216,Kanthi Dakshin,ARUP KUMAR DAS,ADHIKARI SOUMENDU,No,0
+217,20,Purbo Medinipur,31,Kanthi,4,Medinipur,217,Ramnagar,AKHIL GIRI,ADHIKARI SOUMENDU,No,0
+218,20,Purbo Medinipur,34,Medinipur,4,Medinipur,218,Egra,TARUN KUMAR MAITY,AGNIMITRA PAUL,No,0
+219,18,Paschim Medinipur,34,Medinipur,4,Medinipur,219,Dantan,BIKRAM CHANDRA PRADHAN,JUNE MALIAH,No,0
+220,10,Jhargram,33,Jhargram (ST),4,Medinipur,220,Nayagram,DULAL MURMU,KALIPADA SAREN (KHERWAL),No,0
+221,10,Jhargram,33,Jhargram (ST),4,Medinipur,221,Gopiballavpur,Dr. Khagendra Nath Mahata,KALIPADA SAREN (KHERWAL),No,0
+222,10,Jhargram,33,Jhargram (ST),4,Medinipur,222,Jhargram,BIRBAHA HANSDA,KALIPADA SAREN (KHERWAL),No,0
+223,18,Paschim Medinipur,34,Medinipur,4,Medinipur,223,Keshiary,PARESH MURMU,JUNE MALIAH,No,0
+224,18,Paschim Medinipur,34,Medinipur,4,Medinipur,224,Kharagpur Sadar,HIRANMOY CHATTOPADHYAYA,AGNIMITRA PAUL,No,0
+225,18,Paschim Medinipur,34,Medinipur,4,Medinipur,225,Narayangarh,ATTA SURJA KANTA,JUNE MALIAH,No,0
+226,18,Paschim Medinipur,32,Ghatal,4,Medinipur,226,Sabang,MANAS RANJAN BHUNIA,ADHIKARI DEEPAK (DEV),No,0
+227,18,Paschim Medinipur,32,Ghatal,4,Medinipur,227,Pingla,AJIT MAITY,ADHIKARI DEEPAK (DEV),No,0
+228,18,Paschim Medinipur,34,Medinipur,4,Medinipur,228,Kharagpur,DINEN ROY,JUNE MALIAH,No,0
+229,18,Paschim Medinipur,32,Ghatal,4,Medinipur,229,Debra,HUMAYUN KABIR,ADHIKARI DEEPAK (DEV),No,0
+230,18,Paschim Medinipur,32,Ghatal,4,Medinipur,230,Daspur,MAMATA BHUNIA,ADHIKARI DEEPAK (DEV),No,0
+231,18,Paschim Medinipur,32,Ghatal,4,Medinipur,231,Ghatal,SITAL KAPAT,ADHIKARI DEEPAK (DEV),No,0
+232,18,Paschim Medinipur,29,Arambagh (SC),4,Medinipur,232,Chandrakona,ARUP DHARA,BAG MITALI,No,0
+233,18,Paschim Medinipur,33,Jhargram (ST),4,Medinipur,233,Garbeta,Uttara Singha (Hazra),KALIPADA SAREN (KHERWAL),No,0
+234,18,Paschim Medinipur,33,Jhargram (ST),4,Medinipur,234,Salboni,Srikanta Mahata,KALIPADA SAREN (KHERWAL),No,0
+235,18,Paschim Medinipur,32,Ghatal,4,Medinipur,235,Keshpur,Seuli Saha,ADHIKARI DEEPAK (DEV),No,0
+236,18,Paschim Medinipur,34,Medinipur,4,Medinipur,236,Medinipur,SUJOY HAZRA,JUNE MALIAH,Yes,0
+237,10,Jhargram,33,Jhargram (ST),4,Medinipur,237,Binpur,DEBNATH HANSDA,KALIPADA SAREN (KHERWAL),No,0
+238,21,Purulia,33,Jhargram (ST),4,Medinipur,238,Bandwan,RAJIB LOCHAN SAREN,KALIPADA SAREN (KHERWAL),No,0
+239,21,Purulia,35,Purulia,4,Medinipur,239,Balarampur,BANESWAR MAHATO,SHANTIRAM MAHATO,No,0
+240,21,Purulia,35,Purulia,4,Medinipur,240,Baghmundi,Sushanta Mahato,JYOTIRMAY SINGH MAHATO,No,0
+241,21,Purulia,35,Purulia,4,Medinipur,241,Joypur,Nara Hari Mahato,SHANTIRAM MAHATO,No,0
+242,21,Purulia,35,Purulia,4,Medinipur,242,Purulia,Sudip Kumar Mukherjee,JYOTIRMAY SINGH MAHATO,No,0
+243,21,Purulia,35,Purulia,4,Medinipur,243,Manbazar,SANDHYARANI TUDU,SHANTIRAM MAHATO,No,0
+244,21,Purulia,35,Purulia,4,Medinipur,244,Kashipur,KAMALAKANTA HANSDA,SHANTIRAM MAHATO,No,0
+245,21,Purulia,35,Purulia,4,Medinipur,245,Para,NADIAR CHAND BOURI,JYOTIRMAY SINGH MAHATO,No,0
+246,21,Purulia,36,Bankura,4,Medinipur,246,Raghunathpur,Vivekananda Bauri,ARUP CHAKRABORTY,No,0
+247,2,Bankura,36,Bankura,4,Medinipur,247,Saltora,BAURI CHANDANA,ARUP CHAKRABORTY,No,0
+248,2,Bankura,36,Bankura,4,Medinipur,248,Chhatna,SATYANARAYAN MUKHOPADHYAY,ARUP CHAKRABORTY,No,0
+249,2,Bankura,36,Bankura,4,Medinipur,249,Ranibandh,Jyotsna Mandi,ARUP CHAKRABORTY,No,0
+250,2,Bankura,36,Bankura,4,Medinipur,250,Raipur,MRITYUNJOY MURMU,ARUP CHAKRABORTY,No,0
+251,2,Bankura,36,Bankura,4,Medinipur,251,Taldangra,FALGUNI SINGHABABU,ARUP CHAKRABORTY,Yes,0
+252,2,Bankura,36,Bankura,4,Medinipur,252,Bankura,NILADRI SEKHAR DANA,DR. SUBHAS SARKAR,No,0
+253,2,Bankura,37,Bishnupur (SC),4,Medinipur,253,Barjora,ALOK MUKHERJEE,KHAN SAUMITRA,No,0
+254,2,Bankura,37,Bishnupur (SC),4,Medinipur,254,Onda,AMARNATH SHAKHA,KHAN SAUMITRA,No,0
+255,2,Bankura,37,Bishnupur (SC),4,Medinipur,255,Bishnupure,TANMAY GHOSH (BUMBA),KHAN SAUMITRA,No,0
+256,2,Bankura,37,Bishnupur (SC),4,Medinipur,256,Katulpur,HARAKALI PROTIHER,KHAN SAUMITRA,No,0
+257,2,Bankura,37,Bishnupur (SC),4,Medinipur,257,Indus,NIRMAL KUMAR DHARA,SUJATA MONDAL,No,0
+258,2,Bankura,37,Bishnupur (SC),4,Medinipur,258,Sonamukhi,DIBAKAR GHARAMI,KHAN SAUMITRA,No,0
+259,19,Purbo Bardhaman,37,Bishnupur (SC),1,Burdwan,259,Khandaghosh,NABIN CHANDRA BAG,SUJATA MONDAL,No,0
+260,19,Purbo Bardhaman,39,Bardhaman-Durgapur,1,Burdwan,260,Burdwan Dakshin,KHOKAN DAS,AZAD KIRTI JHA,No,0
+261,19,Purbo Bardhaman,38,Bardhaman Purba (SC),1,Burdwan,261,Raina,Shampa Dhara,DR. SHARMILA SARKAR,No,0
+262,19,Purbo Bardhaman,38,Bardhaman Purba (SC),1,Burdwan,262,Jamalpur,ALOK KUMAR MAJHI,DR. SHARMILA SARKAR,No,0
+263,19,Purbo Bardhaman,39,Bardhaman-Durgapur,1,Burdwan,263,Monteswar,CHOWDHURY SIDDIQULLAH,AZAD KIRTI JHA,No,0
+264,19,Purbo Bardhaman,38,Bardhaman Purba (SC),1,Burdwan,264,Kalna,DEBOPRASAD BAG (POLTU),DR. SHARMILA SARKAR,No,0
+265,19,Purbo Bardhaman,38,Bardhaman Purba (SC),1,Burdwan,265,Memari,MADHUSUDAN BHATTACHARYA,DR. SHARMILA SARKAR,No,0
+266,19,Purbo Bardhaman,39,Bardhaman-Durgapur,1,Burdwan,266,Burdwan Uttar,NISITH KUMAR MALIK,AZAD KIRTI JHA,No,0
+267,19,Purbo Bardhaman,39,Bardhaman-Durgapur,1,Burdwan,267,Bhatar,ADHIKARI MANGOBINDA,AZAD KIRTI JHA,No,0
+268,19,Purbo Bardhaman,38,Bardhaman Purba (SC),1,Burdwan,268,Purbasthali Dakshin,SWAPAN DEBNATH,DR. SHARMILA SARKAR,No,0
+269,19,Purbo Bardhaman,38,Bardhaman Purba (SC),1,Burdwan,269,Purbasthali Uttar,TAPAN CHATTERJEE,DR. SHARMILA SARKAR,No,0
+270,19,Purbo Bardhaman,38,Bardhaman Purba (SC),1,Burdwan,270,Katwa,Rabindranath Chatterjee,DR. SHARMILA SARKAR,No,0
+271,19,Purbo Bardhaman,41,Bolpur (SC),1,Burdwan,271,Ketugram,Sekh Sahonawez,ASIT KUMAR MAL,No,0
+272,19,Purbo Bardhaman,41,Bolpur (SC),1,Burdwan,272,Mongalkote,Apurba Chowdhury (Achal),ASIT KUMAR MAL,No,0
+273,19,Purbo Bardhaman,41,Bolpur (SC),1,Burdwan,273,Ausgram,ABHEDANANDA THANDER,ASIT KUMAR MAL,No,0
+274,19,Purbo Bardhaman,39,Bardhaman-Durgapur,1,Burdwan,274,Galsi,NEPAL GHORUI,AZAD KIRTI JHA,No,0
+275,17,Paschim Bardhaman,40,Asansol,1,Burdwan,275,Pandabeswar,NARENDRANATH CHAKRABORTY,SHATRUGHAN PRASAD SINHA,No,0
+276,17,Paschim Bardhaman,39,Bardhaman-Durgapur,1,Burdwan,276,Durgapur Purba,PRADIP MAZUMDAR,AZAD KIRTI JHA,No,0
+277,17,Paschim Bardhaman,39,Bardhaman-Durgapur,1,Burdwan,277,Durgapur Paschim,LAKSHMAN CHANDRA GHORUI,DILIP GHOSH,No,0
+278,17,Paschim Bardhaman,40,Asansol,1,Burdwan,278,Raniganj,TAPAS BANERJEE,SHATRUGHAN PRASAD SINHA,No,0
+279,17,Paschim Bardhaman,40,Asansol,1,Burdwan,279,Jamuria,HARERAM SINGH,SHATRUGHAN PRASAD SINHA,No,0
+280,17,Paschim Bardhaman,40,Asansol,1,Burdwan,280,Asansol Dakshin,AGNIMITRA PAUL,S S AHLUWALIA,No,0
+281,17,Paschim Bardhaman,40,Asansol,1,Burdwan,281,Asansol Uttar,Ghatak Moloy,SHATRUGHAN PRASAD SINHA,No,0
+282,17,Paschim Bardhaman,40,Asansol,1,Burdwan,282,Kulti,AJAY KUMAR PODDAR,S S AHLUWALIA,No,0
+283,17,Paschim Bardhaman,40,Asansol,1,Burdwan,283,Barabani,BIDHAN UPADHYAY,SHATRUGHAN PRASAD SINHA,No,0
+284,3,Birbhum,42,Birbhum,1,Burdwan,284,Dubrajpur,Anup Kumar Saha,SATABDI ROY,No,0
+285,3,Birbhum,42,Birbhum,1,Burdwan,285,Suri,BIKASH ROYCHOUDHURY,SATABDI ROY,No,0
+286,3,Birbhum,41,Bolpur (SC),1,Burdwan,286,Bolpur,SINHA CHANDRANATH,ASIT KUMAR MAL,No,0
+287,3,Birbhum,41,Bolpur (SC),1,Burdwan,287,Nanoor,BIDHAN CHANDRA MAJHI,ASIT KUMAR MAL,No,0
+288,3,Birbhum,41,Bolpur (SC),1,Burdwan,288,Labhpur,ABHIJIT SINHA (RANA),ASIT KUMAR MAL,No,0
+289,3,Birbhum,42,Birbhum,1,Burdwan,289,Sainthia,NILABATI SAHA,SATABDI ROY,No,0
+290,3,Birbhum,41,Bolpur (SC),1,Burdwan,290,Mayureswar,ABHIJIT ROY,ASIT KUMAR MAL,No,0
+291,3,Birbhum,42,Birbhum,1,Burdwan,291,Rampurhat,ASISH BANERJEE,SATABDI ROY,No,0
+292,3,Birbhum,42,Birbhum,1,Burdwan,292,Hansan,Dr. ASOK KUMAR CHATTOPADHYAY,SATABDI ROY,No,0
+293,3,Birbhum,42,Birbhum,1,Burdwan,293,Nalhati,RAJENDRA PRASAD SINGH (RAJU SINGH),SATABDI ROY,No,0
+294,3,Birbhum,42,Birbhum,1,Burdwan,294,Murarai,DR MOSARRAF HOSSAIN,SATABDI ROY,No,0
