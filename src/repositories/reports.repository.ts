@@ -14,7 +14,11 @@ import { BaseRepository } from './base.repository';
 
 export class ReportsRepository extends BaseRepository implements IReportsRepository {
   
-  async getProgressReport(filters: IProgressReportFilters, agencyFilter?: { condition: string; params: any[] }): Promise<IProgressReport> {
+  async getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport> {
+    return this.getProgressReport(filters);
+  }
+
+  async getProgressReport(filters: IPerformanceReportFilters, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
     try {
       const { report_level = 'ac', report_days, type = 'performance', level = 'ac', custom_date, custom_date_end, ac_code, agency_id, is_ppm_user } = filters;
 
@@ -164,19 +168,9 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     }
   }
 
-<<<<<<< HEAD
-  private async getACLevelProgressReport(baseConditions: string, acSample: number, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IProgressReport> {
-=======
-  private async getACLevelPerformanceReport(baseConditions: string, acSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
->>>>>>> 6a4558601abf312bb3743439c658ef8f0ed89cb1
+  private async getACLevelProgressReport(baseConditions: string, acSample: number, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
     // Build the comprehensive AC-level query from MD documentation
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
-    
-    // Build agency filter for main query
-    let agencyFilter = '';
-    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
-      agencyFilter = ` AND ma.agency_id = ${agency_id}`;
-    }
     
     const query = `
       SELECT 
@@ -256,11 +250,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         WHERE ${baseConditions} AND i.ac_code != 0 AND i.ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})
         ${acFilter}
-<<<<<<< HEAD
         ${agencyFilter?.condition || ''}
-=======
-        ${agencyFilter}
->>>>>>> 6a4558601abf312bb3743439c658ef8f0ed89cb1
         GROUP BY i.ac_code, ma.ac_name, ma.district_name, ma.pc_name, ma.sc, ma.muslim
         ORDER BY i.ac_code ASC 
       ) record_table
@@ -524,18 +514,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
   }
 
   // Quality Report Methods
-<<<<<<< HEAD
-  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IProgressReport> {
-=======
-  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
->>>>>>> 6a4558601abf312bb3743439c658ef8f0ed89cb1
+  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
-    
-    // Build agency filter for main query
-    let agencyFilter = '';
-    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
-      agencyFilter = ` AND ma.agency_id = ${agency_id}`;
-    }
     
     const query = `
       SELECT 
@@ -579,11 +559,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         WHERE ${baseConditions} AND i.ac_code != 0 AND i.ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})
         ${acFilter}
-<<<<<<< HEAD
         ${agencyFilter?.condition || ''}
-=======
-        ${agencyFilter}
->>>>>>> 6a4558601abf312bb3743439c658ef8f0ed89cb1
         GROUP BY i.ac_code, ma.ac_name, ma.district_name, ma.pc_name
         ORDER BY i.ac_code ASC 
       ) record_table
@@ -592,13 +568,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       ORDER BY record_table.ac_code
     `;
 
-<<<<<<< HEAD
     const results = await executeAnalyticsQuery(query, agencyFilter?.params || []);
-    const summary = await this.getProgressReportSummary(baseConditions, acSample);
-=======
-    const results = await executeAnalyticsQuery(query);
     const summary = await this.getPerformanceReportSummary(baseConditions, acSample);
->>>>>>> 6a4558601abf312bb3743439c658ef8f0ed89cb1
 
     return {
       summary,

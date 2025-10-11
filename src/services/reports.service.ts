@@ -20,7 +20,18 @@ export class ReportsService extends BaseService implements IReportsService {
     this.reportsRepository = new ReportsRepository();
   }
 
-  async getProgressReport(filters: IProgressReportFilters, agencyFilter?: { condition: string; params: any[] }): Promise<IProgressReport> {
+  async getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport> {
+    try {
+      this.logInfo('ReportsService: Getting performance report', { filters });
+      const performanceReport = await this.reportsRepository.getPerformanceReport(filters);
+      this.logInfo('ReportsService: Performance report retrieved successfully');
+      return performanceReport;
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting performance report:');
+    }
+  }
+
+  async getProgressReport(filters: IPerformanceReportFilters, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
     try {
       this.logInfo('ReportsService: Getting progress report', { filters, agencyFilter: agencyFilter?.condition });
       const progressReport = await this.reportsRepository.getProgressReport(filters, agencyFilter);

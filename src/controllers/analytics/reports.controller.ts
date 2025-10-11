@@ -3,7 +3,7 @@ import { AuthenticatedRequest } from '@/types';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 import { ReportsService } from '@/services/reports.service';
-import { IProgressReportFilters, IACDropdownItem } from '@/interfaces/reports.interfaces';
+import { IPerformanceReportFilters, IACDropdownItem } from '@/interfaces/reports.interfaces';
 import { AgencyFilterService } from '@/services/agency-filter.service';
 
 const reportsService = new ReportsService();
@@ -249,7 +249,7 @@ export const getPerformanceReport = async (req: AuthenticatedRequest, res: Respo
     const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
     const userAgencyId = req.user?.agency || null;
 
-    const filters: IProgressReportFilters = {
+    const filters: IPerformanceReportFilters = {
       report_days: req.query.report_days as string,
       type: req.query.type as string,
       level: req.query.level as string,
