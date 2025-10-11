@@ -14,9 +14,11 @@ import {
   IQCUserCreateResult,
   IQCAssignmentDropdownOptions,
   IQCAssignment,
-  IQCAssignmentResult
+  IQCAssignmentResult,
+  IQCUserVerifyRequest,
+  IQCUserVerifyResult
 } from '@/interfaces/dataquality/qc-user-registration.interfaces';
-import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate, executeAnalyticsInsert } from '@/database/analytics';
+import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate, executeAnalyticsInsert, executeAnalyticsQueryNonPrepared } from '@/database/analytics';
 import { BaseRepository } from '../base.repository';
 
 export class QCUserRegistrationRepository extends BaseRepository implements IQCUserRegistrationRepository {
@@ -27,8 +29,11 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
       const whereConditions: string[] = [];
       const queryParams: any[] = [];
 
-      // Default filter: only active users (status = 1)
-      whereConditions.push('qu.status = 1');
+      // Only add default status filter if no status is explicitly provided
+      if (filters?.status === undefined) {
+        whereConditions.push('qu.status = ?');
+        queryParams.push(1); // Default to active users
+      }
       
       // Apply filters if provided
       if (filters?.qc_id) {
@@ -68,7 +73,13 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
 
       const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
 
-      // Main query to get QC users with AC assignments
+      // Get pagination parameters
+      const page = filters?.page || 1;
+      const limit = filters?.limit || 20;
+      const offset = (page - 1) * limit;
+
+      // Main query to get QC users WITHOUT assignments (with pagination)
+      // Fetching assignments separately to avoid MySQL prepared statement issues
       const mainQuery = `
         SELECT 
           qu.id,
@@ -83,21 +94,53 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
           qu.clientaudiocheck,
           qu.created_at,
           qu.updated_at,
-          qa.agency_name,
-          GROUP_CONCAT(DISTINCT CONCAT(quai.ac_code, ':', quai.interviewer_id) SEPARATOR ',') as assigned_ac_interviewers,
-          COUNT(DISTINCT quai.ac_code) as assigned_ac_count
+          qa.agency_name
         FROM qc_user qu
         LEFT JOIN qc_agency qa ON qu.agency_id = qa.id
-        LEFT JOIN qc_user_ac_interviewer quai ON qu.qc_id = quai.qc_user_id AND quai.status = 1
         ${whereClause}
-        GROUP BY qu.id, qu.qc_id, qu.name, qu.mobile_number, qu.audio, qu.gps, qu.tele, qu.agency_id, qu.status, qu.clientaudiocheck, qu.created_at, qu.updated_at, qa.agency_name
         ORDER BY qu.qc_id ASC
+        LIMIT ? OFFSET ?
       `;
 
-      const results = await executeAnalyticsQuery<any>(mainQuery, queryParams);
+      const finalParams = [...queryParams, limit, offset];
+      const results = await executeAnalyticsQueryNonPrepared<any>(mainQuery, finalParams);
+
+      // Get assignments for all retrieved QC users in a separate query
+      let assignmentsMap: Map<number, { assigned_ac_interviewers: string; assigned_ac_count: number }> = new Map();
+      
+      if (results.length > 0) {
+        const qcIds = results.map((r: any) => r.qc_id);
+        const placeholders = qcIds.map(() => '?').join(',');
+        
+        const assignmentsQuery = `
+          SELECT 
+            qc_user_id,
+            GROUP_CONCAT(DISTINCT CONCAT(ac_code, ':', interviewer_id) SEPARATOR ',') as assigned_ac_interviewers,
+            COUNT(DISTINCT ac_code) as assigned_ac_count
+          FROM qc_user_ac_interviewer
+          WHERE qc_user_id IN (${placeholders})
+          AND status = ?
+          GROUP BY qc_user_id
+        `;
+        
+        const assignmentsResults = await executeAnalyticsQuery<any>(assignmentsQuery, [...qcIds, 1]);
+        
+        assignmentsResults.forEach((row: any) => {
+          assignmentsMap.set(row.qc_user_id, {
+            assigned_ac_interviewers: row.assigned_ac_interviewers || '',
+            assigned_ac_count: row.assigned_ac_count || 0
+          });
+        });
+      }
 
       // Process the results to create QC users
       const qcUsers: IQCUser[] = results.map((row: any) => {
+        // Get assignments from map
+        const assignments = assignmentsMap.get(row.qc_id) || {
+          assigned_ac_interviewers: '',
+          assigned_ac_count: 0
+        };
+
         // Create access permissions object
         const accessPermissions = {
           audio_qc: row.audio === 1,
@@ -119,8 +162,8 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
           status: row.status === 1 ? 'Active' : 'Inactive',
           clientaudiocheck: row.clientaudiocheck || 0,
           access_permissions: accessPermissions,
-          assigned_ac_count: row.assigned_ac_count || 0,
-          assigned_ac_interviewers: row.assigned_ac_interviewers || '',
+          assigned_ac_count: assignments.assigned_ac_count,
+          assigned_ac_interviewers: assignments.assigned_ac_interviewers,
           created_at: row.created_at || '',
           updated_at: row.updated_at || ''
         };
@@ -132,8 +175,11 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
       const statisticsWhereConditions: string[] = [];
       const statisticsQueryParams: any[] = [];
 
-      // Default filter: only active users (status = 1)
-      statisticsWhereConditions.push('status = 1');
+      // Only add default status filter if no status is explicitly provided
+      if (filters?.status === undefined) {
+        statisticsWhereConditions.push('status = ?');
+        statisticsQueryParams.push(1); // Default to active users
+      }
       
       // Apply filters if provided (without table aliases)
       if (filters?.qc_id) {
@@ -197,12 +243,13 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
         rechecking_users: statisticsResult?.rechecking_users || 0
       };
 
-      // Create pagination info
+      // Calculate pagination info based on total count from statistics
+      const totalCount = statisticsResult?.total_users || 0;
       const pagination = {
-        total_count: qcUsers.length,
-        page_count: 1,
-        current_page: 1,
-        per_page: qcUsers.length
+        total_count: totalCount,
+        page_count: Math.ceil(totalCount / limit),
+        current_page: page,
+        per_page: limit
       };
 
       return {
@@ -219,7 +266,7 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
 
   async getQCUserById(qcUserId: number): Promise<IQCUser | null> {
     try {
-      // Get QC user by ID with AC assignments
+      // Get QC user by ID WITHOUT assignments (using 2-query approach)
       const query = `
         SELECT 
           qu.id,
@@ -234,14 +281,10 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
           qu.clientaudiocheck,
           qu.created_at,
           qu.updated_at,
-          qa.agency_name,
-          GROUP_CONCAT(DISTINCT CONCAT(quai.ac_code, ':', quai.interviewer_id) SEPARATOR ',') as assigned_ac_interviewers,
-          COUNT(DISTINCT quai.ac_code) as assigned_ac_count
+          qa.agency_name
         FROM qc_user qu
         LEFT JOIN qc_agency qa ON qu.agency_id = qa.id
-        LEFT JOIN qc_user_ac_interviewer quai ON qu.qc_id = quai.qc_user_id AND quai.status = 1
         WHERE qu.id = ?
-        GROUP BY qu.id, qu.qc_id, qu.name, qu.mobile_number, qu.audio, qu.gps, qu.tele, qu.agency_id, qu.status, qu.clientaudiocheck, qu.created_at, qu.updated_at, qa.agency_name
       `;
 
       const result = await executeAnalyticsQueryOne<any>(query, [qcUserId]);
@@ -249,6 +292,17 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
       if (!result) {
         return null;
       }
+
+      // Get assignments for this user in a separate query
+      const assignmentsQuery = `
+        SELECT 
+          GROUP_CONCAT(DISTINCT CONCAT(ac_code, ':', interviewer_id) SEPARATOR ',') as assigned_ac_interviewers,
+          COUNT(DISTINCT ac_code) as assigned_ac_count
+        FROM qc_user_ac_interviewer
+        WHERE qc_user_id = ? AND status = ?
+      `;
+      
+      const assignmentsResult = await executeAnalyticsQueryOne<any>(assignmentsQuery, [result.qc_id, 1]);
 
       // Create access permissions object
       const accessPermissions = {
@@ -271,8 +325,8 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
         status: result.status === 1 ? 'Active' : 'Inactive',
         clientaudiocheck: result.clientaudiocheck || 0,
         access_permissions: accessPermissions,
-        assigned_ac_count: result.assigned_ac_count || 0,
-        assigned_ac_interviewers: result.assigned_ac_interviewers || '',
+        assigned_ac_count: assignmentsResult?.assigned_ac_count || 0,
+        assigned_ac_interviewers: assignmentsResult?.assigned_ac_interviewers || '',
         created_at: result.created_at || '',
         updated_at: result.updated_at || ''
       };
@@ -636,6 +690,75 @@ export class QCUserRegistrationRepository extends BaseRepository implements IQCU
 
     } catch (error) {
       this.logError('assignACInterviewer', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Verify QC user by QC ID and mobile number combination
+   */
+  async verifyQCUser(verifyData: IQCUserVerifyRequest): Promise<IQCUserVerifyResult> {
+    try {
+      this.logInfo('verifyQCUser', 'Verifying QC user', { qc_id: verifyData.qc_id, mobile_number: verifyData.mobile_number });
+
+      // Query to verify QC user by qc_id and mobile_number
+      const verifyQuery = `
+        SELECT 
+          qu.id,
+          qu.qc_id,
+          qu.name,
+          qu.mobile_number,
+          qu.audio,
+          qu.gps,
+          qu.tele,
+          qu.agency_id,
+          qu.status,
+          qu.clientaudiocheck,
+          qu.created_at,
+          qu.updated_at
+        FROM qc_user qu
+        WHERE qu.qc_id = ? AND qu.mobile_number = ? AND qu.status = 1
+      `;
+
+      const result = await executeAnalyticsQueryOne<any>(verifyQuery, [verifyData.qc_id, verifyData.mobile_number]);
+
+      if (!result) {
+        return {
+          success: false,
+          message: 'Invalid QC ID and mobile number combination or user is inactive'
+        };
+      }
+
+      // Create access permissions object
+      const accessPermissions = {
+        audio_qc: result.audio === 1,
+        gps_qc: result.gps === 1,
+        tele_qc: result.tele === 1,
+        rechecking: result.clientaudiocheck === 1
+      };
+
+      this.logInfo('verifyQCUser', 'QC user verification successful', { 
+        qc_id: verifyData.qc_id, 
+        user_id: result.id,
+        name: result.name 
+      });
+
+      return {
+        success: true,
+        message: 'QC user verified successfully',
+        data: {
+          id: result.id,
+          qc_id: result.qc_id,
+          name: result.name || '',
+          mobile_number: result.mobile_number || '',
+          status: result.status === 1 ? 'Active' : 'Inactive',
+          access_permissions: accessPermissions,
+          agency_id: result.agency_id || 0
+        }
+      };
+
+    } catch (error) {
+      this.logError('verifyQCUser', error);
       throw error;
     }
   }

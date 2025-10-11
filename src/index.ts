@@ -38,6 +38,9 @@ import interviewAudioRoutes from '@/routes/fd/interviewaudio.routes';
 import dataqualityRoutes from '@/routes/dataquality/dataquality.routes';
 import psCoveredRoutes from '@/routes/ps-covered.routes';
 import debugRoutes from '@/routes/debug.routes';
+import qcAssignAcRoutes from '@/routes/qc-assign-ac.routes';
+import acDetailsRoutes from '@/routes/ac-details.routes';
+import instanceRoutes from '@/routes/instance.routes';
 
 /**
  * Create Express app
@@ -137,6 +140,9 @@ const startServer = async (): Promise<void> => {
     app.use('/api/fd/interviewaudio', interviewAudioRoutes); // Interview Audio - Audio QC Management
     app.use('/api', dataqualityRoutes); // Data Quality Analytics - QC User Registration and Management
     app.use('/api/ps-covered', psCoveredRoutes); // PRIMARY USED IN PMT DASHBOARD - PS Covered Reports
+    app.use('/api/capi', qcAssignAcRoutes); // QC APIs - Assign AC and Interview Statistics
+    app.use('/api/capi', acDetailsRoutes); // AC Details - AC list with QC statistics
+    app.use('/api/capi', instanceRoutes); // Instance - Survey Instance Data Management
     app.use('/api/debug', debugRoutes); // Debug routes for testing
     app.use('/', systemRoutes);
 

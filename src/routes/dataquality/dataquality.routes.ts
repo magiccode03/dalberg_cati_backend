@@ -9,7 +9,7 @@ import { validateQuery } from '@/middleware/validation';
 import { asyncHandler } from '@/utils/error-handler';
 import { getDataQuality } from '@/controllers/dataquality/dataquality.controller';
 import { getQCTeamRegistration, getQCTeamRegistrationById, createQCTeamRegistration, updateQCTeamRegistration } from '@/controllers/dataquality/qc-team-registration.controller';
-import { getQCUserRegistration, getQCUserById, updateQCUser, createQCUser, getQCAssignmentDropdownOptions, assignACInterviewer } from '@/controllers/dataquality/qc-user-registration.controller';
+import { getQCUserRegistration, getQCUserById, updateQCUser, createQCUser, getQCAssignmentDropdownOptions, assignACInterviewer, verifyQCUser } from '@/controllers/dataquality/qc-user-registration.controller';
 import { getQCUserProgress } from '@/controllers/dataquality/qc-user-progress.controller';
 import { getInterviewList } from '@/controllers/dataquality/interview-list.controller';
 import { getQCUserPendingData } from '@/controllers/dataquality/qc-user-pending-data.controller';
@@ -427,6 +427,116 @@ router.put(
   '/qc-user-registration/assignacinterviewer',
   requireAuthMiddleware,
   asyncHandler(assignACInterviewer)
+);
+
+/**
+ * @swagger
+ * /api/qc-user-registration/verify:
+ *   post:
+ *     summary: Verify QC user by QC ID and mobile number combination
+ *     description: |
+ *       Verifies a Quality Control (QC) user by validating the combination of QC ID and mobile number.
+ *       This endpoint is typically used for authentication or verification purposes.
+ *       
+ *       **Verification Logic:**
+ *       - Checks if the QC ID and mobile number combination exists
+ *       - Only returns active users (status = 1)
+ *       - Returns user details and access permissions if verification is successful
+ *       
+ *       **Use Cases:**
+ *       - QC user login verification
+ *       - Mobile app authentication
+ *       - Access control validation
+ *       - User identity confirmation
+ *     tags:
+ *       - QC User Registration
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - qc_id
+ *               - mobile_number
+ *             properties:
+ *               qc_id:
+ *                 type: integer
+ *                 description: QC user ID to verify
+ *                 example: 101
+ *               mobile_number:
+ *                 type: string
+ *                 description: Mobile number (exactly 10 digits)
+ *                 example: "9876543210"
+ *     responses:
+ *       200:
+ *         description: QC user verification result (success or failure)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     success:
+ *                       type: boolean
+ *                       example: true
+ *                     message:
+ *                       type: string
+ *                       example: "QC user verified successfully"
+ *                     data:
+ *                       type: object
+ *                       nullable: true
+ *                       description: User data (only present if verification successful)
+ *                       properties:
+ *                         id:
+ *                           type: number
+ *                           example: 1
+ *                         qc_id:
+ *                           type: number
+ *                           example: 101
+ *                         name:
+ *                           type: string
+ *                           example: "John Doe"
+ *                         mobile_number:
+ *                           type: string
+ *                           example: "9876543210"
+ *                         status:
+ *                           type: string
+ *                           example: "Active"
+ *                         access_permissions:
+ *                           type: object
+ *                           properties:
+ *                             audio_qc:
+ *                               type: boolean
+ *                               example: true
+ *                             gps_qc:
+ *                               type: boolean
+ *                               example: true
+ *                             tele_qc:
+ *                               type: boolean
+ *                               example: false
+ *                             rechecking:
+ *                               type: boolean
+ *                               example: false
+ *                         agency_id:
+ *                           type: number
+ *                           example: 1
+ *                 message:
+ *                   type: string
+ *                   example: "QC user verification completed"
+ *       400:
+ *         description: Bad request - Validation errors
+ *       500:
+ *         description: Server error
+ */
+router.post(
+  '/qc-user-registration/verify',
+  asyncHandler(verifyQCUser)
 );
 
 /**

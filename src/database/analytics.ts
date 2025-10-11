@@ -60,6 +60,23 @@ export const executeAnalyticsQuery = async <T = unknown>(
 };
 
 /**
+ * Execute a query using query() instead of execute() (non-prepared statement)
+ * Use this for queries that have issues with MySQL prepared statements
+ */
+export const executeAnalyticsQueryNonPrepared = async <T = unknown>(
+  query: string,
+  params: unknown[] = []
+): Promise<T[]> => {
+  try {
+    const [results] = await analyticsPool.query(query, params);
+    return results as T[];
+  } catch (error) {
+    logger.error('Analytics query (non-prepared) execution failed:', { query, params, error });
+    throw error;
+  }
+};
+
+/**
  * Execute a query and return the first result
  */
 export const executeAnalyticsQueryOne = async <T = unknown>(

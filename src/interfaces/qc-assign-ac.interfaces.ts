@@ -1,0 +1,100 @@
+/**
+ * QC Assign AC Interfaces
+ */
+
+/**
+ * QC Assign AC request interface
+ */
+export interface IQcAssignAcRequest {
+  qc_id: number;
+  ac_code: number;
+}
+
+/**
+ * QC Assign AC result interface
+ */
+export interface IQcAssignAcResult {
+  success: boolean;
+  message: string;
+  data?: {
+    qc_id: number;
+    ac_code: number;
+    assigned_count: number;
+    available_count: number;
+  };
+}
+
+/**
+ * QC User Interview Statistics item (per AC)
+ */
+export interface IQcUserInterviewStatisticsItem {
+  ac_code: number;
+  ac_name: string;
+  total_assigned: number;
+  total_pass: number;
+  total_fail: number;
+  total_pending: number;
+}
+
+/**
+ * QC User Interview Statistics response
+ */
+export interface IQcUserInterviewStatistics {
+  qc_id: number;
+  data: IQcUserInterviewStatisticsItem[];
+}
+
+/**
+ * QC Interview List item interface
+ */
+export interface IQcInterviewListItem {
+  ac_code: number;
+  ac_name: string;
+  server_id: number;
+}
+
+/**
+ * QC Interview List filters interface
+ */
+export interface IQcInterviewListFilters {
+  qc_id: number;
+  audio_qc_status?: number;
+  gps_qc_status?: number;
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * QC Interview List response interface
+ */
+export interface IQcInterviewListResponse {
+  data: IQcInterviewListItem[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+/**
+ * Update Interview QC Status interface
+ */
+export interface IUpdateInterviewQcStatus {
+  audio_qc_status?: number;
+  gps_qc_status?: number;
+}
+
+/**
+ * Update Interview QC Status result interface
+ */
+export interface IUpdateInterviewQcStatusResult {
+  success: boolean;
+  message: string;
+  data?: {
+    server_id: number;
+    audio_qc_status?: number;
+    gps_qc_status?: number;
+  };
+}
+
