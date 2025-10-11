@@ -16,14 +16,14 @@ export interface InterviewLogQueryParams {
   device_id?: string;
   mobile_no?: string;
   
-  // QC Status filters
-  audio_qc?: number; // 0=NA, 1=Pending, 2=Completed
-  audio_qc_status?: number; // 0=NA, 1=Pass, 2=Fail, 3=Pending
-  audio1_status?: number; // 1-8 (Audio QC fail reasons)
-  qc_recheck_status_audio?: number; // 0=NA, 1=Pass, 2=Fail, 3=Pending
+  // QC Status filters - supports multiple selection
+  audio_qc?: number[]; // 0=NA, 1=Pending, 2=Completed
+  audio_qc_status?: number[]; // 0=NA, 1=Pass, 2=Fail, 3=Pending
+  audio1_status?: number[]; // 1-8 (Audio QC fail reasons)
+  qc_recheck_status_audio?: number[]; // 0=NA, 1=Pass, 2=Fail, 3=Pending
   
-  // Interview status
-  status?: number; // 0,10,20,30,40,50,60,70,80,90
+  // Interview status - supports multiple selection
+  status?: number[]; // 0,10,20,30,40,50,60,70,80,90
   
   // Additional filters
   server_date?: string;

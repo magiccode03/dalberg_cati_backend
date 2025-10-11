@@ -126,29 +126,34 @@ export class InterviewLogRepository {
       queryParams.push(filters.mobile_no);
     }
 
-    if (filters.status !== undefined) {
-      whereConditions.push('i.status = ?');
-      queryParams.push(filters.status);
+    if (filters.status !== undefined && filters.status.length > 0) {
+      const placeholders = filters.status.map(() => '?').join(',');
+      whereConditions.push(`i.status IN (${placeholders})`);
+      queryParams.push(...filters.status);
     }
 
-    if (filters.audio_qc !== undefined) {
-      whereConditions.push('i.audio_qc = ?');
-      queryParams.push(filters.audio_qc);
+    if (filters.audio_qc !== undefined && filters.audio_qc.length > 0) {
+      const placeholders = filters.audio_qc.map(() => '?').join(',');
+      whereConditions.push(`i.audio_qc IN (${placeholders})`);
+      queryParams.push(...filters.audio_qc);
     }
 
-    if (filters.audio_qc_status !== undefined) {
-      whereConditions.push('i.audio_qc_status = ?');
-      queryParams.push(filters.audio_qc_status);
+    if (filters.audio_qc_status !== undefined && filters.audio_qc_status.length > 0) {
+      const placeholders = filters.audio_qc_status.map(() => '?').join(',');
+      whereConditions.push(`i.audio_qc_status IN (${placeholders})`);
+      queryParams.push(...filters.audio_qc_status);
     }
 
-    if (filters.audio1_status !== undefined) {
-      whereConditions.push('i.audio1_status = ?');
-      queryParams.push(filters.audio1_status);
+    if (filters.audio1_status !== undefined && filters.audio1_status.length > 0) {
+      const placeholders = filters.audio1_status.map(() => '?').join(',');
+      whereConditions.push(`i.audio1_status IN (${placeholders})`);
+      queryParams.push(...filters.audio1_status);
     }
 
-    if (filters.qc_recheck_status_audio !== undefined) {
-      whereConditions.push('i.qc_recheck_status_audio = ?');
-      queryParams.push(filters.qc_recheck_status_audio);
+    if (filters.qc_recheck_status_audio !== undefined && filters.qc_recheck_status_audio.length > 0) {
+      const placeholders = filters.qc_recheck_status_audio.map(() => '?').join(',');
+      whereConditions.push(`i.qc_recheck_status_audio IN (${placeholders})`);
+      queryParams.push(...filters.qc_recheck_status_audio);
     }
 
     if (filters.broadcast_status !== undefined) {
