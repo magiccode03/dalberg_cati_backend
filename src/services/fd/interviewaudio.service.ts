@@ -36,8 +36,7 @@ export class InterviewAudioService {
         ac_code: record.ac_code,
         ac_name: record.ac_name,
         interview_date: record.interview_date,
-        interview_audio: record.interview_audio && record.interview_audio !== 'Not Available' ? record.interview_audio : null,
-        audio_url: record.interview_audio && record.interview_audio !== 'Not Available' 
+        interview_audio: record.interview_audio && record.interview_audio !== 'Not Available' 
           ? `https://convergentview.co.in/image/showimage?formid=49&instanceid=${record.server_id}&image=${record.interview_audio}`
           : null
       }));
