@@ -1,7 +1,8 @@
 import { InterviewLogRepository } from '@/repositories/interview-log.repository';
 import { 
   InterviewLogQueryParams, 
-  InterviewLogResponse
+  InterviewLogResponse,
+  AudioDataResponse
 } from '@/interfaces/interview-log.interfaces';
 
 /**
@@ -30,6 +31,22 @@ export class InterviewLogService {
       return result;
     } catch (error) {
       throw new Error(`Failed to retrieve interview logs: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Get audio data for specific server_id
+   */
+  async getAudioData(serverId: number, audioParam?: string): Promise<AudioDataResponse | null> {
+    try {
+      if (!serverId || serverId <= 0) {
+        throw new Error('Invalid server_id provided');
+      }
+
+      const result = await this.repository.getAudioData(serverId, audioParam);
+      return result;
+    } catch (error) {
+      throw new Error(`Failed to retrieve audio data: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
