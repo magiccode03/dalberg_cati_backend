@@ -348,7 +348,7 @@ export class InterviewAudioService {
       
       // Format data for export
       const exportData = records.map(record => ({
-        server_token: record.server_token,
+        server_id: record.server_id,
         ac_code: record.ac_code,
         ac_name: record.ac_name,
         interview_date: record.interview_date,
