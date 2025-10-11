@@ -68,6 +68,9 @@ export interface RejectionInterviewRecord {
   // Availability flags
   audio_available?: boolean;
   gps_available?: boolean;
+  
+  // Audio data
+  audio1?: string;
 }
 
 // Pagination interface
@@ -240,4 +243,7 @@ export interface RejectionDBResult {
   pc_name?: string;
   ps_name?: string;
   agency_name?: string;
+  
+  // Audio data from instance table
+  audio1?: string;
 }

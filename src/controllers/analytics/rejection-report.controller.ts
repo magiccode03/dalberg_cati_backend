@@ -235,6 +235,9 @@ export class RejectionReportController {
    *                           audio_fail_reason:
    *                             type: string
    *                             nullable: true
+   *                           audio1:
+   *                             type: string
+   *                             example: "consent_1759985014456.mp3"
    *                           outcome_color:
    *                             type: string
    *                             example: "red"
