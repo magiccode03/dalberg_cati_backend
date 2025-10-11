@@ -8,12 +8,11 @@
  * Represents a single interview audio record
  */
 export interface InterviewAudioRecord {
-  server_token: string;
+  server_id: number;
   ac_code: number;
   ac_name: string;
   interview_date: string;
   interview_audio: string | null;
-  server_id?: number;
   status?: number;
   audio_qc?: number;
   audio_qc_status?: number;
@@ -33,6 +32,7 @@ export interface InterviewAudioSearchParams {
   server_id?: number;
   agency_id?: number;
   ac_code?: number;
+  ac_name?: string;
   status?: number;
   audio_qc?: number;
   audio_qc_status?: number;
@@ -70,7 +70,6 @@ export interface InterviewAudioResponse {
  * Detailed information for a specific interview audio
  */
 export interface InterviewAudioDetails {
-  server_token: string;
   server_id: number;
   ac_code: number;
   ac_name: string;
@@ -158,7 +157,7 @@ export interface InterviewAudioExport {
   headers: string[];
   data: Array<{
     'Serial No': number;
-    'Server Token': string;
+    'Server ID': number;
     'AC Code': number;
     'AC Name': string;
     'Interview Date': string;
