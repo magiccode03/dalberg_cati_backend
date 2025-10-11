@@ -91,17 +91,27 @@ export class DropdownRepository {
   }
 
   /**
-   * Get all polling stations
+   * Get polling stations (filtered by ac_code if provided)
    */
-  async getPollingStations(): Promise<PollingStationDropdownResponse> {
+  async getPollingStations(acCode?: number | null): Promise<PollingStationDropdownResponse> {
     try {
-      const query = `
+      let query = `
         SELECT DISTINCT polling_station_no, polling_station_name
         FROM master_polling_station
-        ORDER BY polling_station_no ASC
+        WHERE 1=1
       `;
       
-      const results = await executeAnalyticsQuery<PollingStationDBResult>(query, []);
+      const params: any[] = [];
+      
+      // Filter by ac_code if provided
+      if (acCode !== undefined && acCode !== null) {
+        query += ` AND ac_code = ?`;
+        params.push(acCode);
+      }
+      
+      query += ` ORDER BY polling_station_no ASC`;
+      
+      const results = await executeAnalyticsQuery<PollingStationDBResult>(query, params);
       
       // Transform to key-value object
       const data: Record<string, string> = {};
