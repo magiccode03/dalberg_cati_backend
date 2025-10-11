@@ -31,6 +31,12 @@ export interface IProjectSetting {
   enumerator_sample: number;
   female_quota: number;
   ps_cricle_radius: number;
+  survey_start_date: Date;
+  survey_end_date: Date;
+  qc_theme: number; // 1 => 'Light', 2 => 'Dark'
+  client_theme: number; // 1 => 'Light', 2 => 'Dark'
+  pmt_theme: number; // 1 => 'Light', 2 => 'Dark'
+  quality_theme: number; // 1 => 'Light', 2 => 'Dark'
 }
 
 export interface IProjectSettingInstanceUpdate {
@@ -50,11 +56,17 @@ export interface IProjectSettingSampleUpdate {
   ps_cricle_radius: number;
 }
 
+export interface IProjectSettingDatesUpdate {
+  survey_start_date?: Date;
+  survey_end_date?: Date;
+}
+
 export interface IProjectSettingRepository {
   getProjectSetting(): Promise<IProjectSetting | null>;
   updateProjectSetting(settings: IProjectSettingUpdate): Promise<boolean>;
   updateProjectSettingInstance(settings: IProjectSettingInstanceUpdate): Promise<boolean>;
   updateProjectSettingSample(settings: IProjectSettingSampleUpdate): Promise<boolean>;
+  updateProjectSettingDates(settings: IProjectSettingDatesUpdate): Promise<boolean>;
 }
 
 export interface IProjectSettingService {
@@ -62,4 +74,5 @@ export interface IProjectSettingService {
   updateProjectSetting(settings: IProjectSettingUpdate): Promise<boolean>;
   updateProjectSettingInstance(settings: IProjectSettingInstanceUpdate): Promise<boolean>;
   updateProjectSettingSample(settings: IProjectSettingSampleUpdate): Promise<boolean>;
+  updateProjectSettingDates(settings: IProjectSettingDatesUpdate): Promise<boolean>;
 }

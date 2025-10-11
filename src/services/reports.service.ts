@@ -31,6 +31,17 @@ export class ReportsService extends BaseService implements IReportsService {
     }
   }
 
+  async getProgressReport(filters: IPerformanceReportFilters, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
+    try {
+      this.logInfo('ReportsService: Getting progress report', { filters, agencyFilter: agencyFilter?.condition });
+      const progressReport = await this.reportsRepository.getProgressReport(filters, agencyFilter);
+      this.logInfo('ReportsService: Progress report retrieved successfully', { agencyFilter: agencyFilter?.condition });
+      return progressReport;
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting progress report:');
+    }
+  }
+
   async getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string, agency_id?: number | null, is_ppm_user?: boolean): Promise<IACDropdownItem[]> {
     try {
       this.logInfo('ReportsService: Getting AC list for dropdown', { report_days, custom_date, custom_date_end, agency_id, is_ppm_user });

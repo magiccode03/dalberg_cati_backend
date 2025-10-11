@@ -6,6 +6,7 @@ import { RejectionReportQueryDto, RejectionReportExportDto } from '@/dto/rejecti
 import { plainToClass } from 'class-transformer';
 import { validate } from 'class-validator';
 import { logger } from '@/utils/logger';
+import { AgencyFilterService } from '@/services/agency-filter.service';
 
 /**
  * Rejection Report Controller
@@ -15,9 +16,11 @@ import { logger } from '@/utils/logger';
  */
 export class RejectionReportController {
   private service: RejectionReportService;
+  private agencyFilterService: AgencyFilterService;
 
   constructor() {
     this.service = new RejectionReportService();
+    this.agencyFilterService = new AgencyFilterService();
   }
 
   /**
@@ -127,9 +130,15 @@ export class RejectionReportController {
    *           minimum: 1
    *           maximum: 1000
    *           default: 25
-   *         description: "Number of records per page (max 1000)"
-   *         example: 25
-   *     responses:
+ *         description: "Number of records per page (max 1000)"
+ *         example: 25
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: "Agency ID to filter data (optional, overrides selected agency)"
+ *         example: 1
+ *     responses:
    *       200:
    *         description: "Rejection report retrieved successfully"
    *         content:
@@ -290,11 +299,13 @@ export class RejectionReportController {
   getRejectionReport = asyncHandler(async (req: Request, res: Response) => {
     const validatedQuery = await this.validateQueryParams<RejectionReportQueryDto>(req, RejectionReportQueryDto);
     
-    // Get agency_id from user context (assuming it's set by auth middleware)
-    const agencyId = (req as any).user?.agency_id || 1; // Default to 1 if not set
+    // Get agency_id from query parameter or selected agency
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    const selectedAgencyId = queryAgencyId || await this.agencyFilterService.getSelectedAgencyId((req as any).user?.id);
+    const agencyFilter = await this.agencyFilterService.getAgencyFilterCondition((req as any).user?.role_id, selectedAgencyId);
     
     try {
-      const result = await this.service.getRejectionReport(validatedQuery, agencyId);
+      const result = await this.service.getRejectionReport(validatedQuery, agencyFilter);
       
       return ResponseHelper.success(res, result, 'Rejection report retrieved successfully');
     } catch (error: any) {
@@ -388,11 +399,15 @@ export class RejectionReportController {
   exportRejectionReport = asyncHandler(async (req: Request, res: Response) => {
     const validatedQuery = await this.validateQueryParams<RejectionReportExportDto>(req, RejectionReportExportDto);
     
-    const agencyId = (req as any).user?.agency_id || 1;
+    // Get agency_id from query parameter or selected agency
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    const selectedAgencyId = queryAgencyId || await this.agencyFilterService.getSelectedAgencyId((req as any).user?.id);
+    const agencyFilter = await this.agencyFilterService.getAgencyFilterCondition((req as any).user?.role_id, selectedAgencyId);
+    
     const format = (validatedQuery.format || 'csv') as 'csv' | 'excel';
     
     try {
-      const exportResult = await this.service.exportRejectionReport(validatedQuery, agencyId, format);
+      const exportResult = await this.service.exportRejectionReport(validatedQuery, agencyFilter, format);
       
       // Set headers for file download
       res.setHeader('Content-Type', exportResult.contentType);

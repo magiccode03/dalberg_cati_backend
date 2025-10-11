@@ -399,6 +399,18 @@ router.get('/', authenticateMiddleware, validateQuery(InterviewAudioSearchDto), 
  *         description: Filter by interview date
  *         example: "2025-06-12"
  *       - in: query
+ *         name: server_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by server ID
+ *         example: 188974
+ *       - in: query
+ *         name: ac_name
+ *         schema:
+ *           type: string
+ *         description: Filter by AC name (partial match)
+ *         example: "Sahebpur Kamal"
+ *       - in: query
  *         name: page
  *         schema:
  *           type: integer

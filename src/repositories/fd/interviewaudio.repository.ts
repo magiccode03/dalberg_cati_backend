@@ -47,6 +47,11 @@ export class InterviewAudioRepository {
         queryParams.push(filters.ac_code);
       }
 
+      if (filters.ac_name) {
+        whereConditions.push('ma.ac_name LIKE ?');
+        queryParams.push(`%${filters.ac_name}%`);
+      }
+
       if (filters.status) {
         whereConditions.push('i.status = ?');
         queryParams.push(filters.status);
@@ -82,12 +87,15 @@ export class InterviewAudioRepository {
         queryParams.push(`%${filters.submission_token}%`);
       }
 
-      const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : 'WHERE 1=1';
+      // Add base conditions for audio records
+      whereConditions.push('i.status = 10');
+      whereConditions.push('i.audio_qc = 2');
+      
+      const finalWhereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : 'WHERE 1=1';
 
-      // Query with AC names from master_ac table and specific conditions
+      // Query with AC names from master_ac table and audio from instance table
       const query = `
         SELECT 
-          i.submission_token as server_token,
           i.server_id,
           i.ac_code,
           COALESCE(ma.ac_name, CONCAT('AC ', i.ac_code)) as ac_name,
@@ -95,29 +103,63 @@ export class InterviewAudioRepository {
           i.status,
           i.audio_qc,
           i.audio_qc_status,
-          'Not Available' as interview_audio
+          inst.audio1 as raw_audio1,
+          COALESCE(inst.audio1, 'Not Available') as interview_audio
         FROM interview i
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-        WHERE i.status = 10 AND i.audio_qc = 2
+        LEFT JOIN instance inst ON i.server_id = inst.server_id
+        ${finalWhereClause}
         ORDER BY i.interview_date DESC, i.server_id DESC
         LIMIT ${limit} OFFSET ${offset}
       `;
 
-      const finalQueryParams: any[] = [];
-
-      console.log('InterviewAudioRepository: Executing simple query with params:', finalQueryParams);
-      const result = await executeAnalyticsQuery<InterviewAudioRecord>(query, finalQueryParams);
+      console.log('InterviewAudioRepository: Executing query with params:', queryParams);
+      console.log('InterviewAudioRepository: Final WHERE clause:', finalWhereClause);
+      
+      // Debug: Check if instance table has data for the server_id
+      if (filters.server_id) {
+        try {
+          const debugInstanceQuery = `
+            SELECT server_id, audio1 
+            FROM instance 
+            WHERE server_id = ?
+          `;
+          const debugInstanceResult = await executeAnalyticsQuery(debugInstanceQuery, [filters.server_id]);
+          console.log('InterviewAudioRepository: Debug - Instance table data for server_id', filters.server_id, ':', debugInstanceResult);
+        } catch (debugError) {
+          console.log('InterviewAudioRepository: Debug - Error checking instance table:', debugError);
+        }
+      }
+      
+      const result = await executeAnalyticsQuery<InterviewAudioRecord>(query, queryParams);
       const records = Array.isArray(result) ? result : [];
+      
+      // Debug: Log the first record to see what we're getting
+      if (records.length > 0) {
+        console.log('InterviewAudioRepository: Debug - First record data:', JSON.stringify(records[0], null, 2));
+      }
 
       // Get total count - should match the main query structure with same conditions
       const countQuery = `
         SELECT COUNT(DISTINCT i.submission_token) as total 
         FROM interview i
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
+        LEFT JOIN instance inst ON i.server_id = inst.server_id
+        ${finalWhereClause}
+      `;
+      console.log('InterviewAudioRepository: Count query:', countQuery);
+      const countResult = await executeAnalyticsQueryOne<{ total: number }>(countQuery, queryParams);
+      const total = countResult?.total || 0;
+
+      // Debug: Check total count without any filters to see what the actual total should be
+      const debugCountQuery = `
+        SELECT COUNT(DISTINCT i.submission_token) as total 
+        FROM interview i
+        LEFT JOIN instance inst ON i.server_id = inst.server_id
         WHERE i.status = 10 AND i.audio_qc = 2
       `;
-      const countResult = await executeAnalyticsQueryOne<{ total: number }>(countQuery, []);
-      const total = countResult?.total || 0;
+      const debugCountResult = await executeAnalyticsQueryOne<{ total: number }>(debugCountQuery, []);
+      console.log('InterviewAudioRepository: Debug - Total count without filters:', debugCountResult?.total || 0);
 
       console.log('InterviewAudioRepository: Query successful, returning', records.length, 'records, total count:', total);
       return { records, total };
@@ -134,7 +176,6 @@ export class InterviewAudioRepository {
     try {
       const query = `
         SELECT 
-          i.submission_token as server_token,
           i.server_id,
           i.ac_code,
           COALESCE(ma.ac_name, CONCAT('AC ', i.ac_code)) as ac_name,
@@ -257,22 +298,16 @@ export class InterviewAudioRepository {
       const audioQuery = `
         SELECT 
           COUNT(CASE WHEN audio1 IS NOT NULL AND audio1 != '' THEN 1 END) as audio1_count,
-          COUNT(CASE WHEN audio2 IS NOT NULL AND audio2 != '' THEN 1 END) as audio2_count,
-          COUNT(CASE WHEN audio3 IS NOT NULL AND audio3 != '' THEN 1 END) as audio3_count,
-          COUNT(CASE WHEN (audio1_status = 2 OR audio2_status = 2 OR audio3_status = 2) THEN 1 END) as failed_audio_count
+          COUNT(CASE WHEN audio1_status = 2 THEN 1 END) as failed_audio_count
         FROM interview
         ${whereClause}
       `;
       const audioResult = await executeAnalyticsQueryOne<{
         audio1_count: number;
-        audio2_count: number;
-        audio3_count: number;
         failed_audio_count: number;
       }>(audioQuery, queryParams);
 
-      const totalAudioFiles = (audioResult?.audio1_count || 0) + 
-                             (audioResult?.audio2_count || 0) + 
-                             (audioResult?.audio3_count || 0);
+      const totalAudioFiles = audioResult?.audio1_count || 0;
       const failedAudioFiles = audioResult?.failed_audio_count || 0;
 
       const completionPercentage = totalInterviews > 0 ? 

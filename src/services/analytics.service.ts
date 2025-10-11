@@ -282,15 +282,16 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getGenderWiseDemographic(): Promise<IGenderWiseDemographic> {
+  async getGenderWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<IGenderWiseDemographic> {
     try {
-      this.logInfo('AnalyticsService: Getting gender-wise demographic');
+      this.logInfo('AnalyticsService: Getting gender-wise demographic', { agencyFilter: agencyFilter?.condition });
       
-      const genderWiseDemographic = await this.analyticsRepository.getGenderWiseDemographic();
+      const genderWiseDemographic = await this.analyticsRepository.getGenderWiseDemographic(agencyFilter);
       
       this.logInfo('AnalyticsService: Gender-wise demographic retrieved successfully', {
         totalConstituencies: genderWiseDemographic.constituencies.length,
-        totalSample: genderWiseDemographic.summary.total_sample_achieved
+        totalSample: genderWiseDemographic.summary.total_sample_achieved,
+        agencyFilter: agencyFilter?.condition
       });
 
       return genderWiseDemographic;
@@ -300,11 +301,11 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getAgeWiseDemographic(): Promise<any> {
+  async getAgeWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<any> {
     try {
-      this.logInfo('AnalyticsService: Getting age-wise demographic');
+      this.logInfo('AnalyticsService: Getting age-wise demographic', { agencyFilter: agencyFilter?.condition });
       
-      const rawData = await this.analyticsRepository.getAgeWiseDemographic();
+      const rawData = await this.analyticsRepository.getAgeWiseDemographic(agencyFilter);
       
       // Business logic: Format constituencies data with proper structure
       const constituencies = rawData.constituencies.map((row: any) => ({
@@ -351,11 +352,11 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getReligionWiseDemographic(): Promise<IReligionWiseDemographic> {
+  async getReligionWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<IReligionWiseDemographic> {
     try {
-      this.logInfo('AnalyticsService: Getting religion-wise demographic');
+      this.logInfo('AnalyticsService: Getting religion-wise demographic', { agencyFilter: agencyFilter?.condition });
       
-      const religionWiseDemographic = await this.analyticsRepository.getReligionWiseDemographic();
+      const religionWiseDemographic = await this.analyticsRepository.getReligionWiseDemographic(agencyFilter);
       
       this.logInfo('AnalyticsService: Religion-wise demographic retrieved successfully', {
         totalConstituencies: religionWiseDemographic.ac_data.length,
@@ -368,11 +369,11 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getSocialCategoryWiseDemographic(): Promise<ISocialCategoryWiseDemographic> {
+  async getSocialCategoryWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<ISocialCategoryWiseDemographic> {
     try {
-      this.logInfo('AnalyticsService: Getting social category-wise demographic');
+      this.logInfo('AnalyticsService: Getting social category-wise demographic', { agencyFilter: agencyFilter?.condition });
       
-      const socialCategoryWiseDemographic = await this.analyticsRepository.getSocialCategoryWiseDemographic();
+      const socialCategoryWiseDemographic = await this.analyticsRepository.getSocialCategoryWiseDemographic(agencyFilter);
       
       this.logInfo('AnalyticsService: Social category-wise demographic retrieved successfully', {
         totalConstituencies: socialCategoryWiseDemographic.ac_data.length,
@@ -385,11 +386,11 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getCasteWiseDemographic(): Promise<any> {
+  async getCasteWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<any> {
     try {
-      this.logInfo('AnalyticsService: Getting caste-wise demographic');
+      this.logInfo('AnalyticsService: Getting caste-wise demographic', { agencyFilter: agencyFilter?.condition });
       
-      const rawData = await this.analyticsRepository.getCasteWiseDemographic();
+      const rawData = await this.analyticsRepository.getCasteWiseDemographic(agencyFilter);
       
       // Business logic: Data is already properly formatted in repository
       const response = {

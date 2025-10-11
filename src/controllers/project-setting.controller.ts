@@ -6,7 +6,7 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '@/utils/async-handler';
 import { IProjectSettingService } from '@/interfaces/project-setting.interfaces';
-import { ProjectSettingUpdateDto, ProjectSettingInstanceUpdateDto, ProjectSettingSampleUpdateDto } from '@/dto/project-setting.dto';
+import { ProjectSettingUpdateDto, ProjectSettingInstanceUpdateDto, ProjectSettingSampleUpdateDto, ProjectSettingDatesUpdateDto } from '@/dto/project-setting.dto';
 import { validate } from 'class-validator';
 import { plainToClass } from 'class-transformer';
 
@@ -254,6 +254,72 @@ export class ProjectSettingController {
 
     } catch (error) {
       console.error('Error in updateProjectSettingSample controller:', { error, body: req.body });
+      res.status(500).json({
+        success: false,
+        error: error instanceof Error ? error.message : 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+  updateProjectSettingDates = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const updateDto = plainToClass(ProjectSettingDatesUpdateDto, req.body);
+      const validationErrors = await validate(updateDto);
+
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Validation failed',
+          details: validationErrors.map(err => ({
+            field: err.property,
+            errors: Object.values(err.constraints || {})
+          })),
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const {
+        survey_start_date,
+        survey_end_date
+      } = updateDto;
+
+      const updateData: any = {};
+      
+      if (survey_start_date) {
+        updateData.survey_start_date = new Date(survey_start_date);
+      }
+      
+      if (survey_end_date) {
+        updateData.survey_end_date = new Date(survey_end_date);
+      }
+
+      const success = await this.projectSettingService.updateProjectSettingDates(updateData);
+
+      if (success) {
+        // Fetch the updated data from database
+        const updatedSettings = await this.projectSettingService.getProjectSetting();
+
+        res.json({
+          success: true,
+          data: updatedSettings,
+          message: 'Project setting dates updated successfully',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      } else {
+        res.status(500).json({
+          success: false,
+          error: 'Failed to update project setting dates',
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+    } catch (error) {
+      console.error('Error in updateProjectSettingDates controller:', { error, body: req.body });
       res.status(500).json({
         success: false,
         error: error instanceof Error ? error.message : 'Internal server error',

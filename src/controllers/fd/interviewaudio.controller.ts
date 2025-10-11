@@ -229,12 +229,114 @@ export class InterviewAudioController {
   });
 
   /**
-   * Search interview audio records with AC and date filters
+   * @swagger
+   * /api/fd/interviewaudio/search:
+   *   get:
+   *     summary: Search interview audio records with filters
+   *     description: Search interview audio records with AC code, interview date, and server ID filters
+   *     tags: [Interview Audio]
+   *     parameters:
+   *       - in: query
+   *         name: ac_code
+   *         required: false
+   *         schema:
+   *           type: integer
+   *         description: AC code to filter by
+   *         example: 76
+   *       - in: query
+   *         name: ac_name
+   *         required: false
+   *         schema:
+   *           type: string
+   *         description: AC name to filter by (partial match)
+   *         example: "Sahebpur Kamal"
+   *       - in: query
+   *         name: interview_date
+   *         required: false
+   *         schema:
+   *           type: string
+   *           format: date
+   *         description: Interview date to filter by (YYYY-MM-DD)
+   *         example: "2025-04-10"
+   *       - in: query
+   *         name: server_id
+   *         required: false
+   *         schema:
+   *           type: integer
+   *         description: Server ID to filter by
+   *         example: 188974
+   *       - in: query
+   *         name: page
+   *         required: false
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *         description: Page number for pagination
+   *         example: 1
+   *       - in: query
+   *         name: limit
+   *         required: false
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           maximum: 100
+   *         description: Number of records per page
+   *         example: 50
+   *     responses:
+   *       200:
+   *         description: Search results retrieved successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: true
+   *                 data:
+   *                   type: array
+   *                   items:
+   *                     type: object
+   *                     properties:
+   *                       server_id:
+   *                         type: integer
+   *                         description: Server ID
+   *                       ac_code:
+   *                         type: integer
+   *                         description: AC code
+   *                       ac_name:
+   *                         type: string
+   *                         description: AC name
+   *                       interview_date:
+   *                         type: string
+   *                         format: date-time
+   *                         description: Interview date
+   *                       interview_audio:
+   *                         type: string
+   *                         description: Audio file name
+   *                 pagination:
+   *                   type: object
+   *                   properties:
+   *                     page:
+   *                       type: integer
+   *                     limit:
+   *                       type: integer
+   *                     total:
+   *                       type: integer
+   *                     total_pages:
+   *                       type: integer
+   *                 message:
+   *                   type: string
+   *                   example: "Interview audio search results retrieved successfully"
+   *       400:
+   *         description: Bad request
+   *       500:
+   *         description: Internal server error
    */
   getInterviewAudioSearch = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
     try {
       console.log('InterviewAudioController: Starting getInterviewAudioSearch');
-      const { ac_code, interview_date, page = 1, limit = 50 } = req.query;
+      const { ac_code, ac_name, interview_date, server_id, page = 1, limit = 50 } = req.query;
 
       // Build search parameters
       const searchParams: any = {
@@ -246,8 +348,16 @@ export class InterviewAudioController {
         searchParams.ac_code = parseInt(ac_code as string);
       }
 
+      if (ac_name) {
+        searchParams.ac_name = ac_name as string;
+      }
+
       if (interview_date) {
         searchParams.interview_date = interview_date as string;
+      }
+
+      if (server_id) {
+        searchParams.server_id = parseInt(server_id as string);
       }
 
       const result = await this.service.getInterviewAudioRecords(searchParams);
@@ -255,7 +365,7 @@ export class InterviewAudioController {
       logger.info('Interview audio search results retrieved successfully', {
         recordCount: result.data.length,
         pagination: result.pagination,
-        filters: { ac_code, interview_date }
+        filters: { ac_code, ac_name, interview_date, server_id }
       });
 
       return ResponseHelper.success(res, {
