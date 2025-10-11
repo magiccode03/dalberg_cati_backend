@@ -44,6 +44,7 @@ export interface IInterviewMastersQuery {
   search?: string;
   is_active?: boolean;
   login_id?: string;
+  fullname?: string;
 }
 
 /**
@@ -151,7 +152,7 @@ export interface IInterviewMastersRepository {
   getInterviewMasterForUpdate(user_id: number): Promise<IInterviewMasterUpdateForm | null>;
   updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData, agencyId?: number): Promise<IInterviewMasterUpdateResponse>;
   bulkAssignACs(userAssignments: IUserACAssignment[]): Promise<IBulkACAssignmentResponse>;
-  getInterviewAssignedList(agencyId?: number, userId?: number, isPpmUser?: boolean): Promise<IInterviewAssignedListResponse>;
+  getInterviewAssignedList(agencyId?: number, userId?: number, isPpmUser?: boolean, searchParams?: IInterviewAssignedListQuery): Promise<IInterviewAssignedListResponse>;
 }
 
 /**
@@ -166,7 +167,7 @@ export interface IInterviewMastersService {
   getInterviewMasterForUpdate(user_id: number): Promise<IInterviewMasterUpdateForm | null>;
   updateInterviewMaster(user_id: number, updateData: IInterviewMasterUpdateData, agencyId?: number): Promise<IInterviewMasterUpdateResponse>;
   bulkAssignACs(userAssignments: IUserACAssignment[]): Promise<IBulkACAssignmentResponse>;
-  getInterviewAssignedList(agencyId?: number, userId?: number, isPpmUser?: boolean): Promise<IInterviewAssignedListResponse>;
+  getInterviewAssignedList(agencyId?: number, userId?: number, isPpmUser?: boolean, searchParams?: IInterviewAssignedListQuery): Promise<IInterviewAssignedListResponse>;
 }
 
 /**
@@ -178,6 +179,15 @@ export interface IInterviewAssignedItem {
   login_id: string;
   assigned_ac: number[];
   agency_name?: string; // Only included for PPM users
+}
+
+/**
+ * Interface for interview assigned list query parameters
+ */
+export interface IInterviewAssignedListQuery {
+  fullname?: string;
+  login_id?: string;
+  agency_name?: string;
 }
 
 /**

@@ -20,7 +20,8 @@ import {
   InterviewMasterUpdateFormDto,
   SingleUserACAssignmentDto,
   BulkACAssignmentDto,
-  BulkACAssignmentResponseDto
+  BulkACAssignmentResponseDto,
+  InterviewAssignedListQueryDto
 } from '@/dto/interview-masters.dto';
 import { validate } from 'class-validator';
 import { plainToClass } from 'class-transformer';
@@ -74,6 +75,11 @@ export class InterviewMastersController {
    *         schema:
    *           type: string
    *         description: Filter by specific login ID
+   *       - in: query
+   *         name: fullname
+   *         schema:
+   *           type: string
+   *         description: Filter by fullname (partial match)
    *     responses:
    *       200:
    *         description: Interview masters retrieved successfully
@@ -812,6 +818,22 @@ export class InterviewMastersController {
    *       - Interview Masters
    *     security:
    *       - bearerAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: fullname
+   *         schema:
+   *           type: string
+   *         description: Filter by fullname (partial match)
+   *       - in: query
+   *         name: login_id
+   *         schema:
+   *           type: string
+   *         description: Filter by login_id (partial match)
+   *       - in: query
+   *         name: agency_name
+   *         schema:
+   *           type: string
+   *         description: Filter by agency_name (partial match, only for PPM users)
    *     responses:
    *       200:
    *         description: Interview assigned list retrieved successfully
@@ -848,6 +870,10 @@ export class InterviewMastersController {
    *                             items:
    *                               type: integer
    *                             example: [101, 102, 103]
+   *                           agency_name:
+   *                             type: string
+   *                             description: Agency name (only included for PPM users)
+   *                             example: "ABC Agency"
    *                 message:
    *                   type: string
    *                   example: "Interview assigned list retrieved successfully"
@@ -863,6 +889,17 @@ export class InterviewMastersController {
    */
   async getInterviewAssignedList(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
+      // Validate query parameters
+      const queryDto = plainToClass(InterviewAssignedListQueryDto, req.query);
+      const validationErrors = await validate(queryDto);
+      if (validationErrors.length > 0) {
+        const errorMessages = validationErrors.map(error => 
+          Object.values(error.constraints || {}).join(', ')
+        ).join('; ');
+        ResponseHelper.badRequest(res, `Invalid query parameters: ${errorMessages}`);
+        return;
+      }
+
       // Get the logged-in user's agency ID, user ID, and role
       const userAgencyId = req.user?.agency;
       const userId = req.user?.id;
@@ -872,8 +909,15 @@ export class InterviewMastersController {
       // Check if user has ppm role - if yes, show all records
       const isPpmUser = userRoleId === 3 || userRoleName === 'ppm';
       
-      // Pass agency ID, user ID, and ppm flag for filtering
-      const result = await this.interviewMastersService.getInterviewAssignedList(userAgencyId, userId, isPpmUser);
+      // Prepare search parameters
+      const searchParams = {
+        fullname: queryDto.fullname?.trim() || undefined,
+        login_id: queryDto.login_id?.trim() || undefined,
+        agency_name: queryDto.agency_name?.trim() || undefined
+      };
+      
+      // Pass agency ID, user ID, ppm flag, and search parameters for filtering
+      const result = await this.interviewMastersService.getInterviewAssignedList(userAgencyId, userId, isPpmUser, searchParams);
 
       ResponseHelper.success(res, result, 'Interview assigned list retrieved successfully');
 

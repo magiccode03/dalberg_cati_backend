@@ -103,33 +103,53 @@ export class InterviewLogController {
    *       - in: query
    *         name: audio_qc
    *         schema:
-   *           type: integer
-   *           enum: [0, 1, 2]
-   *         description: "Audio QC status - 0 (NA), 1 (Pending), 2 (Completed)"
+   *           type: array
+   *           items:
+   *             type: integer
+   *             enum: [0, 1, 2]
+   *         style: form
+   *         explode: false
+   *         description: "Audio QC status - 0 (NA), 1 (Pending), 2 (Completed). Supports multiple values as comma-separated or array"
    *       - in: query
    *         name: audio_qc_status
    *         schema:
-   *           type: integer
-   *           enum: [0, 1, 2, 3]
-   *         description: "Audio QC result - 0 (NA), 1 (Pass), 2 (Fail), 3 (Pending)"
+   *           type: array
+   *           items:
+   *             type: integer
+   *             enum: [0, 1, 2, 3]
+   *         style: form
+   *         explode: false
+   *         description: "Audio QC result - 0 (NA), 1 (Pass), 2 (Fail), 3 (Pending). Supports multiple values as comma-separated or array"
    *       - in: query
    *         name: audio1_status
    *         schema:
-   *           type: integer
-   *           enum: [1, 2, 3, 4, 5, 6, 7, 8]
-   *         description: "Audio QC fail reason (1-8)"
+   *           type: array
+   *           items:
+   *             type: integer
+   *             enum: [1, 2, 3, 4, 5, 6, 7, 8]
+   *         style: form
+   *         explode: false
+   *         description: "Audio QC fail reason (1-8). Supports multiple values as comma-separated or array"
    *       - in: query
    *         name: qc_recheck_status_audio
    *         schema:
-   *           type: integer
-   *           enum: [0, 1, 2, 3]
-   *         description: "Audio Re-QC status - 0 (NA), 1 (Pass), 2 (Fail), 3 (Pending)"
+   *           type: array
+   *           items:
+   *             type: integer
+   *             enum: [0, 1, 2, 3]
+   *         style: form
+   *         explode: false
+   *         description: "Audio Re-QC status - 0 (NA), 1 (Pass), 2 (Fail), 3 (Pending). Supports multiple values as comma-separated or array"
    *       - in: query
    *         name: status
    *         schema:
-   *           type: integer
-   *           enum: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
-   *         description: "Interview status"
+   *           type: array
+   *           items:
+   *             type: integer
+   *             enum: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+   *         style: form
+   *         explode: false
+   *         description: "Interview status. Supports multiple values as comma-separated or array"
    *     responses:
    *       200:
    *         description: "Interview logs retrieved successfully"

@@ -16,14 +16,14 @@ export interface InterviewLogQueryParams {
   device_id?: string;
   mobile_no?: string;
   
-  // QC Status filters
-  audio_qc?: number; // 0=NA, 1=Pending, 2=Completed
-  audio_qc_status?: number; // 0=NA, 1=Pass, 2=Fail, 3=Pending
-  audio1_status?: number; // 1-8 (Audio QC fail reasons)
-  qc_recheck_status_audio?: number; // 0=NA, 1=Pass, 2=Fail, 3=Pending
+  // QC Status filters - supports multiple selection
+  audio_qc?: number[]; // 0=NA, 1=Pending, 2=Completed
+  audio_qc_status?: number[]; // 0=NA, 1=Pass, 2=Fail, 3=Pending
+  audio1_status?: number[]; // 1-8 (Audio QC fail reasons)
+  qc_recheck_status_audio?: number[]; // 0=NA, 1=Pass, 2=Fail, 3=Pending
   
-  // Interview status
-  status?: number; // 0,10,20,30,40,50,60,70,80,90
+  // Interview status - supports multiple selection
+  status?: number[]; // 0,10,20,30,40,50,60,70,80,90
   
   // Additional filters
   server_date?: string;
@@ -220,6 +220,28 @@ export const AUDIO_QC_OPTIONS = {
   8: "Pre Recorded Audios"
 } as const;
 
+export const STATUS_REJECT_REASONS = {
+  21: "Short Interview",
+  22: "Duplicate Mobile",
+  23: "Less Gap",
+  24: "No Audio",
+  25: "Audio reject",
+  26: "GPS out of range",
+  27: "GPS out of range- bulk",
+  31: "Wrong Number",
+  32: "Wrong Name",
+  33: "NO_INTERVIEW",
+  34: "NO_INTERVIEW",
+  35: "NO_INTERVIEW",
+  36: "Audio reject",
+  39: "N+W+RTA",
+  50: "Out of Range from PS",
+  51: "Rejection due to more than 50% cancellation",
+  61: "No response (ringing not attended/out of network, switched off etc)",
+  62: "Refused",
+  63: "NO_INTERVIEW"
+} as const;
+
 // Database result type
 export interface InterviewDBResult {
   server_id: number;
@@ -250,6 +272,9 @@ export interface InterviewDBResult {
   photo_selfie?: number;
   status: number;
   status_reason_reject?: string;
+  audio_duration?: number;
+  distancefrompolingstation?: number;
+  audio?: number;
   audio_qc?: number;
   audio_qc_status?: number;
   audio_qc_id?: string;

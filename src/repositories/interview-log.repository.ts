@@ -6,7 +6,8 @@ import {
   InterviewDBResult,
   INTERVIEW_STATUS,
   QC_STATUS,
-  AUDIO_QC_OPTIONS
+  AUDIO_QC_OPTIONS,
+  STATUS_REJECT_REASONS
 } from '@/interfaces/interview-log.interfaces';
 
 /**
@@ -67,12 +68,7 @@ export class InterviewLogRepository {
         i.tele_qc_status,
         i.tele_qc_id,
         i.gps_qc_status,
-        i.audio_1_quality,
-        i.qc_recheck_audio_value,
-        i.qc_scenario,
         i.qc_id,
-        i.broadcast_call_report,
-        i.broadcast_status,
         i.sample_type,
         i.weight,
         i.over_achievement,
@@ -130,29 +126,34 @@ export class InterviewLogRepository {
       queryParams.push(filters.mobile_no);
     }
 
-    if (filters.status !== undefined) {
-      whereConditions.push('i.status = ?');
-      queryParams.push(filters.status);
+    if (filters.status !== undefined && filters.status.length > 0) {
+      const placeholders = filters.status.map(() => '?').join(',');
+      whereConditions.push(`i.status IN (${placeholders})`);
+      queryParams.push(...filters.status);
     }
 
-    if (filters.audio_qc !== undefined) {
-      whereConditions.push('i.audio_qc = ?');
-      queryParams.push(filters.audio_qc);
+    if (filters.audio_qc !== undefined && filters.audio_qc.length > 0) {
+      const placeholders = filters.audio_qc.map(() => '?').join(',');
+      whereConditions.push(`i.audio_qc IN (${placeholders})`);
+      queryParams.push(...filters.audio_qc);
     }
 
-    if (filters.audio_qc_status !== undefined) {
-      whereConditions.push('i.audio_qc_status = ?');
-      queryParams.push(filters.audio_qc_status);
+    if (filters.audio_qc_status !== undefined && filters.audio_qc_status.length > 0) {
+      const placeholders = filters.audio_qc_status.map(() => '?').join(',');
+      whereConditions.push(`i.audio_qc_status IN (${placeholders})`);
+      queryParams.push(...filters.audio_qc_status);
     }
 
-    if (filters.audio1_status !== undefined) {
-      whereConditions.push('i.audio1_status = ?');
-      queryParams.push(filters.audio1_status);
+    if (filters.audio1_status !== undefined && filters.audio1_status.length > 0) {
+      const placeholders = filters.audio1_status.map(() => '?').join(',');
+      whereConditions.push(`i.audio1_status IN (${placeholders})`);
+      queryParams.push(...filters.audio1_status);
     }
 
-    if (filters.qc_recheck_status_audio !== undefined) {
-      whereConditions.push('i.qc_recheck_status_audio = ?');
-      queryParams.push(filters.qc_recheck_status_audio);
+    if (filters.qc_recheck_status_audio !== undefined && filters.qc_recheck_status_audio.length > 0) {
+      const placeholders = filters.qc_recheck_status_audio.map(() => '?').join(',');
+      whereConditions.push(`i.qc_recheck_status_audio IN (${placeholders})`);
+      queryParams.push(...filters.qc_recheck_status_audio);
     }
 
     if (filters.broadcast_status !== undefined) {
@@ -310,7 +311,15 @@ export class InterviewLogRepository {
       
       // Interview status
       status: row.status,
-      status_label: this.getStatusLabel(row.status),
+      status_label: this.getStatusLabelWithReason(
+        row.status, 
+        row.status_reason_reject ? Number(row.status_reason_reject) : undefined,
+        undefined, // audio_duration - not available in database
+        undefined, // distancefrompolingstation - not available in database
+        undefined, // audio - not available in database
+        row.interviewer_id,
+        undefined // qc_recheck_audio_value - not available in database
+      ),
       status_reason_reject: row.status_reason_reject,
       
       // QC Status
@@ -333,17 +342,17 @@ export class InterviewLogRepository {
       gps_qc_status: row.gps_qc_status,
       
       // Additional QC fields
-      audio_1_quality: row.audio_1_quality,
-      qc_recheck_audio_value: row.qc_recheck_audio_value,
-      qc_scenario: row.qc_scenario,
+      audio_1_quality: undefined, // Not available in database
+      qc_recheck_audio_value: undefined, // Not available in database
+      qc_scenario: undefined, // Not available in database
       // qc_scenario_color: row.qc_scenario_color, // Column doesn't exist in MySQL
       // outcome_color: row.outcome_color, // Column doesn't exist in MySQL
-      qc_outcome: this.getQCOutcome(row.audio_qc_status, row.tele_qc_status, row.gps_qc_status),
+      qc_outcome: this.getQCOutcome(row.audio_qc_status, row.tele_qc_status, row.gps_qc_status, row.status),
       qc_id: row.qc_id,
       
       // Broadcast
-      broadcast_call_report: row.broadcast_call_report,
-      broadcast_status: row.broadcast_status,
+      broadcast_call_report: undefined, // Not available in database
+      broadcast_status: undefined, // Not available in database
       
       // Sample info
       sample_type: row.sample_type || 'Sample',
@@ -381,6 +390,86 @@ export class InterviewLogRepository {
     return statusMap[status] || 'Unknown';
   }
 
+  private getStatusLabelWithReason(status: number, reason?: number, audioDuration?: number, 
+                                  distanceFromPollingStation?: number, audio?: number, 
+                                  interviewerId?: string, qcRecheckAudioValue?: number): string {
+    const statusMap: { [key: number]: string } = {
+      [INTERVIEW_STATUS.VALID]: 'Valid',
+      [INTERVIEW_STATUS.INVALID]: 'Terminated',
+      [INTERVIEW_STATUS.REJECT]: 'Rejected',
+      [INTERVIEW_STATUS.UNDER_QC]: 'Under QC',
+      [INTERVIEW_STATUS.RECEIVED]: 'GPS Check Pending',
+      [INTERVIEW_STATUS.GPS_PASS]: 'GPS Check Passed',
+      [INTERVIEW_STATUS.QC_COMPLETED]: 'QC Completed',
+      [INTERVIEW_STATUS.UNDER_REQC]: 'Under RE-QC',
+      [INTERVIEW_STATUS.REQC_COMPLETED]: 'RE-QC Completed',
+      [INTERVIEW_STATUS.REMOVE_FROM_QC]: 'Remove From QC'
+    };
+
+    if (!status) return '';
+
+    let extra = '';
+    
+    // Only add extra details for specific statuses (20, 60, 80)
+    if (status === INTERVIEW_STATUS.REJECT || status === INTERVIEW_STATUS.QC_COMPLETED || status === INTERVIEW_STATUS.REQC_COMPLETED) {
+      
+      // Special case for KL project
+      // if (userAccessUrl === '/kl/poll202501') {
+      //   if ((reason === 25 || reason === 36) && qcRecheckAudioValue) {
+      //     extra = '(Audio Re-QC Reject)';
+      //   }
+      // }
+
+      if (reason === 21) {
+        // Short Interview with duration (if available)
+        if (audioDuration) {
+          extra = ` (Short Interview - ${audioDuration} sec)`;
+        } else {
+          extra = ' (Short Interview)';
+        }
+      } else if (reason === 22) {
+        extra = ' (Duplicate Mobile)';
+      } else if (reason === 61) {
+        extra = ' (No response (ringing not attended/out of network, switched off etc))';
+      } else if (reason === 26) {
+        extra = ' (GPS out of range)';
+      } else if (reason === 27) {
+        extra = ' (GPS out of range- bulk)';
+      } else if (reason === 31) {
+        // Handle audio availability if available
+        if (audio !== undefined && audio === 0) {
+          extra = ' (Wrong Number/No Audio)';
+        } else {
+          extra = ' (Wrong Number)';
+        }
+      } else if (reason === 32) {
+        extra = ' (Wrong Name)';
+      } else if ([33, 34, 35, 63].includes(reason)) {
+        extra = ' (NO_INTERVIEW)';
+      } else if (reason === 62) {
+        extra = ' (Refused)';
+      } else if (reason === 39) {
+        extra = ' (N+W+RTA)';
+      } else if (reason === 24) {
+        extra = ' (No Audio)';
+      } else if (reason === 25 || reason === 36) {
+        extra = ' (Audio reject)';
+      } else if (reason === 50) {
+        // Out of Range from PS with distance (if available)
+        if (distanceFromPollingStation) {
+          extra = ` (Out of Range from PS - ${distanceFromPollingStation} M)`;
+        } else {
+          extra = ' (Out of Range from PS)';
+        }
+      } else if (reason === 51) {
+        extra = ' (Rejection due to more than 50% cancellation)';
+      }
+
+    }
+
+    return statusMap[status] ? statusMap[status] + extra : '';
+  }
+
   private getGenderLabel(gender?: number): string {
     if (gender === 1) return 'Male';
     if (gender === 2) return 'Female';
@@ -405,18 +494,49 @@ export class InterviewLogRepository {
   }
 
   private getAudio1StatusLabel(status?: number): string {
-    return AUDIO_QC_OPTIONS[status as keyof typeof AUDIO_QC_OPTIONS] || 'Unknown';
+    if (!status || status === 0) return '';
+    return AUDIO_QC_OPTIONS[status as keyof typeof AUDIO_QC_OPTIONS] || '';
   }
 
-  private getQCOutcome(audioQCStatus?: number, teleQCStatus?: number, gpsQCStatus?: number): string {
+  private getStatusReasonRejectLabel(reason?: number): string {
+    if (!reason) return '';
+    return STATUS_REJECT_REASONS[reason as keyof typeof STATUS_REJECT_REASONS] || '';
+  }
+
+  private getQCOutcome(audioQCStatus?: number, teleQCStatus?: number, gpsQCStatus?: number, status?: number): string {
+    
+    // Determine screening label based on status
+    const screeningLabel = this.getScreeningLabel(status);
+    
+    // If screening fails (status 0), return Fail
+    if (screeningLabel === 'Fail') {
+      return 'Fail';
+    }
+
+    // If under QC (status 30, 40, 50), return Pending
+    if (status === INTERVIEW_STATUS.RECEIVED || status === INTERVIEW_STATUS.UNDER_QC || status === INTERVIEW_STATUS.GPS_PASS) {
+      return 'Pending';
+    }
+    
+    // Basic audio/tele QC logic
     if (audioQCStatus === QC_STATUS.FAIL || teleQCStatus === QC_STATUS.FAIL || gpsQCStatus === QC_STATUS.FAIL) {
       return 'Fail';
     }
+    
     if (audioQCStatus === QC_STATUS.PASS && teleQCStatus === QC_STATUS.PASS && gpsQCStatus === QC_STATUS.PASS) {
       return 'Pass';
     }
+    
     return 'Pending';
   }
+
+  private getScreeningLabel(status?: number): string {
+    if (status === INTERVIEW_STATUS.INVALID) {
+      return 'Fail';
+    }
+    return 'Pass';
+  }
+
 
   private calculateDuration(startTime?: string, endTime?: string): number {
     if (!startTime || !endTime) return 0;
