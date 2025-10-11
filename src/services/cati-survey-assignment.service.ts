@@ -90,6 +90,11 @@ export class CatiSurveyAssignmentService {
       // Validate the request
       const validation = await this.validateAssignmentRequest(request);
       if (!validation.isValid) {
+        logger.error('Assignment validation failed', { 
+          request, 
+          validation,
+          errors: validation.errors 
+        });
         throw new ValidationError(`Assignment validation failed: ${validation.errors.join(', ')}`);
       }
 
@@ -98,8 +103,8 @@ export class CatiSurveyAssignmentService {
         throw new NotFoundError(`No available data found for AC code ${request.ac_code}`);
       }
 
-      // Determine how many records to assign (minimum of 20 or available count)
-      const recordsToAssign = Math.min(20, validation.availableDataCount);
+      // Determine how many records to assign (minimum of 150 or available count)
+      const recordsToAssign = Math.min(150, validation.availableDataCount);
 
       logger.info('Fetching available caller data for assignment', {
         acCode: request.ac_code,

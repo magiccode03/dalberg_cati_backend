@@ -9,6 +9,7 @@ import {
 import { logger } from '@/utils/logger';
 import { NotFoundError, ValidationError } from '@/utils/errors';
 import { MessageHelper } from '@/constants/messages';
+import { externalApiConfig } from '@/config/environment';
 
 export class CatiSurveyCallingInterviewService {
   private repository: CatiSurveyCallingInterviewRepository;
@@ -368,6 +369,147 @@ export class CatiSurveyCallingInterviewService {
       return statistics;
     } catch (error) {
       logger.error('Error getting teleform user statistics:', { teleformUserId, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get AC-wise interview audio and construct Sarv audio URLs with pagination
+   */
+  async getAcWiseAudio(acCode?: number, date?: string, dateFrom?: string, dateTo?: string, page: number = 1, limit: number = 100): Promise<{
+    data: Array<{ id: number; ac_code: number | null; ac_name: string | null; audio: string; interview_date: string | null }>;
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+      hasNext: boolean;
+      hasPrev: boolean;
+    };
+  }> {
+    try {
+      const offset = (page - 1) * limit;
+      const [rows, total] = await Promise.all([
+        this.repository.findAcWiseAudio(acCode, date, dateFrom, dateTo, limit, offset),
+        this.repository.getAcWiseAudioCount(acCode, date, dateFrom, dateTo)
+      ]);
+
+      const { baseUrl, userId, token } = externalApiConfig.sarvCtc;
+      // Normalize base to Audio v1 path as per working example
+      const trimmedBase = (baseUrl || '').replace(/\/$/, '');
+      const normalizedBase = trimmedBase.includes('/Audio/v1')
+        ? trimmedBase
+        : trimmedBase.includes('/v2')
+          ? trimmedBase.replace(/\/v2$/, '/Audio/v1')
+          : `${trimmedBase}/Audio/v1`;
+      const data = rows.map(r => {
+        const data = JSON.stringify({ userId, token, file: r.file });
+        const audio = `${normalizedBase}/recording?data=${data}`;
+        return { id: r.id, ac_code: r.ac_code, ac_name: r.ac_name, audio, interview_date: r.interview_date };
+      });
+
+      const totalPages = Math.ceil(total / limit);
+      const pagination = {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1
+      };
+
+      return { data, pagination };
+    } catch (error) {
+      logger.error('Error building AC-wise audio URLs', { error, acCode, page, limit });
+      throw error;
+    }
+  }
+
+  /**
+   * Get call details with pagination and audio URLs
+   */
+  async getCallDetails(
+    teleformUserId?: number,
+    acCode?: number,
+    callReceived?: number,
+    duration?: number,
+    filter?: 'today' | 'week',
+    date?: string,
+    dateFrom?: string,
+    dateTo?: string,
+    page: number = 1,
+    limit: number = 100
+  ): Promise<{
+    data: Array<{
+      id: number;
+      caller_id: number;
+      caller_name: string | null;
+      phone: string;
+      ac_code: number | null;
+      call_time: string | null;
+      call_received: number;
+      ivr_duration: number | null;
+      talk_duration: number | null;
+      audio: string | null;
+    }>;
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+      hasNext: boolean;
+      hasPrev: boolean;
+    };
+  }> {
+    try {
+      const offset = (page - 1) * limit;
+      const [callDetails, total] = await Promise.all([
+        this.repository.findCallDetails(teleformUserId, acCode, callReceived, duration, filter, date, dateFrom, dateTo, limit, offset),
+        this.repository.getCallDetailsCount(teleformUserId, acCode, callReceived, duration, filter, date, dateFrom, dateTo)
+      ]);
+
+      const { baseUrl, userId, token } = externalApiConfig.sarvCtc;
+      const trimmedBase = (baseUrl || '').replace(/\/$/, '');
+      const normalizedBase = trimmedBase.includes('/Audio/v1')
+        ? trimmedBase
+        : trimmedBase.includes('/v2')
+          ? trimmedBase.replace(/\/v2$/, '/Audio/v1')
+          : `${trimmedBase}/Audio/v1`;
+
+      const data = callDetails.map(record => {
+        let audio: string | null = null;
+        if (record.audio_file) {
+          const audioData = JSON.stringify({ userId, token, file: record.audio_file });
+          audio = `${normalizedBase}/recording?data=${audioData}`;
+        }
+
+        return {
+          id: record.id,
+          caller_id: record.caller_id,
+          caller_name: record.caller_name,
+          phone: record.phone,
+          ac_code: record.ac_code,
+          call_time: record.call_time,
+          call_received: record.call_received,
+          ivr_duration: record.ivr_duration,
+          talk_duration: record.talk_duration,
+          audio
+        };
+      });
+
+      const totalPages = Math.ceil(total / limit);
+      const pagination = {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1
+      };
+
+      return { data, pagination };
+    } catch (error) {
+      logger.error('Error getting call details', { error, teleformUserId, acCode, callReceived, page, limit });
       throw error;
     }
   }

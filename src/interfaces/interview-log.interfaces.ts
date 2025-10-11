@@ -31,8 +31,8 @@ export interface InterviewLogQueryParams {
   end_time?: string;
   broadcast_call_report?: string;
   broadcast_status?: number;
-  outcome_color?: string; // blue, green, red, amber
-  qc_scenario_color?: string; // blue, green, red, amber
+  // outcome_color?: string; // blue, green, red, amber // Column doesn't exist in MySQL
+  // qc_scenario_color?: string; // blue, green, red, amber // Column doesn't exist in MySQL
   
   // Additional QC fields
   audio_1_quality?: number;
@@ -114,8 +114,8 @@ export interface InterviewRecord {
   audio_1_quality?: number;
   qc_recheck_audio_value?: number;
   qc_scenario?: number;
-  qc_scenario_color?: string;
-  outcome_color?: string;
+  // qc_scenario_color?: string; // Column doesn't exist in MySQL
+  // outcome_color?: string; // Column doesn't exist in MySQL
   qc_outcome?: string;
   qc_id?: number;
   
@@ -262,8 +262,8 @@ export interface InterviewDBResult {
   audio_1_quality?: number;
   qc_recheck_audio_value?: number;
   qc_scenario?: number;
-  qc_scenario_color?: string;
-  outcome_color?: string;
+  // qc_scenario_color?: string; // Column doesn't exist in MySQL
+  // outcome_color?: string; // Column doesn't exist in MySQL
   qc_id?: number;
   broadcast_call_report?: string;
   broadcast_status?: number;

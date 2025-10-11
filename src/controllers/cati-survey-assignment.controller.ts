@@ -34,6 +34,15 @@ export class CatiSurveyAssignmentController {
       const errors = await validate(dto);
 
       if (errors.length > 0) {
+        logger.error('DTO validation failed in assignDataToTelecaller', {
+          body: req.body,
+          dto,
+          errors: errors.map(e => ({
+            property: e.property,
+            value: e.value,
+            constraints: e.constraints
+          }))
+        });
         ResponseHelper.validationError(res, 'Validation failed', errors);
         return;
       }
@@ -52,12 +61,28 @@ export class CatiSurveyAssignmentController {
       });
 
       ResponseHelper.success(res, assignmentResult, 'Data assigned to telecaller successfully');
-    } catch (error) {
+    } catch (error: any) {
       logger.error('Error in assignDataToTelecaller:', {
         error,
+        errorName: error?.name,
+        errorMessage: error?.message,
+        errorStatusCode: error?.statusCode,
         body: req.body,
         userId: req.user?.id
       });
+      
+      // Handle validation errors specifically
+      if (error?.name === 'ValidationError') {
+        ResponseHelper.validationError(res, error.message || 'Validation failed');
+        return;
+      }
+      
+      // Handle not found errors
+      if (error?.name === 'NotFoundError') {
+        ResponseHelper.notFound(res, error.message);
+        return;
+      }
+      
       ResponseHelper.internalError(res, error instanceof Error ? error.message : 'Internal server error');
     }
   };

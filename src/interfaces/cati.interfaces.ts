@@ -357,3 +357,80 @@ export interface ICatiAcDetailSummary {
     success_interview: number | null;
   }>;
 }
+
+/**
+ * Telecaller Wise Data Interface
+ * Performance metrics aggregated by telecaller with call reports integration
+ */
+export interface ITelecallerWiseData {
+  /** Telecaller ID from teleform_user table */
+  telecaller_id: number;
+  
+  /** Caller name from teleform_user.name */
+  caller_name: string;
+  
+  /** Number of dials - count of status > 0 */
+  number_of_dials: number;
+  
+  /** IVR Duration in HH:MM:SS format - sum of call_reports.ivr_duration */
+  ivr_duration: string;
+  
+  /** Talk Duration in HH:MM:SS format - sum of call_reports.talk_duration */
+  talk_duration: string;
+  
+  /** Caller did not pick - count of call_ring_status = 2 */
+  caller_did_not_pick: number;
+  
+  /** Number does not exist - count of call_not_ring = 3 */
+  number_does_not_exist: number;
+  
+  /** Respondent picked the call - count of call_not_status = 1 */
+  respondent_picked_call: number;
+  
+  /** Picked and refused - count of call_not_status = 1 */
+  picked_and_refused: number;
+  
+  /** Number exhausted - count of status > 0 */
+  number_exhausted: number;
+  
+  /** Successful interviews - count of final_submit = 1 */
+  successful_interviews: number;
+  
+  /** Rejected interviews - count where call_reports.talk_duration < 180 */
+  rejected_interviews: number;
+  
+  /** Incomplete interviews - count of final_submit > 2 */
+  incomplete_interviews: number;
+  
+  /** Number: Picked the call - count of call_ring_status = 1 */
+  number_picked_the_call: number;
+  
+  /** Number: Does not working - count of number_status = 2 */
+  number_does_not_working: number;
+}
+
+/**
+ * Telecaller Wise Data Query Filters
+ */
+export interface ITelecallerWiseDataFilters {
+  ac_code?: number;
+  teleform_user_id?: number;
+  date?: string;
+  date_from?: string;
+  date_to?: string;
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * Telecaller Wise Data Response
+ */
+export interface ITelecallerWiseDataResponse {
+  data: ITelecallerWiseData[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}

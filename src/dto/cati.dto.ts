@@ -456,3 +456,48 @@ export class CatiAcDetailSummaryResponseDto {
   @IsString()
   timestamp!: string;
 }
+
+/**
+ * DTO for Telecaller Wise Data Query Parameters
+ * CATI Database - Telecaller performance with call reports integration
+ */
+export class TelecallerWiseDataQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  ac_code?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  teleform_user_id?: number;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'Date must be in YYYY-MM-DD format' })
+  date?: string;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'Start date must be in YYYY-MM-DD format' })
+  date_from?: string;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'End date must be in YYYY-MM-DD format' })
+  date_to?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(1000)
+  page?: number = 1;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(1000)
+  limit?: number = 20;
+}
+

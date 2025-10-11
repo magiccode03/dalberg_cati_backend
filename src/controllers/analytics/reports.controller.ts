@@ -3,7 +3,7 @@ import { AuthenticatedRequest } from '@/types';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 import { ReportsService } from '@/services/reports.service';
-import { IProgressReportFilters } from '@/interfaces/reports.interfaces';
+import { IProgressReportFilters, IACDropdownItem } from '@/interfaces/reports.interfaces';
 import { AgencyFilterService } from '@/services/agency-filter.service';
 
 const reportsService = new ReportsService();
@@ -11,11 +11,11 @@ const agencyFilterService = new AgencyFilterService();
 
 /**
  * @swagger
- * /api/progress-report:
+ * /api/performance-report:
  *   get:
- *     summary: Get comprehensive progress/quality reports (PRIMARY USED IN PMT DASHBOARD)
- *     description: Retrieve comprehensive progress and quality reports with detailed analytics for multiple levels
- *     tags: [Progress Reports]
+ *     summary: Get comprehensive performance/quality reports (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve comprehensive performance and quality reports with detailed analytics for multiple levels
+ *     tags: [Performance Reports]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -32,9 +32,9 @@ const agencyFilterService = new AgencyFilterService();
  *         required: true
  *         schema:
  *           type: string
- *           enum: [progress, quality]
- *         description: Type of report - progress shows completion metrics, quality shows pass/fail analysis
- *         example: "progress"
+ *           enum: [performance, quality]
+ *         description: Type of report - performance shows completion metrics, quality shows pass/fail analysis
+ *         example: "performance"
  *       - in: query
  *         name: level
  *         required: true
@@ -64,7 +64,7 @@ const agencyFilterService = new AgencyFilterService();
  *         required: false
  *         schema:
  *           type: integer
- *         description: AC code (required for polingstation and interviewer levels)
+ *         description: AC code (optional for polingstation and interviewer levels - when not provided shows all records for that level)
  *         example: 1
  *       - in: query
  *         name: agency_id
@@ -75,7 +75,7 @@ const agencyFilterService = new AgencyFilterService();
  *         example: 1
  *     responses:
  *       200:
- *         description: Progress report retrieved successfully
+ *         description: Performance report retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -213,7 +213,7 @@ const agencyFilterService = new AgencyFilterService();
  *                             description: Age 50+ percentage
  *                 message:
  *                   type: string
- *                   example: "Progress report retrieved successfully"
+ *                   example: "Performance report retrieved successfully"
  *       400:
  *         description: Bad request - Invalid parameters
  *         content:
@@ -233,9 +233,9 @@ const agencyFilterService = new AgencyFilterService();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-export const getProgressReport = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+export const getPerformanceReport = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
-    logger.info('Fetching progress report', { 
+    logger.info('Fetching performance report', { 
       userId: req.user?.id, 
       query: req.query 
     });
@@ -245,27 +245,147 @@ export const getProgressReport = async (req: AuthenticatedRequest, res: Response
     const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
     const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
 
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
+    const userAgencyId = req.user?.agency || null;
+
     const filters: IProgressReportFilters = {
       report_days: req.query.report_days as string,
       type: req.query.type as string,
       level: req.query.level as string,
       custom_date: req.query.custom_date as string,
       custom_date_end: req.query.custom_date_end as string,
-      ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined
+      ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined,
+      agency_id: userAgencyId,
+      is_ppm_user: isPpmUser
     };
 
     const response = await reportsService.getProgressReport(filters, agencyFilter);
 
-    logger.info('Progress report retrieved successfully', { 
+    logger.info('Performance report retrieved successfully', { 
       userId: req.user?.id,
       reportLevel: filters.level,
       reportType: filters.type,
       totalRecords: response.data.length
     });
 
-    return ResponseHelper.success(res, response, 'Progress report retrieved successfully');
+    return ResponseHelper.success(res, response, 'Performance report retrieved successfully');
   } catch (error) {
-    logger.error('Error fetching progress report:', { error, userId: req.user?.id });
+    logger.error('Error fetching performance report:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /api/performance-report/aclist:
+ *   get:
+ *     summary: Get AC list for dropdown (PRIMARY USED IN PMT DASHBOARD)
+ *     description: Retrieve list of Assembly Constituencies for dropdown selection in performance reports
+ *     tags: [Performance Reports]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: report_days
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [all, today, yesterday, dby, l3, l7, l15, currentmonth, custom]
+ *         description: Report period for filtering ACs with data
+ *         example: "all"
+ *       - in: query
+ *         name: custom_date
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Start date for custom period (YYYY-MM-DD) - Required when report_days=custom
+ *         example: "2024-01-01"
+ *       - in: query
+ *         name: custom_date_end
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: End date for custom period (YYYY-MM-DD) - Required when report_days=custom
+ *         example: "2024-01-31"
+ *     responses:
+ *       200:
+ *         description: AC list retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   description: List of ACs with data
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       ac_code:
+ *                         type: number
+ *                         description: Assembly Constituency code
+ *                         example: 1
+ *                       ac_name:
+ *                         type: string
+ *                         description: Assembly Constituency name
+ *                         example: "Valmiki Nagar"
+ *                       acnameandcode:
+ *                         type: string
+ *                         description: AC name with code for display
+ *                         example: "Valmiki Nagar (1)"
+ *                 message:
+ *                   type: string
+ *                   example: "AC list retrieved successfully"
+ *       400:
+ *         description: Bad request - Invalid parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+export const getACListForDropdown = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching AC list for dropdown', { 
+      userId: req.user?.id, 
+      query: req.query 
+    });
+
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
+    const userAgencyId = req.user?.agency || null;
+
+    const report_days = req.query.report_days as string;
+    const custom_date = req.query.custom_date as string;
+    const custom_date_end = req.query.custom_date_end as string;
+
+    const acList: IACDropdownItem[] = await reportsService.getACListForDropdown(report_days, custom_date, custom_date_end, userAgencyId, isPpmUser);
+
+    logger.info('AC list retrieved successfully', { 
+      userId: req.user?.id,
+      count: acList.length
+    });
+
+    return ResponseHelper.success(res, acList, 'AC list retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching AC list for dropdown:', { error, userId: req.user?.id });
     next(error);
   }
 };

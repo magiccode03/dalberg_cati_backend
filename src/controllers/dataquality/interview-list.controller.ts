@@ -322,7 +322,7 @@ export const getInterviewList = async (req: Request, res: Response): Promise<voi
       qc_id: req.query.qc_id ? parseInt(req.query.qc_id as string) : undefined,
       audio_qc_status: req.query.audio_qc_status ? parseInt(req.query.audio_qc_status as string) : undefined,
       audio1_status: req.query.audio1_status ? parseInt(req.query.audio1_status as string) : undefined,
-      qc_scenario_color: req.query.qc_scenario_color as string,
+      // qc_scenario_color: req.query.qc_scenario_color as string, // Column doesn't exist in MySQL
       status: req.query.status ? parseInt(req.query.status as string) : undefined,
       tele_qc_status: req.query.tele_qc_status ? parseInt(req.query.tele_qc_status as string) : undefined,
       gps_qc_status: req.query.gps_qc_status ? parseInt(req.query.gps_qc_status as string) : undefined,

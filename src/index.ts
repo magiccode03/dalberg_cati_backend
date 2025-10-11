@@ -26,6 +26,9 @@ import pollingStationDynamicRoutes from '@/routes/polling-station-dynamic.routes
 import catiAcDetailRoutes from '@/routes/cati-ac-detail.routes';
 import catiSurveyCallingInterviewRoutes from '@/routes/cati-survey-calling-interview.routes';
 import telecallerPerformanceRoutes from '@/routes/telecaller-performance.routes';
+import telecallerWiseDataRoutes from '@/routes/telecaller-wise-data.routes';
+import catiDashboardRoutes from '@/routes/cati-dashboard.routes';
+import catiAcProgressReportRoutes from '@/routes/cati-ac-progress-report.routes';
 import teleformUserRoutes from '@/routes/teleform-user.routes';
 import webhookRoutes from '@/routes/webhook.routes';
 import clickToCallRoutes from '@/routes/click-to-call.routes';
@@ -33,6 +36,7 @@ import findingsRoutes from '@/routes/fd/findings.routes';
 import internalDashboardRoutes from '@/routes/fd/internal-dashboard.routes';
 import interviewAudioRoutes from '@/routes/fd/interviewaudio.routes';
 import dataqualityRoutes from '@/routes/dataquality/dataquality.routes';
+import psCoveredRoutes from '@/routes/ps-covered.routes';
 import debugRoutes from '@/routes/debug.routes';
 
 /**
@@ -123,12 +127,16 @@ const startServer = async (): Promise<void> => {
     app.use('/api/cati/ac-details', catiAcDetailRoutes); // CATI Database - AC Details Management
     app.use('/api/cati/interviews', catiSurveyCallingInterviewRoutes); // CATI Database - Survey Calling Interview Management
     app.use('/api/cati/telecaller-performance', telecallerPerformanceRoutes); // CATI Database - Telecaller Performance Metrics
+    app.use('/api/cati/telecaller-wise-data', telecallerWiseDataRoutes); // CATI Database - Telecaller Wise Data with Call Reports
+    app.use('/api/cati/dashboard', catiDashboardRoutes); // CATI Database - Today's Dashboard Metrics
+    app.use('/api/cati/ac-progress-report', catiAcProgressReportRoutes); // CATI Database - AC Progress Report with Call Metrics
     app.use('/api/teleform-users', teleformUserRoutes); // CATI Database - Teleform User Management
     app.use('/api/webhooks', webhookRoutes); // Deepcall Webhook Integration - Call Reports and Verification
     app.use('/api/click-to-call', clickToCallRoutes); // Sarv Click-to-Call Integration - Phone Call Management
     app.use('/api/fd/internal-dashboard', internalDashboardRoutes); // Internal Dashboard - PMT vs Client Portal Data Comparison
     app.use('/api/fd/interviewaudio', interviewAudioRoutes); // Interview Audio - Audio QC Management
     app.use('/api', dataqualityRoutes); // Data Quality Analytics - QC User Registration and Management
+    app.use('/api/ps-covered', psCoveredRoutes); // PRIMARY USED IN PMT DASHBOARD - PS Covered Reports
     app.use('/api/debug', debugRoutes); // Debug routes for testing
     app.use('/', systemRoutes);
 

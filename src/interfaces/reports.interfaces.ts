@@ -1,67 +1,43 @@
 /**
  * Reports Interfaces
  * PRIMARY USED IN PMT DASHBOARD - Type definitions for reports functionality
- * Based on comprehensive API documentation from ac_progress_api.md
+ * Based on comprehensive API documentation from ac_performance_api.md
  */
 
-// Progress Report Interfaces - Comprehensive structure from MD documentation
+// Performance Report Interfaces - Comprehensive structure from MD documentation
 
-// AC Level Progress Report Row
-export interface IACProgressReportRow {
-  ac_code: string;
+// AC Level Performance Report Row - Simplified structure
+export interface IACPerformanceReportRow {
+  ac_code: number;
   ac_name: string;
-  district_name: string;
   pc_name: string;
-  sc: number;
-  muslim: number;
   target_sample: number;
   interviewer: number;
   pscovered: number;
   total_interview: number;
   invalid: number;
+  reject_auto: number;
+  count_after_termination_and_rejection: number;
   interview_gps_pending: number;
-  interview_gps_completed: number;
+  interview_gps_reject: number;
   interview_in_qc: number;
+  interview_in_qc_complete: number;
   interview_in_reqc: number;
   interview_in_reqc_complete: number;
-  interview_in_qc_complete: number;
   valid: number;
   reject: number;
-  interview_gps_reject: number;
-  reject_auto: number;
-  reject_without_system: number;
-  sent_for_1st_level: number;
-  sent_for_1st_level_passed: number;
-  '1st_level_passed_without_checking': number;
-  sent_for_1st_level_failed: number;
-  sent_for_1st_level_pending: number;
-  sent_for_2nd_level: number;
-  sent_for_2nd_level_passed: number;
-  sent_for_2nd_level_failed: number;
-  sent_for_2nd_level_pending: number;
-  red: number;
-  blue: number;
-  amber: number;
-  green: number;
-  interview_male: number;
-  interview_female: number;
-  male_per: number;
+  sc: string;
+  muslim: string;
   female_per: number;
-  valid_with_qc: number;
-  without_phone: number;
   without_phone_per: number;
-  sc_category: number;
   sc_category_per: number;
-  muslim_category: number;
   muslim_category_per: number;
-  age_18_24: number;
   age_18_24_per: number;
-  age_50_above: number;
   age_50_above_per: number;
 }
 
-// PC Level Progress Report Row
-export interface IPCProgressReportRow {
+// PC Level Performance Report Row
+export interface IPCPerformanceReportRow {
   pc_code: string;
   pc_name: string;
   target_sample: number;
@@ -110,8 +86,8 @@ export interface IPCProgressReportRow {
   age_50_above_per: number;
 }
 
-// Polling Station Level Progress Report Row
-export interface IPollingStationProgressReportRow {
+// Polling Station Level Performance Report Row
+export interface IPollingStationPerformanceReportRow {
   polling_station_no: string;
   polling_station_name: string;
   ac_code: string;
@@ -135,8 +111,8 @@ export interface IPollingStationProgressReportRow {
   age_50_above_per: number;
 }
 
-// Interviewer Level Progress Report Row
-export interface IInterviewerProgressReportRow {
+// Interviewer Level Performance Report Row
+export interface IInterviewerPerformanceReportRow {
   interviewer_id: string;
   target_sample: number;
   no_of_ac: number;
@@ -261,10 +237,10 @@ export interface IInterviewerQualityReportRow {
   rejection_per: number;
 }
 
-// Union type for all progress report rows
-export type IProgressReportRow = IACProgressReportRow | IPCProgressReportRow | IPollingStationProgressReportRow | IInterviewerProgressReportRow;
+// Union type for all performance report rows
+export type IPerformanceReportRow = IACPerformanceReportRow | IPCPerformanceReportRow | IPollingStationPerformanceReportRow | IInterviewerPerformanceReportRow;
 
-export interface IProgressReportSummary {
+export interface IPerformanceReportSummary {
   sc: number;
   muslim: number;
   ac: number;
@@ -347,30 +323,41 @@ export interface IProgressReportSummary {
   max_achivement: number;
 }
 
-export interface IProgressReport {
-  summary: IProgressReportSummary;
-  data: IProgressReportRow[];
+export interface IPerformanceReport {
+  summary: IPerformanceReportSummary;
+  data: IPerformanceReportRow[];
 }
 
 
 // Filter Interfaces
-export interface IProgressReportFilters {
+export interface IPerformanceReportFilters {
   report_level?: string;
   report_days?: string;
   type?: string;
   level?: string;
   custom_date?: string;
   custom_date_end?: string;
-  ac_code?: number;
+  ac_code?: number; // Optional for polingstation and interviewer levels (shows all records for that level when not provided)
+  agency_id?: number | null; // For agency-wise filtering
+  is_ppm_user?: boolean; // Flag to indicate if user is PPM (can see all data)
 }
 
 
 // Service Interfaces
 export interface IReportsService {
-  getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport>;
+  getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport>;
+  getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string, agency_id?: number | null, is_ppm_user?: boolean): Promise<IACDropdownItem[]>;
+}
+
+// AC List for Dropdown Interface
+export interface IACDropdownItem {
+  ac_code: number;
+  ac_name: string;
+  acnameandcode: string;
 }
 
 // Repository Interfaces
 export interface IReportsRepository {
-  getProgressReport(filters: IProgressReportFilters): Promise<IProgressReport>;
+  getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport>;
+  getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string, agency_id?: number | null, is_ppm_user?: boolean): Promise<IACDropdownItem[]>;
 }

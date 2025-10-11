@@ -28,7 +28,6 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         qc_id,
         audio_qc_status,
         audio1_status,
-        qc_scenario_color,
         status,
         tele_qc_status,
         gps_qc_status,
@@ -115,10 +114,10 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         queryParams.push(audio1_status);
       }
 
-      if (qc_scenario_color) {
-        whereConditions.push('qc_scenario_color = ?');
-        queryParams.push(qc_scenario_color);
-      }
+      // if (qc_scenario_color) { // Column doesn't exist in MySQL
+      //   whereConditions.push('qc_scenario_color = ?');
+      //   queryParams.push(qc_scenario_color);
+      // }
 
       if (status) {
         whereConditions.push('status = ?');
@@ -212,7 +211,6 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
           i.tele_qc_complete_date,
           i.tele_qc_id,
           i.qc_scenario,
-          i.qc_scenario_color
         FROM interview i
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         ${whereClause}
@@ -246,7 +244,7 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         tele_qc_complete_date: row.tele_qc_complete_date,
         tele_qc_id: row.tele_qc_id,
         qc_scenario: row.qc_scenario,
-        qc_scenario_color: row.qc_scenario_color
+        // qc_scenario_color: row.qc_scenario_color // Column doesn't exist in MySQL
       }));
 
       // Calculate pagination
@@ -276,7 +274,6 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
           interviewer_id,
           qc_id,
           audio_qc_status,
-          qc_scenario_color
         }
       });
 

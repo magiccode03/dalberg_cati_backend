@@ -46,6 +46,7 @@ export interface RejectionInterviewRecord {
   status_reason_reject?: number;
   fail_reason?: string;
   total_duration?: number;
+  interview_duration_human?: string;
   audio_duration?: number;
   audio_qc_id?: string;
   audio_fail_reason?: string;
@@ -53,8 +54,8 @@ export interface RejectionInterviewRecord {
   audio1_status_label?: string;
   qc_recheck_status_audio?: number;
   qc_recheck_status_audio_label?: string;
-  outcome_color?: string;
-  qc_scenario_color?: string;
+  // outcome_color?: string; // Column doesn't exist in MySQL
+  // qc_scenario_color?: string; // Column doesn't exist in MySQL
   qc_outcome?: string;
   agency_id?: number;
   agency_name?: string;
@@ -152,6 +153,26 @@ export const REJECTION_REASONS = {
   QC_OTHER_63: 63                  // Other QC reason
 } as const;
 
+// Audio QC Options
+export const AUDIO_QC_OPTIONS = {
+  1: "Survey Conversation can be heard",
+  2: "Complete Blank Audios",
+  3: "Irrelevant Audios",
+  4: "Only the Interviewer voice can be heard",
+  5: "Interviewer acting as respondent",
+  6: "Only Background voice",
+  7: "Inconclusive",
+  8: "Pre Recorded Audios",
+} as const;
+
+// Audio QC Rechecking Options
+export const AUDIO_QC_RECHECKING_OPTIONS = {
+  1: 'Survey conversation can be heard',
+  2: 'Complete Audio blank',
+  3: 'Irrelevant conversation',
+  4: 'Gender Mismatch',
+} as const;
+
 // Quality report status options
 export const QUALITY_REPORT_STATUS = {
   'autorejectstatus': 'System Fail',
@@ -204,8 +225,8 @@ export interface RejectionDBResult {
   audio_qc_id?: string;
   audio1_status?: number;
   qc_recheck_status_audio?: number;
-  outcome_color?: string;
-  qc_scenario_color?: string;
+  // outcome_color?: string; // Column doesn't exist in MySQL
+  // qc_scenario_color?: string; // Column doesn't exist in MySQL
   agency_id?: number;
   device_id?: string;
   start_time?: string;

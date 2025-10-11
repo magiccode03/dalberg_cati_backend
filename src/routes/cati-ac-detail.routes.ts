@@ -860,7 +860,7 @@ router.get('/interview-stats', requireAuthMiddleware, catiAcDetailController.get
  * /api/cati/assign-data:
  *   post:
  *     summary: Assign data to telecaller for calling survey
- *     description: Assign up to 20 records from caller_master_data to a telecaller for survey calling
+ *     description: Assign up to 150 records from caller_master_data to a telecaller for survey calling
  *     tags: [CATI AC Details]
  *     security:
  *       - bearerAuth: []
