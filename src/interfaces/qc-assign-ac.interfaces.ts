@@ -21,6 +21,7 @@ export interface IQcAssignAcResult {
     ac_code: number;
     assigned_count: number;
     available_count: number;
+    audio_qc_assigned_date?: string;
   };
 }
 
