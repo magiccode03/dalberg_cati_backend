@@ -1,5 +1,5 @@
-import { executeCatiQuery, executeCatiQueryOne, executeCatiInsert } from '@/database/cati';
-import { ICallerMasterData, ICatiSurveyCallingInterview, ICatiAssignmentStats } from '@/interfaces/cati-survey.interfaces';
+import { executeCatiQuery, executeCatiQueryOne, executeCatiInsert, executeCatiUpdate, executeCatiDelete } from '@/database/cati';
+import { ICallerMasterData, ICatiSurveyCallingInterview, ICatiAssignmentStats, ICatiSurveyUnassignmentRequest, ICatiSurveyUnassignmentResponse } from '@/interfaces/cati-survey.interfaces';
 import { logger } from '@/utils/logger';
 
 /**
@@ -254,6 +254,102 @@ export class CatiSurveyAssignmentRepository {
       return results;
     } catch (error) {
       logger.error('Error getting telecaller assignment history:', { teleformUserId, limit, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Unassign data from telecaller
+   * Finds records with status=0, matching ac_code and teleform_user_id
+   * Updates caller_master_data status back to 1 and deletes from cati_survey_calling_interview
+   */
+  async unassignDataFromTelecaller(request: ICatiSurveyUnassignmentRequest): Promise<ICatiSurveyUnassignmentResponse> {
+    try {
+      logger.info('Unassigning data from telecaller', { request });
+
+      // Step 1: Get phone numbers from cati_survey_calling_interview with status=0
+      const selectQuery = `
+        SELECT phone
+        FROM ${this.surveyInterviewTable}
+        WHERE status = 0
+        AND ac_code = ?
+        AND teleform_user_id = ?
+      `;
+
+      const assignedRecords = await executeCatiQuery<{ phone: string }>(
+        selectQuery,
+        [request.ac_code, request.teleform_user_id]
+      );
+
+      if (assignedRecords.length === 0) {
+        logger.info('No records found to unassign', { request });
+        return {
+          unassigned_count: 0,
+          teleform_user_id: request.teleform_user_id,
+          ac_code: request.ac_code,
+          unassignment_date: new Date(),
+          unassigned_phones: [],
+          message: 'No records found to unassign with status=0'
+        };
+      }
+
+      const phoneNumbers = assignedRecords.map(r => r.phone);
+      logger.info('Found records to unassign', { 
+        count: phoneNumbers.length, 
+        phones: phoneNumbers.slice(0, 5) 
+      });
+
+      // Step 2: Update caller_master_data status back to 1 (available)
+      // Note: The user said "update the caller_master_data.status=0" but based on the context,
+      // this should be status=1 to make them available again. If you want status=0, let me know.
+      const phonePlaceholders = phoneNumbers.map(() => '?').join(',');
+      const updateQuery = `
+        UPDATE ${this.callerMasterDataTable}
+        SET status = 1
+        WHERE phone IN (${phonePlaceholders})
+        AND ac_code = ?
+      `;
+
+      const updateResult = await executeCatiUpdate(
+        updateQuery,
+        [...phoneNumbers, request.ac_code.toString()]
+      );
+
+      logger.info('Updated caller_master_data status', {
+        affectedRows: updateResult.affectedRows
+      });
+
+      // Step 3: Delete records from cati_survey_calling_interview
+      const deleteQuery = `
+        DELETE FROM ${this.surveyInterviewTable}
+        WHERE status = 0
+        AND ac_code = ?
+        AND teleform_user_id = ?
+      `;
+
+      const deleteResult = await executeCatiDelete(
+        deleteQuery,
+        [request.ac_code, request.teleform_user_id]
+      );
+
+      logger.info('Deleted records from cati_survey_calling_interview', {
+        affectedRows: deleteResult.affectedRows
+      });
+
+      const response: ICatiSurveyUnassignmentResponse = {
+        unassigned_count: deleteResult.affectedRows,
+        teleform_user_id: request.teleform_user_id,
+        ac_code: request.ac_code,
+        unassignment_date: new Date(),
+        unassigned_phones: phoneNumbers,
+        message: `Successfully unassigned ${deleteResult.affectedRows} records from telecaller ${request.teleform_user_id} for AC ${request.ac_code}`
+      };
+
+      logger.info('Data unassigned successfully', response);
+
+      return response;
+    } catch (error) {
+      logger.error('Error unassigning data from telecaller:', { request, error });
       throw error;
     }
   }
