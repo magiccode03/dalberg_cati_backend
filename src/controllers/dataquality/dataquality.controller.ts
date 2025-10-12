@@ -126,6 +126,14 @@ const agencyFilterService = new AgencyFilterService();
  *                             type: number
  *                             description: Number of rejected interviews (excluding auto-rejections)
  *                             example: 5
+ *                           reject:
+ *                             type: number
+ *                             description: Total number of rejected interviews (all status = 20)
+ *                             example: 8
+ *                           reject_auto:
+ *                             type: number
+ *                             description: Number of auto-rejected interviews (status_reason_reject IN 21,22,50,24)
+ *                             example: 3
  *                           completion_percentage:
  *                             type: number
  *                             description: Completion percentage (rounded to 1 decimal place)

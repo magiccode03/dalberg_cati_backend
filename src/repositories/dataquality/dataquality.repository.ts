@@ -164,6 +164,12 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
           -- Rejected interviews (excluding auto-rejections)
           COALESCE(reject_data.reject_count, 0) as rejected_interviews,
           
+          -- Total rejected interviews (all status = 20)
+          COALESCE(total_reject_data.total_reject_count, 0) as reject,
+          
+          -- Auto-rejected interviews (status_reason_reject IN 21,22,50,24)
+          COALESCE(auto_reject_data.auto_reject_count, 0) as reject_auto,
+          
           -- Completion percentage
           CASE 
             WHEN ${acSample} > 0 AND COALESCE(total_data.total_count, 0) > 0
@@ -213,6 +219,27 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
           GROUP BY ac_code
         ) reject_data ON ma.ac_code = reject_data.ac_code
 
+        LEFT JOIN (
+          SELECT 
+            ac_code,
+            COUNT(*) as total_reject_count
+          FROM interview 
+          WHERE status = 20
+          ${agencyFilter?.condition || ''}
+          GROUP BY ac_code
+        ) total_reject_data ON ma.ac_code = total_reject_data.ac_code
+
+        LEFT JOIN (
+          SELECT 
+            ac_code,
+            COUNT(*) as auto_reject_count
+          FROM interview 
+          WHERE status = 20
+            AND status_reason_reject IN (21,22,50,24)
+          ${agencyFilter?.condition || ''}
+          GROUP BY ac_code
+        ) auto_reject_data ON ma.ac_code = auto_reject_data.ac_code
+
         WHERE ma.ac_code != 0 
           AND ma.ac_code != 999
         ORDER BY ma.ac_code ASC
@@ -221,6 +248,8 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
       const acWiseResults = await executeAnalyticsQuery<any>(
         acWiseProgressQuery,
         [
+          ...(agencyFilter?.params || []),
+          ...(agencyFilter?.params || []),
           ...(agencyFilter?.params || []),
           ...(agencyFilter?.params || []),
           ...(agencyFilter?.params || []),
@@ -251,6 +280,8 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
           under_qc_interviews: row.under_qc_interviews || 0,
           total_achieved: totalAchieved,
           rejected_interviews: row.rejected_interviews || 0,
+          reject: row.reject || 0,
+          reject_auto: row.reject_auto || 0,
           completion_percentage: row.completion_percentage || 0,
           status
         };
