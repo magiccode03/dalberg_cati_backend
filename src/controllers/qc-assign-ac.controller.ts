@@ -7,6 +7,8 @@ import { QcAssignAcDto } from '@/dto/qc-assign-ac.dto';
 import {
   IQcAssignAcRequest,
   IQcAssignAcResult,
+  IQcUnassignAcRequest,
+  IQcUnassignAcResult,
   IQcUserInterviewStatistics,
   IQcInterviewListFilters,
   IQcInterviewListResponse,
@@ -53,6 +55,51 @@ export class QcAssignAcController {
       }
     } catch (error) {
       logger.error('QC Assign AC Controller: Error assigning AC to QC user', {
+        error,
+        body: req.body
+      });
+
+      if (error instanceof ValidationError) {
+        return ResponseHelper.badRequest(res, error.message);
+      }
+
+      ResponseHelper.error(res, error);
+    }
+  };
+
+  /**
+   * Unassign AC interviews from QC user
+   */
+  unassignAcFromQc = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const unassignData: IQcUnassignAcRequest = {
+        qc_id: req.body.qc_id,
+        ac_code: req.body.ac_code
+      };
+
+      logger.info('QC Assign AC Controller: Unassigning AC from QC user', {
+        unassignData
+      });
+
+      const result: IQcUnassignAcResult = await this.qcAssignAcService.unassignAcFromQc(unassignData);
+
+      if (result.success) {
+        logger.info('QC Assign AC Controller: AC unassigned successfully', {
+          qc_id: unassignData.qc_id,
+          ac_code: unassignData.ac_code,
+          unassigned_count: result.data?.unassigned_count
+        });
+        ResponseHelper.success(res, result.data, result.message);
+      } else {
+        logger.warn('QC Assign AC Controller: AC unassignment failed', {
+          qc_id: unassignData.qc_id,
+          ac_code: unassignData.ac_code,
+          message: result.message
+        });
+        ResponseHelper.badRequest(res, result.message);
+      }
+    } catch (error) {
+      logger.error('QC Assign AC Controller: Error unassigning AC from QC user', {
         error,
         body: req.body
       });
@@ -173,7 +220,18 @@ export class QcAssignAcController {
 
       const updateData: IUpdateInterviewQcStatus = {
         audio_qc_status: req.body.audio_qc_status,
-        gps_qc_status: req.body.gps_qc_status
+        gps_qc_status: req.body.gps_qc_status,
+        audio_qc_rejection_level: req.body.audio_qc_rejection_level,
+        audio_qc_assigned_date: req.body.audio_qc_assigned_date,
+        qc_audio_status: req.body.qc_audio_status,
+        qc_q2: req.body.qc_q2,
+        qc_q3: req.body.qc_q3,
+        qc_q4: req.body.qc_q4,
+        qc_q5: req.body.qc_q5,
+        qc_q6: req.body.qc_q6,
+        qc_q7: req.body.qc_q7,
+        qc_q8: req.body.qc_q8,
+        audio_qc_complete_date: req.body.audio_qc_complete_date
       };
 
       logger.info('QC Assign AC Controller: Updating interview QC status', {
@@ -210,6 +268,35 @@ export class QcAssignAcController {
       if (error instanceof ValidationError) {
         return ResponseHelper.badRequest(res, error.message);
       }
+
+      ResponseHelper.error(res, error);
+    }
+  };
+
+  /**
+   * Get interview QC details for verification
+   */
+  getInterviewQcDetails = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { server_id } = req.params;
+      const parsedServerId = parseInt(server_id, 10);
+
+      if (isNaN(parsedServerId) || parsedServerId <= 0) {
+        return ResponseHelper.badRequest(res, 'Invalid server ID provided');
+      }
+
+      const details = await this.qcAssignAcService.getInterviewQcDetails(parsedServerId);
+
+      if (!details) {
+        return ResponseHelper.notFound(res, 'Interview not found');
+      }
+
+      ResponseHelper.success(res, details, 'Interview QC details retrieved successfully');
+    } catch (error) {
+      logger.error('QC Assign AC Controller: Error fetching interview QC details', {
+        error,
+        server_id: req.params.server_id
+      });
 
       ResponseHelper.error(res, error);
     }

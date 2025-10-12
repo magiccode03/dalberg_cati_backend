@@ -38,5 +38,29 @@ export interface ICatiDashboardMetrics {
 
   /** Picked and call continue (talk_duration > 180 from call_reports today) */
   picked_and_call_continue: number;
+
+  /** Switched off (call_not_ring = 1) */
+  switched_off: number;
+
+  /** Picked up (call_ring_status = 1) */
+  picked_up: number;
+
+  /** Completed interview (status = 2) */
+  completed_interview: number;
+
+  /** Incomplete interview (call_received = 1 AND final_submit = 0) */
+  incomplete_interview: number;
+
+  /** Successful interview (status = 2 AND q_call_status = 1 AND consent = 1 AND resp_registered_voter = 1) */
+  successful_interview: number;
+
+  /** Ringing no response (call_ring_status = 1 AND q_call_status = 0) */
+  ringing_no_response: number;
+
+  /** Rejected (talk_duration < 180 from call_reports) */
+  rejected: number;
+
+  /** Number not reachable (call_not_ring = 2) */
+  number_not_reachable: number;
 }
 

@@ -2,6 +2,8 @@ import { QcAssignAcRepository } from '@/repositories/qc-assign-ac.repository';
 import {
   IQcAssignAcRequest,
   IQcAssignAcResult,
+  IQcUnassignAcRequest,
+  IQcUnassignAcResult,
   IQcUserInterviewStatistics,
   IQcInterviewListFilters,
   IQcInterviewListResponse,
@@ -46,6 +48,38 @@ export class QcAssignAcService {
       return result;
     } catch (error) {
       logger.error('QC Assign AC Service: Error assigning AC to QC user', { assignData, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Unassign AC interviews from QC user
+   */
+  async unassignAcFromQc(unassignData: IQcUnassignAcRequest): Promise<IQcUnassignAcResult> {
+    logger.debug('QC Assign AC Service: Unassigning AC from QC user', { unassignData });
+
+    try {
+      // Validate input
+      if (!unassignData.qc_id || unassignData.qc_id <= 0) {
+        throw new ValidationError('Valid QC ID is required');
+      }
+
+      if (!unassignData.ac_code || unassignData.ac_code <= 0) {
+        throw new ValidationError('Valid AC code is required');
+      }
+
+      const result: IQcUnassignAcResult = await this.qcAssignAcRepository.unassignAcFromQc(unassignData);
+
+      logger.info('QC Assign AC Service: AC unassignment completed', {
+        qc_id: unassignData.qc_id,
+        ac_code: unassignData.ac_code,
+        success: result.success,
+        unassigned_count: result.data?.unassigned_count
+      });
+
+      return result;
+    } catch (error) {
+      logger.error('QC Assign AC Service: Error unassigning AC from QC user', { unassignData, error });
       throw error;
     }
   }
@@ -144,14 +178,10 @@ export class QcAssignAcService {
         throw new ValidationError('Invalid server ID provided');
       }
 
-      // Validate at least one status is provided
-      if (updateData.audio_qc_status === undefined && updateData.gps_qc_status === undefined) {
-        throw new ValidationError('At least one QC status (audio_qc_status or gps_qc_status) must be provided');
-      }
-
-      // Validate audio_qc_status if provided
-      if (updateData.audio_qc_status !== undefined && ![1, 2, 3].includes(updateData.audio_qc_status)) {
-        throw new ValidationError('Audio QC status must be 1 (Pass), 2 (Fail), or 3 (Pending)');
+      // Validate at least one field is provided
+      const hasAnyField = Object.keys(updateData).length > 0;
+      if (!hasAnyField) {
+        throw new ValidationError('At least one field must be provided for update');
       }
 
       // Validate gps_qc_status if provided
@@ -170,6 +200,18 @@ export class QcAssignAcService {
       return result;
     } catch (error) {
       logger.error('QC Assign AC Service: Error updating interview QC status', { serverId, updateData, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interview QC details for verification
+   */
+  async getInterviewQcDetails(serverId: number): Promise<any> {
+    try {
+      return await this.qcAssignAcRepository.getInterviewQcDetails(serverId);
+    } catch (error) {
+      logger.error('QC Assign AC Service: Error getting interview QC details', { serverId, error });
       throw error;
     }
   }
