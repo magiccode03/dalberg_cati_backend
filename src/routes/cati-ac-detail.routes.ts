@@ -930,6 +930,71 @@ router.post('/assign-data', requireAuthMiddleware, catiSurveyAssignmentControlle
 
 /**
  * @swagger
+ * /api/cati/unassign-data:
+ *   post:
+ *     summary: Unassign data from telecaller
+ *     description: |
+ *       Unassigns calling data from a telecaller. Only unassigns records with status=0 (Not started).
+ *       
+ *       **Process:**
+ *       1. Finds records in cati_survey_calling_interview where status=0
+ *       2. Updates caller_master_data status back to 1 (available)
+ *       3. Deletes records from cati_survey_calling_interview
+ *       
+ *       **Database Tables:**
+ *       - cati_survey_calling_interview (source for phone numbers)
+ *       - caller_master_data (status updated back to 1)
+ *     tags: [CATI AC Details]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - teleform_user_id
+ *               - ac_code
+ *             properties:
+ *               teleform_user_id:
+ *                 type: integer
+ *                 description: Telecaller user ID
+ *                 example: 10
+ *               ac_code:
+ *                 type: integer
+ *                 description: Assembly Constituency code
+ *                 example: 105
+ *     responses:
+ *       200:
+ *         description: Data unassigned successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 message: { type: string, example: "Data unassigned from telecaller successfully" }
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     unassigned_count: { type: integer, example: 20 }
+ *                     teleform_user_id: { type: integer, example: 10 }
+ *                     ac_code: { type: integer, example: 105 }
+ *                     unassignment_date: { type: string, format: date-time }
+ *                     unassigned_phones: { type: array, items: { type: string }, example: ["9876543210", "9876543211"] }
+ *                     message: { type: string, example: "Successfully unassigned 20 records..." }
+ *       400:
+ *         description: Bad request or validation error
+ *       404:
+ *         description: No data found to unassign
+ *       500:
+ *         description: Internal server error
+ */
+router.post('/unassign-data', requireAuthMiddleware, catiSurveyAssignmentController.unassignDataFromTelecaller);
+
+/**
+ * @swagger
  * /api/cati/assignment-stats/{acCode}/{teleformUserId}:
  *   get:
  *     summary: Get assignment statistics

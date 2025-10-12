@@ -84,3 +84,20 @@ export class CatiAssignmentValidationDto {
   telecallerExists!: boolean;
   availableDataCount!: number;
 }
+
+/**
+ * DTO for CATI Survey Unassignment Request
+ */
+export class CatiSurveyUnassignmentDto {
+  @IsNumber()
+  @IsInt()
+  @IsPositive()
+  @Type(() => Number)
+  teleform_user_id!: number;
+
+  @IsNumber()
+  @IsInt()
+  @IsPositive()
+  @Type(() => Number)
+  ac_code!: number;
+}
