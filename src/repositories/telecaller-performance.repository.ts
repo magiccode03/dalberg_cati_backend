@@ -86,12 +86,17 @@ export class TelecallerPerformanceRepository {
           SUM(CASE WHEN call_not_ring = 1 THEN 1 ELSE 0 END) as not_ringing,
           SUM(CASE WHEN (q_call_status = 0 OR q_call_status IS NULL) THEN 1 ELSE 0 END) as no_response,
           SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 1 THEN 1 ELSE 0 END) as switch_off,
-          SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 2 THEN 1 ELSE 0 END) as number_not_reachable,
+          SUM(CASE WHEN call_not_ring = 2 THEN 1 ELSE 0 END) as number_not_reachable,
           SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 3 THEN 1 ELSE 0 END) as number_does_not_exist,
           SUM(CASE WHEN call_not_ring = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as not_ringing_no_response,
           SUM(CASE WHEN call_ring_status = 1 AND call_received = 1 THEN 1 ELSE 0 END) as picked,
-          SUM(CASE WHEN call_ring_status = 1 AND call_received = 0 THEN 1 ELSE 0 END) as did_not_picked,
-          SUM(CASE WHEN call_ring_status = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as ringing_no_response,
+          SUM(CASE WHEN number_status = 3 THEN 1 ELSE 0 END) as did_not_picked,
+          SUM(CASE WHEN call_not_ring = 1 THEN 1 ELSE 0 END) as switched_off,
+          SUM(CASE WHEN call_ring_status = 2 THEN 1 ELSE 0 END) as ringing_no_response,
+          SUM(CASE WHEN call_ring_status = 1 THEN 1 ELSE 0 END) as picked_up,
+          SUM(CASE WHEN q_call_status = 3 and consent = 2 THEN 1 ELSE 0 END) as picked_and_refused,
+          SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) as completed_interview,
+          SUM(CASE WHEN status > 2 THEN 1 ELSE 0 END) as incomplete_interview,
           SUM(CASE WHEN call_received = 1 AND final_submit = 1 THEN 1 ELSE 0 END) as call_continue,
           SUM(CASE WHEN call_received = 1 AND q_call_status = 5 THEN 1 ELSE 0 END) as wrong_number,
           SUM(CASE WHEN call_received = 1 AND q_call_status = 6 THEN 1 ELSE 0 END) as reschedule_call,
@@ -100,7 +105,7 @@ export class TelecallerPerformanceRepository {
           SUM(CASE WHEN call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as incomplete_interview,
           SUM(CASE WHEN q_call_status = 7 THEN 1 ELSE 0 END) as reject_interview,
           SUM(CASE WHEN q_call_status > 0 THEN 1 ELSE 0 END) as call_connected,
-          SUM(CASE WHEN status = 2 AND consent = 1 AND resp_registered_voter = 1 THEN 1 ELSE 0 END) as successful_interview
+          SUM(CASE WHEN status = 2 AND q_call_status = 1 and consent = 1 and resp_registered_voter = 1 THEN 1 ELSE 0 END) as successful_interview
         FROM ${this.TABLE_NAME}
         ${clause}
       `;
@@ -136,6 +141,10 @@ export class TelecallerPerformanceRepository {
         wrong_number: parseInt(result.wrong_number) || 0,
         reschedule_call: parseInt(result.reschedule_call) || 0,
         picked_no_response: parseInt(result.picked_no_response) || 0,
+        switched_off: parseInt(result.switched_off) || 0,
+        picked_up: parseInt(result.picked_up) || 0,
+        picked_and_refused: parseInt(result.picked_and_refused) || 0,
+        completed_interview: parseInt(result.completed_interview) || 0,
         number_exhausted: parseInt(result.number_exhausted) || 0,
         successful_interview: parseInt(result.successful_interview) || 0,
         incomplete_interview: parseInt(result.incomplete_interview) || 0,
@@ -183,6 +192,7 @@ export class TelecallerPerformanceRepository {
           SEC_TO_TIME(COALESCE(SUM(
             CASE WHEN final_submit = 1 THEN form_duration_seconds ELSE 0 END
           ), 0)) as total_talk_duration,
+          SUM(CASE WHEN q_call_status > 0 THEN 1 ELSE 0 END) as call_connected,
           SUM(CASE WHEN call_received = 0 THEN 1 ELSE 0 END) as call_not_received,
           SUM(CASE WHEN call_ring_status = 1 THEN 1 ELSE 0 END) as ringing,
           SUM(CASE WHEN call_not_ring = 1 THEN 1 ELSE 0 END) as not_ringing,
@@ -198,8 +208,12 @@ export class TelecallerPerformanceRepository {
           SUM(CASE WHEN call_received = 1 AND q_call_status = 5 THEN 1 ELSE 0 END) as wrong_number,
           SUM(CASE WHEN call_received = 1 AND q_call_status = 6 THEN 1 ELSE 0 END) as reschedule_call,
           SUM(CASE WHEN call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as picked_no_response,
+          SUM(CASE WHEN call_not_ring = 1 THEN 1 ELSE 0 END) as switched_off,
+          SUM(CASE WHEN call_ring_status = 1 THEN 1 ELSE 0 END) as picked_up,
+          SUM(CASE WHEN q_call_status = 3 and consent = 2 THEN 1 ELSE 0 END) as picked_and_refused,
+          SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) as completed_interview,
           SUM(CASE WHEN number_status = 0 THEN 1 ELSE 0 END) as number_exhausted,
-          SUM(CASE WHEN final_submit = 1 THEN 1 ELSE 0 END) as successful_interview,
+          SUM(CASE WHEN status = 2 AND q_call_status = 1 and consent = 1 and resp_registered_voter = 1 THEN 1 ELSE 0 END) as successful_interview,
           SUM(CASE WHEN call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as incomplete_interview,
           SUM(CASE WHEN q_call_status = 7 THEN 1 ELSE 0 END) as reject_interview
         FROM ${this.TABLE_NAME}
@@ -213,11 +227,6 @@ export class TelecallerPerformanceRepository {
 
       const results = await executeCatiQuery<any>(query, params);
 
-      // Get call_connected count (total across all days, not day-wise)
-      const callConnectedQuery = `SELECT COUNT(id) as call_connected FROM call_reports`;
-      const callConnectedResult = await executeCatiQueryOne<{ call_connected: number }>(callConnectedQuery, []);
-      const totalCallConnected = callConnectedResult?.call_connected || 0;
-
       const daywiseMetrics: IDaywisePerformanceMetrics[] = results.map((row: any) => ({
         date: row.date,
         metrics: {
@@ -227,7 +236,7 @@ export class TelecallerPerformanceRepository {
           days_till_now: 1,
           total_ivr_duration: row.total_ivr_duration || '00:00:00',
           total_talk_duration: row.total_talk_duration || '00:00:00',
-          call_connected: totalCallConnected, // Total system-wide calls connected
+          call_connected: parseInt(row.call_connected) || 0,
           call_not_received: parseInt(row.call_not_received) || 0,
           ringing: parseInt(row.ringing) || 0,
           not_ringing: parseInt(row.not_ringing) || 0,
@@ -243,6 +252,10 @@ export class TelecallerPerformanceRepository {
           wrong_number: parseInt(row.wrong_number) || 0,
           reschedule_call: parseInt(row.reschedule_call) || 0,
           picked_no_response: parseInt(row.picked_no_response) || 0,
+          switched_off: parseInt(row.switched_off) || 0,
+          picked_up: parseInt(row.picked_up) || 0,
+          picked_and_refused: parseInt(row.picked_and_refused) || 0,
+          completed_interview: parseInt(row.completed_interview) || 0,
           number_exhausted: parseInt(row.number_exhausted) || 0,
           successful_interview: parseInt(row.successful_interview) || 0,
           incomplete_interview: parseInt(row.incomplete_interview) || 0,
@@ -288,6 +301,10 @@ export class TelecallerPerformanceRepository {
       wrong_number: 0,
       reschedule_call: 0,
       picked_no_response: 0,
+      switched_off: 0,
+      picked_up: 0,
+      picked_and_refused: 0,
+      completed_interview: 0,
       number_exhausted: 0,
       successful_interview: 0,
       incomplete_interview: 0,

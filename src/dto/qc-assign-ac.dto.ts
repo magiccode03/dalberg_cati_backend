@@ -15,6 +15,19 @@ export class QcAssignAcDto {
 }
 
 /**
+ * DTO for QC Unassign AC request
+ */
+export class QcUnassignAcDto {
+  @IsNumber({}, { message: 'QC ID must be a number' })
+  @Min(1, { message: 'QC ID must be positive' })
+  qc_id: number;
+
+  @IsNumber({}, { message: 'AC code must be a number' })
+  @Min(1, { message: 'AC code must be positive' })
+  ac_code: number;
+}
+
+/**
  * DTO for QC Interview List query parameters
  */
 export class QcInterviewListQueryDto {
@@ -52,7 +65,6 @@ export class UpdateInterviewQcStatusDto {
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, { message: 'Audio QC status must be a number' })
-  @IsIn([1, 2, 3], { message: 'Audio QC status must be 1 (Pass), 2 (Fail), or 3 (Pending)' })
   audio_qc_status?: number;
 
   @IsOptional()
@@ -60,5 +72,56 @@ export class UpdateInterviewQcStatusDto {
   @IsNumber({}, { message: 'GPS QC status must be a number' })
   @IsIn([1, 2, 3], { message: 'GPS QC status must be 1 (Pass), 2 (Fail), or 3 (Pending)' })
   gps_qc_status?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'Audio QC rejection level must be a number' })
+  audio_qc_rejection_level?: number;
+
+  @IsOptional()
+  audio_qc_assigned_date?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'QC audio status must be a number' })
+  qc_audio_status?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'QC Q2 must be a number' })
+  qc_q2?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'QC Q3 must be a number' })
+  qc_q3?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'QC Q4 must be a number' })
+  qc_q4?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'QC Q5 must be a number' })
+  qc_q5?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'QC Q6 must be a number' })
+  qc_q6?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'QC Q7 must be a number' })
+  qc_q7?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'QC Q8 must be a number' })
+  qc_q8?: number;
+
+  @IsOptional()
+  audio_qc_complete_date?: string;
 }
 

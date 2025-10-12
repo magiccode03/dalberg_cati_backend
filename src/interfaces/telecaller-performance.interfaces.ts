@@ -37,6 +37,12 @@ export interface ITelecallerPerformanceMetrics {
   reschedule_call: number;
   picked_no_response: number;
   
+  // Additional Call Status Metrics
+  switched_off: number;
+  picked_up: number;
+  picked_and_refused: number;
+  completed_interview: number;
+  
   // Interview Metrics
   number_exhausted: number;
   successful_interview: number;
