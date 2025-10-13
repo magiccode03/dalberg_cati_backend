@@ -16,7 +16,8 @@ import {
   IInterviewMasterUpdateForm,
   IUserACAssignment,
   IBulkACAssignmentResponse,
-  IInterviewAssignedListResponse
+  IInterviewAssignedListResponse,
+  IInterviewAssignedListQuery
 } from '@/interfaces/interview-masters.interfaces';
 
 export class InterviewMastersService implements IInterviewMastersService {
@@ -39,7 +40,8 @@ export class InterviewMastersService implements IInterviewMastersService {
         limit: Math.min(100, Math.max(1, query.limit || 20)),
         search: query.search?.trim() || undefined,
         is_active: query.is_active,
-        login_id: query.login_id?.trim() || undefined
+        login_id: query.login_id?.trim() || undefined,
+        fullname: query.fullname?.trim() || undefined
       };
 
       const result = await this.interviewMastersRepository.getInterviewMasters(sanitizedQuery);
@@ -319,16 +321,17 @@ export class InterviewMastersService implements IInterviewMastersService {
   /**
    * Get interview assigned list with AC assignments filtered by agency or user ID
    */
-  async getInterviewAssignedList(agencyId?: number, userId?: number, isPpmUser?: boolean): Promise<IInterviewAssignedListResponse> {
+  async getInterviewAssignedList(agencyId?: number, userId?: number, isPpmUser?: boolean, searchParams?: IInterviewAssignedListQuery): Promise<IInterviewAssignedListResponse> {
     try {
-      logger.info('InterviewMastersService.getInterviewAssignedList: Starting', { agencyId, userId, isPpmUser });
+      logger.info('InterviewMastersService.getInterviewAssignedList: Starting', { agencyId, userId, isPpmUser, searchParams });
 
-      const result = await this.interviewMastersRepository.getInterviewAssignedList(agencyId, userId, isPpmUser);
+      const result = await this.interviewMastersRepository.getInterviewAssignedList(agencyId, userId, isPpmUser, searchParams);
 
       logger.info('InterviewMastersService.getInterviewAssignedList: Success', {
         agencyId,
         userId,
         isPpmUser,
+        searchParams,
         total_users_with_assignments: result.total
       });
 
@@ -339,6 +342,7 @@ export class InterviewMastersService implements IInterviewMastersService {
         agencyId,
         userId,
         isPpmUser,
+        searchParams,
         error: error instanceof Error ? error.message : error
       });
       throw error;

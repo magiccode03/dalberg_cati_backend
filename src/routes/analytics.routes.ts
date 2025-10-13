@@ -5924,6 +5924,180 @@ router.get('/overview/interview-log',
 );
 
 /**
+ * GET /api/overview/interview-log/audio-data
+ * Get audio data for specific interview by server_id
+ */
+router.get('/overview/interview-log/audio-data', 
+  requireAuthMiddleware,
+  asyncHandler(interviewLogController.getAudioData)
+);
+
+/**
+ * @swagger
+ * /api/dashboard/master-polling-station/update/{id}:
+ *   get:
+ *     summary: Get Master Polling Station data for update form
+ *     description: Retrieve polling station data for populating the update form
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Master Polling Station record ID to retrieve for update
+ *     responses:
+ *       200:
+ *         description: Master Polling Station data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     polling_station_name:
+ *                       type: string
+ *                       example: "Government School No. 1"
+ *                     polling_station_name_l2:
+ *                       type: string
+ *                       example: "Government School No. 1 L2"
+ *                     gps:
+ *                       type: string
+ *                       example: "28.6139 77.2090"
+ *                     gps_lat:
+ *                       type: number
+ *                       example: 28.6139
+ *                     gps_lng:
+ *                       type: number
+ *                       example: 77.2090
+ *                 message:
+ *                   type: string
+ *                   example: "Master Polling Station data retrieved for update form"
+ *       400:
+ *         description: Bad request - Invalid ID
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master Polling Station not found
+ *       500:
+ *         description: Internal server error
+ *   put:
+ *     summary: Update Master Polling Station by ID
+ *     description: Update polling station information including station names, GPS coordinates, and location details
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Master Polling Station record ID to update
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               polling_station_name:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Primary polling station name
+ *                 example: "Government School No. 1"
+ *               polling_station_name_l2:
+ *                 type: string
+ *                 maxLength: 255
+ *                 description: Secondary polling station name (can be empty)
+ *                 example: "Government School No. 1 L2"
+ *               gps:
+ *                 type: string
+ *                 maxLength: 65
+ *                 description: GPS coordinates string
+ *                 example: "28.6139 77.2090"
+ *               gps_lat:
+ *                 type: number
+ *                 description: GPS latitude coordinate
+ *                 example: 28.6139
+ *               gps_lng:
+ *                 type: number
+ *                 description: GPS longitude coordinate
+ *                 example: 77.2090
+ *     responses:
+ *       200:
+ *         description: Master Polling Station updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Master Polling Station updated successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid input or validation errors
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 details:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                   example: ["Polling station name must be between 1 and 255 characters"]
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Master Polling Station not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Master Polling Station not found"
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/dashboard/master-polling-station/update/:id', 
+  requireAuthMiddleware,
+  asyncHandler(masterPollingStationController.getMasterPollingStationForUpdate)
+);
+
+router.put('/dashboard/master-polling-station/update/:id', 
+  requireAuthMiddleware,
+  asyncHandler(masterPollingStationController.updateMasterPollingStation)
+);
+
+/**
  * ========================================
  * DROPDOWN ROUTES
  * ========================================

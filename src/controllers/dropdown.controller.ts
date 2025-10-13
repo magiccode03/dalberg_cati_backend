@@ -127,12 +127,19 @@ export class DropdownController {
    * @swagger
    * /api/dropdown/polling-stations:
    *   get:
-   *     summary: Get all polling stations
-   *     description: Retrieve all polling stations without any filtering
+   *     summary: Get polling stations
+   *     description: Retrieve polling stations, optionally filtered by AC code
    *     tags:
    *       - Dropdown APIs
    *     security:
    *       - bearerAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: ac_code
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *         description: "Assembly Constituency code to filter polling stations"
    *     responses:
    *       200:
    *         description: Polling stations retrieved successfully
@@ -153,24 +160,33 @@ export class DropdownController {
    *                     "2": "Community Center"
    *                     "3": "Municipal Office"
    *                     "4": "Primary Health Center"
+   *       400:
+   *         description: Bad request - Invalid ac_code parameter
    *       500:
    *         description: Internal server error
    */
   getPollingStations = asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as any).user?.id || 'unknown';
+    const acCode = req.query.ac_code ? Number(req.query.ac_code) : undefined;
+    
+    // Validate ac_code if provided
+    if (acCode !== undefined && (isNaN(acCode) || acCode < 1)) {
+      return ResponseHelper.badRequest(res, 'Invalid ac_code parameter. Must be a positive integer.');
+    }
     
     try {
-      logger.info('DropdownController: Getting all polling stations', { userId });
-      const result = await this.service.getPollingStations();
+      logger.info('DropdownController: Getting polling stations', { userId, acCode });
+      const result = await this.service.getPollingStations(acCode);
       
-      logger.info('DropdownController: Successfully retrieved all polling stations', { 
+      logger.info('DropdownController: Successfully retrieved polling stations', { 
         userId, 
+        acCode,
         count: Object.keys(result.data).length 
       });
       
       res.json(result);
     } catch (error) {
-      logger.error('DropdownController: Error getting polling stations', { error, userId });
+      logger.error('DropdownController: Error getting polling stations', { error, userId, acCode });
       ResponseHelper.internalError(res, 'Failed to retrieve polling stations');
     }
   });

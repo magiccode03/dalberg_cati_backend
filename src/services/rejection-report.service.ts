@@ -19,6 +19,12 @@ export class RejectionReportService {
 
   /**
    * Get rejection report with filtering and pagination
+   * 
+   * Level-based filtering behavior:
+   * - If report_level is 'ac' but no ac_code is provided: shows all ACs
+   * - If report_level is 'interviewer' but no interviewer_id is provided: shows all interviewers
+   * - If report_level is 'polingstation' but no ac_code is provided: shows all polling stations
+   * - If report_level is '0' or not specified: shows all data (no level filtering)
    */
   async getRejectionReport(params: RejectionReportQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<RejectionReportResponse> {
     try {
@@ -77,26 +83,10 @@ export class RejectionReportService {
       }
     }
     
-    // Validate level-based parameters
-    if (normalized.report_level && normalized.report_level !== '0') {
-      switch (normalized.report_level) {
-        case 'ac':
-          if (!normalized.ac_code) {
-            throw new Error('AC code is required for AC level filtering');
-          }
-          break;
-        case 'polingstation':
-          if (!normalized.ac_code) {
-            throw new Error('AC code is required for polling station level filtering');
-          }
-          break;
-        case 'interviewer':
-          if (!normalized.interviewer_id) {
-            throw new Error('Interviewer ID is required for interviewer level filtering');
-          }
-          break;
-      }
-    }
+    // Note: Level-based parameters are optional
+    // If report_level is specified but no specific ac_code or interviewer_id is provided,
+    // the system will show all data at that level (all ACs, all interviewers, etc.)
+    // This allows users to see comprehensive data when no specific filters are applied
     
     
     return normalized;
@@ -124,9 +114,9 @@ export class RejectionReportService {
       },
       report_levels: {
         '0': 'All',
-        'ac': 'Ac Level',
-        'interviewer': 'Interviewer Level',
-        'polingstation': 'Poling Station Level'
+        'ac': 'AC Level (All ACs or specific AC if ac_code provided)',
+        'interviewer': 'Interviewer Level (All Interviewers or specific interviewer if interviewer_id provided)',
+        'polingstation': 'Polling Station Level (All Polling Stations or specific AC if ac_code provided)'
       },
       quality_statuses: {
         'autorejectstatus': 'System Fail',

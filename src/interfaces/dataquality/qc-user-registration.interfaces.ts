@@ -45,6 +45,8 @@ export interface IQCUserFilters {
   gps?: number;
   audio?: number;
   clientaudiocheck?: number;
+  page?: number;
+  limit?: number;
 }
 
 export interface IQCUserRegistrationResponse {
@@ -139,6 +141,26 @@ export interface IQCAssignmentResult {
   }>;
 }
 
+// QC User Verification Interfaces
+export interface IQCUserVerifyRequest {
+  qc_id: number;
+  mobile_number: string;
+}
+
+export interface IQCUserVerifyResult {
+  success: boolean;
+  message: string;
+  data?: {
+    id: number;
+    qc_id: number;
+    name: string;
+    mobile_number: string;
+    status: string;
+    access_permissions: IQCUserAccessPermissions;
+    agency_id: number;
+  };
+}
+
 export interface IQCUserRegistrationRepository {
   getQCUserRegistration(filters?: IQCUserFilters): Promise<IQCUserRegistrationResponse>;
   getQCUserById(qcUserId: number): Promise<IQCUser | null>;
@@ -146,6 +168,7 @@ export interface IQCUserRegistrationRepository {
   updateQCUser(qcUserId: number, updateData: IQCUserUpdate): Promise<IQCUserUpdateResult>;
   getQCAssignmentDropdownOptions(qcUserId: number): Promise<IQCAssignmentDropdownOptions>;
   assignACInterviewer(assignmentData: IQCAssignment): Promise<IQCAssignmentResult>;
+  verifyQCUser(verifyData: IQCUserVerifyRequest): Promise<IQCUserVerifyResult>;
 }
 
 export interface IQCUserRegistrationService {
@@ -155,4 +178,5 @@ export interface IQCUserRegistrationService {
   updateQCUser(qcUserId: number, updateData: IQCUserUpdate): Promise<IQCUserUpdateResult>;
   getQCAssignmentDropdownOptions(qcUserId: number): Promise<IQCAssignmentDropdownOptions>;
   assignACInterviewer(assignmentData: IQCAssignment): Promise<IQCAssignmentResult>;
+  verifyQCUser(verifyData: IQCUserVerifyRequest): Promise<IQCUserVerifyResult>;
 }

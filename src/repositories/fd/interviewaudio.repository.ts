@@ -88,8 +88,7 @@ export class InterviewAudioRepository {
       }
 
       // Add base conditions for audio records
-      whereConditions.push('i.status = 10');
-      whereConditions.push('i.audio_qc = 2');
+      whereConditions.push('(i.status = 10 OR i.status = 40)');
       
       const finalWhereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : 'WHERE 1=1';
 
@@ -156,7 +155,7 @@ export class InterviewAudioRepository {
         SELECT COUNT(DISTINCT i.submission_token) as total 
         FROM interview i
         LEFT JOIN instance inst ON i.server_id = inst.server_id
-        WHERE i.status = 10 AND i.audio_qc = 2
+        WHERE (i.status = 10 OR i.status = 40)
       `;
       const debugCountResult = await executeAnalyticsQueryOne<{ total: number }>(debugCountQuery, []);
       console.log('InterviewAudioRepository: Debug - Total count without filters:', debugCountResult?.total || 0);
@@ -338,7 +337,7 @@ export class InterviewAudioRepository {
         SELECT DISTINCT i.ac_code, COALESCE(ma.ac_name, CONCAT('AC ', i.ac_code)) as ac_name
         FROM interview i
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-        WHERE i.status = 10 AND i.audio_qc = 2
+        WHERE (i.status = 10 OR i.status = 40)
         ORDER BY i.ac_code ASC
       `;
       const acResult = await executeAnalyticsQuery<{ ac_code: number; ac_name: string }>(acQuery);
@@ -348,7 +347,7 @@ export class InterviewAudioRepository {
       const dateQuery = `
         SELECT DISTINCT interview_date
         FROM interview
-        WHERE status = 10 AND audio_qc = 2 AND interview_date IS NOT NULL
+        WHERE (status = 10 OR status = 40) AND interview_date IS NOT NULL
         ORDER BY interview_date DESC
         LIMIT 30
       `;
@@ -359,7 +358,7 @@ export class InterviewAudioRepository {
       const agencyQuery = `
         SELECT DISTINCT agency_id, 'Agency ' || agency_id as agency_name
         FROM interview
-        WHERE status = 10 AND audio_qc = 2 AND agency_id IS NOT NULL
+        WHERE (status = 10 OR status = 40) AND agency_id IS NOT NULL
         ORDER BY agency_id ASC
       `;
       const agencyResult = await executeAnalyticsQuery<{ agency_id: number; agency_name: string }>(agencyQuery);

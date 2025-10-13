@@ -1,0 +1,354 @@
+import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate, executeAnalyticsQueryNonPrepared } from '@/database/analytics';
+import { logger } from '@/utils/logger';
+import {
+  IQcAssignAcRequest,
+  IQcAssignAcResult,
+  IQcUserInterviewStatistics,
+  IQcUserInterviewStatisticsItem,
+  IQcInterviewListFilters,
+  IQcInterviewListResponse,
+  IQcInterviewListItem,
+  IUpdateInterviewQcStatus,
+  IUpdateInterviewQcStatusResult
+} from '@/interfaces/qc-assign-ac.interfaces';
+
+export class QcAssignAcRepository {
+  /**
+   * Assign AC interviews to QC user
+   * Finds interviews with status=40, matching ac_code, and qc_id=null
+   * Randomly assigns 150 rows and updates qc_id
+   */
+  async assignAcToQc(assignData: IQcAssignAcRequest): Promise<IQcAssignAcResult> {
+    logger.debug('Assigning AC to QC user', { assignData });
+
+    try {
+      // Step 1: Check how many interviews are available for assignment
+      const countQuery = `
+        SELECT COUNT(*) as available_count
+        FROM interview
+        WHERE status = 40
+        AND ac_code = ?
+        AND (qc_id IS NULL OR qc_id = 0)
+      `;
+
+      const countResult = await executeAnalyticsQueryOne<{ available_count: number }>(
+        countQuery,
+        [assignData.ac_code]
+      );
+
+      const availableCount = countResult?.available_count || 0;
+
+      if (availableCount === 0) {
+        return {
+          success: false,
+          message: 'No interviews available for assignment with the specified criteria'
+        };
+      }
+
+      // Step 2: Get 150 random interview server_ids (or less if not enough available)
+      const limitCount = Math.min(150, availableCount);
+      
+      const selectQuery = `
+        SELECT server_id
+        FROM interview
+        WHERE status = 40
+        AND ac_code = ?
+        AND (qc_id IS NULL OR qc_id = 0)
+        ORDER BY RAND()
+        LIMIT ?
+      `;
+
+      const selectedInterviews = await executeAnalyticsQueryNonPrepared<{ server_id: number }>(
+        selectQuery,
+        [assignData.ac_code, limitCount]
+      );
+
+      if (selectedInterviews.length === 0) {
+        return {
+          success: false,
+          message: 'No interviews found to assign'
+        };
+      }
+
+      // Step 3: Update the selected interviews with qc_id
+      const interviewIds = selectedInterviews.map(row => row.server_id);
+      const placeholders = interviewIds.map(() => '?').join(',');
+
+      const updateQuery = `
+        UPDATE interview
+        SET qc_id = ?
+        WHERE server_id IN (${placeholders})
+      `;
+
+      const updateResult = await executeAnalyticsUpdate(
+        updateQuery,
+        [assignData.qc_id, ...interviewIds]
+      );
+
+      logger.info('AC interviews assigned to QC user successfully', {
+        qc_id: assignData.qc_id,
+        ac_code: assignData.ac_code,
+        assigned_count: updateResult.affectedRows,
+        available_count: availableCount
+      });
+
+      return {
+        success: true,
+        message: `Successfully assigned ${updateResult.affectedRows} interviews to QC user`,
+        data: {
+          qc_id: assignData.qc_id,
+          ac_code: assignData.ac_code,
+          assigned_count: updateResult.affectedRows,
+          available_count: availableCount
+        }
+      };
+
+    } catch (error) {
+      logger.error('Error assigning AC to QC user', { assignData, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get assignment statistics for a QC user and AC code
+   */
+  async getAssignmentStats(qc_id: number, ac_code: number): Promise<any> {
+    try {
+      const statsQuery = `
+        SELECT 
+          COUNT(*) as total_assigned,
+          SUM(CASE WHEN status = 40 THEN 1 ELSE 0 END) as pending_count,
+          SUM(CASE WHEN status > 40 THEN 1 ELSE 0 END) as completed_count
+        FROM interview
+        WHERE qc_id = ? AND ac_code = ?
+      `;
+
+      const stats = await executeAnalyticsQueryOne<any>(statsQuery, [qc_id, ac_code]);
+      return stats;
+    } catch (error) {
+      logger.error('Error getting assignment stats', { qc_id, ac_code, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get QC user interview statistics grouped by AC code
+   * Gets statistics for interviews assigned to a QC user, broken down by AC
+   */
+  async getQcUserInterviewStatistics(qc_id: number): Promise<IQcUserInterviewStatistics> {
+    try {
+      logger.debug('Getting QC user interview statistics', { qc_id });
+
+      const statsQuery = `
+        SELECT 
+          i.ac_code,
+          COALESCE(ma.ac_name, '') as ac_name,
+          COUNT(*) as total_assigned,
+          SUM(CASE WHEN i.audio_qc_status = 1 THEN 1 ELSE 0 END) as total_pass,
+          SUM(CASE WHEN i.audio_qc_status = 2 THEN 1 ELSE 0 END) as total_fail,
+          SUM(CASE WHEN i.audio_qc_status = 3 THEN 1 ELSE 0 END) as total_pending
+        FROM interview i
+        LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
+        WHERE i.status = 40 AND i.qc_id = ?
+        GROUP BY i.ac_code, ma.ac_name
+        ORDER BY i.ac_code ASC
+      `;
+
+      const results = await executeAnalyticsQuery<any>(statsQuery, [qc_id]);
+
+      const statisticsData: IQcUserInterviewStatisticsItem[] = results.map((row: any) => ({
+        ac_code: row.ac_code,
+        ac_name: row.ac_name || '',
+        total_assigned: row.total_assigned || 0,
+        total_pass: row.total_pass || 0,
+        total_fail: row.total_fail || 0,
+        total_pending: row.total_pending || 0
+      }));
+
+      const statistics: IQcUserInterviewStatistics = {
+        qc_id,
+        data: statisticsData
+      };
+
+      logger.info('QC user interview statistics retrieved successfully', {
+        qc_id,
+        total_acs: statisticsData.length,
+        total_assigned: statisticsData.reduce((sum, item) => sum + item.total_assigned, 0)
+      });
+
+      return statistics;
+    } catch (error) {
+      logger.error('Error getting QC user interview statistics', { qc_id, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interview list for QC user with filters and pagination
+   */
+  async getQcInterviewList(filters: IQcInterviewListFilters): Promise<IQcInterviewListResponse> {
+    try {
+      logger.debug('Getting QC interview list', { filters });
+
+      // Build WHERE clause
+      const conditions: string[] = ['i.qc_id = ?'];
+      const params: any[] = [filters.qc_id];
+
+      if (filters.audio_qc_status !== undefined) {
+        conditions.push('i.audio_qc_status = ?');
+        params.push(filters.audio_qc_status);
+      }
+
+      if (filters.gps_qc_status !== undefined) {
+        conditions.push('i.gps_qc_status = ?');
+        params.push(filters.gps_qc_status);
+      }
+
+      const whereClause = `WHERE ${conditions.join(' AND ')}`;
+
+      // Get total count
+      const countQuery = `
+        SELECT COUNT(*) as total
+        FROM interview i
+        ${whereClause}
+      `;
+
+      const countResult = await executeAnalyticsQueryOne<{ total: number }>(countQuery, params);
+      const total = countResult?.total || 0;
+
+      // Get paginated results
+      const page = filters.page || 1;
+      const limit = filters.limit || 10;
+      const offset = (page - 1) * limit;
+
+      const listQuery = `
+        SELECT 
+          i.ac_code,
+          COALESCE(ma.ac_name, '') as ac_name,
+          i.server_id
+        FROM interview i
+        LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
+        ${whereClause}
+        ORDER BY i.server_id ASC
+        LIMIT ? OFFSET ?
+      `;
+
+      const results = await executeAnalyticsQueryNonPrepared<any>(listQuery, [...params, limit, offset]);
+
+      const interviews: IQcInterviewListItem[] = results.map((row: any) => ({
+        ac_code: row.ac_code,
+        ac_name: row.ac_name || '',
+        server_id: row.server_id
+      }));
+
+      logger.info('QC interview list retrieved successfully', {
+        qc_id: filters.qc_id,
+        total,
+        page,
+        limit,
+        results_count: interviews.length
+      });
+
+      return {
+        data: interviews,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit)
+        }
+      };
+    } catch (error) {
+      logger.error('Error getting QC interview list', { filters, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Update interview QC status
+   */
+  async updateInterviewQcStatus(
+    serverId: number,
+    updateData: IUpdateInterviewQcStatus
+  ): Promise<IUpdateInterviewQcStatusResult> {
+    try {
+      logger.debug('Updating interview QC status', { serverId, updateData });
+
+      // Check if interview exists
+      const checkQuery = `
+        SELECT server_id, audio_qc_status, gps_qc_status
+        FROM interview
+        WHERE server_id = ?
+      `;
+
+      const existingInterview = await executeAnalyticsQueryOne<any>(checkQuery, [serverId]);
+
+      if (!existingInterview) {
+        return {
+          success: false,
+          message: `Interview with server_id ${serverId} not found`
+        };
+      }
+
+      // Build update query dynamically
+      const updateFields: string[] = [];
+      const updateParams: any[] = [];
+
+      if (updateData.audio_qc_status !== undefined) {
+        updateFields.push('audio_qc_status = ?');
+        updateParams.push(updateData.audio_qc_status);
+      }
+
+      if (updateData.gps_qc_status !== undefined) {
+        updateFields.push('gps_qc_status = ?');
+        updateParams.push(updateData.gps_qc_status);
+      }
+
+      if (updateFields.length === 0) {
+        return {
+          success: false,
+          message: 'No fields to update. Please provide audio_qc_status or gps_qc_status'
+        };
+      }
+
+      // Add server_id to params
+      updateParams.push(serverId);
+
+      const updateQuery = `
+        UPDATE interview
+        SET ${updateFields.join(', ')}
+        WHERE server_id = ?
+      `;
+
+      const updateResult = await executeAnalyticsUpdate(updateQuery, updateParams);
+
+      if (updateResult.affectedRows === 0) {
+        return {
+          success: false,
+          message: 'Failed to update interview'
+        };
+      }
+
+      logger.info('Interview QC status updated successfully', {
+        serverId,
+        audio_qc_status: updateData.audio_qc_status,
+        gps_qc_status: updateData.gps_qc_status,
+        affectedRows: updateResult.affectedRows
+      });
+
+      return {
+        success: true,
+        message: 'Interview QC status updated successfully',
+        data: {
+          server_id: serverId,
+          audio_qc_status: updateData.audio_qc_status,
+          gps_qc_status: updateData.gps_qc_status
+        }
+      };
+    } catch (error) {
+      logger.error('Error updating interview QC status', { serverId, updateData, error });
+      throw error;
+    }
+  }
+}
+

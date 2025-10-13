@@ -21,7 +21,8 @@ import {
   IUserACAssignmentResult,
   IBulkACAssignmentResponse,
   IInterviewAssignedItem,
-  IInterviewAssignedListResponse
+  IInterviewAssignedListResponse,
+  IInterviewAssignedListQuery
 } from '@/interfaces/interview-masters.interfaces';
 
 export class InterviewMastersRepository extends BaseRepository implements IInterviewMastersRepository {
@@ -31,7 +32,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
    */
   async getInterviewMasters(query: IInterviewMastersQuery): Promise<IInterviewMastersListResponse> {
     try {
-      const { page = 1, limit = 20, search, is_active, login_id } = query;
+      const { page = 1, limit = 20, search, is_active, login_id, fullname } = query;
       const offset = (page - 1) * limit;
 
       // Build WHERE conditions
@@ -52,6 +53,11 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
       if (login_id) {
         whereConditions.push('login_id = ?');
         params.push(login_id);
+      }
+
+      if (fullname) {
+        whereConditions.push('fullname LIKE ?');
+        params.push(`%${fullname}%`);
       }
 
       const whereClause = this.buildWhereClause(whereConditions, []);
@@ -623,7 +629,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
   /**
    * Get interview assigned list with AC assignments filtered by agency or user ID
    */
-  async getInterviewAssignedList(agencyId?: number, userId?: number, isPpmUser?: boolean): Promise<IInterviewAssignedListResponse> {
+  async getInterviewAssignedList(agencyId?: number, userId?: number, isPpmUser?: boolean, searchParams?: IInterviewAssignedListQuery): Promise<IInterviewAssignedListResponse> {
     try {
       this.logInfo('getInterviewAssignedList', 'Starting to fetch interview assigned list', { agencyId, userId, isPpmUser });
 
@@ -764,7 +770,7 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
       }
 
       // Build the response data - only include users with assigned ACs
-      const data: IInterviewAssignedItem[] = users
+      let data: IInterviewAssignedItem[] = users
         .map(user => {
           const baseItem: IInterviewAssignedItem = {
             user_id: user.id,
@@ -789,6 +795,28 @@ export class InterviewMastersRepository extends BaseRepository implements IInter
           return baseItem;
         })
         .filter(user => user.assigned_ac.length > 0); // Only users with assigned ACs
+
+      // Apply search filters if provided
+      if (searchParams) {
+        data = data.filter(item => {
+          // Filter by fullname
+          if (searchParams.fullname && !item.fullname.toLowerCase().includes(searchParams.fullname.toLowerCase())) {
+            return false;
+          }
+          
+          // Filter by login_id
+          if (searchParams.login_id && !item.login_id.toLowerCase().includes(searchParams.login_id.toLowerCase())) {
+            return false;
+          }
+          
+          // Filter by agency_name (only for PPM users)
+          if (searchParams.agency_name && item.agency_name && !item.agency_name.toLowerCase().includes(searchParams.agency_name.toLowerCase())) {
+            return false;
+          }
+          
+          return true;
+        });
+      }
 
       const response: IInterviewAssignedListResponse = {
         total: data.length,

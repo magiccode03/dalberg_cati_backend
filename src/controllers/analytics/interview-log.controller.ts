@@ -108,33 +108,53 @@ export class InterviewLogController {
    *       - in: query
    *         name: audio_qc
    *         schema:
-   *           type: integer
-   *           enum: [0, 1, 2]
-   *         description: "Audio QC status - 0 (NA), 1 (Pending), 2 (Completed)"
+   *           type: array
+   *           items:
+   *             type: integer
+   *             enum: [0, 1, 2]
+   *         style: form
+   *         explode: false
+   *         description: "Audio QC status - 0 (NA), 1 (Pending), 2 (Completed). Supports multiple values as comma-separated or array"
    *       - in: query
    *         name: audio_qc_status
    *         schema:
-   *           type: integer
-   *           enum: [0, 1, 2, 3]
-   *         description: "Audio QC result - 0 (NA), 1 (Pass), 2 (Fail), 3 (Pending)"
+   *           type: array
+   *           items:
+   *             type: integer
+   *             enum: [0, 1, 2, 3]
+   *         style: form
+   *         explode: false
+   *         description: "Audio QC result - 0 (NA), 1 (Pass), 2 (Fail), 3 (Pending). Supports multiple values as comma-separated or array"
    *       - in: query
    *         name: audio1_status
    *         schema:
-   *           type: integer
-   *           enum: [1, 2, 3, 4, 5, 6, 7, 8]
-   *         description: "Audio QC fail reason (1-8)"
+   *           type: array
+   *           items:
+   *             type: integer
+   *             enum: [1, 2, 3, 4, 5, 6, 7, 8]
+   *         style: form
+   *         explode: false
+   *         description: "Audio QC fail reason (1-8). Supports multiple values as comma-separated or array"
    *       - in: query
    *         name: qc_recheck_status_audio
    *         schema:
-   *           type: integer
-   *           enum: [0, 1, 2, 3]
-   *         description: "Audio Re-QC status - 0 (NA), 1 (Pass), 2 (Fail), 3 (Pending)"
+   *           type: array
+   *           items:
+   *             type: integer
+   *             enum: [0, 1, 2, 3]
+   *         style: form
+   *         explode: false
+   *         description: "Audio Re-QC status - 0 (NA), 1 (Pass), 2 (Fail), 3 (Pending). Supports multiple values as comma-separated or array"
    *       - in: query
    *         name: status
    *         schema:
-   *           type: integer
-   *           enum: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
-   *         description: "Interview status"
+   *           type: array
+   *           items:
+   *             type: integer
+   *             enum: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+   *         style: form
+   *         explode: false
+   *         description: "Interview status. Supports multiple values as comma-separated or array"
    *     responses:
    *       200:
    *         description: "Interview logs retrieved successfully"
@@ -208,6 +228,9 @@ export class InterviewLogController {
    *                           audio_playback_available:
    *                             type: boolean
    *                             example: true
+   *                           audio1:
+   *                             type: string
+   *                             example: "audio_file_12345.wav"
    *                     pagination:
    *                       type: object
    *                       properties:
@@ -319,6 +342,181 @@ export class InterviewLogController {
       if (error.message.includes('Validation failed')) {
         return ResponseHelper.badRequest(res, error.message);
       }
+      throw error;
+    }
+  });
+
+  /**
+   * @swagger
+   * /api/overview/interview-log/audio-data:
+   *   get:
+   *     summary: "Get audio data for specific interview"
+   *     description: "Retrieve audio data information for a specific interview by server_id. Returns AC name, PS code, server ID, interview date, device ID, interviewer ID, and status label."
+   *     tags:
+   *       - Interview Log
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: server_id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *         description: "Server ID of the interview"
+   *       - in: query
+   *         name: image
+   *         schema:
+   *           type: string
+   *         description: "Audio parameter (optional)"
+   *     responses:
+   *       200:
+   *         description: "Audio data retrieved successfully"
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: true
+   *                 data:
+   *                   type: object
+   *                   properties:
+   *                     ac_name:
+   *                       type: string
+   *                       example: "Delhi Cantonment"
+   *                     ps_code:
+   *                       type: integer
+   *                       example: 101
+   *                     server_id:
+   *                       type: integer
+   *                       example: 12345
+   *                     interview_date:
+   *                       type: string
+   *                       example: "2024-10-01"
+   *                     device_id:
+   *                       type: string
+   *                       example: "DEVICE001"
+   *                     interviewer_id:
+   *                       type: string
+   *                       example: "1001"
+   *                     status_label:
+   *                       type: string
+   *                       example: "Rejected (N+W+RTA)"
+   *                     audio1:
+   *                       type: string
+   *                       example: "audio_file_12345.wav"
+   *                 message:
+   *                   type: string
+   *                   example: "Audio data retrieved successfully"
+   *                 timestamp:
+   *                   type: string
+   *                   format: date-time
+   *       400:
+   *         description: "Bad request - Invalid server_id"
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: false
+   *                 error:
+   *                   type: string
+   *                   example: "Invalid server_id provided"
+   *                 timestamp:
+   *                   type: string
+   *                   format: date-time
+   *       404:
+   *         description: "Not found - Interview not found"
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: false
+   *                 error:
+   *                   type: string
+   *                   example: "Interview not found"
+   *                 timestamp:
+   *                   type: string
+   *                   format: date-time
+   *       401:
+   *         description: "Unauthorized - Invalid or missing token"
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: false
+   *                 error:
+   *                   type: string
+   *                   example: "Authentication required"
+   *                 timestamp:
+   *                   type: string
+   *                   format: date-time
+   *       500:
+   *         description: "Internal server error"
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: false
+   *                 error:
+   *                   type: string
+   *                   example: "Internal server error"
+   *                 timestamp:
+   *                   type: string
+   *                   format: date-time
+   */
+  getAudioData = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { server_id, image } = req.query;
+    
+    try {
+      // Validate server_id parameter
+      if (!server_id) {
+        return ResponseHelper.badRequest(res, 'server_id parameter is required');
+      }
+
+      const serverId = parseInt(server_id as string);
+      if (isNaN(serverId) || serverId <= 0) {
+        return ResponseHelper.badRequest(res, 'Invalid server_id provided');
+      }
+
+      logger.info('Fetching audio data', { 
+        userId: req.user?.id, 
+        serverId, 
+        audioParam: image 
+      });
+
+      const result = await this.service.getAudioData(serverId, image as string);
+      
+      if (!result) {
+        return ResponseHelper.notFound(res, 'Interview not found');
+      }
+
+      logger.info('Audio data retrieved successfully', { 
+        userId: req.user?.id,
+        serverId,
+        acName: result.ac_name
+      });
+
+      return ResponseHelper.success(res, result, 'Audio data retrieved successfully');
+    } catch (error: any) {
+      logger.error('Error fetching audio data', { 
+        userId: req.user?.id, 
+        error: error.message,
+        serverId: req.query.server_id 
+      });
       throw error;
     }
   });

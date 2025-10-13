@@ -53,57 +53,39 @@ export class QCTeamRegistrationRepository extends BaseRepository implements IQCT
 
       const results = await executeAnalyticsQuery<any>(mainQuery);
 
-      // Process the results to create QC agencies with supervisor details
-      const agencies: IQCAgency[] = await Promise.all(
-        results.map(async (row: any) => {
-          // Get supervisor details from convergentview_portal.agency table
-          let supervisorDetails = null;
-          if (row.supervisor_username) {
-            const supervisorQuery = `
-              SELECT 
-                id as agency_id,
-                name as agency_name,
-                username,
-                status,
-                created_at,
-                updated_at
-              FROM agency 
-              WHERE username = ?
-            `;
-            const supervisorResults = await executeQuery<any>(supervisorQuery, [row.supervisor_username]);
-            if (supervisorResults.length > 0) {
-              const supervisor = supervisorResults[0];
-              supervisorDetails = {
-                agency_id: supervisor.agency_id,
-                agency_name: supervisor.agency_name || '',
-                username: supervisor.username || '',
-                status: supervisor.status === 1 ? 'Active' : 'Inactive',
-                created_at: supervisor.created_at || '',
-                updated_at: supervisor.updated_at || ''
-              };
-            }
+      // Handle empty or null results
+      if (!results || results.length === 0) {
+        return {
+          agencies: [],
+          pagination: {
+            total_count: 0,
+            page_count: 0,
+            current_page: 1,
+            per_page: 0
           }
+        };
+      }
 
-          // Create QC agency with supervisor details
-          const agency: IQCAgency = {
-            agency_id: row.agency_id,
-            agency_name: row.agency_name || '',
-            supervisor_username: row.supervisor_username || '',
-            status: row.status === 1 ? 'Active' : 'Inactive',
-            total_users: row.total_users || 0,
-            supervisor_details: supervisorDetails,
-            created_at: row.created_at || '',
-            updated_at: row.updated_at || ''
-          };
+      // Process the results to create QC agencies
+      const agencies: IQCAgency[] = results.map((row: any) => {
+        const agency: IQCAgency = {
+          agency_id: Number(row.agency_id) || 0,
+          agency_name: row.agency_name ? String(row.agency_name) : '',
+          supervisor_username: row.supervisor_username ? String(row.supervisor_username) : '',
+          status: row.status === 1 ? 'Active' : 'Inactive',
+          total_users: Number(row.total_users) || 0,
+          supervisor_details: null,
+          created_at: row.created_at ? String(row.created_at) : '',
+          updated_at: row.updated_at ? String(row.updated_at) : ''
+        };
 
-          return agency;
-        })
-      );
+        return agency;
+      });
 
-      // Create pagination info (since we're not using actual pagination, we'll set defaults)
+      // Create pagination info
       const pagination: IPagination = {
         total_count: agencies.length,
-        page_count: 1,
+        page_count: agencies.length > 0 ? 1 : 0,
         current_page: 1,
         per_page: agencies.length
       };
@@ -112,7 +94,7 @@ export class QCTeamRegistrationRepository extends BaseRepository implements IQCT
         agencies,
         pagination
       };
-    } catch (error) {
+    } catch (error: any) {
       this.logError('getQCTeamRegistration', error);
       throw error;
     }

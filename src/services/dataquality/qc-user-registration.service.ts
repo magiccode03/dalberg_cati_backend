@@ -13,7 +13,9 @@ import {
   IQCUserCreateResult,
   IQCAssignmentDropdownOptions,
   IQCAssignment,
-  IQCAssignmentResult
+  IQCAssignmentResult,
+  IQCUserVerifyRequest,
+  IQCUserVerifyResult
 } from '@/interfaces/dataquality/qc-user-registration.interfaces';
 import { QCUserRegistrationRepository } from '@/repositories/dataquality/qc-user-registration.repository';
 import { BaseService } from '../base.service';
@@ -270,6 +272,49 @@ export class QCUserRegistrationService extends BaseService implements IQCUserReg
     } catch (error) {
       this.logError('Error assigning AC and interviewer:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Verify QC user by QC ID and mobile number combination
+   */
+  async verifyQCUser(verifyData: IQCUserVerifyRequest): Promise<IQCUserVerifyResult> {
+    try {
+      this.logInfo('QCUserRegistrationService: Verifying QC user', { 
+        qc_id: verifyData.qc_id, 
+        mobile_number: verifyData.mobile_number 
+      });
+
+      // Validate input data
+      if (!verifyData.qc_id || verifyData.qc_id <= 0) {
+        return {
+          success: false,
+          message: 'Invalid QC ID provided'
+        };
+      }
+
+      if (!verifyData.mobile_number || !/^\d{10}$/.test(verifyData.mobile_number)) {
+        return {
+          success: false,
+          message: 'Invalid mobile number. Must be exactly 10 digits'
+        };
+      }
+
+      const result = await this.qcUserRegistrationRepository.verifyQCUser(verifyData);
+      
+      this.logInfo('QCUserRegistrationService: QC user verification completed', { 
+        qc_id: verifyData.qc_id,
+        success: result.success,
+        message: result.message
+      });
+
+      return result;
+    } catch (error) {
+      this.handleServiceError(error, 'Error verifying QC user:');
+      return {
+        success: false,
+        message: 'Internal server error occurred while verifying QC user'
+      };
     }
   }
 }

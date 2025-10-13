@@ -55,18 +55,19 @@ export class DropdownService {
   }
 
   /**
-   * Get all polling stations
+   * Get polling stations (filtered by ac_code if provided)
    */
-  async getPollingStations(): Promise<PollingStationDropdownResponse> {
+  async getPollingStations(acCode?: number | null): Promise<PollingStationDropdownResponse> {
     try {
-      logger.info('DropdownService: Getting all polling stations');
-      const result = await this.repository.getPollingStations();
-      logger.info('DropdownService: Successfully retrieved all polling stations', { 
+      logger.info('DropdownService: Getting polling stations', { acCode });
+      const result = await this.repository.getPollingStations(acCode);
+      logger.info('DropdownService: Successfully retrieved polling stations', { 
+        acCode,
         count: Object.keys(result.data).length 
       });
       return result;
     } catch (error) {
-      logger.error('DropdownService: Error getting polling stations', { error });
+      logger.error('DropdownService: Error getting polling stations', { error, acCode });
       throw error;
     }
   }

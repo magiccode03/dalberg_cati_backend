@@ -83,6 +83,16 @@ export class QCUserUpdateDto {
   tele?: number;
 }
 
+export class QCUserVerifyDto {
+  @IsNumber({}, { message: 'QC ID must be a number' })
+  qc_id: number;
+
+  @IsString({ message: 'Mobile number must be a string' })
+  @MinLength(10, { message: 'Mobile number must be at least 10 digits' })
+  @MaxLength(10, { message: 'Mobile number must be exactly 10 digits' })
+  mobile_number: string;
+}
+
 export class QCAssignmentDto {
   @IsNumber({}, { message: 'QC user ID must be a number' })
   @Transform(({ value }) => {
