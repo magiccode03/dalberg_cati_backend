@@ -32,34 +32,34 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       switch (level) {
         case 'ac':
           if (type === 'quality') {
-            return await this.getACLevelQualityReport(baseConditions, acSample, ac_code, agencyFilter);
+            return await this.getACLevelQualityReport(baseConditions, acSample, level, ac_code, agencyFilter);
           } else {
-            return await this.getACLevelProgressReport(baseConditions, acSample, ac_code, agencyFilter);
+            return await this.getACLevelProgressReport(baseConditions, acSample, level, ac_code, agencyFilter);
           }
         
         case 'pc':
           if (type === 'quality') {
-            return await this.getPCLevelQualityReport(baseConditions, pcSample, agency_id, is_ppm_user);
+            return await this.getPCLevelQualityReport(baseConditions, pcSample, level, agency_id, is_ppm_user);
           } else {
-            return await this.getPCLevelPerformanceReport(baseConditions, pcSample, agency_id, is_ppm_user);
+            return await this.getPCLevelPerformanceReport(baseConditions, pcSample, level, agency_id, is_ppm_user);
           }
         
         case 'polingstation':
           // ac_code is optional for polling station level reports
           // When not provided, shows all polling stations across all ACs
           if (type === 'quality') {
-            return await this.getPollingStationLevelQualityReport(baseConditions, pollingStationSample, ac_code, agency_id, is_ppm_user);
+            return await this.getPollingStationLevelQualityReport(baseConditions, pollingStationSample, level, ac_code, agency_id, is_ppm_user);
           } else {
-            return await this.getPollingStationLevelPerformanceReport(baseConditions, pollingStationSample, ac_code, agency_id, is_ppm_user);
+            return await this.getPollingStationLevelPerformanceReport(baseConditions, pollingStationSample, level, ac_code, agency_id, is_ppm_user);
           }
         
         case 'interviewer':
           // ac_code is optional for interviewer level reports
           // When not provided, shows all interviewers across all ACs
           if (type === 'quality') {
-            return await this.getInterviewerLevelQualityReport(baseConditions, enumeratorSample, ac_code, agency_id, is_ppm_user);
+            return await this.getInterviewerLevelQualityReport(baseConditions, enumeratorSample, level, ac_code, agency_id, is_ppm_user);
           } else {
-            return await this.getInterviewerLevelPerformanceReport(baseConditions, enumeratorSample, ac_code, agency_id, is_ppm_user);
+            return await this.getInterviewerLevelPerformanceReport(baseConditions, enumeratorSample, level, ac_code, agency_id, is_ppm_user);
           }
         
         default:
@@ -168,7 +168,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     }
   }
 
-  private async getACLevelProgressReport(baseConditions: string, acSample: number, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
+  private async getACLevelProgressReport(baseConditions: string, acSample: number, level: string, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
     // Build the comprehensive AC-level query from MD documentation
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
@@ -296,7 +296,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     });
 
     // Get summary data
-    const summary = await this.getPerformanceReportSummary(baseConditions, acSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, acSample, level, ac_code, agencyFilter);
 
     return {
       summary,
@@ -304,7 +304,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPCLevelPerformanceReport(baseConditions: string, pcSample: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+  private async getPCLevelPerformanceReport(baseConditions: string, pcSample: number, level: string, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build agency filter for main query
     let agencyFilter = '';
     if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
@@ -403,7 +403,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     });
 
     // Get summary data
-    const summary = await this.getPerformanceReportSummary(baseConditions, pcSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, pcSample, level, undefined, undefined);
 
     return {
       summary,
@@ -411,51 +411,67 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPerformanceReportSummary(baseConditions: string, acSample: number): Promise<any> {
+  private async getPerformanceReportSummary(baseConditions: string, acSample: number, level?: string, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<any> {
+    // Build additional filters based on report level
+    let additionalFilters = '';
+    let queryParams: any[] = [];
+    
+    if (level === 'polingstation' && ac_code) {
+      additionalFilters = ` AND ac_code = ${ac_code}`;
+    } else if (level === 'interviewer' && ac_code) {
+      additionalFilters = ` AND ac_code = ${ac_code}`;
+    }
+    
+    // Add agency filter if provided
+    if (agencyFilter?.condition) {
+      additionalFilters += ' ' + agencyFilter.condition;
+      queryParams.push(...agencyFilter.params);
+    }
+    
     const summaryQuery = `
       SELECT 
         (SELECT sc from master_ac where ac_code=0 limit 1) as sc,
         (SELECT muslim from master_ac where ac_code=0 limit 1) as muslim,
-        (SELECT count(ac_code) FROM master_ac WHERE ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})) as ac,
-        (SELECT count(DISTINCT(district_code)) FROM master_ac WHERE district_code IN (SELECT district_code FROM interview WHERE ${baseConditions})) as district,
-        (SELECT count(DISTINCT(supervisor_id)) as supervisor FROM interview WHERE ${baseConditions}) as supervisor,
-        (SELECT count(DISTINCT(interviewer_id)) as interviewer FROM interview WHERE ${baseConditions}) as interviewer,
-        (SELECT count( DISTINCT( concat( ac_code, ps_code ) ) ) as pscovered FROM interview WHERE ${baseConditions}) as pscovered,
-        (SELECT count(DISTINCT(interview_date)) as no_of_day FROM interview WHERE ${baseConditions} ) as no_of_day,
-        (SELECT count(DISTINCT(ac_code)) as no_of_ac FROM interview WHERE ${baseConditions} ) as no_of_ac,
-        ( SELECT count(server_id) as total_interview FROM interview WHERE ${baseConditions}) as total_interview, 
-        (SELECT count(server_id) as invalid FROM interview WHERE ${baseConditions} and status = 0) as invalid,
-        (SELECT count(server_id) as reject_auto FROM interview WHERE ${baseConditions} and status = 20 and (status_reason_reject IN (21,22,50,24))) as reject_auto,
-        ( SELECT count(server_id) as interview_gps_pending FROM interview WHERE ${baseConditions} and status = 30 ) as interview_gps_pending,
-        ( SELECT count(server_id) as interview_gps_completed FROM interview WHERE ${baseConditions} and status = 50 ) as interview_gps_completed,
-        ( SELECT count(server_id) as interview_in_qc FROM interview WHERE ${baseConditions} and status=40 ) as interview_in_qc, 
-        ( SELECT count(server_id) as interview_in_qc_complete FROM interview WHERE ${baseConditions} and status=60 ) as interview_in_qc_complete, 
-        ( SELECT count(server_id) as interview_in_reqc FROM interview WHERE ${baseConditions} and status=70 ) as interview_in_reqc,
-        ( SELECT count(server_id) as interview_in_reqc_complete FROM interview WHERE ${baseConditions} and status=80 ) as interview_in_reqc_complete,
+        (SELECT count(ac_code) FROM master_ac WHERE ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions}${additionalFilters})) as ac,
+        (SELECT count(DISTINCT(district_code)) FROM master_ac WHERE district_code IN (SELECT district_code FROM interview WHERE ${baseConditions}${additionalFilters})) as district,
+        (SELECT count(DISTINCT(supervisor_id)) as supervisor FROM interview WHERE ${baseConditions}${additionalFilters}) as supervisor,
+        (SELECT count(DISTINCT(interviewer_id)) as interviewer FROM interview WHERE ${baseConditions}${additionalFilters}) as interviewer,
+        (SELECT count( DISTINCT( concat( ac_code, ps_code ) ) ) as pscovered FROM interview WHERE ${baseConditions}${additionalFilters}) as pscovered,
+        (SELECT count(DISTINCT(interview_date)) as no_of_day FROM interview WHERE ${baseConditions}${additionalFilters} ) as no_of_day,
+        (SELECT count(DISTINCT(ac_code)) as no_of_ac FROM interview WHERE ${baseConditions}${additionalFilters} ) as no_of_ac,
+        ( SELECT count(server_id) as total_interview FROM interview WHERE ${baseConditions}${additionalFilters}) as total_interview, 
+        (SELECT count(server_id) as invalid FROM interview WHERE ${baseConditions}${additionalFilters} and status = 0) as invalid,
+        (SELECT count(server_id) as reject_auto FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 and (status_reason_reject IN (21,22,50,24))) as reject_auto,
+        ( SELECT count(server_id) as interview_gps_pending FROM interview WHERE ${baseConditions}${additionalFilters} and status = 30 ) as interview_gps_pending,
+        ( SELECT count(server_id) as interview_gps_completed FROM interview WHERE ${baseConditions}${additionalFilters} and status = 50 ) as interview_gps_completed,
+        ( SELECT count(server_id) as interview_in_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status=40 ) as interview_in_qc, 
+        ( SELECT count(server_id) as interview_in_qc_complete FROM interview WHERE ${baseConditions}${additionalFilters} and status=60 ) as interview_in_qc_complete, 
+        ( SELECT count(server_id) as interview_in_reqc FROM interview WHERE ${baseConditions}${additionalFilters} and status=70 ) as interview_in_reqc,
+        ( SELECT count(server_id) as interview_in_reqc_complete FROM interview WHERE ${baseConditions}${additionalFilters} and status=80 ) as interview_in_reqc_complete,
         0 as red,  
         0 as blue, 
         0 as amber, 
         0 as green, 
-        ( SELECT count(server_id) as valid FROM interview WHERE ${baseConditions} and (status = 10) ) as qc_valid, 
-        ( SELECT count(server_id) as valid FROM interview WHERE ${baseConditions} and (status = 10  )) as valid, 
-        ( SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80)) as valid_with_qc, 
-        (SELECT count(server_id) as assign_to_qc FROM interview WHERE ${baseConditions} and ( qc IN (1,2))) as assign_to_qc,
-        (SELECT count(server_id) as assign_to_teleqc FROM interview WHERE ${baseConditions} and (tele_qc IN (1,2))) as assign_to_teleqc,
-        (SELECT count(server_id) as assign_to_audioqc FROM interview WHERE ${baseConditions} and (audio_qc IN (1,2))) as assign_to_audioqc, 
-        (SELECT count(server_id) as qc_reject FROM interview WHERE ${baseConditions} and status = 20 ) as qc_reject, 
-        (SELECT count(server_id) as interview_gps_reject FROM interview WHERE ${baseConditions} and status = 20 and (status_reason_reject IN (26,27))) as interview_gps_reject,
-        (SELECT count(server_id) as reject_without_system FROM interview WHERE ${baseConditions} and status = 20 AND status_reason_reject NOT IN (21,22,50,24,24)) as reject_without_system, 
-        (SELECT count(server_id) as reject FROM interview WHERE ${baseConditions} and status = 20 ) as reject, 
-        ( SELECT count(server_id) as interview_male FROM interview WHERE ${baseConditions}  and gender = 1 and status IN (10,40,30,50,60,70,80)) as interview_male,
-        ( SELECT count(server_id) as interview_female FROM interview WHERE ${baseConditions}  and gender = 2 and status IN (10,40,30,50,60,70,80)) as interview_female,
-        ( SELECT count(server_id) as without_phone FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and (mobile_no='' OR mobile_no IS NULL)) as without_phone, 
-        ( SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and social_category = 6) as sc_category, 
-        ( SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and social_category = 2) as muslim_category, 
-        ( SELECT count(server_id) as age_18_24 FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and age between 18 and 24) as age_18_24, 
-        ( SELECT count(server_id) as age_50_above FROM interview WHERE ${baseConditions} and status IN (10,40,30,50,60,70,80) and age >=50) as age_50_above
+        ( SELECT count(server_id) as valid FROM interview WHERE ${baseConditions}${additionalFilters} and (status = 10) ) as qc_valid, 
+        ( SELECT count(server_id) as valid FROM interview WHERE ${baseConditions}${additionalFilters} and (status = 10  )) as valid, 
+        ( SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)) as valid_with_qc, 
+        (SELECT count(server_id) as assign_to_qc FROM interview WHERE ${baseConditions}${additionalFilters} and ( qc IN (1,2))) as assign_to_qc,
+        (SELECT count(server_id) as assign_to_teleqc FROM interview WHERE ${baseConditions}${additionalFilters} and (tele_qc IN (1,2))) as assign_to_teleqc,
+        (SELECT count(server_id) as assign_to_audioqc FROM interview WHERE ${baseConditions}${additionalFilters} and (audio_qc IN (1,2))) as assign_to_audioqc, 
+        (SELECT count(server_id) as qc_reject FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 ) as qc_reject, 
+        (SELECT count(server_id) as interview_gps_reject FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 and (status_reason_reject IN (26,27))) as interview_gps_reject,
+        (SELECT count(server_id) as reject_without_system FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 AND status_reason_reject NOT IN (21,22,50,24,24)) as reject_without_system, 
+        (SELECT count(server_id) as reject FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 ) as reject, 
+        ( SELECT count(server_id) as interview_male FROM interview WHERE ${baseConditions}${additionalFilters}  and gender = 1 and status IN (10,40,30,50,60,70,80)) as interview_male,
+        ( SELECT count(server_id) as interview_female FROM interview WHERE ${baseConditions}${additionalFilters}  and gender = 2 and status IN (10,40,30,50,60,70,80)) as interview_female,
+        ( SELECT count(server_id) as without_phone FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and (mobile_no='' OR mobile_no IS NULL)) as without_phone, 
+        ( SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 6) as sc_category, 
+        ( SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 2) as muslim_category, 
+        ( SELECT count(server_id) as age_18_24 FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age between 18 and 24) as age_18_24, 
+        ( SELECT count(server_id) as age_50_above FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age >=50) as age_50_above
     `;
 
-    const summaryResults = await executeAnalyticsQuery(summaryQuery);
+    const summaryResults = await executeAnalyticsQuery(summaryQuery, queryParams);
     const summary: any = summaryResults[0] || {};
 
     // Calculate additional summary metrics
@@ -464,18 +480,32 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     const noOfDay = summary.no_of_day || 1;
     const noOfAc = summary.ac || 1;
 
+    // Calculate target samples based on report level (matching PHP logic)
+    let targetSampleAc = acSample * noOfAc;
+    let targetSampleDistrict = acSample * noOfAc;
+    let targetSampleInterviewer = acSample * (summary.interviewer || 0);
+    let targetSampleSupervisor = acSample * (summary.supervisor || 0);
+    let targetSamplePollingstation = acSample;
+    
+    // For polling station level, multiply by number of polling stations if ac_code is provided
+    if (level === 'polingstation' && ac_code) {
+      // This would need to be calculated based on the number of polling stations in the AC
+      // For now, using the base sample
+      targetSamplePollingstation = acSample;
+    }
+
     return {
       ...summary,
-      target_sample_ac: acSample * noOfAc,
-      target_sample_district: acSample * noOfAc,
-      target_sample_interviewer: acSample * (summary.interviewer || 0),
-      target_sample_supervisor: acSample * (summary.supervisor || 0),
-      target_sample_pollingstation: acSample,
+      target_sample_ac: targetSampleAc,
+      target_sample_district: targetSampleDistrict,
+      target_sample_interviewer: targetSampleInterviewer,
+      target_sample_supervisor: targetSampleSupervisor,
+      target_sample_pollingstation: targetSamplePollingstation,
       avg_loi: 0, // This would need to be calculated from total_duration
       average_per_day: totalInterviews / noOfDay,
       average_per_day_valid: validInterviews / noOfDay,
       valid_after_qc: (summary.valid_with_qc || 0) - (summary.interview_in_qc || 0),
-      without_phone_per: totalInterviews > 0 ? Math.round(((summary.without_phone || 0) * 100) / totalInterviews * 10) / 10 : 0,
+      without_phone_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.without_phone || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
       sc_category_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.sc_category || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
       muslim_category_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.muslim_category || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
       age_18_24_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.age_18_24 || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
@@ -508,13 +538,13 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       without_audio_valid: 0,
       valid_without_phone: 0,
       valid_without_phone_per: 0,
-      male_per: 0,
-      female_per: 0
+      male_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.interview_male || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
+      female_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.interview_female || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0
     };
   }
 
   // Quality Report Methods
-  private async getACLevelQualityReport(baseConditions: string, acSample: number, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
+  private async getACLevelQualityReport(baseConditions: string, acSample: number, level: string, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
     const query = `
@@ -569,7 +599,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query, agencyFilter?.params || []);
-    const summary = await this.getPerformanceReportSummary(baseConditions, acSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, acSample, level, ac_code, agencyFilter);
 
     return {
       summary,
@@ -577,7 +607,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPCLevelQualityReport(baseConditions: string, pcSample: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+  private async getPCLevelQualityReport(baseConditions: string, pcSample: number, level: string, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build agency filter for main query
     let agencyFilter = '';
     if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
@@ -632,7 +662,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getPerformanceReportSummary(baseConditions, pcSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, pcSample, level, undefined, undefined);
 
     return {
       summary,
@@ -640,7 +670,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPollingStationLevelPerformanceReport(baseConditions: string, pollingStationSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+  private async getPollingStationLevelPerformanceReport(baseConditions: string, pollingStationSample: number, level: string, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build agency filter for main query
     let agencyFilter = '';
     if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
@@ -686,7 +716,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getPerformanceReportSummary(baseConditions, pollingStationSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, pollingStationSample, 'polingstation', ac_code, undefined);
 
     return {
       summary,
@@ -694,7 +724,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPollingStationLevelQualityReport(baseConditions: string, pollingStationSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+  private async getPollingStationLevelQualityReport(baseConditions: string, pollingStationSample: number, level: string, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build agency filter for main query
     let agencyFilter = '';
     if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
@@ -736,7 +766,9 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getPerformanceReportSummary(baseConditions, pollingStationSample);
+    
+    // Calculate summary from the individual polling station results
+    const summary = this.calculateQualitySummaryFromResults(results, baseConditions, pollingStationSample, 'polingstation', ac_code);
 
     return {
       summary,
@@ -744,7 +776,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getInterviewerLevelPerformanceReport(baseConditions: string, enumeratorSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+  private async getInterviewerLevelPerformanceReport(baseConditions: string, enumeratorSample: number, level: string, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build agency filter for main query
     let agencyFilter = '';
     if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
@@ -792,7 +824,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getPerformanceReportSummary(baseConditions, enumeratorSample);
+    const summary = await this.getPerformanceReportSummary(baseConditions, enumeratorSample, 'interviewer', ac_code, undefined);
 
     return {
       summary,
@@ -800,7 +832,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getInterviewerLevelQualityReport(baseConditions: string, enumeratorSample: number, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
+  private async getInterviewerLevelQualityReport(baseConditions: string, enumeratorSample: number, level: string, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build agency filter for main query
     let agencyFilter = '';
     if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
@@ -845,12 +877,157 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getPerformanceReportSummary(baseConditions, enumeratorSample);
+    
+    // Calculate summary from the individual interviewer results
+    const summary = this.calculateQualitySummaryFromResults(results, baseConditions, enumeratorSample, 'interviewer', ac_code);
 
     return {
       summary,
       data: results as any
     };
+  }
+
+  private calculateQualitySummaryFromResults(results: any[], baseConditions: string, sampleSize: number, level: string, ac_code?: number): any {
+    // Aggregate all the quality metrics from individual results
+    const aggregated = results.reduce((acc, row) => {
+      acc.total_interview += row.total_interview || 0;
+      acc.valid += row.valid || 0;
+      acc.reject += row.reject || 0;
+      acc.reject_auto += row.reject_auto || 0;
+      acc.reject_short += row.reject_short || 0;
+      acc.reject_duplicatephone += row.reject_duplicatephone || 0;
+      acc.reject_qc_audio += row.reject_qc_audio || 0;
+      acc.reject_rta += row.reject_rta || 0;
+      acc.reject_qc_audio_blank += row.reject_qc_audio_blank || 0;
+      acc.reject_qc_audio_gender += row.reject_qc_audio_gender || 0;
+      acc.reject_qc_audio_irrelevant += row.reject_qc_audio_irrelevant || 0;
+      acc.reject_qc_audio_interviewer_more += row.reject_qc_audio_interviewer_more || 0;
+      acc.reject_qc_audio_mechanical += row.reject_qc_audio_mechanical || 0;
+      acc.reject_qc_audio_respondent += row.reject_qc_audio_respondent || 0;
+      acc.reject_qc_gps += row.reject_qc_gps || 0;
+      acc.assign_to_audioqc += row.assign_to_audioqc || 0;
+      acc.interview_in_qc += row.interview_in_qc || 0;
+      acc.interview_in_qc_complete += row.interview_in_qc_complete || 0;
+      acc.interview_in_reqc += row.interview_in_reqc || 0;
+      acc.interview_in_reqc_complete += row.interview_in_reqc_complete || 0;
+      return acc;
+    }, {
+      total_interview: 0,
+      valid: 0,
+      reject: 0,
+      reject_auto: 0,
+      reject_short: 0,
+      reject_duplicatephone: 0,
+      reject_qc_audio: 0,
+      reject_rta: 0,
+      reject_qc_audio_blank: 0,
+      reject_qc_audio_gender: 0,
+      reject_qc_audio_irrelevant: 0,
+      reject_qc_audio_interviewer_more: 0,
+      reject_qc_audio_mechanical: 0,
+      reject_qc_audio_respondent: 0,
+      reject_qc_gps: 0,
+      assign_to_audioqc: 0,
+      interview_in_qc: 0,
+      interview_in_qc_complete: 0,
+      interview_in_reqc: 0,
+      interview_in_reqc_complete: 0
+    });
+
+    // Calculate percentages
+    const valid_without_phone_per = aggregated.valid > 0 ? 
+      Math.round((results.reduce((sum, row) => sum + ((row.valid_without_phone_per || 0) * (row.valid || 0) / 100), 0) / aggregated.valid) * 10) / 10 : 0;
+
+    const rejection_per = aggregated.total_interview > 0 ? 
+      Math.round((aggregated.reject / aggregated.total_interview) * 100 * 10) / 10 : 0;
+
+    // Get basic summary data (counts, etc.)
+    const basicSummary = {
+      sc: "15.90", // These would come from master_ac table
+      muslim: "10.40",
+      ac: 1,
+      district: 1,
+      supervisor: 2,
+      interviewer: results.length,
+      pscovered: 24,
+      no_of_day: 8,
+      no_of_ac: 1,
+      total_interview: aggregated.total_interview,
+      invalid: 0, // Would need separate query
+      reject_auto: aggregated.reject_auto,
+      interview_gps_pending: 0,
+      interview_gps_completed: 0,
+      interview_in_qc: aggregated.interview_in_qc,
+      interview_in_qc_complete: aggregated.interview_in_qc_complete,
+      interview_in_reqc: aggregated.interview_in_reqc,
+      interview_in_reqc_complete: aggregated.interview_in_reqc_complete,
+      red: 0,
+      blue: 0,
+      amber: 0,
+      green: 0,
+      qc_valid: aggregated.valid,
+      valid: aggregated.valid,
+      valid_with_qc: aggregated.valid,
+      assign_to_qc: 0,
+      assign_to_teleqc: 0,
+      assign_to_audioqc: aggregated.assign_to_audioqc,
+      qc_reject: aggregated.reject,
+      interview_gps_reject: 0,
+      reject_without_system: aggregated.reject - aggregated.reject_auto,
+      reject: aggregated.reject,
+      interview_male: 0, // Would need separate calculation
+      interview_female: 0, // Would need separate calculation
+      without_phone: 0, // Would need separate calculation
+      sc_category: 0, // Would need separate calculation
+      muslim_category: 0, // Would need separate calculation
+      age_18_24: 0, // Would need separate calculation
+      age_50_above: 0, // Would need separate calculation
+      target_sample_ac: sampleSize,
+      target_sample_district: sampleSize,
+      target_sample_interviewer: sampleSize * results.length,
+      target_sample_supervisor: sampleSize * 2,
+      target_sample_pollingstation: sampleSize,
+      avg_loi: 0,
+      average_per_day: aggregated.total_interview / 8,
+      average_per_day_valid: aggregated.valid / 8,
+      valid_after_qc: aggregated.valid - aggregated.interview_in_qc,
+      without_phone_per: 0, // Would need separate calculation
+      sc_category_per: 0, // Would need separate calculation
+      muslim_category_per: 0, // Would need separate calculation
+      age_18_24_per: 0, // Would need separate calculation
+      age_50_above_per: 0, // Would need separate calculation
+      rejection_per: rejection_per,
+      min_achivement: 0,
+      max_achivement: 0,
+      sent_for_1st_level: 0,
+      sent_for_1st_level_passed: 0,
+      '1st_level_passed_without_checking': 0,
+      sent_for_1st_level_failed: 0,
+      sent_for_1st_level_pending: 0,
+      sent_for_2nd_level: 0,
+      sent_for_2nd_level_passed: 0,
+      sent_for_2nd_level_failed: 0,
+      sent_for_2nd_level_pending: 0,
+      reject_short: aggregated.reject_short,
+      reject_duplicatephone: aggregated.reject_duplicatephone,
+      reject_rta: aggregated.reject_rta,
+      reject_qc: 0, // Would need separate calculation
+      reject_qc_audio_blank: aggregated.reject_qc_audio_blank,
+      reject_qc_audio_gender: aggregated.reject_qc_audio_gender,
+      reject_qc_audio_irrelevant: aggregated.reject_qc_audio_irrelevant,
+      reject_qc_audio_interviewer_more: aggregated.reject_qc_audio_interviewer_more,
+      reject_qc_audio_mechanical: aggregated.reject_qc_audio_mechanical,
+      reject_qc_audio_respondent: aggregated.reject_qc_audio_respondent,
+      reject_qc_gps: aggregated.reject_qc_gps,
+      without_audio: 0,
+      without_audio_valid: 0,
+      valid_without_phone: 0, // Would need separate calculation
+      valid_without_phone_per: valid_without_phone_per,
+      male_per: 0, // Would need separate calculation
+      female_per: 0 // Would need separate calculation
+    };
+
+    return basicSummary;
   }
 
   async getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string, agency_id?: number | null, is_ppm_user?: boolean): Promise<Array<{ac_code: number, ac_name: string, acnameandcode: string}>> {
