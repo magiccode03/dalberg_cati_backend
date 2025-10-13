@@ -468,7 +468,11 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         ( SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 6) as sc_category, 
         ( SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 2) as muslim_category, 
         ( SELECT count(server_id) as age_18_24 FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age between 18 and 24) as age_18_24, 
-        ( SELECT count(server_id) as age_50_above FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age >=50) as age_50_above
+        ( SELECT count(server_id) as age_50_above FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age >=50) as age_50_above,
+        ( SELECT count(server_id) as without_audio FROM interview WHERE ${baseConditions}${additionalFilters} and audio = 0) as without_audio,
+        ( SELECT count(server_id) as without_audio_valid FROM interview WHERE ${baseConditions}${additionalFilters} and status = 10 and audio = 0) as without_audio_valid,
+        (SELECT MIN(daily_count.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions}${additionalFilters} GROUP BY interview_date) daily_count) as min_achivement,
+        (SELECT MAX(daily_count.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions}${additionalFilters} GROUP BY interview_date) daily_count) as max_achivement
     `;
 
     const summaryResults = await executeAnalyticsQuery(summaryQuery, queryParams);
@@ -489,9 +493,10 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     
     // For polling station level, multiply by number of polling stations if ac_code is provided
     if (level === 'polingstation' && ac_code) {
-      // This would need to be calculated based on the number of polling stations in the AC
-      // For now, using the base sample
-      targetSamplePollingstation = acSample;
+      // Calculate based on the number of polling stations in the AC
+      // We need to get the count of polling stations for this AC
+      const pollingStationCount = summary.pscovered || 0;
+      targetSamplePollingstation = acSample * pollingStationCount;
     }
 
     return {
@@ -505,14 +510,18 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       average_per_day: totalInterviews / noOfDay,
       average_per_day_valid: validInterviews / noOfDay,
       valid_after_qc: (summary.valid_with_qc || 0) - (summary.interview_in_qc || 0),
+      interview_in_qc: summary.interview_in_qc || 0,
+      interview_in_qc_complete: summary.interview_in_qc_complete || 0,
+      interview_in_reqc: summary.interview_in_reqc || 0,
+      interview_in_reqc_complete: summary.interview_in_reqc_complete || 0,
       without_phone_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.without_phone || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
       sc_category_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.sc_category || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
       muslim_category_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.muslim_category || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
       age_18_24_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.age_18_24 || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
       age_50_above_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.age_50_above || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
       rejection_per: totalInterviews > 0 ? Math.round(((summary.reject || 0) * 100) / totalInterviews * 10) / 10 : 0,
-      min_achivement: 0, // This would need additional query
-      max_achivement: 0, // This would need additional query
+        min_achivement: summary.min_achivement || 0,
+        max_achivement: summary.max_achivement || 0,
       // Add missing fields with default values
       sent_for_1st_level: 0,
       sent_for_1st_level_passed: 0,
@@ -534,8 +543,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       reject_qc_audio_mechanical: 0,
       reject_qc_audio_respondent: 0,
       reject_qc_gps: 0,
-      without_audio: 0,
-      without_audio_valid: 0,
+      without_audio: summary.without_audio || 0,
+      without_audio_valid: summary.without_audio_valid || 0,
       valid_without_phone: 0,
       valid_without_phone_per: 0,
       male_per: (summary.valid_with_qc || 0) > 0 ? Math.round(((summary.interview_male || 0) * 100) / (summary.valid_with_qc || 1) * 10) / 10 : 0,
@@ -803,10 +812,11 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         COUNT(CASE WHEN i.status = 80 THEN 1 END) as interview_in_reqc_complete,
         ROUND((COUNT(CASE WHEN i.gender = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as female_per,
         COUNT(DISTINCT i.interview_date) as no_of_day,
-        COUNT(CASE WHEN (i.audio = '' OR i.audio IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) as without_audio,
+        COUNT(CASE WHEN i.audio = 0 THEN 1 END) as without_audio,
+        COUNT(CASE WHEN i.audio = 0 AND i.status = 10 THEN 1 END) as without_audio_valid,
         ROUND(COUNT(*) / NULLIF(COUNT(DISTINCT i.interview_date), 0), 1) as average_per_day,
-        (SELECT MIN(achiviment.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id${acFilter} GROUP BY interview_date) achiviment) as min_achivement,
-        (SELECT MAX(achiviment.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id${acFilter} GROUP BY interview_date) achiviment) as max_achivement,
+        (SELECT MIN(daily_count.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id${acFilter.replace('i.ac_code', 'ac_code')}${agencyFilter.replace('i.ac_code', 'ac_code')} GROUP BY interview_date) daily_count) as min_achivement,
+        (SELECT MAX(daily_count.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id${acFilter.replace('i.ac_code', 'ac_code')}${agencyFilter.replace('i.ac_code', 'ac_code')} GROUP BY interview_date) daily_count) as max_achivement,
         ROUND((COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as without_phone_per,
         ROUND((COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as sc_category_per,
         ROUND((COUNT(CASE WHEN i.social_category = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as muslim_category_per,
@@ -910,6 +920,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       acc.interview_in_qc_complete += row.interview_in_qc_complete || 0;
       acc.interview_in_reqc += row.interview_in_reqc || 0;
       acc.interview_in_reqc_complete += row.interview_in_reqc_complete || 0;
+      acc.without_audio += row.without_audio || 0;
+      acc.without_audio_valid += row.without_audio_valid || 0;
       return acc;
     }, {
       total_interview: 0,
@@ -931,7 +943,9 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       interview_in_qc: 0,
       interview_in_qc_complete: 0,
       interview_in_reqc: 0,
-      interview_in_reqc_complete: 0
+      interview_in_reqc_complete: 0,
+      without_audio: 0,
+      without_audio_valid: 0
     });
 
     // Calculate percentages
@@ -986,7 +1000,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       target_sample_district: sampleSize,
       target_sample_interviewer: sampleSize * results.length,
       target_sample_supervisor: sampleSize * 2,
-      target_sample_pollingstation: sampleSize,
+      target_sample_pollingstation: level === 'polingstation' ? sampleSize * results.length : sampleSize,
       avg_loi: 0,
       average_per_day: aggregated.total_interview / 8,
       average_per_day_valid: aggregated.valid / 8,
@@ -1019,8 +1033,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       reject_qc_audio_mechanical: aggregated.reject_qc_audio_mechanical,
       reject_qc_audio_respondent: aggregated.reject_qc_audio_respondent,
       reject_qc_gps: aggregated.reject_qc_gps,
-      without_audio: 0,
-      without_audio_valid: 0,
+      without_audio: aggregated.without_audio,
+      without_audio_valid: aggregated.without_audio_valid,
       valid_without_phone: 0, // Would need separate calculation
       valid_without_phone_per: valid_without_phone_per,
       male_per: 0, // Would need separate calculation
