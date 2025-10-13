@@ -58,11 +58,14 @@ export class RejectionReportRepository {
         ac.district_name,
         ac.pc_name,
         ps.polling_station_name as ps_name,
-        a.agency_name
+        a.agency_name,
+        -- Audio data from instance table
+        inst.audio1
       FROM interview i
       LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
       LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
       LEFT JOIN agency a ON i.agency_id = a.id
+      LEFT JOIN instance inst ON i.server_id = inst.server_id
       WHERE i.status = ?
     `;
 
@@ -338,7 +341,10 @@ export class RejectionReportRepository {
       // Availability flags
       audio_available: !!row.audio_qc_id,
       gps_available: row.status_reason_reject !== undefined && 
-        [REJECTION_REASONS.GPS, REJECTION_REASONS.GPS_BULK, REJECTION_REASONS.OUT_OF_RANGE_POLING_STATION].includes(row.status_reason_reject as any)
+        [REJECTION_REASONS.GPS, REJECTION_REASONS.GPS_BULK, REJECTION_REASONS.OUT_OF_RANGE_POLING_STATION].includes(row.status_reason_reject as any),
+      
+      // Audio data
+      audio1: row.audio1
     };
   }
 

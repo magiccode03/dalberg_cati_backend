@@ -21,6 +21,28 @@ export interface IQcAssignAcResult {
     ac_code: number;
     assigned_count: number;
     available_count: number;
+    audio_qc_assigned_date?: string;
+  };
+}
+
+/**
+ * QC Unassign AC request interface
+ */
+export interface IQcUnassignAcRequest {
+  qc_id: number;
+  ac_code: number;
+}
+
+/**
+ * QC Unassign AC result interface
+ */
+export interface IQcUnassignAcResult {
+  success: boolean;
+  message: string;
+  data?: {
+    qc_id: number;
+    ac_code: number;
+    unassigned_count: number;
   };
 }
 
@@ -83,6 +105,17 @@ export interface IQcInterviewListResponse {
 export interface IUpdateInterviewQcStatus {
   audio_qc_status?: number;
   gps_qc_status?: number;
+  audio_qc_rejection_level?: number;
+  audio_qc_assigned_date?: string;
+  qc_audio_status?: number;
+  qc_q2?: number;
+  qc_q3?: number;
+  qc_q4?: number;
+  qc_q5?: number;
+  qc_q6?: number;
+  qc_q7?: number;
+  qc_q8?: number;
+  audio_qc_complete_date?: string;
 }
 
 /**

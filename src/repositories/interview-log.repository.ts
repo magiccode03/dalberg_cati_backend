@@ -449,7 +449,7 @@ export class InterviewLogRepository {
       [INTERVIEW_STATUS.REQC_COMPLETED]: 'Re-QC Completed',
       [INTERVIEW_STATUS.REMOVE_FROM_QC]: 'Remove From QC'
     };
-    return statusMap[status] || 'Unknown';
+    return statusMap[status] || '';
   }
 
   private getStatusLabelWithReason(status: number, reason?: number, audioDuration?: number, 
@@ -535,7 +535,7 @@ export class InterviewLogRepository {
   private getGenderLabel(gender?: number): string {
     if (gender === 1) return 'Male';
     if (gender === 2) return 'Female';
-    return 'Unknown';
+    return '';
   }
 
   private getAudioQCLabel(audioQC?: number): string {

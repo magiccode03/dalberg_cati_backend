@@ -3,6 +3,8 @@ import { logger } from '@/utils/logger';
 import {
   IQcAssignAcRequest,
   IQcAssignAcResult,
+  IQcUnassignAcRequest,
+  IQcUnassignAcResult,
   IQcUserInterviewStatistics,
   IQcUserInterviewStatisticsItem,
   IQcInterviewListFilters,
@@ -70,26 +72,29 @@ export class QcAssignAcRepository {
         };
       }
 
-      // Step 3: Update the selected interviews with qc_id
+      // Step 3: Update the selected interviews with qc_id and audio_qc_assigned_date
       const interviewIds = selectedInterviews.map(row => row.server_id);
       const placeholders = interviewIds.map(() => '?').join(',');
+      const assignedDate = new Date().toISOString().split('T')[0]; // Today's date in YYYY-MM-DD format
 
       const updateQuery = `
         UPDATE interview
-        SET qc_id = ?
+        SET qc_id = ?, 
+            audio_qc_assigned_date = ?
         WHERE server_id IN (${placeholders})
       `;
 
       const updateResult = await executeAnalyticsUpdate(
         updateQuery,
-        [assignData.qc_id, ...interviewIds]
+        [assignData.qc_id, assignedDate, ...interviewIds]
       );
 
       logger.info('AC interviews assigned to QC user successfully', {
         qc_id: assignData.qc_id,
         ac_code: assignData.ac_code,
         assigned_count: updateResult.affectedRows,
-        available_count: availableCount
+        available_count: availableCount,
+        audio_qc_assigned_date: assignedDate
       });
 
       return {
@@ -99,12 +104,82 @@ export class QcAssignAcRepository {
           qc_id: assignData.qc_id,
           ac_code: assignData.ac_code,
           assigned_count: updateResult.affectedRows,
-          available_count: availableCount
+          available_count: availableCount,
+          audio_qc_assigned_date: assignedDate
         }
       };
 
     } catch (error) {
       logger.error('Error assigning AC to QC user', { assignData, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Unassign AC interviews from QC user
+   * Finds interviews with audio_qc_status=3, matching qc_id and ac_code
+   * Sets qc_id and audio_qc_assigned_date to NULL
+   */
+  async unassignAcFromQc(unassignData: IQcUnassignAcRequest): Promise<IQcUnassignAcResult> {
+    logger.debug('Unassigning AC from QC user', { unassignData });
+
+    try {
+      // Step 1: Check how many interviews match the criteria
+      const countQuery = `
+        SELECT COUNT(*) as unassign_count
+        FROM interview
+        WHERE audio_qc_status = 3
+        AND qc_id = ?
+        AND ac_code = ?
+      `;
+
+      const countResult = await executeAnalyticsQueryOne<{ unassign_count: number }>(
+        countQuery,
+        [unassignData.qc_id, unassignData.ac_code]
+      );
+
+      const unassignCount = countResult?.unassign_count || 0;
+
+      if (unassignCount === 0) {
+        return {
+          success: false,
+          message: 'No interviews found with audio_qc_status=3 for the specified QC user and AC code'
+        };
+      }
+
+      // Step 2: Update interviews - set qc_id and audio_qc_assigned_date to NULL
+      const updateQuery = `
+        UPDATE interview
+        SET qc_id = NULL, 
+            audio_qc_assigned_date = NULL
+        WHERE audio_qc_status = 3
+        AND qc_id = ?
+        AND ac_code = ?
+      `;
+
+      const updateResult = await executeAnalyticsUpdate(
+        updateQuery,
+        [unassignData.qc_id, unassignData.ac_code]
+      );
+
+      logger.info('AC interviews unassigned from QC user successfully', {
+        qc_id: unassignData.qc_id,
+        ac_code: unassignData.ac_code,
+        unassigned_count: updateResult.affectedRows
+      });
+
+      return {
+        success: true,
+        message: `Successfully unassigned ${updateResult.affectedRows} interviews from QC user`,
+        data: {
+          qc_id: unassignData.qc_id,
+          ac_code: unassignData.ac_code,
+          unassigned_count: updateResult.affectedRows
+        }
+      };
+
+    } catch (error) {
+      logger.error('Error unassigning AC from QC user', { unassignData, error });
       throw error;
     }
   }
@@ -304,10 +379,65 @@ export class QcAssignAcRepository {
         updateParams.push(updateData.gps_qc_status);
       }
 
+      if (updateData.audio_qc_rejection_level !== undefined) {
+        updateFields.push('audio_qc_rejection_level = ?');
+        updateParams.push(updateData.audio_qc_rejection_level);
+      }
+
+      if (updateData.audio_qc_assigned_date !== undefined) {
+        updateFields.push('audio_qc_assigned_date = ?');
+        updateParams.push(updateData.audio_qc_assigned_date);
+      }
+
+      if (updateData.qc_audio_status !== undefined) {
+        updateFields.push('qc_audio_status = ?');
+        updateParams.push(updateData.qc_audio_status);
+      }
+
+      if (updateData.qc_q2 !== undefined) {
+        updateFields.push('qc_q2 = ?');
+        updateParams.push(updateData.qc_q2);
+      }
+
+      if (updateData.qc_q3 !== undefined) {
+        updateFields.push('qc_q3 = ?');
+        updateParams.push(updateData.qc_q3);
+      }
+
+      if (updateData.qc_q4 !== undefined) {
+        updateFields.push('qc_q4 = ?');
+        updateParams.push(updateData.qc_q4);
+      }
+
+      if (updateData.qc_q5 !== undefined) {
+        updateFields.push('qc_q5 = ?');
+        updateParams.push(updateData.qc_q5);
+      }
+
+      if (updateData.qc_q6 !== undefined) {
+        updateFields.push('qc_q6 = ?');
+        updateParams.push(updateData.qc_q6);
+      }
+
+      if (updateData.qc_q7 !== undefined) {
+        updateFields.push('qc_q7 = ?');
+        updateParams.push(updateData.qc_q7);
+      }
+
+      if (updateData.qc_q8 !== undefined) {
+        updateFields.push('qc_q8 = ?');
+        updateParams.push(updateData.qc_q8);
+      }
+
+      if (updateData.audio_qc_complete_date !== undefined) {
+        updateFields.push('audio_qc_complete_date = ?');
+        updateParams.push(updateData.audio_qc_complete_date);
+      }
+
       if (updateFields.length === 0) {
         return {
           success: false,
-          message: 'No fields to update. Please provide audio_qc_status or gps_qc_status'
+          message: 'No fields to update. Please provide at least one field to update'
         };
       }
 
@@ -331,9 +461,9 @@ export class QcAssignAcRepository {
 
       logger.info('Interview QC status updated successfully', {
         serverId,
-        audio_qc_status: updateData.audio_qc_status,
-        gps_qc_status: updateData.gps_qc_status,
-        affectedRows: updateResult.affectedRows
+        fieldsUpdated: updateFields,
+        affectedRows: updateResult.affectedRows,
+        updateData
       });
 
       return {
@@ -347,6 +477,33 @@ export class QcAssignAcRepository {
       };
     } catch (error) {
       logger.error('Error updating interview QC status', { serverId, updateData, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get interview QC details by server_id (for verification)
+   */
+  async getInterviewQcDetails(serverId: number): Promise<any> {
+    try {
+      const query = `
+        SELECT 
+          server_id,
+          qc_id,
+          audio_qc_status,
+          audio_qc_rejection_level,
+          audio_qc_assigned_date,
+          qc_audio_status,
+          qc_q2, qc_q3, qc_q4, qc_q5, qc_q6, qc_q7, qc_q8,
+          audio_qc_complete_date
+        FROM interview
+        WHERE server_id = ?
+      `;
+
+      const result = await executeAnalyticsQueryOne<any>(query, [serverId]);
+      return result;
+    } catch (error) {
+      logger.error('Error fetching interview QC details', { serverId, error });
       throw error;
     }
   }

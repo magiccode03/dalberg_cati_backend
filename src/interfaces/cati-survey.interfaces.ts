@@ -193,3 +193,37 @@ export interface ICatiAssignmentValidation {
   /** Available data count */
   availableDataCount: number;
 }
+
+/**
+ * CATI Survey Unassignment Request Interface
+ */
+export interface ICatiSurveyUnassignmentRequest {
+  /** Telecaller user ID */
+  teleform_user_id: number;
+  
+  /** Assembly Constituency code */
+  ac_code: number;
+}
+
+/**
+ * CATI Survey Unassignment Response Interface
+ */
+export interface ICatiSurveyUnassignmentResponse {
+  /** Number of records unassigned */
+  unassigned_count: number;
+  
+  /** Telecaller user ID */
+  teleform_user_id: number;
+  
+  /** Assembly Constituency code */
+  ac_code: number;
+  
+  /** Unassignment date */
+  unassignment_date: Date;
+  
+  /** List of unassigned phone numbers */
+  unassigned_phones: string[];
+  
+  /** Success message */
+  message: string;
+}

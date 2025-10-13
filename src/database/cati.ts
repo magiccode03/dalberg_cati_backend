@@ -95,6 +95,43 @@ export const executeCatiInsert = async (
 };
 
 /**
+ * Execute an update query and return affected rows
+ */
+export const executeCatiUpdate = async (
+  query: string,
+  params: unknown[] = []
+): Promise<{ affectedRows: number; changedRows: number }> => {
+  try {
+    const [result] = await catiPool.query(query, params) as any;
+    return {
+      affectedRows: result.affectedRows,
+      changedRows: result.changedRows
+    };
+  } catch (error) {
+    logger.error('CATI update execution failed:', { query, params, error });
+    throw error;
+  }
+};
+
+/**
+ * Execute a delete query and return affected rows
+ */
+export const executeCatiDelete = async (
+  query: string,
+  params: unknown[] = []
+): Promise<{ affectedRows: number }> => {
+  try {
+    const [result] = await catiPool.query(query, params) as any;
+    return {
+      affectedRows: result.affectedRows
+    };
+  } catch (error) {
+    logger.error('CATI delete execution failed:', { query, params, error });
+    throw error;
+  }
+};
+
+/**
  * Execute a transaction
  */
 export const executeCatiTransaction = async <T>(

@@ -4,9 +4,10 @@ import { ResponseHelper } from '@/utils/response';
 import { MessageHelper } from '@/constants/messages';
 import { AuthenticatedRequest } from '@/types';
 import { logger } from '@/utils/logger';
-import { CatiSurveyAssignmentDto, CatiAssignmentStatsDto } from '@/dto/cati-survey.dto';
+import { CatiSurveyAssignmentDto, CatiAssignmentStatsDto, CatiSurveyUnassignmentDto } from '@/dto/cati-survey.dto';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
+import { ValidationError, NotFoundError } from '@/utils/errors';
 
 /**
  * Controller for CATI Survey Assignment operations
@@ -246,6 +247,71 @@ export class CatiSurveyAssignmentController {
         userId: req.user?.id
       });
       ResponseHelper.internalError(res, error instanceof Error ? error.message : 'Internal server error');
+    }
+  };
+
+  /**
+   * Unassign data from telecaller
+   * POST /api/cati/unassign-data
+   */
+  unassignDataFromTelecaller = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      logger.info('CATI survey unassignment request received', {
+        body: req.body,
+        userId: req.user?.id
+      });
+
+      // Validate request body
+      const dto = plainToInstance(CatiSurveyUnassignmentDto, req.body);
+      const errors = await validate(dto);
+
+      if (errors.length > 0) {
+        logger.error('DTO validation failed in unassignDataFromTelecaller', {
+          body: req.body,
+          dto,
+          errors: errors.map(e => ({
+            property: e.property,
+            value: e.value,
+            constraints: e.constraints
+          }))
+        });
+        ResponseHelper.validationError(res, 'Validation failed', errors);
+        return;
+      }
+
+      // Perform unassignment
+      const unassignmentResult = await this.service.unassignDataFromTelecaller({
+        teleform_user_id: dto.teleform_user_id,
+        ac_code: dto.ac_code
+      });
+
+      logger.info('CATI survey unassignment completed successfully', {
+        teleformUserId: dto.teleform_user_id,
+        acCode: dto.ac_code,
+        unassignedCount: unassignmentResult.unassigned_count,
+        userId: req.user?.id
+      });
+
+      ResponseHelper.success(res, unassignmentResult, 'Data unassigned from telecaller successfully');
+    } catch (error: any) {
+      logger.error('Error in unassignDataFromTelecaller:',
+        {
+          error: error.message,
+          stack: error.stack,
+          body: req.body,
+          userId: req.user?.id
+        }
+      );
+
+      if (error instanceof ValidationError) {
+        return ResponseHelper.badRequest(res, error.message);
+      }
+
+      if (error instanceof NotFoundError) {
+        return ResponseHelper.notFound(res, error.message);
+      }
+
+      ResponseHelper.internalError(res, error.message || 'Failed to unassign data from telecaller');
     }
   };
 }

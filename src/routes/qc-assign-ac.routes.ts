@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { QcAssignAcController } from '@/controllers/qc-assign-ac.controller';
 import { requireAuthMiddleware } from '@/middleware/auth';
 import { validateBody, validateQuery } from '@/middleware/validation';
-import { QcAssignAcDto, QcInterviewListQueryDto, UpdateInterviewQcStatusDto } from '@/dto/qc-assign-ac.dto';
+import { QcAssignAcDto, QcUnassignAcDto, QcInterviewListQueryDto, UpdateInterviewQcStatusDto } from '@/dto/qc-assign-ac.dto';
 
 const router = Router();
 const qcAssignAcController = new QcAssignAcController();
@@ -116,6 +116,93 @@ router.post('/qc/assign-ac',
   requireAuthMiddleware,
   validateBody(QcAssignAcDto),
   qcAssignAcController.assignAcToQc
+);
+
+/**
+ * @swagger
+ * /api/capi/qc/unassign-ac:
+ *   post:
+ *     summary: Unassign AC interviews from QC user
+ *     description: |
+ *       Unassigns interviews from a QC user based on qc_id and ac_code.
+ *       Only unassigns interviews where audio_qc_status = 3 (Pending).
+ *       
+ *       **What it does:**
+ *       - Finds interviews with audio_qc_status = 3, matching qc_id and ac_code
+ *       - Sets qc_id = NULL
+ *       - Sets audio_qc_assigned_date = NULL
+ *       
+ *       **Database:**
+ *       - Database: bh202504
+ *       - Table: interview
+ *       
+ *       **Conditions:**
+ *       - audio_qc_status = 3 (Pending only)
+ *       - qc_id = {provided qc_id}
+ *       - ac_code = {provided ac_code}
+ *     tags: [QC Assign AC]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - qc_id
+ *               - ac_code
+ *             properties:
+ *               qc_id:
+ *                 type: integer
+ *                 description: QC user ID
+ *                 example: 4
+ *               ac_code:
+ *                 type: integer
+ *                 description: Assembly Constituency code
+ *                 example: 1
+ *     responses:
+ *       200:
+ *         description: Interviews unassigned successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     qc_id:
+ *                       type: integer
+ *                       example: 4
+ *                     ac_code:
+ *                       type: integer
+ *                       example: 1
+ *                     unassigned_count:
+ *                       type: integer
+ *                       example: 8
+ *                 message:
+ *                   type: string
+ *                   example: "Successfully unassigned 8 interviews from QC user"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - No interviews found or invalid data
+ *       401:
+ *         description: Unauthorized
+ *       422:
+ *         description: Validation error
+ *       500:
+ *         description: Server error
+ */
+router.post('/qc/unassign-ac',
+  requireAuthMiddleware,
+  validateBody(QcUnassignAcDto),
+  qcAssignAcController.unassignAcFromQc
 );
 
 /**
@@ -398,6 +485,32 @@ router.put('/interviews/:server_id',
   requireAuthMiddleware,
   validateBody(UpdateInterviewQcStatusDto),
   qcAssignAcController.updateInterviewQcStatus
+);
+
+/**
+ * @swagger
+ * /api/capi/interviews/{server_id}/qc-details:
+ *   get:
+ *     summary: Get interview QC details for verification
+ *     description: Retrieves QC-related fields from interview table
+ *     tags: [QC Assign AC]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: server_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Interview QC details retrieved successfully
+ *       404:
+ *         description: Interview not found
+ */
+router.get('/interviews/:server_id/qc-details',
+  requireAuthMiddleware,
+  qcAssignAcController.getInterviewQcDetails
 );
 
 export default router;

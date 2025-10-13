@@ -1,0 +1,115 @@
+import { executeAnalyticsQuery } from '@/database/analytics';
+import { logger } from '@/utils/logger';
+import {
+  IQcUserWiseDataItem,
+  IQcUserWiseDataFilters,
+  IQcUserWiseDataRepository
+} from '@/interfaces/qc-user-wise-data.interfaces';
+
+export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
+  /**
+   * Get QC user wise data with interview statistics
+   */
+  async getQcUserWiseData(filters: IQcUserWiseDataFilters): Promise<IQcUserWiseDataItem[]> {
+    try {
+      logger.debug('QC User Wise Data Repository: Fetching data', { filters });
+
+      // Build WHERE clause
+      const conditions: string[] = [];
+      const params: any[] = [];
+
+      if (filters.qc_code) {
+        conditions.push('qc_user.qc_code = ?');
+        params.push(filters.qc_code);
+      }
+
+      if (filters.ac_id) {
+        conditions.push('interview.ac_code = ?');
+        params.push(filters.ac_id);
+      }
+
+      if (filters.qc_user_status !== undefined) {
+        conditions.push('qc_user.status = ?');
+        params.push(filters.qc_user_status);
+      }
+
+      // Legacy date filters (for backward compatibility)
+      if (filters.date_from && filters.date_to) {
+        conditions.push('DATE(interview.audio_qc_assigned_date) BETWEEN ? AND ?');
+        params.push(filters.date_from, filters.date_to);
+      } else if (filters.date_from) {
+        conditions.push('DATE(interview.audio_qc_assigned_date) >= ?');
+        params.push(filters.date_from);
+      } else if (filters.date_to) {
+        conditions.push('DATE(interview.audio_qc_assigned_date) <= ?');
+        params.push(filters.date_to);
+      }
+
+      // Audio QC assigned date filters
+      if (filters.audio_qc_assigned_date_from && filters.audio_qc_assigned_date_to) {
+        conditions.push('DATE(interview.audio_qc_assigned_date) BETWEEN ? AND ?');
+        params.push(filters.audio_qc_assigned_date_from, filters.audio_qc_assigned_date_to);
+      } else if (filters.audio_qc_assigned_date_from) {
+        conditions.push('DATE(interview.audio_qc_assigned_date) >= ?');
+        params.push(filters.audio_qc_assigned_date_from);
+      } else if (filters.audio_qc_assigned_date_to) {
+        conditions.push('DATE(interview.audio_qc_assigned_date) <= ?');
+        params.push(filters.audio_qc_assigned_date_to);
+      }
+
+      // Audio QC complete date filters
+      if (filters.audio_qc_complete_date_from && filters.audio_qc_complete_date_to) {
+        conditions.push('DATE(interview.audio_qc_complete_date) BETWEEN ? AND ?');
+        params.push(filters.audio_qc_complete_date_from, filters.audio_qc_complete_date_to);
+      } else if (filters.audio_qc_complete_date_from) {
+        conditions.push('DATE(interview.audio_qc_complete_date) >= ?');
+        params.push(filters.audio_qc_complete_date_from);
+      } else if (filters.audio_qc_complete_date_to) {
+        conditions.push('DATE(interview.audio_qc_complete_date) <= ?');
+        params.push(filters.audio_qc_complete_date_to);
+      }
+
+      // Always filter for interviews assigned to QC
+      conditions.push('interview.qc_id IS NOT NULL');
+
+      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+      const query = `
+        SELECT 
+          qc_user.name as caller_name,
+          qc_user.qc_id as qc_id,
+          COUNT(CASE WHEN interview.audio_qc_status < 3 AND interview.audio_qc > 0 THEN 1 END) as audio_qc_completed,
+          COUNT(CASE WHEN interview.audio_qc_status = 1 THEN 1 END) as audio_qc_pass,
+          COUNT(CASE WHEN interview.audio_qc_status = 2 THEN 1 END) as audio_qc_fail
+        FROM qc_user
+        LEFT JOIN interview ON qc_user.qc_id = interview.qc_id
+        ${whereClause}
+        GROUP BY qc_user.qc_id, qc_user.name
+        ORDER BY qc_user.qc_id
+      `;
+
+      logger.debug('Executing QC user wise query', { query, params });
+
+      const results = await executeAnalyticsQuery<any>(query, params);
+
+      const qcUserWiseData: IQcUserWiseDataItem[] = results.map((row: any) => ({
+        caller_name: row.caller_name || '',
+        qc_id: parseInt(row.qc_id) || 0,
+        audio_qc_completed: parseInt(row.audio_qc_completed) || 0,
+        audio_qc_pass: parseInt(row.audio_qc_pass) || 0,
+        audio_qc_fail: parseInt(row.audio_qc_fail) || 0
+      }));
+
+      logger.info('QC User Wise Data Repository: Data retrieved successfully', {
+        total_qc_users: qcUserWiseData.length,
+        filters
+      });
+
+      return qcUserWiseData;
+    } catch (error) {
+      logger.error('QC User Wise Data Repository: Error fetching data', { filters, error });
+      throw error;
+    }
+  }
+}
+
