@@ -180,6 +180,16 @@ router.post('/', requireAuthMiddleware, validateBody(CreateTeleformUserDto), tel
  *           type: integer
  *         description: Filter by form ID
  *       - in: query
+ *         name: fill_form
+ *         schema:
+ *           type: integer
+ *         description: Filter by fill_form status
+ *       - in: query
+ *         name: qc
+ *         schema:
+ *           type: integer
+ *         description: Filter by QC status
+ *       - in: query
  *         name: supervisor_id
  *         schema:
  *           type: integer

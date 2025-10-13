@@ -1,0 +1,163 @@
+import { executeCatiQuery, executeCatiQueryOne } from '@/database/cati';
+import {
+  ITelecallerMetrics,
+  ITelecallerMetricsFilters,
+  ITelecallerMetricsRepository
+} from '@/interfaces/telecaller-metrics.interfaces';
+import { logger } from '@/utils/logger';
+
+export class TelecallerMetricsRepository implements ITelecallerMetricsRepository {
+  /**
+   * Build WHERE clause from filters
+   */
+  private buildWhereClause(filters: ITelecallerMetricsFilters): { clause: string; params: any[] } {
+    const conditions: string[] = [];
+    const params: any[] = [];
+
+    if (filters.ac_code) {
+      conditions.push('ac_code = ?');
+      params.push(filters.ac_code);
+    }
+
+    if (filters.teleform_user_id) {
+      conditions.push('teleform_user_id = ?');
+      params.push(filters.teleform_user_id);
+    }
+
+    if (filters.status !== undefined) {
+      if (filters.status === 2) {
+        // status < 2 means status can be 0 or 1
+        conditions.push('status < 2');
+      } else {
+        conditions.push('status = ?');
+        params.push(filters.status);
+      }
+    }
+
+    // Date filtering using updated_at with FROM_UNIXTIME
+    if (filters.date_from && filters.date_to) {
+      conditions.push('DATE(FROM_UNIXTIME(updated_at)) BETWEEN ? AND ?');
+      params.push(filters.date_from, filters.date_to);
+    } else if (filters.date_from) {
+      conditions.push('DATE(FROM_UNIXTIME(updated_at)) >= ?');
+      params.push(filters.date_from);
+    } else if (filters.date_to) {
+      conditions.push('DATE(FROM_UNIXTIME(updated_at)) <= ?');
+      params.push(filters.date_to);
+    }
+
+    const clause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    return { clause, params };
+  }
+
+  /**
+   * Format seconds to HH:MM:SS
+   */
+  private formatDuration(seconds: number): string {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  /**
+   * Get telecaller metrics
+   */
+  async getTelecallerMetrics(filters: ITelecallerMetricsFilters = {}): Promise<ITelecallerMetrics> {
+    logger.info('Fetching telecaller metrics', { filters });
+
+    try {
+      const { clause, params } = this.buildWhereClause(filters);
+
+      // Single comprehensive query to get all metrics
+      const query = `
+        SELECT 
+          -- Number Status
+          COUNT(CASE WHEN number_status = 3 THEN 1 END) as call_not_received_to_telecaller,
+          COUNT(CASE WHEN number_status = 1 THEN 1 END) as ringing,
+          COUNT(CASE WHEN number_status = 2 THEN 1 END) as not_ringing,
+          
+          -- Call Not Ring Status
+          COUNT(CASE WHEN call_not_ring = 1 THEN 1 END) as switch_off,
+          COUNT(CASE WHEN call_not_ring = 2 THEN 1 END) as number_not_reachable,
+          COUNT(CASE WHEN call_not_ring = 3 THEN 1 END) as number_does_not_exist,
+          
+          -- Call Ring Status
+          COUNT(CASE WHEN call_ring_status = 1 THEN 1 END) as picked,
+          COUNT(CASE WHEN call_ring_status = 2 THEN 1 END) as did_not_picked,
+          
+          -- Call Status
+          COUNT(CASE WHEN q_call_status = 1 THEN 1 END) as continue_status,
+          COUNT(CASE WHEN q_call_status = 3 THEN 1 END) as refuse_to_respond,
+          COUNT(CASE WHEN q_call_status = 4 THEN 1 END) as call_back_later,
+          
+          -- Caller Performance
+          COUNT(DISTINCT CASE WHEN status > 0 THEN teleform_user_id END) as total_callers,
+          COUNT(CASE WHEN status > 0 THEN 1 END) as number_of_dials_attempted,
+          COUNT(CASE WHEN call_ring_status = 1 THEN 1 END) as number_of_calls_connected,
+          COALESCE(SUM(CASE WHEN status > 0 THEN form_duration_seconds ELSE 0 END), 0) as total_talk_duration_seconds,
+          
+          -- Interview Metrics
+          COUNT(CASE WHEN thanks_future > 0 AND status = 2 THEN 1 END) as successful,
+          COUNT(CASE WHEN (consent = 2 OR resp_age < 18 OR resp_registered_voter = 2) AND status = 2 THEN 1 END) as terminated_count,
+          COUNT(CASE WHEN status = 4 THEN 1 END) as incompleted
+          
+        FROM cati_survey_calling_interview
+        ${clause}
+      `;
+
+      logger.debug('Executing telecaller metrics query', { query, params });
+      const result = await executeCatiQueryOne<any>(query, params);
+
+      if (!result) {
+        throw new Error('No data returned from telecaller metrics query');
+      }
+
+      // Format response
+      const metrics: ITelecallerMetrics = {
+        number_status: {
+          call_not_received_to_telecaller: parseInt(result.call_not_received_to_telecaller) || 0,
+          ringing: parseInt(result.ringing) || 0,
+          not_ringing: parseInt(result.not_ringing) || 0,
+        },
+        call_not_ring_status: {
+          switch_off: parseInt(result.switch_off) || 0,
+          number_not_reachable: parseInt(result.number_not_reachable) || 0,
+          number_does_not_exist: parseInt(result.number_does_not_exist) || 0,
+        },
+        call_ring_status: {
+          picked: parseInt(result.picked) || 0,
+          did_not_picked: parseInt(result.did_not_picked) || 0,
+        },
+        call_status: {
+          continue: parseInt(result.continue_status) || 0,
+          refuse_to_respond: parseInt(result.refuse_to_respond) || 0,
+          call_back_later: parseInt(result.call_back_later) || 0,
+        },
+        caller_performance: {
+          total_callers: parseInt(result.total_callers) || 0,
+          number_of_dials_attempted: parseInt(result.number_of_dials_attempted) || 0,
+          number_of_calls_connected: parseInt(result.number_of_calls_connected) || 0,
+          total_talk_duration: this.formatDuration(parseInt(result.total_talk_duration_seconds) || 0),
+        },
+        interview_metrics: {
+          successful: parseInt(result.successful) || 0,
+          terminated: parseInt(result.terminated_count) || 0,
+          incompleted: parseInt(result.incompleted) || 0,
+        },
+      };
+
+      logger.info('Telecaller metrics retrieved successfully', { 
+        total_callers: metrics.caller_performance.total_callers,
+        total_dials: metrics.caller_performance.number_of_dials_attempted,
+        filters 
+      });
+
+      return metrics;
+    } catch (error) {
+      logger.error('Error fetching telecaller metrics', { filters, error });
+      throw error;
+    }
+  }
+}
+

@@ -178,6 +178,16 @@ export class TeleformUserQueryDto {
 
   @IsOptional()
   @Transform(({ value }) => value ? parseInt(value) : undefined)
+  @IsInt({ message: 'Fill form must be an integer' })
+  fill_form?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
+  @IsInt({ message: 'QC must be an integer' })
+  qc?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
   @IsInt({ message: 'Supervisor ID must be an integer' })
   supervisor_id?: number;
 
