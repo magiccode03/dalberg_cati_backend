@@ -141,6 +141,16 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
           params.push(filters.form_id);
         }
 
+        if (filters.fill_form !== undefined) {
+          conditions.push('fill_form = ?');
+          params.push(filters.fill_form);
+        }
+
+        if (filters.qc !== undefined) {
+          conditions.push('qc = ?');
+          params.push(filters.qc);
+        }
+
         if (filters.supervisor_id) {
           conditions.push('supervisor_id = ?');
           params.push(filters.supervisor_id);
@@ -284,6 +294,16 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
         if (filters.form_id) {
           conditions.push('form_id = ?');
           params.push(filters.form_id);
+        }
+
+        if (filters.fill_form !== undefined) {
+          conditions.push('fill_form = ?');
+          params.push(filters.fill_form);
+        }
+
+        if (filters.qc !== undefined) {
+          conditions.push('qc = ?');
+          params.push(filters.qc);
         }
 
         if (filters.supervisor_id) {

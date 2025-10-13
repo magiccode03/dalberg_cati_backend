@@ -74,6 +74,8 @@ export interface ITeleformUserFilters {
   mobile_number?: string;
   name?: string;
   form_id?: number;
+  fill_form?: number;
+  qc?: number;
   supervisor_id?: number;
   agency_id?: number;
   telecalling_group_id?: number;
