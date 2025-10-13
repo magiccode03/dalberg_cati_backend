@@ -112,8 +112,19 @@ export class InterviewLogRepository {
     }
 
     if (filters.ps_code !== undefined) {
-      whereConditions.push('i.ps_code = ?');
-      queryParams.push(filters.ps_code);
+      // Handle compound format like "1_109" or simple integer string
+      if (typeof filters.ps_code === 'string' && filters.ps_code.includes('_')) {
+        // Use the full compound format to match database storage
+        whereConditions.push('i.ps_code = ?');
+        queryParams.push(filters.ps_code);
+      } else {
+        // Simple integer string - convert to number for database comparison
+        const psCode = parseInt(filters.ps_code.toString(), 10);
+        if (!isNaN(psCode)) {
+          whereConditions.push('i.ps_code = ?');
+          queryParams.push(psCode);
+        }
+      }
     }
 
     if (filters.user_id !== undefined) {

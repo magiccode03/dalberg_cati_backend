@@ -77,9 +77,9 @@ export class InterviewLogController {
    *       - in: query
    *         name: ps_code
    *         schema:
-   *           type: integer
-   *           minimum: 1
-   *         description: "Polling Station code"
+   *           type: string
+   *           pattern: '^[0-9]+(_[0-9]+)?$'
+   *         description: "Polling Station code - can be integer string or compound format (AC_CODE_PS_CODE like '1_109')"
    *       - in: query
    *         name: user_id
    *         schema:

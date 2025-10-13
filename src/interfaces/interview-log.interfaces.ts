@@ -10,7 +10,7 @@ export interface InterviewLogQueryParams {
   server_id?: number;
   interview_date?: string;
   ac_code?: number;
-  ps_code?: number;
+  ps_code?: string; // Can be integer string or compound format (AC_CODE_PS_CODE)
   user_id?: string;
   interviewer_id?: number;
   device_id?: string;
