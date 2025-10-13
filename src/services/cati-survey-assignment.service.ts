@@ -3,7 +3,9 @@ import {
   ICatiSurveyAssignmentRequest, 
   ICatiSurveyAssignmentResponse, 
   ICatiAssignmentStats,
-  ICatiAssignmentValidation 
+  ICatiAssignmentValidation,
+  ICatiSurveyUnassignmentRequest,
+  ICatiSurveyUnassignmentResponse
 } from '@/interfaces/cati-survey.interfaces';
 import { logger } from '@/utils/logger';
 import { ValidationError, NotFoundError } from '@/utils/errors';
@@ -248,6 +250,38 @@ export class CatiSurveyAssignmentService {
       return result;
     } catch (error) {
       logger.error('Error checking available data for AC:', { acCode, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Unassign data from telecaller
+   */
+  async unassignDataFromTelecaller(request: ICatiSurveyUnassignmentRequest): Promise<ICatiSurveyUnassignmentResponse> {
+    try {
+      logger.info('Starting data unassignment from telecaller', { request });
+
+      // Validate the request
+      if (!request.teleform_user_id || request.teleform_user_id <= 0) {
+        throw new ValidationError('Valid telecaller user ID is required');
+      }
+
+      if (!request.ac_code || request.ac_code <= 0) {
+        throw new ValidationError('Valid AC code is required');
+      }
+
+      // Perform unassignment
+      const result = await this.repository.unassignDataFromTelecaller(request);
+
+      logger.info('Data unassignment completed successfully', {
+        teleformUserId: request.teleform_user_id,
+        acCode: request.ac_code,
+        unassignedCount: result.unassigned_count
+      });
+
+      return result;
+    } catch (error) {
+      logger.error('Error in unassignDataFromTelecaller:', { request, error });
       throw error;
     }
   }
