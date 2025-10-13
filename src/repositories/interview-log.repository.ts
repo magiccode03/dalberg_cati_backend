@@ -100,10 +100,11 @@ export class InterviewLogRepository {
       queryParams.push(filters.server_id);
     }
 
-    if (filters.agency_id !== undefined) {
-      whereConditions.push('i.agency_id = ?');
-      queryParams.push(filters.agency_id);
-    }
+    // Note: agency_id filter is handled by agencyFilter, so we skip it here to avoid duplication
+    // if (filters.agency_id !== undefined) {
+    //   whereConditions.push('i.agency_id = ?');
+    //   queryParams.push(filters.agency_id);
+    // }
 
     if (filters.ac_code !== undefined) {
       whereConditions.push('i.ac_code = ?');
@@ -221,19 +222,19 @@ export class InterviewLogRepository {
       queryParams.push(`%${filters.broadcast_call_report}%`);
     }
 
-    // Add agency filter if provided
-    if (agencyFilter?.condition) {
-      whereConditions.push(agencyFilter.condition);
-      queryParams.push(...agencyFilter.params);
-    }
-
-    // Add WHERE conditions to query
+    // Add WHERE conditions to query (excluding agency filter for now)
     if (whereConditions.length > 0) {
       query += ' AND ' + whereConditions.join(' AND ');
     }
 
+    // Add agency filter if provided (it already includes AND keyword)
+    if (agencyFilter?.condition) {
+      query += ' ' + agencyFilter.condition;
+      queryParams.push(...agencyFilter.params);
+    }
+
     // Get total count for pagination
-    const countQuery = `
+    let countQuery = `
       SELECT COUNT(*) as total_count
       FROM interview i
       LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
@@ -241,8 +242,17 @@ export class InterviewLogRepository {
       LEFT JOIN agency a ON i.agency_id = a.id
       LEFT JOIN instance inst ON i.server_id = inst.server_id
       WHERE 1=1
-      ${whereConditions.length > 0 ? ' AND ' + whereConditions.join(' AND ') : ''}
     `;
+    
+    // Add WHERE conditions to count query (excluding agency filter for now)
+    if (whereConditions.length > 0) {
+      countQuery += ' AND ' + whereConditions.join(' AND ');
+    }
+    
+    // Add agency filter if provided (it already includes AND keyword)
+    if (agencyFilter?.condition) {
+      countQuery += ' ' + agencyFilter.condition;
+    }
 
     const countResult = await executeAnalyticsQuery(countQuery, queryParams) as { total_count: number }[];
     const totalCount = countResult[0]?.total_count || 0;
