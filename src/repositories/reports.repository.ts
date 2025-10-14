@@ -553,6 +553,151 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
   }
 
   // Quality Report Methods
+  private async getQualityReportSummary(baseConditions: string, acSample: number, level?: string, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<any> {
+    // Build additional filters based on report level
+    let additionalFilters = '';
+    let queryParams: any[] = [];
+    
+    if (level === 'polingstation' && ac_code) {
+      additionalFilters = ` AND ac_code = ${ac_code}`;
+    } else if (level === 'interviewer' && ac_code) {
+      additionalFilters = ` AND ac_code = ${ac_code}`;
+    }
+    
+    // Add agency filter if provided
+    if (agencyFilter?.condition) {
+      additionalFilters += ' ' + agencyFilter.condition;
+      queryParams.push(...agencyFilter.params);
+    }
+    
+    const summaryQuery = `
+      SELECT 
+        (SELECT sc from master_ac where ac_code=0 limit 1) as sc,
+        (SELECT muslim from master_ac where ac_code=0 limit 1) as muslim,
+        (SELECT count(ac_code) FROM master_ac WHERE ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions}${additionalFilters})) as ac,
+        (SELECT count(DISTINCT(district_code)) FROM master_ac WHERE district_code IN (SELECT district_code FROM interview WHERE ${baseConditions}${additionalFilters})) as district,
+        (SELECT count(DISTINCT(supervisor_id)) as supervisor FROM interview WHERE ${baseConditions}${additionalFilters}) as supervisor,
+        (SELECT count(DISTINCT(interviewer_id)) as interviewer FROM interview WHERE ${baseConditions}${additionalFilters}) as interviewer,
+        (SELECT count( DISTINCT( concat( ac_code, ps_code ) ) ) as pscovered FROM interview WHERE ${baseConditions}${additionalFilters}) as pscovered,
+        (SELECT count(DISTINCT(interview_date)) as no_of_day FROM interview WHERE ${baseConditions}${additionalFilters} ) as no_of_day,
+        (SELECT count(DISTINCT(ac_code)) as no_of_ac FROM interview WHERE ${baseConditions}${additionalFilters} ) as no_of_ac,
+        ( SELECT count(server_id) as total_interview FROM interview WHERE ${baseConditions}${additionalFilters}) as total_interview, 
+        (SELECT count(server_id) as invalid FROM interview WHERE ${baseConditions}${additionalFilters} and status = 0) as invalid,
+        (SELECT count(server_id) as reject_auto FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 and (status_reason_reject IN (21,22,50,24))) as reject_auto,
+        ( SELECT count(server_id) as interview_gps_pending FROM interview WHERE ${baseConditions}${additionalFilters} and status = 30 ) as interview_gps_pending,
+        ( SELECT count(server_id) as interview_gps_completed FROM interview WHERE ${baseConditions}${additionalFilters} and status = 50 ) as interview_gps_completed,
+        ( SELECT count(server_id) as interview_in_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status=40 ) as interview_in_qc, 
+        ( SELECT count(server_id) as interview_in_qc_complete FROM interview WHERE ${baseConditions}${additionalFilters} and status=60 ) as interview_in_qc_complete, 
+        ( SELECT count(server_id) as interview_in_reqc FROM interview WHERE ${baseConditions}${additionalFilters} and status=70 ) as interview_in_reqc,
+        ( SELECT count(server_id) as interview_in_reqc_complete FROM interview WHERE ${baseConditions}${additionalFilters} and status=80 ) as interview_in_reqc_complete,
+        0 as red,  
+        0 as blue, 
+        0 as amber, 
+        0 as green, 
+        ( SELECT count(server_id) as valid FROM interview WHERE ${baseConditions}${additionalFilters} and (status = 10) ) as qc_valid, 
+        ( SELECT count(server_id) as valid FROM interview WHERE ${baseConditions}${additionalFilters} and (status = 10  )) as valid, 
+        ( SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)) as valid_with_qc, 
+        (SELECT count(server_id) as assign_to_qc FROM interview WHERE ${baseConditions}${additionalFilters} and ( qc IN (1,2))) as assign_to_qc,
+        (SELECT count(server_id) as assign_to_teleqc FROM interview WHERE ${baseConditions}${additionalFilters} and (tele_qc IN (1,2))) as assign_to_teleqc,
+        (SELECT count(server_id) as assign_to_audioqc FROM interview WHERE ${baseConditions}${additionalFilters} and (audio_qc IN (1,2))) as assign_to_audioqc, 
+        (SELECT count(server_id) as qc_reject FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 ) as qc_reject, 
+        (SELECT count(server_id) as interview_gps_reject FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 and (status_reason_reject IN (26,27))) as interview_gps_reject,
+        (SELECT count(server_id) as reject_without_system FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 AND status_reason_reject NOT IN (21,22,50,24,24)) as reject_without_system, 
+        (SELECT count(server_id) as reject FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 ) as reject, 
+        (SELECT count(server_id) as interview_male FROM interview WHERE ${baseConditions}${additionalFilters} and gender = 1 and status IN (10,40,30,50,60,70,80)) as interview_male, 
+        (SELECT count(server_id) as interview_female FROM interview WHERE ${baseConditions}${additionalFilters} and gender = 2 and status IN (10,40,30,50,60,70,80)) as interview_female, 
+        (SELECT count(server_id) as without_phone FROM interview WHERE ${baseConditions}${additionalFilters} and (mobile_no='' OR mobile_no IS NULL) and status IN (10,40,30,50,60,70,80)) as without_phone, 
+        (SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 6) as sc_category, 
+        (SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 2) as muslim_category, 
+        (SELECT count(server_id) as age_18_24 FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age between 18 and 24) as age_18_24, 
+        (SELECT count(server_id) as age_50_above FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age >=50) as age_50_above,
+        (SELECT count(server_id) as without_audio FROM interview WHERE ${baseConditions}${additionalFilters} and audio = 0) as without_audio,
+        (SELECT count(server_id) as without_audio_valid FROM interview WHERE ${baseConditions}${additionalFilters} and status = 10 and audio = 0) as without_audio_valid,
+        (SELECT MIN(daily_count.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions}${additionalFilters} GROUP BY interview_date) daily_count) as min_achivement,
+        (SELECT MAX(daily_count.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions}${additionalFilters} GROUP BY interview_date) daily_count) as max_achivement,
+        0 as target_sample_ac,
+        0 as target_sample_district,
+        0 as target_sample_interviewer,
+        0 as target_sample_supervisor,
+        0 as target_sample_pollingstation,
+        0 as avg_loi,
+        ROUND((SELECT count(server_id) as total_interview FROM interview WHERE ${baseConditions}${additionalFilters}) / NULLIF((SELECT count(DISTINCT(interview_date)) as no_of_day FROM interview WHERE ${baseConditions}${additionalFilters} ), 0), 2) as average_per_day,
+        ROUND((SELECT count(server_id) as valid FROM interview WHERE ${baseConditions}${additionalFilters} and (status = 10) ) / NULLIF((SELECT count(DISTINCT(interview_date)) as no_of_day FROM interview WHERE ${baseConditions}${additionalFilters} ), 0), 2) as average_per_day_valid,
+        (SELECT count(server_id) as valid FROM interview WHERE ${baseConditions}${additionalFilters} and (status = 10) ) as valid_after_qc,
+        ROUND((SELECT count(server_id) as without_phone FROM interview WHERE ${baseConditions}${additionalFilters} and (mobile_no='' OR mobile_no IS NULL) and status IN (10,40,30,50,60,70,80)) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as without_phone_per,
+        ROUND((SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 6) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as sc_category_per,
+        ROUND((SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 2) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as muslim_category_per,
+        ROUND((SELECT count(server_id) as age_18_24 FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age between 18 and 24) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as age_18_24_per,
+        ROUND((SELECT count(server_id) as age_50_above FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age >=50) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as age_50_above_per,
+        ROUND((SELECT count(server_id) as reject FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 ) * 100.0 / NULLIF((SELECT count(server_id) as total_interview FROM interview WHERE ${baseConditions}${additionalFilters}), 0), 1) as rejection_per,
+        0 as sent_for_1st_level,
+        0 as sent_for_1st_level_passed,
+        0 as "1st_level_passed_without_checking",
+        0 as sent_for_1st_level_failed,
+        0 as sent_for_1st_level_pending,
+        0 as sent_for_2nd_level,
+        0 as sent_for_2nd_level_passed,
+        0 as sent_for_2nd_level_failed,
+        0 as sent_for_2nd_level_pending,
+        (SELECT count(server_id) as reject_short FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 and status_reason_reject=21) as reject_short,
+        (SELECT count(server_id) as reject_duplicatephone FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 and status_reason_reject=22) as reject_duplicatephone,
+        (SELECT count(server_id) as reject_rta FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 and status_reason_reject=39) as reject_rta,
+        (SELECT count(server_id) as reject_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 and status_reason_reject IN (31,32,33,34,35,61,62)) as reject_qc,
+        (SELECT count(server_id) as reject_qc_audio FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36))) as reject_qc_audio,
+        (SELECT count(server_id) as reject_qc_audio_blank FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 2)) as reject_qc_audio_blank,
+        (SELECT count(server_id) as reject_qc_audio_gender FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 1)) as reject_qc_audio_gender,
+        (SELECT count(server_id) as reject_qc_audio_irrelevant FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 3)) as reject_qc_audio_irrelevant,
+        (SELECT count(server_id) as reject_qc_audio_interviewer_more FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 4)) as reject_qc_audio_interviewer_more,
+        (SELECT count(server_id) as reject_qc_audio_mechanical FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 5)) as reject_qc_audio_mechanical,
+        (SELECT count(server_id) as reject_qc_audio_respondent FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 6)) as reject_qc_audio_respondent,
+        (SELECT count(server_id) as reject_qc_gps FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=26 OR status_reason_reject=27))) as reject_qc_gps,
+        (SELECT count(server_id) as valid_without_phone FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10) and (mobile_no='' OR mobile_no IS NULL)) as valid_without_phone,
+        ROUND((SELECT count(server_id) as valid_without_phone FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10) and (mobile_no='' OR mobile_no IS NULL)) * 100.0 / NULLIF((SELECT count(server_id) as valid FROM interview WHERE ${baseConditions}${additionalFilters} and (status = 10)), 0), 1) as valid_without_phone_per,
+        ROUND((SELECT count(server_id) as interview_male FROM interview WHERE ${baseConditions}${additionalFilters} and gender = 1 and status IN (10,40,30,50,60,70,80)) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as male_per,
+        ROUND((SELECT count(server_id) as interview_female FROM interview WHERE ${baseConditions}${additionalFilters} and gender = 2 and status IN (10,40,30,50,60,70,80)) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as female_per
+    `;
+
+    const summaryResults = await executeAnalyticsQuery(summaryQuery, queryParams);
+    const summary: any = summaryResults[0] || {};
+
+    // Calculate target samples based on report level (matching performance report logic)
+    const noOfAc = summary.ac || 1;
+    let targetSampleAc = acSample * noOfAc;
+    let targetSampleDistrict = acSample * noOfAc;
+    let targetSampleInterviewer = acSample * (summary.interviewer || 0);
+    let targetSampleSupervisor = acSample * (summary.supervisor || 0);
+    let targetSamplePollingstation = acSample;
+    
+    // For polling station level, multiply by number of polling stations if ac_code is provided
+    if (level === 'polingstation' && ac_code) {
+      const pollingStationCount = summary.pscovered || 0;
+      targetSamplePollingstation = acSample * pollingStationCount;
+    }
+
+    // Update summary with calculated target samples
+    summary.target_sample_ac = targetSampleAc;
+    summary.target_sample_district = targetSampleDistrict;
+    summary.target_sample_interviewer = targetSampleInterviewer;
+    summary.target_sample_supervisor = targetSampleSupervisor;
+    summary.target_sample_pollingstation = targetSamplePollingstation;
+
+    return {
+      ...summary,
+      // Round numeric values to 1 decimal place
+      without_phone_per: summary.without_phone_per ? Math.round((summary.without_phone_per || 0) * 10) / 10 : 0,
+      sc_category_per: summary.sc_category_per ? Math.round((summary.sc_category_per || 0) * 10) / 10 : 0,
+      muslim_category_per: summary.muslim_category_per ? Math.round((summary.muslim_category_per || 0) * 10) / 10 : 0,
+      age_18_24_per: summary.age_18_24_per ? Math.round((summary.age_18_24_per || 0) * 10) / 10 : 0,
+      age_50_above_per: summary.age_50_above_per ? Math.round((summary.age_50_above_per || 0) * 10) / 10 : 0,
+      rejection_per: summary.rejection_per ? Math.round((summary.rejection_per || 0) * 10) / 10 : 0,
+      valid_without_phone_per: summary.valid_without_phone_per ? Math.round((summary.valid_without_phone_per || 0) * 10) / 10 : 0,
+      male_per: summary.male_per ? Math.round((summary.male_per || 0) * 10) / 10 : 0,
+      female_per: summary.female_per ? Math.round((summary.female_per || 0) * 10) / 10 : 0,
+      average_per_day: summary.average_per_day ? Math.round((summary.average_per_day || 0) * 10) / 10 : 0,
+      average_per_day_valid: summary.average_per_day_valid ? Math.round((summary.average_per_day_valid || 0) * 10) / 10 : 0
+    };
+  }
+
   private async getACLevelQualityReport(baseConditions: string, acSample: number, level: string, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
     
@@ -608,7 +753,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query, agencyFilter?.params || []);
-    const summary = await this.getPerformanceReportSummary(baseConditions, acSample, level, ac_code, agencyFilter);
+    const summary = await this.getQualityReportSummary(baseConditions, acSample, level, ac_code, agencyFilter);
 
     return {
       summary,
@@ -671,7 +816,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     `;
 
     const results = await executeAnalyticsQuery(query);
-    const summary = await this.getPerformanceReportSummary(baseConditions, pcSample, level, undefined, undefined);
+    const summary = await this.getQualityReportSummary(baseConditions, pcSample, level, undefined, undefined);
 
     return {
       summary,
@@ -753,6 +898,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         COUNT(DISTINCT i.interviewer_id) as interviewer,
         COUNT(*) as total_interview,
         COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid,
+        COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status = 10 THEN 1 END) as valid_without_phone,
         ROUND((COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status = 10 THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status = 10 THEN 1 END), 0), 1) as valid_without_phone_per,
         COUNT(CASE WHEN i.audio_qc IN (1,2) THEN 1 END) as assign_to_audioqc,
         COUNT(CASE WHEN i.status = 40 THEN 1 END) as interview_in_qc,
@@ -776,8 +922,18 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
 
     const results = await executeAnalyticsQuery(query);
     
+    // Get unique interviewer count for this AC
+    const interviewerCountQuery = `
+      SELECT COUNT(DISTINCT interviewer_id) as unique_interviewers
+      FROM interview 
+      WHERE ${baseConditions.replace('i.', '')}${acFilter.replace('i.', '')}
+      ${agencyFilter.replace('i.', '')}
+    `;
+    const interviewerCountResult = await executeAnalyticsQuery(interviewerCountQuery);
+    const uniqueInterviewerCount = (interviewerCountResult[0] as any)?.unique_interviewers || 0;
+    
     // Calculate summary from the individual polling station results
-    const summary = this.calculateQualitySummaryFromResults(results, baseConditions, pollingStationSample, 'polingstation', ac_code);
+    const summary = this.calculateQualitySummaryFromResults(results, baseConditions, pollingStationSample, 'polingstation', ac_code, uniqueInterviewerCount);
 
     return {
       summary,
@@ -857,6 +1013,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         i.interviewer_id,
         COUNT(*) as total_interview,
         COUNT(CASE WHEN i.status = 10 THEN 1 END) as valid,
+        COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status = 10 THEN 1 END) as valid_without_phone,
         ROUND((COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status = 10 THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status = 10 THEN 1 END), 0), 1) as valid_without_phone_per,
         COUNT(CASE WHEN i.audio_qc IN (1,2) THEN 1 END) as assign_to_audioqc,
         COUNT(CASE WHEN i.status = 40 THEN 1 END) as interview_in_qc,
@@ -897,7 +1054,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private calculateQualitySummaryFromResults(results: any[], baseConditions: string, sampleSize: number, level: string, ac_code?: number): any {
+  private calculateQualitySummaryFromResults(results: any[], baseConditions: string, sampleSize: number, level: string, ac_code?: number, uniqueInterviewerCount?: number): any {
     // Aggregate all the quality metrics from individual results
     const aggregated = results.reduce((acc, row) => {
       acc.total_interview += row.total_interview || 0;
@@ -922,6 +1079,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       acc.interview_in_reqc_complete += row.interview_in_reqc_complete || 0;
       acc.without_audio += row.without_audio || 0;
       acc.without_audio_valid += row.without_audio_valid || 0;
+      acc.valid_without_phone += row.valid_without_phone || 0;
       return acc;
     }, {
       total_interview: 0,
@@ -945,15 +1103,22 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       interview_in_reqc: 0,
       interview_in_reqc_complete: 0,
       without_audio: 0,
-      without_audio_valid: 0
+      without_audio_valid: 0,
+      valid_without_phone: 0
     });
 
     // Calculate percentages
     const valid_without_phone_per = aggregated.valid > 0 ? 
-      Math.round((results.reduce((sum, row) => sum + ((row.valid_without_phone_per || 0) * (row.valid || 0) / 100), 0) / aggregated.valid) * 10) / 10 : 0;
+      Math.round((aggregated.valid_without_phone || 0) * 100.0 / aggregated.valid * 10) / 10 : 0;
 
     const rejection_per = aggregated.total_interview > 0 ? 
       Math.round((aggregated.reject / aggregated.total_interview) * 100 * 10) / 10 : 0;
+
+    // Calculate unique interviewer count for polling station level
+    // For polling station level, use the provided unique interviewer count
+    // For other levels, use the number of results (each result represents one unit at that level)
+    const uniqueInterviewers = level === 'polingstation' ? 
+      (uniqueInterviewerCount || 0) : results.length;
 
     // Get basic summary data (counts, etc.)
     const basicSummary = {
@@ -962,8 +1127,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       ac: 1,
       district: 1,
       supervisor: 2,
-      interviewer: results.length,
-      pscovered: 24,
+      interviewer: uniqueInterviewers,
+      pscovered: results.length,
       no_of_day: 8,
       no_of_ac: 1,
       total_interview: aggregated.total_interview,
@@ -1026,6 +1191,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       reject_duplicatephone: aggregated.reject_duplicatephone,
       reject_rta: aggregated.reject_rta,
       reject_qc: 0, // Would need separate calculation
+      reject_qc_audio: aggregated.reject_qc_audio,
       reject_qc_audio_blank: aggregated.reject_qc_audio_blank,
       reject_qc_audio_gender: aggregated.reject_qc_audio_gender,
       reject_qc_audio_irrelevant: aggregated.reject_qc_audio_irrelevant,
@@ -1035,7 +1201,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       reject_qc_gps: aggregated.reject_qc_gps,
       without_audio: aggregated.without_audio,
       without_audio_valid: aggregated.without_audio_valid,
-      valid_without_phone: 0, // Would need separate calculation
+      valid_without_phone: aggregated.valid_without_phone,
       valid_without_phone_per: valid_without_phone_per,
       male_per: 0, // Would need separate calculation
       female_per: 0 // Would need separate calculation
