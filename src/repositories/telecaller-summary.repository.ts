@@ -114,6 +114,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           
           -- Basic metrics
           COUNT(CASE WHEN csci.status > 0 THEN 1 END) as number_of_dials,
+          COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as number_of_calls_connected,
           COALESCE(SUM(CASE WHEN csci.status > 0 THEN csci.form_duration_seconds ELSE 0 END), 0) as talk_duration_seconds,
           
           -- Number Status
@@ -196,6 +197,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           caller_name: tc.name || '',
           caller_mobile_no: tc.mobile_number || '',
           number_of_dials: parseInt(metrics.number_of_dials) || 0,
+          number_of_calls_connected: parseInt(metrics.number_of_calls_connected) || 0,
           talk_duration: this.formatDuration(parseInt(metrics.talk_duration_seconds) || 0),
           call_not_received_to_telecaller: parseInt(metrics.call_not_received_to_telecaller) || 0,
           ringing: parseInt(metrics.ringing) || 0,

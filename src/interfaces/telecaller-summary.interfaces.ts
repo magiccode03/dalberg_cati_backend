@@ -24,6 +24,7 @@ export interface ITelecallerSummaryItem {
   caller_name: string;                        // name from teleform_user
   caller_mobile_no: string;                   // mobile_number from teleform_user
   number_of_dials: number;                    // COUNT(status > 0)
+  number_of_calls_connected: number;          // COUNT(call_ring_status = 1)
   talk_duration: string;                      // SUM(form_duration_seconds) as HH:MM:SS
   call_not_received_to_telecaller: number;    // COUNT(number_status = 3)
   ringing: number;                            // COUNT(number_status = 1)
