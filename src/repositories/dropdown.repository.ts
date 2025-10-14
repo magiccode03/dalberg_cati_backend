@@ -130,18 +130,27 @@ export class DropdownRepository {
   }
 
   /**
-   * Get all users
+   * Get all users (filtered by agency if provided)
    */
-  async getUsers(): Promise<UserDropdownResponse> {
+  async getUsers(agencyId?: number | null, isPpmUser?: boolean): Promise<UserDropdownResponse> {
     try {
-      const query = `
-        SELECT DISTINCT user_id
-        FROM interview
-        WHERE user_id IS NOT NULL
-        ORDER BY user_id ASC
+      let query = `
+        SELECT DISTINCT i.user_id
+        FROM interview i
+        WHERE i.user_id IS NOT NULL
       `;
       
-      const results = await executeAnalyticsQuery<UserDBResult>(query, []);
+      const params: any[] = [];
+      
+      // Add agency filter if provided - same approach as reports
+      if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+        query += ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ?)`;
+        params.push(agencyId);
+      }
+      
+      query += ` ORDER BY i.user_id ASC`;
+      
+      const results = await executeAnalyticsQuery<UserDBResult>(query, params);
       
       // Transform to key-value object (user_id as both key and value)
       const data: Record<string, string> = {};
@@ -160,18 +169,27 @@ export class DropdownRepository {
   }
 
   /**
-   * Get all interviewers
+   * Get all interviewers (filtered by agency if provided)
    */
-  async getInterviewers(): Promise<InterviewerDropdownResponse> {
+  async getInterviewers(agencyId?: number | null, isPpmUser?: boolean): Promise<InterviewerDropdownResponse> {
     try {
-      const query = `
-        SELECT DISTINCT interviewer_id
-        FROM interview
-        WHERE interviewer_id IS NOT NULL
-        ORDER BY interviewer_id ASC
+      let query = `
+        SELECT DISTINCT i.interviewer_id
+        FROM interview i
+        WHERE i.interviewer_id IS NOT NULL
       `;
       
-      const results = await executeAnalyticsQuery<InterviewerDBResult>(query, []);
+      const params: any[] = [];
+      
+      // Add agency filter if provided - same approach as reports
+      if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+        query += ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ?)`;
+        params.push(agencyId);
+      }
+      
+      query += ` ORDER BY i.interviewer_id ASC`;
+      
+      const results = await executeAnalyticsQuery<InterviewerDBResult>(query, params);
       
       // Transform to key-value object (interviewer_id as both key and value)
       const data: Record<string, string> = {};

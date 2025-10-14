@@ -20,7 +20,7 @@ export class InterviewLogRepository {
   /**
    * Get interview logs with filtering and pagination
    */
-  async getInterviewLogs(params: InterviewLogQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<InterviewLogResponse> {
+  async getInterviewLogs(params: InterviewLogQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<InterviewLogResponse> {
     const {
       ...filters
     } = params;
@@ -236,10 +236,10 @@ export class InterviewLogRepository {
       query += ' AND ' + whereConditions.join(' AND ');
     }
 
-    // Add agency filter if provided (it already includes AND keyword)
-    if (agencyFilter?.condition) {
-      query += ' ' + agencyFilter.condition;
-      queryParams.push(...agencyFilter.params);
+    // Add agency filter if provided - same approach as reports
+    if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+      query += ' AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ?)';
+      queryParams.push(agencyId);
     }
 
     // Removed count query - no pagination needed

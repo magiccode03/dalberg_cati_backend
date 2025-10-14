@@ -32,9 +32,9 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       switch (level) {
         case 'ac':
           if (type === 'quality') {
-            return await this.getACLevelQualityReport(baseConditions, acSample, level, ac_code, agencyFilter);
+            return await this.getACLevelQualityReport(baseConditions, acSample, level, ac_code, agency_id, is_ppm_user);
           } else {
-            return await this.getACLevelProgressReport(baseConditions, acSample, level, ac_code, agencyFilter);
+            return await this.getACLevelProgressReport(baseConditions, acSample, level, ac_code, agency_id, is_ppm_user);
           }
         
         case 'pc':
@@ -168,9 +168,17 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     }
   }
 
-  private async getACLevelProgressReport(baseConditions: string, acSample: number, level: string, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
+  private async getACLevelProgressReport(baseConditions: string, acSample: number, level: string, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     // Build the comprehensive AC-level query from MD documentation
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
+    
+    // Build agency filter for main query and subqueries - same approach as PC level reports
+    let agencyFilter = '';
+    let agencyFilterForSubqueries = '';
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
+      agencyFilterForSubqueries = ` AND i2.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
+    }
     
     const query = `
       SELECT 
@@ -181,31 +189,31 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         record_table.sc,
         record_table.muslim,
         ${acSample} as target_sample,
-        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) as interviewer,
-        (SELECT count( DISTINCT( concat( i2.ac_code, i2.ps_code ) ) ) as pscovered FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) as pscovered,
-        ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) as total_interview, 
-        (SELECT count(i2.server_id) as invalid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 0) as invalid,
-        ( SELECT count(i2.server_id) as interview_gps_pending FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 30 ) as interview_gps_pending,
-        ( SELECT count(i2.server_id) as interview_gps_completed FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 50 ) as interview_gps_completed,
-        ( SELECT count(i2.server_id) as interview_in_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 40) as interview_in_qc,
-        ( SELECT count(i2.server_id) as interview_in_reqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 70) as interview_in_reqc,
-        ( SELECT count(i2.server_id) as interview_in_reqc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 80) as interview_in_reqc_complete,
-        ( SELECT count(i2.server_id) as interview_in_qc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 60) as interview_in_qc_complete,
-        ( SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.status = 10) ) as valid, 
-        (SELECT count(i2.server_id) as reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 ) as reject, 
-        (SELECT count(i2.server_id) as interview_gps_reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (26,27))) as interview_gps_reject,
-        (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24))) as reject_auto,
-        (SELECT count(i2.server_id) as reject_without_system FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject NOT IN (21,22,50,24,26,27))) as reject_without_system,
+        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ${agencyFilterForSubqueries}) as interviewer,
+        (SELECT count( DISTINCT( concat( i2.ac_code, i2.ps_code ) ) ) as pscovered FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ${agencyFilterForSubqueries}) as pscovered,
+        ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ${agencyFilterForSubqueries}) as total_interview, 
+        (SELECT count(i2.server_id) as invalid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 0 ${agencyFilterForSubqueries}) as invalid,
+        ( SELECT count(i2.server_id) as interview_gps_pending FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 30 ${agencyFilterForSubqueries}) as interview_gps_pending,
+        ( SELECT count(i2.server_id) as interview_gps_completed FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 50 ${agencyFilterForSubqueries}) as interview_gps_completed,
+        ( SELECT count(i2.server_id) as interview_in_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 40 ${agencyFilterForSubqueries}) as interview_in_qc,
+        ( SELECT count(i2.server_id) as interview_in_reqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 70 ${agencyFilterForSubqueries}) as interview_in_reqc,
+        ( SELECT count(i2.server_id) as interview_in_reqc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 80 ${agencyFilterForSubqueries}) as interview_in_reqc_complete,
+        ( SELECT count(i2.server_id) as interview_in_qc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 60 ${agencyFilterForSubqueries}) as interview_in_qc_complete,
+        ( SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.status = 10) ${agencyFilterForSubqueries}) as valid, 
+        (SELECT count(i2.server_id) as reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 ${agencyFilterForSubqueries}) as reject, 
+        (SELECT count(i2.server_id) as interview_gps_reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (26,27)) ${agencyFilterForSubqueries}) as interview_gps_reject,
+        (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24)) ${agencyFilterForSubqueries}) as reject_auto,
+        (SELECT count(i2.server_id) as reject_without_system FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject NOT IN (21,22,50,24,26,27)) ${agencyFilterForSubqueries}) as reject_without_system,
         
         -- QC Level 1 metrics
-        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.tele_qc IN (1,2) OR i2.audio_qc IN (1,2))) as sent_for_1st_level,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.tele_qc IN (1,2) OR i2.audio_qc IN (1,2)) ${agencyFilterForSubqueries}) as sent_for_1st_level,
         0 as sent_for_1st_level_passed,
         0 as '1st_level_passed_without_checking',
         0 as sent_for_1st_level_failed,
         0 as sent_for_1st_level_pending,
         
         -- QC Level 2 metrics
-        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.qc_recheck_tele IN (1,2) OR i2.qc_recheck_audio IN (1,2))) as sent_for_2nd_level,
+        (SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} AND i2.ac_code = record_table.ac_code And ( i2.qc_recheck_tele IN (1,2) OR i2.qc_recheck_audio IN (1,2)) ${agencyFilterForSubqueries}) as sent_for_2nd_level,
         0 as sent_for_2nd_level_passed,
         0 as sent_for_2nd_level_failed,
         0 as sent_for_2nd_level_pending,
@@ -217,25 +225,25 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         0 as green, 
         
         -- Gender calculations
-        ( SELECT count(i2.server_id) as interview_male FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.gender = 1 and i2.status IN (10,40,30,50,60,70,80)) as interview_male,
-        ( SELECT count(i2.server_id) as interview_female FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.gender = 2 and i2.status IN (10,40,30,50,60,70,80)) as interview_female,
+        ( SELECT count(i2.server_id) as interview_male FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.gender = 1 and i2.status IN (10,40,30,50,60,70,80) ${agencyFilterForSubqueries}) as interview_male,
+        ( SELECT count(i2.server_id) as interview_female FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.gender = 2 and i2.status IN (10,40,30,50,60,70,80) ${agencyFilterForSubqueries}) as interview_female,
         
         -- Phone number calculations
-        ( SELECT count(i2.server_id) as valid_with_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80)) as valid_with_qc, 
-        ( SELECT count(i2.server_id) as without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) as without_phone, 
+        ( SELECT count(i2.server_id) as valid_with_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) ${agencyFilterForSubqueries}) as valid_with_qc, 
+        ( SELECT count(i2.server_id) as without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ${agencyFilterForSubqueries}) as without_phone, 
         
         -- Social category calculations
-        ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 6) as sc_category, 
-        ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 2) as muslim_category, 
+        ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 6 ${agencyFilterForSubqueries}) as sc_category, 
+        ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 2 ${agencyFilterForSubqueries}) as muslim_category, 
         
         -- Age group calculations
-        ( SELECT count(i2.server_id) as age_18_24 FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.age between 18 and 24) as age_18_24, 
-        ( SELECT count(i2.server_id) as age_50_above FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.age >=50) as age_50_above,
+        ( SELECT count(i2.server_id) as age_18_24 FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.age between 18 and 24 ${agencyFilterForSubqueries}) as age_18_24, 
+        ( SELECT count(i2.server_id) as age_50_above FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.age >=50 ${agencyFilterForSubqueries}) as age_50_above,
         
         -- Calculated field: total_interview - (invalid + reject_auto)
-        ( ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) - 
-          ( (SELECT count(i2.server_id) as invalid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 0) + 
-            (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24))) 
+        ( ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ${agencyFilterForSubqueries}) - 
+          ( (SELECT count(i2.server_id) as invalid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 0 ${agencyFilterForSubqueries}) + 
+            (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24)) ${agencyFilterForSubqueries}) 
           ) 
         ) as count_after_termination_and_rejection
       FROM ( 
@@ -250,7 +258,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         WHERE ${baseConditions} AND i.ac_code != 0 AND i.ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})
         ${acFilter}
-        ${agencyFilter?.condition || ''}
+        ${agencyFilter}
         GROUP BY i.ac_code, ma.ac_name, ma.district_name, ma.pc_name, ma.sc, ma.muslim
         ORDER BY i.ac_code ASC 
       ) record_table
@@ -259,7 +267,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       ORDER BY record_table.ac_code
     `;
 
-    const results = await executeAnalyticsQuery(query, agencyFilter?.params || []);
+    const results = await executeAnalyticsQuery(query, []);
 
     // Calculate percentages and additional metrics - return only requested keys for AC level
     const processedResults = results.map((row: any) => {
@@ -296,7 +304,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     });
 
     // Get summary data
-    const summary = await this.getPerformanceReportSummary(baseConditions, acSample, level, ac_code, agencyFilter);
+    const summary = await this.getPerformanceReportSummary(baseConditions, acSample, level, ac_code, agency_id, is_ppm_user);
 
     return {
       summary,
@@ -411,7 +419,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getPerformanceReportSummary(baseConditions: string, acSample: number, level?: string, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<any> {
+  private async getPerformanceReportSummary(baseConditions: string, acSample: number, level?: string, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<any> {
     // Build additional filters based on report level
     let additionalFilters = '';
     let queryParams: any[] = [];
@@ -423,9 +431,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     }
     
     // Add agency filter if provided
-    if (agencyFilter?.condition) {
-      additionalFilters += ' ' + agencyFilter.condition;
-      queryParams.push(...agencyFilter.params);
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      additionalFilters += ` AND ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
     }
     
     const summaryQuery = `
@@ -553,7 +560,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
   }
 
   // Quality Report Methods
-  private async getQualityReportSummary(baseConditions: string, acSample: number, level?: string, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<any> {
+  private async getQualityReportSummary(baseConditions: string, acSample: number, level?: string, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<any> {
     // Build additional filters based on report level
     let additionalFilters = '';
     let queryParams: any[] = [];
@@ -565,9 +572,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     }
     
     // Add agency filter if provided
-    if (agencyFilter?.condition) {
-      additionalFilters += ' ' + agencyFilter.condition;
-      queryParams.push(...agencyFilter.params);
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      additionalFilters += ` AND ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
     }
     
     const summaryQuery = `
@@ -698,8 +704,16 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
     };
   }
 
-  private async getACLevelQualityReport(baseConditions: string, acSample: number, level: string, ac_code?: number, agencyFilter?: { condition: string; params: any[] }): Promise<IPerformanceReport> {
+  private async getACLevelQualityReport(baseConditions: string, acSample: number, level: string, ac_code?: number, agency_id?: number | null, is_ppm_user?: boolean): Promise<IPerformanceReport> {
     const acFilter = ac_code ? ` AND i.ac_code = ${ac_code}` : '';
+    
+    // Build agency filter for main query and subqueries - same approach as PC level reports
+    let agencyFilter = '';
+    let agencyFilterForSubqueries = '';
+    if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
+      agencyFilter = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
+      agencyFilterForSubqueries = ` AND i2.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agency_id})`;
+    }
     
     const query = `
       SELECT 
@@ -708,31 +722,31 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         record_table.district_name,
         record_table.pc_name,
         ${acSample} as target_sample,
-        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) as interviewer,
-        ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ) as total_interview, 
-        ( SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.status = 10) ) as valid, 
-        (SELECT count(i2.server_id) as valid_without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) as valid_without_phone, 
-        ROUND(((SELECT count(i2.server_id) as valid_without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) * 100) / (SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.status = 10) ), 1) as valid_without_phone_per,
-        (SELECT count(i2.server_id) as assign_to_audioqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.audio_qc IN (1,2))) as assign_to_audioqc,
-        ( SELECT count(i2.server_id) as interview_in_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 40) as interview_in_qc,
-        ( SELECT count(i2.server_id) as interview_in_qc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 60) as interview_in_qc_complete,
-        ( SELECT count(i2.server_id) as interview_in_reqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 70) as interview_in_reqc,
-        ( SELECT count(i2.server_id) as interview_in_reqc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 80) as interview_in_reqc_complete,
-        (SELECT count(i2.server_id) as reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 ) as reject, 
-        (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24))) as reject_auto,
-        (SELECT count(i2.server_id) as reject_short FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=21) as reject_short, 
-        (SELECT count(i2.server_id) as reject_duplicatephone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=22) as reject_duplicatephone, 
-        (SELECT count(i2.server_id) as reject_qc_audio FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36))) as reject_qc_audio,
-        (SELECT count(i2.server_id) as reject_rta FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=39) as reject_rta,
+        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ${agencyFilterForSubqueries}) as interviewer,
+        ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ${agencyFilterForSubqueries}) as total_interview, 
+        ( SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.status = 10) ${agencyFilterForSubqueries}) as valid, 
+        (SELECT count(i2.server_id) as valid_without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ${agencyFilterForSubqueries}) as valid_without_phone, 
+        ROUND(((SELECT count(i2.server_id) as valid_without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ${agencyFilterForSubqueries}) * 100) / (SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.status = 10) ${agencyFilterForSubqueries}), 1) as valid_without_phone_per,
+        (SELECT count(i2.server_id) as assign_to_audioqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.audio_qc IN (1,2)) ${agencyFilterForSubqueries}) as assign_to_audioqc,
+        ( SELECT count(i2.server_id) as interview_in_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 40 ${agencyFilterForSubqueries}) as interview_in_qc,
+        ( SELECT count(i2.server_id) as interview_in_qc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 60 ${agencyFilterForSubqueries}) as interview_in_qc_complete,
+        ( SELECT count(i2.server_id) as interview_in_reqc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 70 ${agencyFilterForSubqueries}) as interview_in_reqc,
+        ( SELECT count(i2.server_id) as interview_in_reqc_complete FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status= 80 ${agencyFilterForSubqueries}) as interview_in_reqc_complete,
+        (SELECT count(i2.server_id) as reject FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 ${agencyFilterForSubqueries}) as reject, 
+        (SELECT count(i2.server_id) as reject_auto FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and (i2.status_reason_reject IN (21,22,50,24)) ${agencyFilterForSubqueries}) as reject_auto,
+        (SELECT count(i2.server_id) as reject_short FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=21 ${agencyFilterForSubqueries}) as reject_short, 
+        (SELECT count(i2.server_id) as reject_duplicatephone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=22 ${agencyFilterForSubqueries}) as reject_duplicatephone, 
+        (SELECT count(i2.server_id) as reject_qc_audio FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36)) ${agencyFilterForSubqueries}) as reject_qc_audio,
+        (SELECT count(i2.server_id) as reject_rta FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=39 ${agencyFilterForSubqueries}) as reject_rta,
         
         -- Audio QC Rejection Details (matching your key mappings)
-        (SELECT count(i2.server_id) as reject_qc_audio_blank FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 2)) as reject_qc_audio_blank,
-        (SELECT count(i2.server_id) as reject_qc_audio_gender FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 1)) as reject_qc_audio_gender,
-        (SELECT count(i2.server_id) as reject_qc_audio_irrelevant FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 3)) as reject_qc_audio_irrelevant,
-        (SELECT count(i2.server_id) as reject_qc_audio_interviewer_more FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 4)) as reject_qc_audio_interviewer_more,
-        (SELECT count(i2.server_id) as reject_qc_audio_mechanical FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 5)) as reject_qc_audio_mechanical,
-        (SELECT count(i2.server_id) as reject_qc_audio_respondent FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 6)) as reject_qc_audio_respondent,
-        (SELECT count(i2.server_id) as reject_qc_gps FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=26 OR i2.status_reason_reject=27))) as reject_qc_gps
+        (SELECT count(i2.server_id) as reject_qc_audio_blank FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 2) ${agencyFilterForSubqueries}) as reject_qc_audio_blank,
+        (SELECT count(i2.server_id) as reject_qc_audio_gender FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 1) ${agencyFilterForSubqueries}) as reject_qc_audio_gender,
+        (SELECT count(i2.server_id) as reject_qc_audio_irrelevant FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 3) ${agencyFilterForSubqueries}) as reject_qc_audio_irrelevant,
+        (SELECT count(i2.server_id) as reject_qc_audio_interviewer_more FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 4) ${agencyFilterForSubqueries}) as reject_qc_audio_interviewer_more,
+        (SELECT count(i2.server_id) as reject_qc_audio_mechanical FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 5) ${agencyFilterForSubqueries}) as reject_qc_audio_mechanical,
+        (SELECT count(i2.server_id) as reject_qc_audio_respondent FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 6) ${agencyFilterForSubqueries}) as reject_qc_audio_respondent,
+        (SELECT count(i2.server_id) as reject_qc_gps FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=26 OR i2.status_reason_reject=27)) ${agencyFilterForSubqueries}) as reject_qc_gps
       FROM ( 
         SELECT 
           i.ac_code, 
@@ -743,7 +757,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         WHERE ${baseConditions} AND i.ac_code != 0 AND i.ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions})
         ${acFilter}
-        ${agencyFilter?.condition || ''}
+        ${agencyFilter}
         GROUP BY i.ac_code, ma.ac_name, ma.district_name, ma.pc_name
         ORDER BY i.ac_code ASC 
       ) record_table
@@ -752,8 +766,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       ORDER BY record_table.ac_code
     `;
 
-    const results = await executeAnalyticsQuery(query, agencyFilter?.params || []);
-    const summary = await this.getQualityReportSummary(baseConditions, acSample, level, ac_code, agencyFilter);
+    const results = await executeAnalyticsQuery(query, []);
+    const summary = await this.getQualityReportSummary(baseConditions, acSample, level, ac_code, agency_id, is_ppm_user);
 
     return {
       summary,

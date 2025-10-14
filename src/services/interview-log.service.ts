@@ -19,9 +19,9 @@ export class InterviewLogService {
   /**
    * Get interview logs with filtering and pagination
    */
-  async getInterviewLogs(params: InterviewLogQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<InterviewLogResponse> {
+  async getInterviewLogs(params: InterviewLogQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<InterviewLogResponse> {
     try {
-      const result = await this.repository.getInterviewLogs(params, agencyFilter);
+      const result = await this.repository.getInterviewLogs(params, agencyId, isPpmUser);
       
       // Add message based on results
       if (result.interviews.length === 0) {

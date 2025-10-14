@@ -73,35 +73,39 @@ export class DropdownService {
   }
 
   /**
-   * Get all users
+   * Get all users (filtered by agency if provided)
    */
-  async getUsers(): Promise<UserDropdownResponse> {
+  async getUsers(agencyId?: number | null, isPpmUser?: boolean): Promise<UserDropdownResponse> {
     try {
-      logger.info('DropdownService: Getting all users');
-      const result = await this.repository.getUsers();
+      logger.info('DropdownService: Getting all users', { agencyId, isPpmUser });
+      const result = await this.repository.getUsers(agencyId, isPpmUser);
       logger.info('DropdownService: Successfully retrieved all users', { 
+        agencyId,
+        isPpmUser,
         count: Object.keys(result.data).length 
       });
       return result;
     } catch (error) {
-      logger.error('DropdownService: Error getting users', { error });
+      logger.error('DropdownService: Error getting users', { error, agencyId, isPpmUser });
       throw error;
     }
   }
 
   /**
-   * Get all interviewers
+   * Get all interviewers (filtered by agency if provided)
    */
-  async getInterviewers(): Promise<InterviewerDropdownResponse> {
+  async getInterviewers(agencyId?: number | null, isPpmUser?: boolean): Promise<InterviewerDropdownResponse> {
     try {
-      logger.info('DropdownService: Getting all interviewers');
-      const result = await this.repository.getInterviewers();
+      logger.info('DropdownService: Getting all interviewers', { agencyId, isPpmUser });
+      const result = await this.repository.getInterviewers(agencyId, isPpmUser);
       logger.info('DropdownService: Successfully retrieved all interviewers', { 
+        agencyId,
+        isPpmUser,
         count: Object.keys(result.data).length 
       });
       return result;
     } catch (error) {
-      logger.error('DropdownService: Error getting interviewers', { error });
+      logger.error('DropdownService: Error getting interviewers', { error, agencyId, isPpmUser });
       throw error;
     }
   }
