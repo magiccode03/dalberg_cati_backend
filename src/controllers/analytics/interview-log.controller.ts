@@ -77,9 +77,9 @@ export class InterviewLogController {
    *       - in: query
    *         name: ps_code
    *         schema:
-   *           type: integer
-   *           minimum: 1
-   *         description: "Polling Station code"
+   *           type: string
+   *           pattern: '^[0-9]+(_[0-9]+)?$'
+   *         description: "Polling Station code - can be integer string or compound format (AC_CODE_PS_CODE like '1_109')"
    *       - in: query
    *         name: user_id
    *         schema:
@@ -231,21 +231,6 @@ export class InterviewLogController {
    *                           audio1:
    *                             type: string
    *                             example: "audio_file_12345.wav"
-   *                     pagination:
-   *                       type: object
-   *                       properties:
-   *                         current_page:
-   *                           type: integer
-   *                           example: 1
-   *                         per_page:
-   *                           type: integer
-   *                           example: 50
-   *                         total_count:
-   *                           type: integer
-   *                           example: 1250
-   *                         total_pages:
-   *                           type: integer
-   *                           example: 25
    *                     filters_applied:
    *                       type: object
    *                       example: {}

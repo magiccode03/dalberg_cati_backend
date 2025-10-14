@@ -43,13 +43,18 @@ export class InterviewLogQueryDto {
   ac_code?: number;
 
   /**
-   * Polling Station code
+   * Polling Station code - can be integer or compound format (AC_CODE_PS_CODE)
    */
   @IsOptional()
-  @Type(() => Number)
-  @IsInt({ message: 'PS code must be an integer' })
-  @Min(1, { message: 'PS code must be at least 1' })
-  ps_code?: number;
+  @IsString({ message: 'PS code must be a string' })
+  @Transform(({ value }) => {
+    // Handle compound format like "1_109" or simple integer string
+    if (typeof value === 'string') {
+      return value;
+    }
+    return value?.toString();
+  })
+  ps_code?: string;
 
   /**
    * Enumerator User ID

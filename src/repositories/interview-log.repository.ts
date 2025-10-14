@@ -25,9 +25,7 @@ export class InterviewLogRepository {
       ...filters
     } = params;
 
-    const page = 1;
-    const limit = 50;
-    const offset = (page - 1) * limit;
+    // Removed pagination - return all results
 
     // Build the main query
     let query = `
@@ -100,10 +98,11 @@ export class InterviewLogRepository {
       queryParams.push(filters.server_id);
     }
 
-    if (filters.agency_id !== undefined) {
-      whereConditions.push('i.agency_id = ?');
-      queryParams.push(filters.agency_id);
-    }
+    // Note: agency_id filter is handled by agencyFilter, so we skip it here to avoid duplication
+    // if (filters.agency_id !== undefined) {
+    //   whereConditions.push('i.agency_id = ?');
+    //   queryParams.push(filters.agency_id);
+    // }
 
     if (filters.ac_code !== undefined) {
       whereConditions.push('i.ac_code = ?');
@@ -111,8 +110,19 @@ export class InterviewLogRepository {
     }
 
     if (filters.ps_code !== undefined) {
-      whereConditions.push('i.ps_code = ?');
-      queryParams.push(filters.ps_code);
+      // Handle compound format like "1_109" or simple integer string
+      if (typeof filters.ps_code === 'string' && filters.ps_code.includes('_')) {
+        // Use the full compound format to match database storage
+        whereConditions.push('i.ps_code = ?');
+        queryParams.push(filters.ps_code);
+      } else {
+        // Simple integer string - convert to number for database comparison
+        const psCode = parseInt(filters.ps_code.toString(), 10);
+        if (!isNaN(psCode)) {
+          whereConditions.push('i.ps_code = ?');
+          queryParams.push(psCode);
+        }
+      }
     }
 
     if (filters.user_id !== undefined) {
@@ -221,35 +231,21 @@ export class InterviewLogRepository {
       queryParams.push(`%${filters.broadcast_call_report}%`);
     }
 
-    // Add agency filter if provided
-    if (agencyFilter?.condition) {
-      whereConditions.push(agencyFilter.condition);
-      queryParams.push(...agencyFilter.params);
-    }
-
-    // Add WHERE conditions to query
+    // Add WHERE conditions to query (excluding agency filter for now)
     if (whereConditions.length > 0) {
       query += ' AND ' + whereConditions.join(' AND ');
     }
 
-    // Get total count for pagination
-    const countQuery = `
-      SELECT COUNT(*) as total_count
-      FROM interview i
-      LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
-      LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
-      LEFT JOIN agency a ON i.agency_id = a.id
-      LEFT JOIN instance inst ON i.server_id = inst.server_id
-      WHERE 1=1
-      ${whereConditions.length > 0 ? ' AND ' + whereConditions.join(' AND ') : ''}
-    `;
+    // Add agency filter if provided (it already includes AND keyword)
+    if (agencyFilter?.condition) {
+      query += ' ' + agencyFilter.condition;
+      queryParams.push(...agencyFilter.params);
+    }
 
-    const countResult = await executeAnalyticsQuery(countQuery, queryParams) as { total_count: number }[];
-    const totalCount = countResult[0]?.total_count || 0;
+    // Removed count query - no pagination needed
 
-    // Add sorting and pagination
+    // Add sorting only (no pagination)
     query += ' ORDER BY i.interview_date DESC, i.server_id ASC';
-    query += ` LIMIT ${limit} OFFSET ${offset}`;
 
     // Execute main query
     const results = await executeAnalyticsQuery(query, queryParams) as InterviewDBResult[];
@@ -259,12 +255,6 @@ export class InterviewLogRepository {
 
     return {
       interviews,
-      pagination: {
-        current_page: page,
-        per_page: limit,
-        total_count: totalCount,
-        total_pages: Math.ceil(totalCount / limit)
-      },
       filters_applied: filters,
       sorting: {
         field: 'interview_date',

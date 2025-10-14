@@ -4,7 +4,7 @@
  * Based on comprehensive API documentation from pscoverd.md
  */
 
-import { IsOptional, IsNumber, IsString, IsIn, Min, Max } from 'class-validator';
+import { IsOptional, IsNumber, IsString, IsIn, Min, Max, ValidateIf } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 // PS Covered Report DTO
@@ -33,11 +33,18 @@ export class PSCoveredReportDto {
   district_code?: string;
 
   @IsOptional()
-  @Transform(({ value }) => parseInt(value))
+  @Transform(({ value }) => {
+    if (value === 'all') return 'all';
+    return parseInt(value);
+  })
+  @ValidateIf((o) => o.ac_code !== 'all')
   @IsNumber()
   @Min(1)
   @Max(1000)
-  ac_code?: number;
+  @ValidateIf((o) => o.ac_code === 'all')
+  @IsString()
+  @IsIn(['all'])
+  ac_code?: number | 'all';
 
   @IsOptional()
   @IsString()

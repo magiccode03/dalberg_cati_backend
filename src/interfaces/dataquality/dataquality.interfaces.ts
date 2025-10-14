@@ -23,6 +23,8 @@ export interface IACWiseProgress {
   under_qc_interviews: number;
   total_achieved: number;
   rejected_interviews: number;
+  reject: number;
+  reject_auto: number;
   completion_percentage: number;
   status: 'completed' | 'in_progress' | 'yet_to_initiate';
 }
