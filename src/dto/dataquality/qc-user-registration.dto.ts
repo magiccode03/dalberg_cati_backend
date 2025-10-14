@@ -38,6 +38,16 @@ export class QCUserRegistrationQueryDto {
   @IsIn([0, 1], { message: 'Client audio check permission must be 0 (Disabled) or 1 (Enabled)' })
   @Transform(({ value }) => value ? Number(value) : undefined)
   clientaudiocheck?: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'Page must be a number' })
+  @Transform(({ value }) => value ? Number(value) : 1)
+  page?: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'Limit must be a number' })
+  @Transform(({ value }) => value ? Number(value) : 20)
+  limit?: number;
 }
 
 export class QCUserUpdateDto {
