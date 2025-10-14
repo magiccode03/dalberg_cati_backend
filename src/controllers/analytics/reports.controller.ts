@@ -249,6 +249,7 @@ export const getPerformanceReport = async (req: AuthenticatedRequest, res: Respo
     const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
     const userAgencyId = req.user?.agency || null;
 
+
     const filters: IPerformanceReportFilters = {
       report_days: req.query.report_days as string,
       type: req.query.type as string,
@@ -260,7 +261,7 @@ export const getPerformanceReport = async (req: AuthenticatedRequest, res: Respo
       is_ppm_user: isPpmUser
     };
 
-    const response = await reportsService.getProgressReport(filters, agencyFilter);
+    const response = await reportsService.getProgressReport(filters, null);
 
     logger.info('Performance report retrieved successfully', { 
       userId: req.user?.id,
