@@ -111,7 +111,7 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
           COUNT(CASE WHEN (consent = 2 OR resp_age < 18 OR resp_registered_voter = 2) AND status = 2 THEN 1 END) as terminated_count,
           COUNT(CASE WHEN status > 2 THEN 1 END) as incompleted
           
-        FROM cati_survey_calling_interview
+          FROM cati_survey_calling_interview
         ${clause}
       `;
 
