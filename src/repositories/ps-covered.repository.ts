@@ -127,7 +127,7 @@ export class PSCoveredRepository extends BaseRepository implements IPSCoveredRep
     if (district_code && district_code !== 'all') {
       additionalFilters += ` AND district_code = '${district_code}'`;
     }
-    if (ac_code) {
+    if (ac_code && ac_code !== 'all') {
       additionalFilters += ` AND ac_code = ${ac_code}`;
     }
     if (pc_code && pc_code !== 'all') {
@@ -185,7 +185,7 @@ export class PSCoveredRepository extends BaseRepository implements IPSCoveredRep
     if (district_code && district_code !== 'all') {
       additionalFilters += ` AND district_code = '${district_code}'`;
     }
-    if (ac_code) {
+    if (ac_code && ac_code !== 'all') {
       additionalFilters += ` AND ac_code = ${ac_code}`;
     }
     if (pc_code && pc_code !== 'all') {

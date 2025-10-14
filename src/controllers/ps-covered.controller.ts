@@ -60,8 +60,11 @@ const psCoveredService = new PSCoveredService();
  *         name: ac_code
  *         required: false
  *         schema:
- *           type: integer
- *         description: Assembly Constituency filter (optional)
+ *           oneOf:
+ *             - type: integer
+ *             - type: string
+ *               enum: [all]
+ *         description: Assembly Constituency filter (optional) - use "all" to show all ACs
  *         example: 1
  *       - in: query
  *         name: pc_code
@@ -211,7 +214,7 @@ export const getPSCoveredReport = async (req: AuthenticatedRequest, res: Respons
       custom_date: req.query.custom_date as string,
       custom_date_end: req.query.custom_date_end as string,
       district_code: req.query.district_code as string,
-      ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined,
+      ac_code: req.query.ac_code === 'all' ? 'all' : (req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined),
       pc_code: req.query.pc_code as string,
       interviewer_id: req.query.interviewer_id as string,
       supervisor_id: req.query.supervisor_id as string,
