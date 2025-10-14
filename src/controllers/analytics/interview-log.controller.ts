@@ -231,21 +231,6 @@ export class InterviewLogController {
    *                           audio1:
    *                             type: string
    *                             example: "audio_file_12345.wav"
-   *                     pagination:
-   *                       type: object
-   *                       properties:
-   *                         current_page:
-   *                           type: integer
-   *                           example: 1
-   *                         per_page:
-   *                           type: integer
-   *                           example: 50
-   *                         total_count:
-   *                           type: integer
-   *                           example: 1250
-   *                         total_pages:
-   *                           type: integer
-   *                           example: 25
    *                     filters_applied:
    *                       type: object
    *                       example: {}

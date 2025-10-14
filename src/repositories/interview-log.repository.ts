@@ -25,9 +25,7 @@ export class InterviewLogRepository {
       ...filters
     } = params;
 
-    const page = 1;
-    const limit = 50;
-    const offset = (page - 1) * limit;
+    // Removed pagination - return all results
 
     // Build the main query
     let query = `
@@ -244,33 +242,10 @@ export class InterviewLogRepository {
       queryParams.push(...agencyFilter.params);
     }
 
-    // Get total count for pagination
-    let countQuery = `
-      SELECT COUNT(*) as total_count
-      FROM interview i
-      LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
-      LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
-      LEFT JOIN agency a ON i.agency_id = a.id
-      LEFT JOIN instance inst ON i.server_id = inst.server_id
-      WHERE 1=1
-    `;
-    
-    // Add WHERE conditions to count query (excluding agency filter for now)
-    if (whereConditions.length > 0) {
-      countQuery += ' AND ' + whereConditions.join(' AND ');
-    }
-    
-    // Add agency filter if provided (it already includes AND keyword)
-    if (agencyFilter?.condition) {
-      countQuery += ' ' + agencyFilter.condition;
-    }
+    // Removed count query - no pagination needed
 
-    const countResult = await executeAnalyticsQuery(countQuery, queryParams) as { total_count: number }[];
-    const totalCount = countResult[0]?.total_count || 0;
-
-    // Add sorting and pagination
+    // Add sorting only (no pagination)
     query += ' ORDER BY i.interview_date DESC, i.server_id ASC';
-    query += ` LIMIT ${limit} OFFSET ${offset}`;
 
     // Execute main query
     const results = await executeAnalyticsQuery(query, queryParams) as InterviewDBResult[];
@@ -280,12 +255,6 @@ export class InterviewLogRepository {
 
     return {
       interviews,
-      pagination: {
-        current_page: page,
-        per_page: limit,
-        total_count: totalCount,
-        total_pages: Math.ceil(totalCount / limit)
-      },
       filters_applied: filters,
       sorting: {
         field: 'interview_date',

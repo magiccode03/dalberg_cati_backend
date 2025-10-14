@@ -182,7 +182,6 @@ export interface Pagination {
 // Main response interface
 export interface InterviewLogResponse {
   interviews: InterviewRecord[];
-  pagination: Pagination;
   filters_applied: Partial<InterviewLogQueryParams>;
   sorting: {
     field: string;
