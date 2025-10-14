@@ -307,19 +307,22 @@ export class InterviewLogController {
     try {
       logger.info('Fetching interview logs', { userId: req.user?.id });
 
-      // Get agency_id from query parameter or selected agency
+      // Get agency_id from query parameter or user's agency
       const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
-      const selectedAgencyId = queryAgencyId || await this.agencyFilterService.getSelectedAgencyId(req.user?.id);
-      const agencyFilter = await this.agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+      const userAgencyId = req.user?.agency || null;
+      const selectedAgencyId = queryAgencyId || userAgencyId;
+
+      // Check if user is PPM (role_id=3 and role name='ppm')
+      const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
 
       const normalizedParams = this.service.validateAndNormalizeParams(validatedQuery);
-      const result = await this.service.getInterviewLogs(normalizedParams, agencyFilter);
+      const result = await this.service.getInterviewLogs(normalizedParams, selectedAgencyId, isPpmUser);
       
       logger.info('Interview logs retrieved successfully', { 
         userId: req.user?.id,
         totalInterviews: result.interviews.length,
-        agencyFilter: agencyFilter?.condition,
-        selectedAgencyId
+        selectedAgencyId,
+        isPpmUser
       });
 
       return ResponseHelper.success(res, result, 'Interview logs retrieved successfully');
