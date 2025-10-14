@@ -55,7 +55,23 @@ export class TeleformUserController {
       });
 
       ResponseHelper.created(res, newUser, MessageHelper.getSuccess('TELEFORM_USER', 'CREATE_SUCCESS'));
-    } catch (error) {
+    } catch (error: any) {
+      logger.error('Teleform user creation error', {
+        error: error.message || error,
+        statusCode: error.statusCode,
+        userId: req.user?.id,
+        body: req.body
+      });
+
+      // Handle AppError with proper status code and message
+      if (error.statusCode && error.statusCode === 409) {
+        return ResponseHelper.conflict(res, error.message);
+      }
+      
+      if (error.statusCode) {
+        return ResponseHelper.error(res, error.message, error.statusCode);
+      }
+      
       next(error);
     }
   };
@@ -167,6 +183,8 @@ export class TeleformUserController {
         mobile_number: dto.mobile_number,
         name: dto.name,
         form_id: dto.form_id,
+        fill_form: dto.fill_form,
+        qc: dto.qc,
         supervisor_id: dto.supervisor_id,
         agency_id: dto.agency_id,
         telecalling_group_id: dto.telecalling_group_id,

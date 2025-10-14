@@ -27,6 +27,8 @@ import catiAcDetailRoutes from '@/routes/cati-ac-detail.routes';
 import catiSurveyCallingInterviewRoutes from '@/routes/cati-survey-calling-interview.routes';
 import telecallerPerformanceRoutes from '@/routes/telecaller-performance.routes';
 import telecallerWiseDataRoutes from '@/routes/telecaller-wise-data.routes';
+import telecallerMetricsRoutes from '@/routes/telecaller-metrics.routes';
+import telecallerSummaryRoutes from '@/routes/telecaller-summary.routes';
 import catiDashboardRoutes from '@/routes/cati-dashboard.routes';
 import catiAcProgressReportRoutes from '@/routes/cati-ac-progress-report.routes';
 import teleformUserRoutes from '@/routes/teleform-user.routes';
@@ -132,6 +134,8 @@ const startServer = async (): Promise<void> => {
     app.use('/api/cati/interviews', catiSurveyCallingInterviewRoutes); // CATI Database - Survey Calling Interview Management
     app.use('/api/cati/telecaller-performance', telecallerPerformanceRoutes); // CATI Database - Telecaller Performance Metrics
     app.use('/api/cati/telecaller-wise-data', telecallerWiseDataRoutes); // CATI Database - Telecaller Wise Data with Call Reports
+    app.use('/api/cati/telecaller-metrics', telecallerMetricsRoutes); // CATI Database - Comprehensive Telecaller Metrics (Number/Call/Interview Status)
+    app.use('/api/cati/telecaller-summary', telecallerSummaryRoutes); // CATI Database - Telecaller Summary List (Per-caller detailed metrics)
     app.use('/api/cati/dashboard', catiDashboardRoutes); // CATI Database - Today's Dashboard Metrics
     app.use('/api/cati/ac-progress-report', catiAcProgressReportRoutes); // CATI Database - AC Progress Report with Call Metrics
     app.use('/api/teleform-users', teleformUserRoutes); // CATI Database - Teleform User Management
