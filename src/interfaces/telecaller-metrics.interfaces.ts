@@ -32,6 +32,7 @@ export interface ICallNotRingStatusMetrics {
   switch_off: number;             // call_not_ring = 1
   number_not_reachable: number;   // call_not_ring = 2
   number_does_not_exist: number;  // call_not_ring = 3
+  call_not_ring_no_response: number; // call_not_ring (1,2,3) AND status = 4
 }
 
 /**
@@ -40,6 +41,7 @@ export interface ICallNotRingStatusMetrics {
 export interface ICallRingStatusMetrics {
   picked: number;          // call_ring_status = 1
   did_not_picked: number;  // call_ring_status = 2
+  call_ring_no_response: number; // call_ring_status (1,2) AND status = 4
 }
 
 /**
@@ -62,6 +64,16 @@ export interface ICallerPerformanceMetrics {
 }
 
 /**
+ * Status metrics
+ */
+export interface IStatusMetrics {
+  tele_no_response: number;  // status = 1
+  partial_system: number;    // status = 4
+  partial_tele: number;      // status = 3
+  submitted: number;         // status = 2
+}
+
+/**
  * Interview metrics
  */
 export interface IInterviewMetrics {
@@ -78,6 +90,7 @@ export interface ITelecallerMetrics {
   call_not_ring_status: ICallNotRingStatusMetrics;
   call_ring_status: ICallRingStatusMetrics;
   call_status: ICallStatusMetrics;
+  status_metrics: IStatusMetrics;
   caller_performance: ICallerPerformanceMetrics;
   interview_metrics: IInterviewMetrics;
 }
