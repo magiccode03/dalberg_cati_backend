@@ -25,7 +25,7 @@ export class RejectionReportRepository {
   /**
    * Get rejection report with filtering and pagination
    */
-  async getRejectionReport(params: RejectionReportQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<RejectionReportResponse> {
+  async getRejectionReport(params: RejectionReportQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<RejectionReportResponse> {
     const filters = params;
 
     // Build the main query
@@ -95,10 +95,10 @@ export class RejectionReportRepository {
     }
 
 
-    // Add agency filter if provided
-    if (agencyFilter?.condition) {
-      whereConditions.push(agencyFilter.condition);
-      queryParams.push(...agencyFilter.params);
+    // Add agency filter if provided - same approach as other components
+    if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+      whereConditions.push('i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ?)');
+      queryParams.push(agencyId);
     }
 
     // Add WHERE conditions to query
@@ -161,7 +161,7 @@ export class RejectionReportRepository {
 
     // Add summary for custom date ranges
     if (filters.report_days === 'custom') {
-      response.summary = await this.getRejectionSummary(filters, agencyFilter);
+      response.summary = await this.getRejectionSummary(filters, agencyId, isPpmUser);
     }
 
     return response;
@@ -439,7 +439,7 @@ export class RejectionReportRepository {
   /**
    * Get rejection summary statistics
    */
-  private async getRejectionSummary(filters: RejectionReportQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<RejectionSummary> {
+  private async getRejectionSummary(filters: RejectionReportQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<RejectionSummary> {
     // This would involve multiple queries to get different rejection categories
     // For now, returning a placeholder structure
     return {

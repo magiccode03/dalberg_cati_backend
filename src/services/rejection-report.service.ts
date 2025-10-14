@@ -26,14 +26,14 @@ export class RejectionReportService {
    * - If report_level is 'polingstation' but no ac_code is provided: shows all polling stations
    * - If report_level is '0' or not specified: shows all data (no level filtering)
    */
-  async getRejectionReport(params: RejectionReportQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<RejectionReportResponse> {
+  async getRejectionReport(params: RejectionReportQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<RejectionReportResponse> {
     try {
-      logger.info('RejectionReportService: Getting rejection report', { params, agencyFilter: agencyFilter?.condition });
+      logger.info('RejectionReportService: Getting rejection report', { params, agencyId, isPpmUser });
       
       // Validate and normalize parameters
       const normalizedParams = this.validateAndNormalizeParams(params);
       
-      const result = await this.repository.getRejectionReport(normalizedParams, agencyFilter);
+      const result = await this.repository.getRejectionReport(normalizedParams, agencyId, isPpmUser);
       
       // Add message based on results
       if (result.interviews.length === 0) {
@@ -43,14 +43,15 @@ export class RejectionReportService {
       }
       
       logger.info('RejectionReportService: Successfully retrieved rejection report', { 
-        agencyFilter: agencyFilter?.condition, 
+        agencyId,
+        isPpmUser,
         totalCount: result.pagination.total_count,
         currentPage: result.pagination.current_page
       });
       
       return result;
     } catch (error) {
-      logger.error('RejectionReportService: Error retrieving rejection report', { error, params, agencyFilter: agencyFilter?.condition });
+      logger.error('RejectionReportService: Error retrieving rejection report', { error, params, agencyId, isPpmUser });
       throw new Error(`Failed to retrieve rejection report: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
@@ -135,16 +136,16 @@ export class RejectionReportService {
   /**
    * Export rejection report data
    */
-  async exportRejectionReport(params: RejectionReportQueryParams, agencyFilter?: { condition: string; params: any[] }, format: 'csv' | 'excel' = 'csv'): Promise<{
+  async exportRejectionReport(params: RejectionReportQueryParams, agencyId?: number | null, isPpmUser?: boolean, format: 'csv' | 'excel' = 'csv'): Promise<{
     data: any[];
     filename: string;
     contentType: string;
   }> {
     try {
-      logger.info('RejectionReportService: Exporting rejection report', { params, agencyFilter: agencyFilter?.condition, format });
+      logger.info('RejectionReportService: Exporting rejection report', { params, agencyId, isPpmUser, format });
       
       // Get all data for export
-      const result = await this.repository.getRejectionReport(params, agencyFilter);
+      const result = await this.repository.getRejectionReport(params, agencyId, isPpmUser);
       
       // Transform data for export
       const exportData = result.interviews.map((interview, index) => ({
@@ -166,7 +167,8 @@ export class RejectionReportService {
       const contentType = format === 'csv' ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       
       logger.info('RejectionReportService: Successfully prepared export data', { 
-        agencyFilter: agencyFilter?.condition, 
+        agencyId,
+        isPpmUser,
         recordCount: exportData.length,
         format 
       });
@@ -177,7 +179,7 @@ export class RejectionReportService {
         contentType
       };
     } catch (error) {
-      logger.error('RejectionReportService: Error exporting rejection report', { error, params, agencyFilter: agencyFilter?.condition, format });
+      logger.error('RejectionReportService: Error exporting rejection report', { error, params, agencyId, isPpmUser, format });
       throw new Error(`Failed to export rejection report: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }

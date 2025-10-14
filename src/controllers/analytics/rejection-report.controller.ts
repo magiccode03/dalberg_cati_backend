@@ -302,13 +302,16 @@ export class RejectionReportController {
   getRejectionReport = asyncHandler(async (req: Request, res: Response) => {
     const validatedQuery = await this.validateQueryParams<RejectionReportQueryDto>(req, RejectionReportQueryDto);
     
-    // Get agency_id from query parameter or selected agency
+    // Get agency_id from query parameter or user's agency
     const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
-    const selectedAgencyId = queryAgencyId || await this.agencyFilterService.getSelectedAgencyId((req as any).user?.id);
-    const agencyFilter = await this.agencyFilterService.getAgencyFilterCondition((req as any).user?.role_id, selectedAgencyId);
+    const userAgencyId = (req as any).user?.agency || null;
+    const selectedAgencyId = queryAgencyId || userAgencyId;
+
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = (req as any).user?.role_id === 3 && (req as any).user?.role_name === 'ppm';
     
     try {
-      const result = await this.service.getRejectionReport(validatedQuery, agencyFilter);
+      const result = await this.service.getRejectionReport(validatedQuery, selectedAgencyId, isPpmUser);
       
       return ResponseHelper.success(res, result, 'Rejection report retrieved successfully');
     } catch (error: any) {
@@ -402,15 +405,18 @@ export class RejectionReportController {
   exportRejectionReport = asyncHandler(async (req: Request, res: Response) => {
     const validatedQuery = await this.validateQueryParams<RejectionReportExportDto>(req, RejectionReportExportDto);
     
-    // Get agency_id from query parameter or selected agency
+    // Get agency_id from query parameter or user's agency
     const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
-    const selectedAgencyId = queryAgencyId || await this.agencyFilterService.getSelectedAgencyId((req as any).user?.id);
-    const agencyFilter = await this.agencyFilterService.getAgencyFilterCondition((req as any).user?.role_id, selectedAgencyId);
+    const userAgencyId = (req as any).user?.agency || null;
+    const selectedAgencyId = queryAgencyId || userAgencyId;
+
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = (req as any).user?.role_id === 3 && (req as any).user?.role_name === 'ppm';
     
     const format = (validatedQuery.format || 'csv') as 'csv' | 'excel';
     
     try {
-      const exportResult = await this.service.exportRejectionReport(validatedQuery, agencyFilter, format);
+      const exportResult = await this.service.exportRejectionReport(validatedQuery, selectedAgencyId, isPpmUser, format);
       
       // Set headers for file download
       res.setHeader('Content-Type', exportResult.contentType);
