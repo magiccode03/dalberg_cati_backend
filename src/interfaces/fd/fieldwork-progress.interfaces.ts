@@ -69,6 +69,8 @@ export interface IACProgressRecord {
   ac_name: string;
   pc_name: string;
   sample_target: number;
+  interviews_attempted: number;
+  interviews_attempted_percentage: number;
   valid_underqc_achived: number;
   progress_completion_per: number;
   progress_status: number; // 1=Completed, 2=InProgress, 3=Yet to begin

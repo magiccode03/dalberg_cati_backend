@@ -83,6 +83,12 @@ export class FieldworkProgressRepository {
         ma.ac_name,
         mp.pc_name,
         ma.sample_target,
+        ma.interviews_attempted,
+        CASE 
+          WHEN ma.sample_target > 0 THEN 
+            ROUND((ma.interviews_attempted * 100) / ma.sample_target, 0)
+          ELSE 0 
+        END as interviews_attempted_percentage,
         ma.valid_underqc_achived,
         ma.progress_completion_per,
         ma.progress_status
@@ -104,6 +110,12 @@ export class FieldworkProgressRepository {
         ma.ac_name,
         mp.pc_name,
         ma.sample_target,
+        ma.interviews_attempted,
+        CASE 
+          WHEN ma.sample_target > 0 THEN 
+            ROUND((ma.interviews_attempted * 100) / ma.sample_target, 0)
+          ELSE 0 
+        END as interviews_attempted_percentage,
         ma.valid_underqc_achived,
         ma.progress_completion_per,
         ma.progress_status
@@ -125,6 +137,12 @@ export class FieldworkProgressRepository {
         ma.ac_name,
         mp.pc_name,
         ma.sample_target,
+        ma.interviews_attempted,
+        CASE 
+          WHEN ma.sample_target > 0 THEN 
+            ROUND((ma.interviews_attempted * 100) / ma.sample_target, 0)
+          ELSE 0 
+        END as interviews_attempted_percentage,
         ma.valid_underqc_achived,
         ma.progress_completion_per,
         ma.progress_status
@@ -395,15 +413,25 @@ export class FieldworkProgressRepository {
    * Get polling station progress for specific AC
    */
   async getPollingStationProgress(acCode: string): Promise<IPollingStationProgressRecord[]> {
+    // First get the polling station sample size from survey_setting
+    const sampleSizeQuery = `
+      SELECT pollingstation_sample 
+      FROM survey_setting 
+      WHERE id = 1
+      LIMIT 1
+    `;
+    const sampleSizeResult = await executeAnalyticsQuery(sampleSizeQuery) as any[];
+    const sampleSize = sampleSizeResult[0]?.pollingstation_sample || 50;
+
     const query = `
       SELECT 
         ps.polling_station_no,
         ps.polling_station_name,
-        ps.pssample as sample_target,
+        ? as sample_target,
         COUNT(i.server_id) as valid_underqc_achived,
         CASE 
-          WHEN ps.pssample > 0 THEN 
-            ROUND((COUNT(i.server_id) * 100) / ps.pssample, 0)
+          WHEN ? > 0 THEN 
+            ROUND((COUNT(i.server_id) * 100) / ?, 0)
           ELSE 0 
         END as percentage_completion
       FROM master_polling_station ps
@@ -411,10 +439,10 @@ export class FieldworkProgressRepository {
         AND i.status IN (10, 30, 40, 50, 60, 70, 80)
       WHERE ps.ac_code = ?
         AND (ps.polling_station_no != 0 AND ps.polling_station_no != 999)
-      GROUP BY ps.polling_station_no, ps.polling_station_name, ps.pssample
+      GROUP BY ps.polling_station_no, ps.polling_station_name
       ORDER BY ps.polling_station_no ASC
     `;
-    return await executeAnalyticsQuery(query, [acCode]) as IPollingStationProgressRecord[];
+    return await executeAnalyticsQuery(query, [sampleSize, sampleSize, sampleSize, acCode]) as IPollingStationProgressRecord[];
   }
 
   /**
