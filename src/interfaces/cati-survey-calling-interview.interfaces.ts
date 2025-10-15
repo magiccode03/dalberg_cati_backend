@@ -237,6 +237,10 @@ export interface ICatiSurveyCallingInterview {
   qc_remark: number | null;
   qc_complete_date: Date | null;
   qc_status: number | null;
+  qc_rejection_level: number | null;
+  resp_caste_jati: number | null;
+  resp_caste_jati_oth: string | null;
+  qc_q9: number | null;
 
   /** Re-QC fields */
   re_qc_teleform_user_id: number | null;

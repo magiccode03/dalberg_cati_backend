@@ -44,6 +44,7 @@ import qcAssignAcRoutes from '@/routes/qc-assign-ac.routes';
 import acDetailsRoutes from '@/routes/ac-details.routes';
 import instanceRoutes from '@/routes/instance.routes';
 import qcUserWiseDataRoutes from '@/routes/qc-user-wise-data.routes';
+import catiQcAcListRoutes from '@/routes/cati-qc-ac-list.routes';
 
 /**
  * Create Express app
@@ -149,6 +150,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/capi', acDetailsRoutes); // AC Details - AC list with QC statistics
     app.use('/api/capi', instanceRoutes); // Instance - Survey Instance Data Management
     app.use('/api/capi', qcUserWiseDataRoutes); // QC User Wise Data - QC Performance Metrics
+    app.use('/api/cati/qc', catiQcAcListRoutes); // CATI QC Management - AC List with QC Statistics
     app.use('/api/debug', debugRoutes); // Debug routes for testing
     app.use('/', systemRoutes);
 

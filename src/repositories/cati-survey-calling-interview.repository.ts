@@ -198,6 +198,10 @@ export class CatiSurveyCallingInterviewRepository {
       qc_remark: row.qc_remark,
       qc_complete_date: row.qc_complete_date,
       qc_status: row.qc_status,
+      qc_q9: row.qc_q9,
+      qc_rejection_level: row.qc_rejection_level,
+      resp_caste_jati: row.resp_caste_jati,
+      resp_caste_jati_oth: row.resp_caste_jati_oth,
       
       // Re-QC fields
       re_qc_teleform_user_id: row.re_qc_teleform_user_id,
