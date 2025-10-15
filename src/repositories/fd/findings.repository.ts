@@ -360,13 +360,12 @@ export class FindingsRepository implements IFindingsRepository {
       // Get state level gain and losses data
       const stateLevelData = await this.getStateLevelGainAndLossesData();
       
-      // Get zone breakdown data with pagination
+      // Get zone breakdown data (no pagination)
       const zoneBreakdownData = await this.getZoneGainAndLossesData(filters);
 
       return {
         state_level: stateLevelData,
-        zone_breakdown: zoneBreakdownData.zone_breakdown,
-        zone_pagination: zoneBreakdownData.zone_pagination
+        zone_breakdown: zoneBreakdownData.zone_breakdown
       };
 
     } catch (error) {
@@ -512,32 +511,19 @@ export class FindingsRepository implements IFindingsRepository {
   }
 
   /**
-   * Get zone breakdown gain and losses data with pagination - Matches PHP logic exactly
+   * Get zone breakdown gain and losses data - No pagination
    */
   private async getZoneGainAndLossesData(filters: FindingsQueryParams): Promise<any> {
     try {
-      const { page = 1, per_page = 5 } = filters;
-      const offset = (page - 1) * per_page;
-
-      // Get zones from master_region table with pagination
+      // Get all zones from master_region table (no pagination)
       const zoneQuery = `
         SELECT DISTINCT mr.region_code, mr.region_name
         FROM master_region mr
         WHERE mr.region_code != 0
         ORDER BY mr.region_code
-        LIMIT ${per_page} OFFSET ${offset}
       `;
 
       const zones = await executeAnalyticsQuery(zoneQuery) as any[];
-
-      // Get total count for pagination
-      const countQuery = `
-        SELECT COUNT(DISTINCT mr.region_code) as total
-        FROM master_region mr
-        WHERE mr.region_code != 0
-      `;
-      const countResult = await executeAnalyticsQuery(countQuery) as any[];
-      const totalCount = countResult[0]?.total || 0;
 
       // Get party options from party_2020 configuration (rows) and state_level_party (columns)
       const party2020Options = [
@@ -681,16 +667,8 @@ export class FindingsRepository implements IFindingsRepository {
         }
       }
 
-      const totalPages = Math.ceil(totalCount / per_page);
-
       return {
-        zone_breakdown: zoneBreakdown,
-        zone_pagination: {
-          current_page: page,
-          per_page: per_page,
-          total_count: totalCount,
-          total_pages: totalPages
-        }
+        zone_breakdown: zoneBreakdown
       };
 
     } catch (error) {
@@ -707,13 +685,12 @@ export class FindingsRepository implements IFindingsRepository {
       // Get state level second choice data
       const stateLevelData = await this.getStateLevelSecondChoiceData();
       
-      // Get zone breakdown data with pagination
+      // Get zone breakdown data (no pagination)
       const zoneBreakdownData = await this.getZoneSecondChoiceData(filters);
 
       return {
         state_level: stateLevelData,
-        zone_breakdown: zoneBreakdownData.zone_breakdown,
-        zone_pagination: zoneBreakdownData.zone_pagination
+        zone_breakdown: zoneBreakdownData.zone_breakdown
       };
 
     } catch (error) {
@@ -833,26 +810,13 @@ export class FindingsRepository implements IFindingsRepository {
    */
   private async getZoneSecondChoiceData(filters: FindingsQueryParams): Promise<any> {
     try {
-      const { page = 1, per_page = 5 } = filters;
-      const offset = (page - 1) * per_page;
-
-      // Get zones from master_region table with pagination
+      // Get all zones from master_region table (no pagination)
       const zoneQuery = `
         SELECT DISTINCT mr.region_code, mr.region_name
         FROM master_region mr
         WHERE mr.region_code != 0
         ORDER BY mr.region_code
-        LIMIT ${per_page} OFFSET ${offset}
       `;
-
-      // Get total count for pagination
-      const countQuery = `
-        SELECT COUNT(DISTINCT mr.region_code) as total
-        FROM master_region mr
-        WHERE mr.region_code != 0
-      `;
-      const countResult = await executeAnalyticsQuery(countQuery) as any[];
-      const totalCount = countResult[0]?.total || 0;
 
       const zones = await executeAnalyticsQuery(zoneQuery) as any[];
 
@@ -967,16 +931,8 @@ export class FindingsRepository implements IFindingsRepository {
         }
       }
 
-      const totalPages = Math.ceil(totalCount / per_page);
-
       return {
-        zone_breakdown: zoneBreakdown,
-        zone_pagination: {
-          current_page: page,
-          per_page: per_page,
-          total_count: totalCount,
-          total_pages: totalPages
-        }
+        zone_breakdown: zoneBreakdown
       };
 
     } catch (error) {
