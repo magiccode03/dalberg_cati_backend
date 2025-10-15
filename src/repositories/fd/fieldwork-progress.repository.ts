@@ -291,6 +291,12 @@ export class FieldworkProgressRepository {
         district_code,
         district,
         sample_target,
+        interviews_attempted,
+        CASE 
+          WHEN sample_target > 0 THEN 
+            ROUND((interviews_attempted * 100) / sample_target, 0)
+          ELSE 0 
+        END as interviews_attempted_percentage,
         valid_underqc_achived,
         progress_completion_per,
         progress_status
@@ -310,6 +316,12 @@ export class FieldworkProgressRepository {
         district_code,
         district,
         sample_target,
+        interviews_attempted,
+        CASE 
+          WHEN sample_target > 0 THEN 
+            ROUND((interviews_attempted * 100) / sample_target, 0)
+          ELSE 0 
+        END as interviews_attempted_percentage,
         valid_underqc_achived,
         progress_completion_per,
         progress_status
@@ -329,6 +341,12 @@ export class FieldworkProgressRepository {
         md.district_code,
         md.district,
         md.sample_target,
+        md.interviews_attempted,
+        CASE 
+          WHEN md.sample_target > 0 THEN 
+            ROUND((md.interviews_attempted * 100) / md.sample_target, 0)
+          ELSE 0 
+        END as interviews_attempted_percentage,
         md.valid_underqc_achived,
         md.progress_completion_per,
         md.progress_status
@@ -392,6 +410,12 @@ export class FieldworkProgressRepository {
         region_code,
         region_name,
         sample_target,
+        interviews_attempted,
+        CASE 
+          WHEN sample_target > 0 THEN 
+            ROUND((interviews_attempted * 100) / sample_target, 0)
+          ELSE 0 
+        END as interviews_attempted_percentage,
         valid_underqc_achived,
         progress_completion_per,
         progress_status
@@ -411,6 +435,12 @@ export class FieldworkProgressRepository {
         region_code,
         region_name,
         sample_target,
+        interviews_attempted,
+        CASE 
+          WHEN sample_target > 0 THEN 
+            ROUND((interviews_attempted * 100) / sample_target, 0)
+          ELSE 0 
+        END as interviews_attempted_percentage,
         valid_underqc_achived,
         progress_completion_per,
         progress_status
