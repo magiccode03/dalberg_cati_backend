@@ -1156,6 +1156,12 @@ export class UpdateCatiSurveyCallingInterviewDto {
   @IsInt()
   qc_q8?: number;
 
+  @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt()
+  qc_q9?: number;
+
   // Call drop field
   @IsOptional()
   @TransformEmpty()
