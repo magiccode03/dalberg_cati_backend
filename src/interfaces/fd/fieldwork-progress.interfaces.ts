@@ -39,6 +39,23 @@ export interface IProgressCharts {
   zone_progress: IProgressStatus;
 }
 
+// Specific progress chart interfaces for each progress type
+export interface IACProgressCharts {
+  ac_progress: IProgressStatus;
+}
+
+export interface IPCProgressCharts {
+  pc_progress: IProgressStatus;
+}
+
+export interface IDistrictProgressCharts {
+  district_progress: IProgressStatus;
+}
+
+export interface IZoneProgressCharts {
+  zone_progress: IProgressStatus;
+}
+
 // Main dashboard response
 export interface IMainDashboardResponse {
   view_type: 'main_dashboard';
@@ -105,6 +122,7 @@ export interface IPCProgressResponse {
   progress_label: string;
   progress_sub_type_label: string;
   progress_bg_color_label: string;
+  progress_charts: IPCProgressCharts;
   data_provider: IPCProgressRecord[];
 }
 
@@ -129,6 +147,7 @@ export interface IDistrictProgressResponse {
   progress_label: string;
   progress_sub_type_label: string;
   progress_bg_color_label: string;
+  progress_charts: IDistrictProgressCharts;
   data_provider: IDistrictProgressRecord[];
 }
 
@@ -153,6 +172,7 @@ export interface IZoneProgressResponse {
   progress_label: string;
   progress_sub_type_label: string;
   progress_bg_color_label: string;
+  progress_charts: IZoneProgressCharts;
   data_provider: IZoneProgressRecord[];
 }
 
@@ -177,6 +197,7 @@ export interface IACProgressResponse {
   progress_label: string;
   progress_sub_type_label: string;
   progress_bg_color_label: string;
+  progress_charts: IACProgressCharts;
   data_provider: IACProgressRecord[];
 }
 
