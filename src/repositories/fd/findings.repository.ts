@@ -764,8 +764,8 @@ export class FindingsRepository implements IFindingsRepository {
             }
 
             stateLevelData.push({
-              first_choice: partyOption.label_short,
-              second_choice_breakdown: breakdown
+              upcoming: partyOption.label_short,
+              second_choice: breakdown
             });
           } else {
             // Return zero breakdown if no data
@@ -775,8 +775,8 @@ export class FindingsRepository implements IFindingsRepository {
             });
 
             stateLevelData.push({
-              first_choice: partyOption.label_short,
-              second_choice_breakdown: zeroBreakdown
+              upcoming: partyOption.label_short,
+              second_choice: zeroBreakdown
             });
           }
         } catch (error) {
@@ -788,8 +788,8 @@ export class FindingsRepository implements IFindingsRepository {
           });
 
           stateLevelData.push({
-            first_choice: partyOption.label_short,
-            second_choice_breakdown: zeroBreakdown
+            upcoming: partyOption.label_short,
+            second_choice: zeroBreakdown
           });
         }
       }
@@ -886,8 +886,8 @@ export class FindingsRepository implements IFindingsRepository {
                 }
 
                 zoneData.push({
-                  first_choice: partyOption.label_short,
-                  second_choice_breakdown: breakdown
+                  upcoming: partyOption.label_short,
+                  second_choice: breakdown
                 });
               } else {
                 // Return zero breakdown if no data
@@ -897,8 +897,8 @@ export class FindingsRepository implements IFindingsRepository {
                 });
 
                 zoneData.push({
-                  first_choice: partyOption.label_short,
-                  second_choice_breakdown: zeroBreakdown
+                  upcoming: partyOption.label_short,
+                  second_choice: zeroBreakdown
                 });
               }
             } catch (error) {
@@ -910,8 +910,8 @@ export class FindingsRepository implements IFindingsRepository {
               });
 
               zoneData.push({
-                first_choice: partyOption.label_short,
-                second_choice_breakdown: zeroBreakdown
+                upcoming: partyOption.label_short,
+                second_choice: zeroBreakdown
               });
             }
           }
