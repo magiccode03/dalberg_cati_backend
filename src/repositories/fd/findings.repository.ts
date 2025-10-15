@@ -145,7 +145,7 @@ export class FindingsRepository implements IFindingsRepository {
    */
   async getACData(filters: FindingsQueryParams): Promise<ACData[]> {
     try {
-      const { progress_type = 'ac', weight_type = 'nonweight', page = 1, per_page = 15 } = filters;
+      const { progress_type = 'ac', weight_type = 'nonweight' } = filters;
       
       let query = '';
       let countQuery = '';
@@ -164,7 +164,6 @@ export class FindingsRepository implements IFindingsRepository {
           WHERE ma.ac_code != 0
           GROUP BY ma.ac_code, ma.ac_name, ss.ac_sample
           ORDER BY ma.ac_code ASC
-          LIMIT ${per_page} OFFSET ${(page - 1) * per_page}
         `;
 
         countQuery = `
@@ -176,8 +175,8 @@ export class FindingsRepository implements IFindingsRepository {
         // Get PC data
         query = `
           SELECT 
-            mp.pc_code as ac_code,
-            mp.pc_name as ac_name,
+            mp.pc_code as pc_code,
+            mp.pc_name as pc_name,
             COUNT(CASE WHEN i.status IN (10, 30, 50, 40, 60, 70, 80) THEN 1 END) as sample_achieved,
             COALESCE(mp.sample_target, 1800) as sample_target
           FROM master_pc mp
@@ -185,7 +184,6 @@ export class FindingsRepository implements IFindingsRepository {
           WHERE mp.pc_code != 0
           GROUP BY mp.pc_code, mp.pc_name, mp.sample_target
           ORDER BY mp.pc_code ASC
-          LIMIT ${per_page} OFFSET ${(page - 1) * per_page}
         `;
 
         countQuery = `
@@ -197,8 +195,8 @@ export class FindingsRepository implements IFindingsRepository {
         // Get District data
         query = `
           SELECT 
-            md.district_code as ac_code,
-            md.district as ac_name,
+            md.district_code as district_code,
+            md.district as district,
             COUNT(CASE WHEN i.status IN (10, 30, 50, 40, 60, 70, 80) THEN 1 END) as sample_achieved,
             COALESCE(md.sample_target, 0) as sample_target
           FROM master_district md
@@ -206,7 +204,6 @@ export class FindingsRepository implements IFindingsRepository {
           WHERE md.district_code != 0
           GROUP BY md.district_code, md.district, md.sample_target
           ORDER BY md.district_code ASC
-          LIMIT ${per_page} OFFSET ${(page - 1) * per_page}
         `;
 
         countQuery = `
@@ -218,8 +215,8 @@ export class FindingsRepository implements IFindingsRepository {
         // Get Zone data
         query = `
           SELECT 
-            mr.region_code as ac_code,
-            mr.region_name as ac_name,
+            mr.region_code as region_code,
+            mr.region_name as region_name,
             COUNT(CASE WHEN i.status IN (10, 30, 50, 40, 60, 70, 80) THEN 1 END) as sample_achieved,
             COALESCE(mr.sample_target, 0) as sample_target
           FROM master_region mr
@@ -227,7 +224,6 @@ export class FindingsRepository implements IFindingsRepository {
           WHERE mr.region_code != 0
           GROUP BY mr.region_code, mr.region_name, mr.sample_target
           ORDER BY mr.region_code ASC
-          LIMIT ${per_page} OFFSET ${(page - 1) * per_page}
         `;
 
         countQuery = `
@@ -242,27 +238,62 @@ export class FindingsRepository implements IFindingsRepository {
       }
 
       const results = await executeAnalyticsQuery(query) as ACDBResult[];
-      const countResults = await executeAnalyticsQuery(countQuery) as any[];
 
       // Transform results to ACData format with real data
       const acData: ACData[] = [];
       
       for (const row of results) {
-        // Get 2020 AE data for this AC/PC
-        const data2020 = await this.getACVoteShareData(row.ac_code, 'q9', 'party_2020', progress_type);
+        // Get the appropriate code and name based on progress_type
+        let code: number;
+        let name: string;
         
-        // Get 2025 preference data for this AC/PC
-        const data2025 = await this.getACVoteShareData(row.ac_code, 'q6', 'state_level_party', progress_type);
+        if (progress_type === 'pc') {
+          code = row.pc_code;
+          name = row.pc_name;
+        } else if (progress_type === 'district') {
+          code = row.district_code;
+          name = row.district;
+        } else if (progress_type === 'zone') {
+          code = row.region_code;
+          name = row.region_name;
+        } else {
+          // AC type
+          code = row.ac_code;
+          name = row.ac_name;
+        }
         
-        acData.push({
-          ac_code: row.ac_code,
-          ac_name: row.ac_name,
+        // Get 2020 AE data for this AC/PC/District/Zone
+        const data2020 = await this.getACVoteShareData(code, 'q5', 'party_2020', progress_type);
+        
+        // Get 2025 preference data for this AC/PC/District/Zone
+        const data2025 = await this.getACVoteShareData(code, 'q8', 'state_level_party', progress_type);
+        
+        // Create response object with appropriate field names based on progress_type
+        const responseData: any = {
           sample: `${row.sample_achieved}/${row.sample_target}`,
           years: {
             '2020_ae': data2020,
             '2025_preference': data2025
           }
-        });
+        };
+
+        // Add the correct code and name fields based on progress_type
+        if (progress_type === 'pc') {
+          responseData.pc_code = code;
+          responseData.pc_name = name;
+        } else if (progress_type === 'district') {
+          responseData.district_code = code;
+          responseData.district = name;
+        } else if (progress_type === 'zone') {
+          responseData.region_code = code;
+          responseData.region_name = name;
+        } else {
+          // AC type
+          responseData.ac_code = code;
+          responseData.ac_name = name;
+        }
+
+        acData.push(responseData);
       }
 
       return acData;
@@ -278,7 +309,7 @@ export class FindingsRepository implements IFindingsRepository {
    */
   async getDemographicBreakdown(filters: FindingsQueryParams): Promise<any> {
     try {
-      const { weight_type = 'nonweight', question_id = 'q6', chart_id = 'state_level_party' } = filters;
+      const { weight_type = 'nonweight', question_id = 'q8', chart_id = 'state_level_party' } = filters;
       
       const chartConfig = DEFAULT_CHART_CONFIGS[chart_id];
       if (!chartConfig) {
@@ -351,31 +382,25 @@ export class FindingsRepository implements IFindingsRepository {
     try {
       // Get party options from party_2020 configuration (rows) and state_level_party (columns)
       const party2020Options = [
-        { code: '3', label_short: 'BJP' },
-        { code: '4', label_short: 'JDU' },
-        { code: '17', label_short: 'HAMS' },
-        { code: '10', label_short: 'VSIP' },
-        { code: '6', label_short: 'LJP(RV)' },
-        { code: '2', label_short: 'INC' },
-        { code: '1', label_short: 'RJD' },
-        { code: '5', label_short: 'CPI(M)' },
-        { code: '19', label_short: 'JSP' },
-        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
-        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+        { code: '1', label_short: 'AITC' },
+        { code: '2', label_short: 'BJP' },
+        { code: '3', label_short: 'INC' },
+        { code: '4', label_short: 'Left Front' },
+        { code: '12', label_short: 'Independent' },
+        { code: '15', label_short: 'AJSU' },
+        { code: '44', label_short: 'Others' },
+        { code: '55,66,77,88,99', label_short: 'NOTA' }
       ];
 
       const partyOptions = [
-        { code: '3', label_short: 'BJP' },
-        { code: '4', label_short: 'JDU' },
-        { code: '17', label_short: 'HAMS' },
-        { code: '10', label_short: 'VSIP' },
-        { code: '6', label_short: 'LJP(RV)' },
-        { code: '2', label_short: 'INC' },
-        { code: '1', label_short: 'RJD' },
-        { code: '5', label_short: 'CPI(M)' },
-        { code: '19', label_short: 'JSP' },
-        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
-        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+        { code: '1', label_short: 'AITC' },
+        { code: '2', label_short: 'BJP' },
+        { code: '3', label_short: 'INC' },
+        { code: '4', label_short: 'Left Front' },
+        { code: '12', label_short: 'Independent' },
+        { code: '15', label_short: 'AJSU' },
+        { code: '44', label_short: 'Others' },
+        { code: '55,66,77,88,99', label_short: 'NOTA' }
       ];
 
       const stateLevelData = [];
@@ -385,7 +410,7 @@ export class FindingsRepository implements IFindingsRepository {
           // Build dynamic query like PHP: count(CASE WHEN q6 IN (party_code) THEN 1 END) as o0, o1, etc.
           let selectClause = '';
           partyOptions.forEach((_, index) => {
-            selectClause += `count(CASE WHEN \`instance\`.\`q6\` IN (${partyOptions[index].code}) THEN 1 END) as o${index},`;
+            selectClause += `count(CASE WHEN \`instance\`.\`q8\` IN (${partyOptions[index].code}) THEN 1 END) as o${index},`;
           });
           selectClause += ' count(1) as server_id, count(1) as total_sample';
 
@@ -394,7 +419,7 @@ export class FindingsRepository implements IFindingsRepository {
             FROM \`instance\` 
             LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
             WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
-              AND \`q9\` IN (${party2020Option.code})
+              AND \`q5\` IN (${party2020Option.code})
           `;
 
           const result = await executeAnalyticsQuery(query) as any[];
@@ -408,8 +433,8 @@ export class FindingsRepository implements IFindingsRepository {
               const count = data[`o${index}`] || 0;
               let percentage = (count / data.server_id) * 100;
               
-              // Special logic for NWR: 100 - running_total (like PHP)
-              if (partyOption.label_short === 'NWR') {
+              // Special logic for NOTA: 100 - running_total (like PHP)
+              if (partyOption.label_short === 'NOTA') {
                 percentage = 100 - runningTotal;
               }
               
@@ -423,7 +448,7 @@ export class FindingsRepository implements IFindingsRepository {
               FROM \`instance\` 
               LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
               WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
-                AND \`q9\` IN (${party2020Option.code})
+                AND \`q5\` IN (${party2020Option.code})
             `;
 
             const voteShareResult = await executeAnalyticsQuery(voteShareQuery) as any[];
@@ -516,31 +541,25 @@ export class FindingsRepository implements IFindingsRepository {
 
       // Get party options from party_2020 configuration (rows) and state_level_party (columns)
       const party2020Options = [
-        { code: '3', label_short: 'BJP' },
-        { code: '4', label_short: 'JDU' },
-        { code: '17', label_short: 'HAMS' },
-        { code: '10', label_short: 'VSIP' },
-        { code: '6', label_short: 'LJP(RV)' },
-        { code: '2', label_short: 'INC' },
-        { code: '1', label_short: 'RJD' },
-        { code: '5', label_short: 'CPI(M)' },
-        { code: '19', label_short: 'JSP' },
-        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
-        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+        { code: '1', label_short: 'AITC' },
+        { code: '2', label_short: 'BJP' },
+        { code: '3', label_short: 'INC' },
+        { code: '4', label_short: 'Left Front' },
+        { code: '12', label_short: 'Independent' },
+        { code: '15', label_short: 'AJSU' },
+        { code: '44', label_short: 'Others' },
+        { code: '55,66,77,88,99', label_short: 'NOTA' }
       ];
 
       const partyOptions = [
-        { code: '3', label_short: 'BJP' },
-        { code: '4', label_short: 'JDU' },
-        { code: '17', label_short: 'HAMS' },
-        { code: '10', label_short: 'VSIP' },
-        { code: '6', label_short: 'LJP(RV)' },
-        { code: '2', label_short: 'INC' },
-        { code: '1', label_short: 'RJD' },
-        { code: '5', label_short: 'CPI(M)' },
-        { code: '19', label_short: 'JSP' },
-        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
-        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+        { code: '1', label_short: 'AITC' },
+        { code: '2', label_short: 'BJP' },
+        { code: '3', label_short: 'INC' },
+        { code: '4', label_short: 'Left Front' },
+        { code: '12', label_short: 'Independent' },
+        { code: '15', label_short: 'AJSU' },
+        { code: '44', label_short: 'Others' },
+        { code: '55,66,77,88,99', label_short: 'NOTA' }
       ];
 
       const zoneBreakdown = [];
@@ -554,7 +573,7 @@ export class FindingsRepository implements IFindingsRepository {
               // Build dynamic query like PHP with region_code filter
               let selectClause = '';
               partyOptions.forEach((_, index) => {
-                selectClause += `count(CASE WHEN \`instance\`.\`q6\` IN (${partyOptions[index].code}) THEN 1 END) as o${index},`;
+                selectClause += `count(CASE WHEN \`instance\`.\`q8\` IN (${partyOptions[index].code}) THEN 1 END) as o${index},`;
               });
               selectClause += ' count(1) as server_id, count(1) as total_sample';
 
@@ -563,7 +582,7 @@ export class FindingsRepository implements IFindingsRepository {
                 FROM \`instance\` 
                 LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
                 WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
-                  AND \`q9\` IN (${party2020Option.code})
+                  AND \`q5\` IN (${party2020Option.code})
                   AND region_code = ${zone.region_code}
               `;
 
@@ -593,7 +612,7 @@ export class FindingsRepository implements IFindingsRepository {
                   FROM \`instance\` 
                   LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
                   WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
-                    AND \`q9\` IN (${party2020Option.code})
+                    AND \`q5\` IN (${party2020Option.code})
                     AND region_code = ${zone.region_code}
                 `;
 
@@ -710,17 +729,14 @@ export class FindingsRepository implements IFindingsRepository {
     try {
       // Get party options from state_level_party configuration
       const partyOptions = [
-        { code: '3', label_short: 'BJP' },
-        { code: '4', label_short: 'JDU' },
-        { code: '17', label_short: 'HAMS' },
-        { code: '10', label_short: 'VSIP' },
-        { code: '6', label_short: 'LJP(RV)' },
-        { code: '2', label_short: 'INC' },
-        { code: '1', label_short: 'RJD' },
-        { code: '5', label_short: 'CPI(M)' },
-        { code: '19', label_short: 'JSP' },
-        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
-        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+        { code: '1', label_short: 'AITC' },
+        { code: '2', label_short: 'BJP' },
+        { code: '3', label_short: 'INC' },
+        { code: '4', label_short: 'Left Front' },
+        { code: '12', label_short: 'Independent' },
+        { code: '15', label_short: 'AJSU' },
+        { code: '44', label_short: 'Others' },
+        { code: '55,66,77,88,99', label_short: 'NOTA' }
       ];
 
       const stateLevelData = [];
@@ -733,7 +749,7 @@ export class FindingsRepository implements IFindingsRepository {
             FROM \`instance\` 
             LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
             WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
-              AND \`q6\` IN (${partyOption.code})
+              AND \`q8\` IN (${partyOption.code})
           `;
 
           const totalResult = await executeAnalyticsQuery(totalQuery) as any[];
@@ -752,8 +768,8 @@ export class FindingsRepository implements IFindingsRepository {
                 FROM \`instance\` 
                 LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
                 WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
-                  AND \`q6\` IN (${partyOption.code})
-                  AND \`q8\` IN (${secondParty.code})
+                  AND \`q8\` IN (${partyOption.code})
+                  AND \`q9\` IN (${secondParty.code})
               `;
 
               const secondResult = await executeAnalyticsQuery(secondChoiceQuery) as any[];
@@ -761,8 +777,8 @@ export class FindingsRepository implements IFindingsRepository {
               
               let percentage = (count / totalCount) * 100;
               
-              // Special logic for NWR: 100 - running_total (like PHP)
-              if (secondParty.label_short === 'NWR') {
+              // Special logic for NOTA: 100 - running_total (like PHP)
+              if (secondParty.label_short === 'NOTA') {
                 percentage = 100 - runningTotal;
               }
               
@@ -842,17 +858,14 @@ export class FindingsRepository implements IFindingsRepository {
 
       // Get party options from state_level_party configuration
       const partyOptions = [
-        { code: '3', label_short: 'BJP' },
-        { code: '4', label_short: 'JDU' },
-        { code: '17', label_short: 'HAMS' },
-        { code: '10', label_short: 'VSIP' },
-        { code: '6', label_short: 'LJP(RV)' },
-        { code: '2', label_short: 'INC' },
-        { code: '1', label_short: 'RJD' },
-        { code: '5', label_short: 'CPI(M)' },
-        { code: '19', label_short: 'JSP' },
-        { code: '7,8,9,11,12,13,14,15,16,18,99', label_short: 'Others' },
-        { code: '66,67,77,88,55,56,78', label_short: 'NWR' }
+        { code: '1', label_short: 'AITC' },
+        { code: '2', label_short: 'BJP' },
+        { code: '3', label_short: 'INC' },
+        { code: '4', label_short: 'Left Front' },
+        { code: '12', label_short: 'Independent' },
+        { code: '15', label_short: 'AJSU' },
+        { code: '44', label_short: 'Others' },
+        { code: '55,66,77,88,99', label_short: 'NOTA' }
       ];
 
       const zoneBreakdown = [];
@@ -869,7 +882,7 @@ export class FindingsRepository implements IFindingsRepository {
                 FROM \`instance\` 
                 LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
                 WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
-                  AND \`q6\` IN (${partyOption.code})
+                  AND \`q8\` IN (${partyOption.code})
                   AND region_code = ${zone.region_code}
               `;
 
@@ -889,8 +902,8 @@ export class FindingsRepository implements IFindingsRepository {
                     FROM \`instance\` 
                     LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
                     WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
-                      AND \`q6\` IN (${partyOption.code})
-                      AND \`q8\` IN (${secondParty.code})
+                      AND \`q8\` IN (${partyOption.code})
+                      AND \`q9\` IN (${secondParty.code})
                       AND region_code = ${zone.region_code}
                   `;
 
@@ -977,36 +990,18 @@ export class FindingsRepository implements IFindingsRepository {
    */
   private getPartyName(code: number): string {
     const partyNames: { [key: number]: string } = {
-      1: 'RJD',
-      2: 'INC', 
-      3: 'BJP',
-      4: 'JDU',
-      5: 'CPI(M)',
-      6: 'LJP(RV)',
-      7: 'Others',
-      8: 'Others',
-      9: 'Others',
-      10: 'VSIP',
-      11: 'Others',
-      12: 'Others',
-      13: 'Others',
-      14: 'Others',
-      15: 'Others',
-      16: 'Others',
-      17: 'HAMS',
-      18: 'Others',
-      19: 'JSP',
-      20: 'Others',
-      44: 'NOTA/NWR',
-      55: 'NOTA/NWR',
-      56: 'NOTA/NWR',
-      66: 'NOTA/NWR',
-      67: 'NOTA/NWR',
-      68: 'NOTA/NWR',
-      77: 'NOTA/NWR',
-      78: 'NOTA/NWR',
-      88: 'NOTA/NWR',
-      99: 'Others'
+      1: 'AITC',
+      2: 'BJP', 
+      3: 'INC',
+      4: 'Left Front',
+      12: 'Independent',
+      15: 'AJSU',
+      44: 'Others',
+      55: 'NOTA',
+      66: 'NOTA',
+      77: 'NOTA',
+      88: 'NOTA',
+      99: 'NOTA'
     };
     return partyNames[code] || 'Others';
   }

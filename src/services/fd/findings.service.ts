@@ -107,11 +107,14 @@ export class FindingsService implements IFindingsService {
     try {
       const { progress_type } = filters;
 
+      // Get total interviews count dynamically
+      const totalInterviews = await this.getTotalInterviews();
+
       const response: FindingsResponse = {
         page_info: {
           page_name: 'vote-share-estimates',
           page_title: this.getPageTitle('vote-share-estimates', progress_type),
-          total_interviews: 50025,
+          total_interviews: totalInterviews,
           progress_type: progress_type || undefined
         }
       };
@@ -121,22 +124,14 @@ export class FindingsService implements IFindingsService {
         const acData = await this.findingsRepository.getACData(filters);
         response.ac_data = acData;
 
-        // Add pagination if needed
-        if (acData.length > 0) {
-          response.pagination = {
-            current_page: filters.page || 1,
-            per_page: filters.per_page || 15,
-            total_count: acData.length, // This should be the actual total count
-            total_pages: Math.ceil(acData.length / (filters.per_page || 15))
-          };
-        }
+        // No pagination for progress_type queries
       } else {
         // Get state level data with charts and demographic breakdown
         const charts: { [key: string]: ChartData } = {};
 
         // Get 2025 preference data
         const preference2025 = await this.findingsRepository.getChartData({
-          question_id: 'q6',
+          question_id: 'q8',
           chart_id: 'state_level_party',
           weight_type: 'nonweight'
         });
@@ -144,7 +139,7 @@ export class FindingsService implements IFindingsService {
 
         // Get 2020 AE data
         const ae2020 = await this.findingsRepository.getChartData({
-          question_id: 'q9',
+          question_id: 'q5',
           chart_id: 'party_2020',
           weight_type: 'nonweight'
         });
@@ -172,11 +167,14 @@ export class FindingsService implements IFindingsService {
     try {
       const gainAndLossesData = await this.findingsRepository.getGainAndLossesData(filters);
       
+      // Get total interviews count dynamically
+      const totalInterviews = await this.getTotalInterviews();
+      
       const response: FindingsResponse = {
         page_info: {
           page_name: 'gain-and-losses',
           page_title: 'Gain and Losses',
-          total_interviews: 50025, // This should be calculated from database
+          total_interviews: totalInterviews,
           progress_type: undefined
         },
         state_level: gainAndLossesData.state_level,
@@ -199,11 +197,14 @@ export class FindingsService implements IFindingsService {
     try {
       const secondChoiceData = await this.findingsRepository.getSecondChoiceData(filters);
       
+      // Get total interviews count dynamically
+      const totalInterviews = await this.getTotalInterviews();
+      
       const response: FindingsResponse = {
         page_info: {
           page_name: 'second-choice',
           page_title: 'Second Choice',
-          total_interviews: 50025,
+          total_interviews: totalInterviews,
           progress_type: undefined
         },
         state_level: secondChoiceData.state_level,
@@ -226,11 +227,14 @@ export class FindingsService implements IFindingsService {
     try {
       const approvalRatingsData = await this.findingsRepository.getApprovalRatingsData(filters);
       
+      // Get total interviews count dynamically
+      const totalInterviews = await this.getTotalInterviews();
+      
       const response: FindingsResponse = {
         page_info: {
           page_name: 'approval-ratings',
           page_title: 'Approval Ratings',
-          total_interviews: 50025,
+          total_interviews: totalInterviews,
           progress_type: undefined
         },
         charts: approvalRatingsData.charts,
@@ -252,11 +256,14 @@ export class FindingsService implements IFindingsService {
     try {
       const wisdomOfCrowdsData = await this.findingsRepository.getWisdomOfCrowdsData(filters);
       
+      // Get total interviews count dynamically
+      const totalInterviews = await this.getTotalInterviews();
+      
       const response: FindingsResponse = {
         page_info: {
           page_name: 'wisdom-of-crowds',
           page_title: 'Wisdom of Crowds',
-          total_interviews: 50025,
+          total_interviews: totalInterviews,
           progress_type: undefined
         },
         charts: wisdomOfCrowdsData.charts
