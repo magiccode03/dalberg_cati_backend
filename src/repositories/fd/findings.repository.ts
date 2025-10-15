@@ -272,8 +272,8 @@ export class FindingsRepository implements IFindingsRepository {
         const responseData: any = {
           sample: `${row.sample_achieved}/${row.sample_target}`,
           years: {
-            '2020_ae': data2020,
-            '2025_preference': data2025
+            '2021_ae': data2020,
+            'upcoming': data2025
           }
         };
 
@@ -466,9 +466,9 @@ export class FindingsRepository implements IFindingsRepository {
             const voteSharePercentage = (voteShareCount / totalSample) * 100;
 
             stateLevelData.push({
-              '2020_party': party2020Option.label_short,
-              '2020_vote_share': parseFloat(voteSharePercentage.toFixed(1)),
-              '2025_preference': breakdown
+              '2021_party': party2020Option.label_short,
+              '2021_vote_share': parseFloat(voteSharePercentage.toFixed(1)),
+              'upcoming': breakdown
             });
           } else {
             // Return zero breakdown if no data
@@ -478,9 +478,9 @@ export class FindingsRepository implements IFindingsRepository {
             });
 
             stateLevelData.push({
-              '2020_party': party2020Option.label_short,
-              '2020_vote_share': 0.0,
-              '2025_preference': zeroBreakdown
+              '2021_party': party2020Option.label_short,
+              '2021_vote_share': 0.0,
+              'upcoming': zeroBreakdown
             });
           }
         } catch (error) {
@@ -492,9 +492,9 @@ export class FindingsRepository implements IFindingsRepository {
           });
 
           stateLevelData.push({
-            '2020_party': party2020Option.label_short,
-            '2020_vote_share': 0.0,
-            '2025_preference': zeroBreakdown
+            '2021_party': party2020Option.label_short,
+            '2021_vote_share': 0.0,
+            'upcoming': zeroBreakdown
           });
         }
       }
@@ -619,9 +619,9 @@ export class FindingsRepository implements IFindingsRepository {
                 const voteSharePercentage = (voteShareCount / totalSample) * 100;
 
                 zoneData.push({
-                  '2020_party': party2020Option.label_short,
-                  '2020_vote_share': parseFloat(voteSharePercentage.toFixed(1)),
-                  '2025_preference': breakdown
+                  '2021_party': party2020Option.label_short,
+                  '2021_vote_share': parseFloat(voteSharePercentage.toFixed(1)),
+                  'upcoming': breakdown
                 });
               } else {
                 // Return zero breakdown if no data
@@ -631,9 +631,9 @@ export class FindingsRepository implements IFindingsRepository {
                 });
 
                 zoneData.push({
-                  '2020_party': party2020Option.label_short,
-                  '2020_vote_share': 0.0,
-                  '2025_preference': zeroBreakdown
+                  '2021_party': party2020Option.label_short,
+                  '2021_vote_share': 0.0,
+                  'upcoming': zeroBreakdown
                 });
               }
             } catch (error) {
@@ -645,9 +645,9 @@ export class FindingsRepository implements IFindingsRepository {
               });
 
               zoneData.push({
-                '2020_party': party2020Option.label_short,
-                '2020_vote_share': 0.0,
-                '2025_preference': zeroBreakdown
+                '2021_party': party2020Option.label_short,
+                '2021_vote_share': 0.0,
+                'upcoming': zeroBreakdown
               });
             }
           }
