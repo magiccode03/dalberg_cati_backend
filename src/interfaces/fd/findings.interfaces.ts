@@ -310,7 +310,7 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
   },
   'wisdom_of_crowds': {
     chart_type: 'pie',
-    question_id: 'q21',
+    question_id: 'q19',
     options: [
       { label_short: 'AITC', label: 'AITC (Trinamool Congress)', code: '1', text_color: 'white', color: '#00b0f0' },
       { label_short: 'BJP', label: 'BJP', code: '2', text_color: 'black', color: '#e97132' },

@@ -1110,7 +1110,7 @@ export class FindingsRepository implements IFindingsRepository {
 
       // Get wisdom of crowds data
       const wisdomData = await this.getChartData({
-        question_id: 'q21',
+        question_id: 'q19',
         chart_id: 'wisdom_of_crowds',
         weight_type
       });
