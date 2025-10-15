@@ -202,6 +202,12 @@ export class FieldworkProgressRepository {
         pc_code,
         pc_name,
         sample_target,
+        interviews_attempted,
+        CASE 
+          WHEN sample_target > 0 THEN 
+            ROUND((interviews_attempted * 100) / sample_target, 0)
+          ELSE 0 
+        END as interviews_attempted_percentage,
         valid_underqc_achived,
         progress_completion_per,
         progress_status
@@ -221,6 +227,12 @@ export class FieldworkProgressRepository {
         pc_code,
         pc_name,
         sample_target,
+        interviews_attempted,
+        CASE 
+          WHEN sample_target > 0 THEN 
+            ROUND((interviews_attempted * 100) / sample_target, 0)
+          ELSE 0 
+        END as interviews_attempted_percentage,
         valid_underqc_achived,
         progress_completion_per,
         progress_status

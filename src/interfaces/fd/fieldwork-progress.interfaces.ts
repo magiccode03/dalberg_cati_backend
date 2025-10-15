@@ -81,6 +81,8 @@ export interface IPCProgressRecord {
   pc_code: number;
   pc_name: string;
   sample_target: number;
+  interviews_attempted: number;
+  interviews_attempted_percentage: number;
   valid_underqc_achived: number;
   progress_completion_per: number;
   progress_status: number;
