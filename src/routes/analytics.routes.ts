@@ -6394,7 +6394,7 @@ router.get(
 );
 
 // Fieldwork Progress Routes
-router.use('/fieldwork-progress', fieldworkProgressRoutes);
+router.use('/fd/fieldwork-progress', fieldworkProgressRoutes);
 
 // Basic Demographics Routes
 router.use('/demographics', basicDemographicsRoutes);
