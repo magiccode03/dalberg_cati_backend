@@ -273,7 +273,7 @@ export class FindingsRepository implements IFindingsRepository {
           sample: `${row.sample_achieved}/${row.sample_target}`,
           years: {
             '2021_ae': data2020,
-            'upcoming': data2025
+            '2025_preference': data2025
           }
         };
 
