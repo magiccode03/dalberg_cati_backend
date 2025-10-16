@@ -21,6 +21,7 @@ export interface RejectionReportQueryParams {
   // Search filters
   server_id?: number;
   mobile_no?: string;
+  status?: number; // Filter by status (20=rejected, 10=completed)
   
   // Pagination
   page?: number;
@@ -58,6 +59,15 @@ export interface RejectionInterviewRecord {
   qc_id?: string;
   audio_qc_complete_date?: string;
   audio_qc_status?: number;
+  qc_audio_status?: number;
+  qc_q2?: number;
+  qc_q3?: number;
+  qc_q4?: number;
+  qc_q5?: number;
+  qc_q6?: number;
+  qc_q7?: number;
+  qc_q8?: number;
+  qc_q9?: number;
   // outcome_color?: string; // Column doesn't exist in MySQL
   // qc_scenario_color?: string; // Column doesn't exist in MySQL
   qc_outcome?: string;
@@ -235,6 +245,15 @@ export interface RejectionDBResult {
   qc_id?: string;
   audio_qc_complete_date?: string;
   audio_qc_status?: number;
+  qc_audio_status?: number;
+  qc_q2?: number;
+  qc_q3?: number;
+  qc_q4?: number;
+  qc_q5?: number;
+  qc_q6?: number;
+  qc_q7?: number;
+  qc_q8?: number;
+  qc_q9?: number;
   // outcome_color?: string; // Column doesn't exist in MySQL
   // qc_scenario_color?: string; // Column doesn't exist in MySQL
   agency_id?: number;

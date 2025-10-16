@@ -36,10 +36,11 @@ export class RejectionReportService {
       const result = await this.repository.getRejectionReport(normalizedParams, agencyId, isPpmUser);
       
       // Add message based on results
+      const statusType = normalizedParams.status === 10 ? 'completed' : 'rejected';
       if (result.interviews.length === 0) {
-        result.message = 'No rejected interviews found matching the specified criteria';
+        result.message = `No ${statusType} interviews found matching the specified criteria`;
       } else {
-        result.message = `Found ${result.interviews.length} rejected interviews`;
+        result.message = `Found ${result.interviews.length} ${statusType} interviews`;
       }
       
       logger.info('RejectionReportService: Successfully retrieved rejection report', { 
@@ -65,6 +66,11 @@ export class RejectionReportService {
     // Set default values
     normalized.report_days = normalized.report_days || 'all';
     normalized.report_level = normalized.report_level || '0'; // Default to '0' (all levels)
+    
+    // Validate status filter
+    if (normalized.status !== undefined && ![10, 20].includes(normalized.status)) {
+      throw new Error('Status filter must be either 10 (completed) or 20 (rejected)');
+    }
     
     // Validate custom date range
     if (normalized.report_days === 'custom') {
@@ -164,7 +170,16 @@ export class RejectionReportService {
         'Audio QC Rejection Level': interview.audio_qc_rejection_level || '',
         'QC ID': interview.qc_id || '',
         'Audio QC Complete Date': interview.audio_qc_complete_date || '',
-        'Audio QC Status': interview.audio_qc_status || ''
+        'Audio QC Status': interview.audio_qc_status || '',
+        'QC Audio Status': interview.qc_audio_status || '',
+        'QC Q2': interview.qc_q2 || '',
+        'QC Q3': interview.qc_q3 || '',
+        'QC Q4': interview.qc_q4 || '',
+        'QC Q5': interview.qc_q5 || '',
+        'QC Q6': interview.qc_q6 || '',
+        'QC Q7': interview.qc_q7 || '',
+        'QC Q8': interview.qc_q8 || '',
+        'QC Q9': interview.qc_q9 || ''
       }));
       
       const filename = `Fail_Report-${new Date().toISOString().slice(0, 19).replace(/[:-]/g, '')}.${format}`;
