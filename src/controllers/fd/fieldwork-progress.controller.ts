@@ -22,7 +22,7 @@ export class FieldworkProgressController {
 
   /**
    * @swagger
-   * /api/fieldwork-progress:
+   * /api/fd/fieldwork-progress:
    *   get:
    *     summary: Get fieldwork progress data
    *     description: |
@@ -42,13 +42,13 @@ export class FieldworkProgressController {
    *       - 4: All
    *       
    *       **Usage Examples:**
-   *       - Main Dashboard: `GET /api/fieldwork-progress`
-   *       - PC Progress: `GET /api/fieldwork-progress?progress_type=1&progress_sub_type=4`
-   *       - PC Drill-down: `GET /api/fieldwork-progress?progress_type=1&progress_sub_type=4&progress_sub_type_code=123`
-   *       - District Progress: `GET /api/fieldwork-progress?progress_type=2&progress_sub_type=2`
-   *       - Zone Progress: `GET /api/fieldwork-progress?progress_type=3&progress_sub_type=1`
-   *       - AC Progress: `GET /api/fieldwork-progress?progress_type=4&progress_sub_type=4`
-   *       - AC Drill-down: `GET /api/fieldwork-progress?progress_type=4&progress_sub_type=4&progress_sub_type_code=101`
+   *       - Main Dashboard: `GET /api/fd/fieldwork-progress`
+   *       - PC Progress: `GET /api/fd/fieldwork-progress?progress_type=1&progress_sub_type=4`
+   *       - PC Drill-down: `GET /api/fd/fieldwork-progress?progress_type=1&progress_sub_type=4&progress_sub_type_code=123`
+   *       - District Progress: `GET /api/fd/fieldwork-progress?progress_type=2&progress_sub_type=2`
+   *       - Zone Progress: `GET /api/fd/fieldwork-progress?progress_type=3&progress_sub_type=1`
+   *       - AC Progress: `GET /api/fd/fieldwork-progress?progress_type=4&progress_sub_type=4`
+   *       - AC Drill-down: `GET /api/fd/fieldwork-progress?progress_type=4&progress_sub_type=4&progress_sub_type_code=101`
    *     tags:
    *       - Fieldwork Progress
    *     security:
@@ -299,7 +299,7 @@ export class FieldworkProgressController {
 
   /**
    * @swagger
-   * /api/fieldwork-progress/daily:
+   * /api/fd/fieldwork-progress/daily:
    *   get:
    *     summary: Get daily progress data for line chart
    *     description: Get daily interview progress data for visualization in line charts

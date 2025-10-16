@@ -188,6 +188,7 @@ export interface IDemographicCharts {
     obc_achievement: number;
     sc_achievement: number;
     st_achievement: number;
+    general_obc_achievement: number;
   };
   age_coverage: {
     age_18_24: number;
