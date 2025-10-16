@@ -1,12 +1,28 @@
 /**
+ * Assigned AC details with QC statistics
+ */
+export interface IAssignedAc {
+  ac_code: number;
+  ac_name: string;
+  audio_qc_total: number;
+  audio_qc_completed: number;
+  audio_qc_pass: number;
+  audio_qc_fail: number;
+  audio_qc_pending: number;
+}
+
+/**
  * QC User Wise Data item interface
  */
 export interface IQcUserWiseDataItem {
   caller_name: string;
   qc_id: number;
+  audio_qc_total: number;
   audio_qc_completed: number;
   audio_qc_pass: number;
   audio_qc_fail: number;
+  audio_qc_pending: number;
+  assigned_ac: IAssignedAc[];
 }
 
 /**

@@ -25,8 +25,9 @@ export interface IClickToCallPhoneRequest {
  * Sarv Click-to-Call API Response Interface
  */
 export interface ISarvClickToCallResponse {
+  callId?: string;
   status: 'success' | 'error';
-  message: string;
+  message?: string;
   code?: number;
   data?: any;
 }
