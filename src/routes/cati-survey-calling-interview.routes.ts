@@ -48,6 +48,10 @@ const catiSurveyCallingInterviewController = new CatiSurveyCallingInterviewContr
  *         ac_zone_name: { type: string, nullable: true, description: "Zone Name (from JOIN)" }
  *         ac_mla_name: { type: string, nullable: true, description: "MLA Name (from JOIN)" }
  *         ac_electorate: { type: integer, nullable: true, description: "Electorate (from JOIN)" }
+ *         audio_file: { type: string, nullable: true, description: "Audio file path from call_reports" }
+ *         ivr_duration: { type: integer, nullable: true, description: "IVR duration in seconds from call_reports" }
+ *         talk_duration: { type: integer, nullable: true, description: "Talk duration in seconds from call_reports" }
+ *         audio_url: { type: string, nullable: true, description: "Generated audio URL for playback" }
  *       required:
  *         - id
  *         - track
@@ -756,7 +760,7 @@ router.get('/call-details',
  * /api/cati/interviews/{id}:
  *   get:
  *     summary: Get interview by ID
- *     description: Retrieve a specific interview by its ID with AC details
+ *     description: Retrieve a specific interview by its ID with AC details and audio information
  *     tags: [CATI Survey Calling Interview]
  *     security:
  *       - bearerAuth: []
