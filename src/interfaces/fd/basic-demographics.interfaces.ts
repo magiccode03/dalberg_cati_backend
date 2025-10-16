@@ -84,6 +84,7 @@ export interface IDemographicData {
   obc_difference: number;
   sc_difference: number;
   st_difference: number;
+  general_obc_achievement: number; // Combined G+O+E achievement
   general_obc_difference: number; // Combined G+O+E
 }
 
@@ -199,6 +200,10 @@ export interface IDemographicCharts {
     age_25_34_achievement: number;
     age_35_50_achievement: number;
     age_50_above_achievement: number;
+    age_18_24_difference: number;
+    age_25_34_difference: number;
+    age_35_50_difference: number;
+    age_50_above_difference: number;
   };
   religion_coverage: {
     hindu: number;

@@ -99,6 +99,10 @@ export class BasicDemographicsRepository {
         AVG(age_25_34_achievement) as age_25_34_achievement,
         AVG(age_35_50_achievement) as age_35_50_achievement,
         AVG(age_50_above_achievement) as age_50_above_achievement,
+        AVG(age_18_24_difference) as age_18_24_difference,
+        AVG(age_25_34_difference) as age_25_34_difference,
+        AVG(age_35_50_difference) as age_35_50_difference,
+        AVG(age_50_above_difference) as age_50_above_difference,
         
         AVG(urban) as urban,
         AVG(rural) as rural,
@@ -149,14 +153,15 @@ export class BasicDemographicsRepository {
       }),
       social_category_coverage: this.roundObjectValues({
         general: data.general || 0,
-        obc: data.general_obc || 0, // Use general_obc column
+        obc: data.general_obc || 0, // Use general_obc column from database
         sc: data.sc || 0,
         st: data.st || 0,
-        general_achievement: 0, // Use general_obc_achievement instead
-        obc_achievement: 0, // Use general_obc_achievement instead
+        // Note: Database only has general_obc_achievement (combined), not separate general_achievement and obc_achievement
+        general_achievement: 0, // Set to 0 to avoid double counting in frontend
+        obc_achievement: 0, // Set to 0 to avoid double counting in frontend
         sc_achievement: data.sc_achievement || 0,
         st_achievement: data.st_achievement || 0,
-        general_obc_achievement: data.general_obc_achievement || 0
+        general_obc_achievement: data.general_obc_achievement || 0 // Combined General+OBC achievement
       }),
       age_coverage: this.roundObjectValues({
         age_18_24: data.age_18_24 || 0,
@@ -166,7 +171,11 @@ export class BasicDemographicsRepository {
         age_18_24_achievement: data.age_18_24_achievement || 0,
         age_25_34_achievement: data.age_25_34_achievement || 0,
         age_35_50_achievement: data.age_35_50_achievement || 0,
-        age_50_above_achievement: data.age_50_above_achievement || 0
+        age_50_above_achievement: data.age_50_above_achievement || 0,
+        age_18_24_difference: data.age_18_24_difference || 0,
+        age_25_34_difference: data.age_25_34_difference || 0,
+        age_35_50_difference: data.age_35_50_difference || 0,
+        age_50_above_difference: data.age_50_above_difference || 0
       }),
       religion_coverage: this.roundObjectValues({
         hindu: data.hindu || 0,
@@ -188,10 +197,10 @@ export class BasicDemographicsRepository {
    */
   async getNavigationTiles(): Promise<INavigationTiles> {
     const queries = [
-      `SELECT COUNT(*) as count FROM master_ac WHERE ac_code != 0 AND valid_underqc_achived > 0`,
-      `SELECT COUNT(*) as count FROM master_pc WHERE pc_code != 0 AND valid_underqc_achived > 0`,
-      `SELECT COUNT(*) as count FROM master_district WHERE district_code != 0 AND valid_underqc_achived > 0`,
-      `SELECT COUNT(*) as count FROM master_region WHERE region_code != 0 AND valid_underqc_achived > 0`
+      `SELECT COUNT(*) as count FROM master_ac WHERE ac_code != 0`,
+      `SELECT COUNT(*) as count FROM master_pc WHERE pc_code != 0`,
+      `SELECT COUNT(*) as count FROM master_district WHERE district_code != 0`,
+      `SELECT COUNT(*) as count FROM master_region WHERE region_code != 0`
     ];
     
     const results = await Promise.all(queries.map(query => executeAnalyticsQuery<any>(query, [])));
@@ -338,14 +347,15 @@ export class BasicDemographicsRepository {
         obc: row.general_obc,
         sc: row.sc,
         st: row.st,
-        general_achievement: 0, // Column doesn't exist in database
-        obc_achievement: 0, // Column doesn't exist in database
+        general_achievement: 0, // Set to 0 to avoid double counting in frontend
+        obc_achievement: 0, // Set to 0 to avoid double counting in frontend
         sc_achievement: row.sc_achievement,
         st_achievement: row.st_achievement,
         general_difference: 0, // Column doesn't exist in database
         obc_difference: 0, // Column doesn't exist in database
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
+        general_obc_achievement: row.general_obc_achievement || 0, // Combined G+O+E achievement
         general_obc_difference: row.general_obc_difference
       })
     }));
@@ -415,7 +425,7 @@ export class BasicDemographicsRepository {
         hindu, muslim, sikh, christian, religion_others, buddhist,
         hindu_achievement, muslim_achievement, religion_others_achievement,
         hindu_difference, muslim_difference, religion_others_difference,
-        general, general_obc, sc, st,
+        general, sc, st,
         general_obc_achievement, sc_achievement, st_achievement,
         general_obc_difference, sc_difference, st_difference
       FROM master_pc 
@@ -475,17 +485,18 @@ export class BasicDemographicsRepository {
         christian_difference: 0, // Column doesn't exist in database
         religion_others_difference: row.religion_others_difference,
         general: row.general,
-        obc: row.general_obc,
+        obc: 0, // general_obc column doesn't exist in master_pc table
         sc: row.sc,
         st: row.st,
-        general_achievement: 0, // Column doesn't exist in database
-        obc_achievement: 0, // Column doesn't exist in database
+        general_achievement: 0, // Set to 0 to avoid double counting in frontend
+        obc_achievement: 0, // Set to 0 to avoid double counting in frontend
         sc_achievement: row.sc_achievement,
         st_achievement: row.st_achievement,
         general_difference: 0, // Column doesn't exist in database
         obc_difference: 0, // Column doesn't exist in database
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
+        general_obc_achievement: row.general_obc_achievement || 0, // Combined G+O+E achievement
         general_obc_difference: row.general_obc_difference
       })
     }));
@@ -554,7 +565,7 @@ export class BasicDemographicsRepository {
         hindu, muslim, sikh, christian, religion_others, buddhist,
         hindu_achievement, muslim_achievement, religion_others_achievement,
         hindu_difference, muslim_difference, religion_others_difference,
-        general, general_obc, sc, st,
+        general, sc, st,
         general_obc_achievement, sc_achievement, st_achievement,
         general_obc_difference, sc_difference, st_difference
       FROM master_district 
@@ -612,17 +623,18 @@ export class BasicDemographicsRepository {
         christian_difference: 0, // Column doesn't exist in database
         religion_others_difference: row.religion_others_difference,
         general: row.general,
-        obc: row.general_obc,
+        obc: 0, // general_obc column doesn't exist in master_district table
         sc: row.sc,
         st: row.st,
-        general_achievement: 0, // Column doesn't exist in database
-        obc_achievement: 0, // Column doesn't exist in database
+        general_achievement: 0, // Set to 0 to avoid double counting in frontend
+        obc_achievement: 0, // Set to 0 to avoid double counting in frontend
         sc_achievement: row.sc_achievement,
         st_achievement: row.st_achievement,
         general_difference: 0, // Column doesn't exist in database
         obc_difference: 0, // Column doesn't exist in database
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
+        general_obc_achievement: row.general_obc_achievement || 0, // Combined G+O+E achievement
         general_obc_difference: row.general_obc_difference
       })
     }));
@@ -691,7 +703,7 @@ export class BasicDemographicsRepository {
         hindu, muslim, sikh, christian, religion_others, buddhist,
         hindu_achievement, muslim_achievement, religion_others_achievement,
         hindu_difference, muslim_difference, religion_others_difference,
-        general, general_obc, sc, st,
+        general, sc, st,
         general_obc_achievement, sc_achievement, st_achievement,
         general_obc_difference, sc_difference, st_difference
       FROM master_region 
@@ -747,17 +759,18 @@ export class BasicDemographicsRepository {
         christian_difference: 0, // Column doesn't exist in database
         religion_others_difference: row.religion_others_difference,
         general: row.general,
-        obc: row.general_obc,
+        obc: 0, // general_obc column doesn't exist in master_region table
         sc: row.sc,
         st: row.st,
-        general_achievement: 0, // Column doesn't exist in database
-        obc_achievement: 0, // Column doesn't exist in database
+        general_achievement: 0, // Set to 0 to avoid double counting in frontend
+        obc_achievement: 0, // Set to 0 to avoid double counting in frontend
         sc_achievement: row.sc_achievement,
         st_achievement: row.st_achievement,
         general_difference: 0, // Column doesn't exist in database
         obc_difference: 0, // Column doesn't exist in database
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
+        general_obc_achievement: row.general_obc_achievement || 0, // Combined G+O+E achievement
         general_obc_difference: row.general_obc_difference
       })
     }));
