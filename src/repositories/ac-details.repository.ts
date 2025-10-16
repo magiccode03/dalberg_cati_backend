@@ -24,7 +24,7 @@ export class AcDetailsRepository {
           ma.ac_name,
           COUNT(i.server_id) as total_interviews,
           SUM(CASE WHEN i.qc_id IS NOT NULL AND i.qc_id != 0 THEN 1 ELSE 0 END) as total_assigned,
-          SUM(CASE WHEN i.qc_id IS NULL OR i.qc_id = 0 THEN 1 ELSE 0 END) as total_not_assigned,
+          SUM(CASE WHEN i.status = 40 AND i.qc_id IS NULL OR i.qc_id = 0 THEN 1 ELSE 0 END) as total_not_assigned,
           SUM(CASE WHEN i.${qcStatusColumn} = 1 THEN 1 ELSE 0 END) as total_pass,
           SUM(CASE WHEN i.${qcStatusColumn} = 2 THEN 1 ELSE 0 END) as total_fail,
           SUM(CASE WHEN i.${qcStatusColumn} = 3 THEN 1 ELSE 0 END) as total_pending
