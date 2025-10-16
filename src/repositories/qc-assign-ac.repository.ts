@@ -434,6 +434,16 @@ export class QcAssignAcRepository {
         updateParams.push(updateData.audio_qc_complete_date);
       }
 
+      if (updateData.status_reason_reject !== undefined) {
+        updateFields.push('status_reason_reject = ?');
+        updateParams.push(updateData.status_reason_reject);
+      }
+
+      if (updateData.status !== undefined) {
+        updateFields.push('status = ?');
+        updateParams.push(updateData.status);
+      }
+
       if (updateFields.length === 0) {
         return {
           success: false,
