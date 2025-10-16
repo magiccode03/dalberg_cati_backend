@@ -235,6 +235,23 @@ export class RejectionReportController {
    *                           audio_fail_reason:
    *                             type: string
    *                             nullable: true
+   *                           audio_qc_rejection_level:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
+   *                           qc_id:
+   *                             type: string
+   *                             nullable: true
+   *                             example: "QC123456"
+   *                           audio_qc_complete_date:
+   *                             type: string
+   *                             format: date-time
+   *                             nullable: true
+   *                             example: "2024-10-01T10:30:00Z"
+   *                           audio_qc_status:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
    *                           audio1:
    *                             type: string
    *                             example: "consent_1759985014456.mp3"

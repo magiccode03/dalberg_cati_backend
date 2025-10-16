@@ -47,6 +47,10 @@ export class RejectionReportRepository {
         i.audio_qc_id,
         i.audio1_status,
         i.qc_recheck_status_audio,
+        i.audio_qc_rejection_level,
+        i.qc_id,
+        i.audio_qc_complete_date,
+        i.audio_qc_status,
         i.agency_id,
         i.device_id,
         i.start_time,
@@ -327,6 +331,10 @@ export class RejectionReportRepository {
       audio1_status_label: isAudioRejection ? this.getAudio1StatusLabel(row.audio1_status) : '',
       qc_recheck_status_audio: row.qc_recheck_status_audio,
       qc_recheck_status_audio_label: this.getQCStatusLabel(row.qc_recheck_status_audio),
+      audio_qc_rejection_level: row.audio_qc_rejection_level,
+      qc_id: row.qc_id,
+      audio_qc_complete_date: row.audio_qc_complete_date,
+      audio_qc_status: row.audio_qc_status,
       // outcome_color: row.outcome_color, // Column doesn't exist in MySQL
       // qc_scenario_color: row.qc_scenario_color, // Column doesn't exist in MySQL
       qc_outcome: 'unknown', // this.getQCOutcome(row.outcome_color), // Column doesn't exist in MySQL

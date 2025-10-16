@@ -160,7 +160,11 @@ export class RejectionReportService {
         'Respondent Mobile': interview.status_reason_reject === 22 ? interview.mobile_no : '', // Only show for duplicate mobile
         'Fail Reason': interview.fail_reason,
         'Audio QC ID': [25, 36].includes(interview.status_reason_reject || 0) ? interview.audio_qc_id : '',
-        'Audio Fail Reason': interview.audio_fail_reason
+        'Audio Fail Reason': interview.audio_fail_reason,
+        'Audio QC Rejection Level': interview.audio_qc_rejection_level || '',
+        'QC ID': interview.qc_id || '',
+        'Audio QC Complete Date': interview.audio_qc_complete_date || '',
+        'Audio QC Status': interview.audio_qc_status || ''
       }));
       
       const filename = `Fail_Report-${new Date().toISOString().slice(0, 19).replace(/[:-]/g, '')}.${format}`;
