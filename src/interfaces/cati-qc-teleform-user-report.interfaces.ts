@@ -1,4 +1,11 @@
-import { IPagination } from '@/types';
+export interface IPagination {
+  current_page: number;
+  total_pages: number;
+  total_count: number;
+  limit: number;
+  has_next: boolean;
+  has_previous: boolean;
+}
 
 export interface ICatiQcTeleformUserReportFilters {
   ac_code?: number;
