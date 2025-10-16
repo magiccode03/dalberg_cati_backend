@@ -409,6 +409,8 @@ router.get('/interviews/qc-user/:qc_id',
  *       **Updatable Fields:**
  *       - audio_qc_status: Audio QC status (1=Pass, 2=Fail, 3=Pending)
  *       - gps_qc_status: GPS QC status (1=Pass, 2=Fail, 3=Pending)
+ *       - status_reason_reject: Status reason for rejection
+ *       - status: Interview status
  *       
  *       **At least one field must be provided.**
  *       
@@ -443,6 +445,14 @@ router.get('/interviews/qc-user/:qc_id',
  *                 enum: [1, 2, 3]
  *                 description: GPS QC status (1=Pass, 2=Fail, 3=Pending)
  *                 example: 1
+ *               status_reason_reject:
+ *                 type: integer
+ *                 description: Status reason for rejection
+ *                 example: 1
+ *               status:
+ *                 type: integer
+ *                 description: Interview status
+ *                 example: 40
  *     responses:
  *       200:
  *         description: Interview QC status updated successfully
