@@ -20,8 +20,10 @@ const qcUserWiseDataController = new QcUserWiseDataController();
  *       - Caller Name (from qc_user)
  *       - QC ID
  *       - Audio QC Completed (audio_qc_status < 3)
- *       - Audio QC Pass (audio_qc_status = 2)
- *       - Audio QC Fail (audio_qc_status = 1)
+ *       - Audio QC Pass (audio_qc_status = 1)
+ *       - Audio QC Fail (audio_qc_status = 2)
+ *       - Audio QC Pending (audio_qc_status = 3 or audio_qc = 0)
+ *       - Assigned ACs (distinct ac_code and ac_name)
  *       
  *       **Database:**
  *       - Database: bh202504
@@ -112,22 +114,57 @@ const qcUserWiseDataController = new QcUserWiseDataController();
  *                     properties:
  *                       caller_name:
  *                         type: string
- *                         example: "Raj Kumar"
+ *                         example: "Tanishka"
  *                       qc_id:
  *                         type: number
- *                         example: 4
+ *                         example: 100
+ *                       audio_qc_total:
+ *                         type: number
+ *                         description: Total count of interviews assigned to QC
+ *                         example: 500
  *                       audio_qc_completed:
  *                         type: number
  *                         description: Count where audio_qc_status < 3
- *                         example: 150
+ *                         example: 300
  *                       audio_qc_pass:
  *                         type: number
- *                         description: Count where audio_qc_status = 2
- *                         example: 120
+ *                         description: Count where audio_qc_status = 1
+ *                         example: 50
  *                       audio_qc_fail:
  *                         type: number
- *                         description: Count where audio_qc_status = 1
- *                         example: 30
+ *                         description: Count where audio_qc_status = 2
+ *                         example: 50
+ *                       audio_qc_pending:
+ *                         type: number
+ *                         description: Count where audio_qc_status = 3 or audio_qc = 0
+ *                         example: 100
+ *                       assigned_ac:
+ *                         type: array
+ *                         description: List of ACs assigned to this QC user with AC-wise statistics
+ *                         items:
+ *                           type: object
+ *                           properties:
+ *                             ac_code:
+ *                               type: number
+ *                               example: 1
+ *                             ac_name:
+ *                               type: string
+ *                               example: "Chopra"
+ *                             audio_qc_total:
+ *                               type: number
+ *                               example: 500
+ *                             audio_qc_completed:
+ *                               type: number
+ *                               example: 300
+ *                             audio_qc_pass:
+ *                               type: number
+ *                               example: 50
+ *                             audio_qc_fail:
+ *                               type: number
+ *                               example: 50
+ *                             audio_qc_pending:
+ *                               type: number
+ *                               example: 100
  *                 message:
  *                   type: string
  *                   example: "QC user wise data retrieved successfully"

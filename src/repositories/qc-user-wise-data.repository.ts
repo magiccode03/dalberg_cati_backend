@@ -3,7 +3,8 @@ import { logger } from '@/utils/logger';
 import {
   IQcUserWiseDataItem,
   IQcUserWiseDataFilters,
-  IQcUserWiseDataRepository
+  IQcUserWiseDataRepository,
+  IAssignedAc
 } from '@/interfaces/qc-user-wise-data.interfaces';
 
 export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
@@ -78,9 +79,11 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
         SELECT 
           qc_user.name as caller_name,
           qc_user.qc_id as qc_id,
+          COUNT(CASE WHEN interview.qc_id IS NOT NULL THEN 1 END) as audio_qc_total,
           COUNT(CASE WHEN interview.audio_qc_status < 3 AND interview.audio_qc > 0 THEN 1 END) as audio_qc_completed,
           COUNT(CASE WHEN interview.audio_qc_status = 1 THEN 1 END) as audio_qc_pass,
-          COUNT(CASE WHEN interview.audio_qc_status = 2 THEN 1 END) as audio_qc_fail
+          COUNT(CASE WHEN interview.audio_qc_status = 2 THEN 1 END) as audio_qc_fail,
+          COUNT(CASE WHEN interview.audio_qc_status = 3 OR (interview.audio_qc = 0 AND interview.qc_id IS NOT NULL) THEN 1 END) as audio_qc_pending
         FROM qc_user
         LEFT JOIN interview ON qc_user.qc_id = interview.qc_id
         ${whereClause}
@@ -92,13 +95,53 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
 
       const results = await executeAnalyticsQuery<any>(query, params);
 
-      const qcUserWiseData: IQcUserWiseDataItem[] = results.map((row: any) => ({
-        caller_name: row.caller_name || '',
-        qc_id: parseInt(row.qc_id) || 0,
-        audio_qc_completed: parseInt(row.audio_qc_completed) || 0,
-        audio_qc_pass: parseInt(row.audio_qc_pass) || 0,
-        audio_qc_fail: parseInt(row.audio_qc_fail) || 0
-      }));
+      // Fetch assigned ACs with statistics for each QC user
+      const qcUserWiseData: IQcUserWiseDataItem[] = await Promise.all(
+        results.map(async (row: any) => {
+          const qcId = parseInt(row.qc_id) || 0;
+          
+          // Get assigned ACs with QC statistics for this QC user
+          const acQuery = `
+            SELECT 
+              interview.ac_code,
+              ac.ac_name,
+              COUNT(CASE WHEN interview.qc_id IS NOT NULL THEN 1 END) as audio_qc_total,
+              COUNT(CASE WHEN interview.audio_qc_status < 3 AND interview.audio_qc > 0 THEN 1 END) as audio_qc_completed,
+              COUNT(CASE WHEN interview.audio_qc_status = 1 THEN 1 END) as audio_qc_pass,
+              COUNT(CASE WHEN interview.audio_qc_status = 2 THEN 1 END) as audio_qc_fail,
+              COUNT(CASE WHEN interview.audio_qc_status = 3 OR (interview.audio_qc = 0 AND interview.qc_id IS NOT NULL) THEN 1 END) as audio_qc_pending
+            FROM interview
+            LEFT JOIN master_ac ac ON interview.ac_code = ac.ac_code
+            WHERE interview.qc_id = ?
+              AND interview.ac_code IS NOT NULL
+            GROUP BY interview.ac_code, ac.ac_name
+            ORDER BY interview.ac_code
+          `;
+          
+          const acResults = await executeAnalyticsQuery<any>(acQuery, [qcId]);
+          
+          const assignedAc: IAssignedAc[] = acResults.map((acRow: any) => ({
+            ac_code: parseInt(acRow.ac_code) || 0,
+            ac_name: acRow.ac_name || '',
+            audio_qc_total: parseInt(acRow.audio_qc_total) || 0,
+            audio_qc_completed: parseInt(acRow.audio_qc_completed) || 0,
+            audio_qc_pass: parseInt(acRow.audio_qc_pass) || 0,
+            audio_qc_fail: parseInt(acRow.audio_qc_fail) || 0,
+            audio_qc_pending: parseInt(acRow.audio_qc_pending) || 0
+          }));
+
+          return {
+            caller_name: row.caller_name || '',
+            qc_id: qcId,
+            audio_qc_total: parseInt(row.audio_qc_total) || 0,
+            audio_qc_completed: parseInt(row.audio_qc_completed) || 0,
+            audio_qc_pass: parseInt(row.audio_qc_pass) || 0,
+            audio_qc_fail: parseInt(row.audio_qc_fail) || 0,
+            audio_qc_pending: parseInt(row.audio_qc_pending) || 0,
+            assigned_ac: assignedAc
+          };
+        })
+      );
 
       logger.info('QC User Wise Data Repository: Data retrieved successfully', {
         total_qc_users: qcUserWiseData.length,

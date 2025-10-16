@@ -47,13 +47,13 @@ export class ClickToCallController {
 
       // Initiate the call
       const result = await this.service.initiateCall(request);
-
+      console.log('result', result);
       // Prepare response based on Sarv API response
       const response = {
         success: result.status === 'success',
         message: result.message,
         data: {
-          callId: result.data?.callId || `call_${Date.now()}`,
+          callId: (result as any).callId || `call_${Date.now()}`,
           status: result.status,
           from,
           to,
@@ -143,7 +143,7 @@ export class ClickToCallController {
         success: result.status === 'success',
         message: result.message,
         data: {
-          callId: result.data?.callId || `call_${Date.now()}`,
+          callId: (result as any).callId || `call_${Date.now()}`,
           status: result.status,
           from,
           to,
