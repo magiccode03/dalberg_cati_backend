@@ -106,12 +106,27 @@ export class CatiSurveyCallingInterviewService {
         return null;
       }
 
+      // Generate audio URL if audio file exists
+      if (interview.audio_file) {
+        const { baseUrl, userId, token } = externalApiConfig.sarvCtc;
+        const trimmedBase = (baseUrl || '').replace(/\/$/, '');
+        const normalizedBase = trimmedBase.includes('/Audio/v1')
+          ? trimmedBase
+          : trimmedBase.includes('/v2')
+            ? trimmedBase.replace(/\/v2$/, '/Audio/v1')
+            : `${trimmedBase}/Audio/v1`;
+
+        const audioData = JSON.stringify({ userId, token, file: interview.audio_file });
+        (interview as any).audio_url = `${normalizedBase}/recording?data=${audioData}`;
+      }
+
       logger.info('Interview retrieved successfully', {
         id,
         teleformUserId: interview.teleform_user_id,
         status: interview.status,
         acName: interview.ac_name,
-        phone: interview.phone
+        phone: interview.phone,
+        hasAudio: !!interview.audio_file
       });
 
       return interview;

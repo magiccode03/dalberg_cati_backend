@@ -38,11 +38,16 @@ export class CatiSurveyCallingInterviewRepository {
       call_received: row.call_received,
       call_date: row.call_date,
       callid: row.callid,
+      q_call_drop: row.q_call_drop,
       starttime: row.starttime,
       endtime: row.endtime,
       survey_complete_date: row.survey_complete_date,
       q_call_status: row.q_call_status,
       q_consent: row.q_consent,
+      consent: row.consent,
+      resp_age: row.resp_age,
+      resp_registered_voter: row.resp_registered_voter,
+      resp_gender: row.resp_gender,
       q_age: row.q_age,
       q_locality: row.q_locality,
       q_register_voter: row.q_register_voter,
@@ -56,6 +61,30 @@ export class CatiSurveyCallingInterviewRepository {
       q1_5: row.q1_5,
       q1_44: row.q1_44,
       q1_other: row.q1_other,
+      q5_ind: row.q5_ind,
+      q5_oth: row.q5_oth,
+      q6_ind: row.q6_ind,
+      q6_oth: row.q6_oth,
+      q7_ind: row.q7_ind,
+      q7_oth: row.q7_oth,
+      q8_ind: row.q8_ind,
+      q8_oth: row.q8_oth,
+      q9_oth: row.q9_oth,
+      q10_oth: row.q10_oth,
+      q19_oth: row.q19_oth,
+      q11_oth: row.q11_oth,
+      q12_oth: row.q12_oth,
+      q13_oth: row.q13_oth,
+      q16_a: row.q16_a,
+      q16_b: row.q16_b,
+      q7: row.q7,
+      q8: row.q8,
+      q9: row.q9,
+      q16: row.q16,
+      q17: row.q17,
+      q17_oth: row.q17_oth,
+      q18: row.q18,
+      q19: row.q19,
       
       // Survey questions q2-q15
       q2: row.q2,
@@ -190,11 +219,19 @@ export class CatiSurveyCallingInterviewRepository {
       qc: row.qc,
       qc_assign_date: row.qc_assign_date,
       qc_q_intro: row.qc_q_intro,
-      qc_q12: row.qc_q12,
+      qc_q2: row.qc_q2,
+      qc_q3: row.qc_q3,
+      qc_q4: row.qc_q4,
+      qc_q5: row.qc_q5,
+      qc_q6: row.qc_q6,
+      qc_q7: row.qc_q7,
+      qc_q8: row.qc_q8,
       qc_q11: row.qc_q11,
-      qc_q16: row.qc_q16,
+      qc_q12: row.qc_q12,
       qc_q14: row.qc_q14,
+      qc_q16: row.qc_q16,
       qc_q28: row.qc_q28,
+      qc_audio_status: row.qc_audio_status,
       qc_remark: row.qc_remark,
       qc_complete_date: row.qc_complete_date,
       qc_status: row.qc_status,
@@ -306,6 +343,11 @@ export class CatiSurveyCallingInterviewRepository {
       tdp_margin_nonweight: row.tdp_margin_nonweight,
       tdp_margin_weight_2019: row.tdp_margin_weight_2019,
       tdp_margin_nonweight_2019: row.tdp_margin_nonweight_2019,
+      
+      // Audio fields from call_reports
+      audio_file: row.audio_file,
+      ivr_duration: row.ivr_duration,
+      talk_duration: row.talk_duration,
     };
   }
 
@@ -612,7 +654,7 @@ export class CatiSurveyCallingInterviewRepository {
   }
 
   /**
-   * Get interview by ID with AC details
+   * Get interview by ID with AC details and audio information
    */
   async findById(id: number): Promise<ICatiSurveyCallingInterview | null> {
     logger.debug(`Fetching CATI survey calling interview by ID: ${id}`);
@@ -672,9 +714,21 @@ export class CatiSurveyCallingInterviewRepository {
         ac.tdp_margin_weight,
         ac.tdp_margin_nonweight,
         ac.tdp_margin_weight_2019,
-        ac.tdp_margin_nonweight_2019
+        ac.tdp_margin_nonweight_2019,
+        JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file,
+        cr.ivr_duration,
+        cr.talk_duration
       FROM ${this.TABLE_NAME} i
       LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
+      LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
+        cr.customer_number = i.phone 
+        OR (
+          cr.customer_number = i.phone 
+          OR RIGHT(cr.customer_number, 10) = i.phone
+          OR cr.customer_number = CONCAT('91', i.phone)
+        )
+        OR cr.customer_number = CONCAT('91', i.phone)
+      )
       WHERE i.id = ?
       LIMIT 1
     `;
@@ -1070,7 +1124,11 @@ export class CatiSurveyCallingInterviewRepository {
           JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS file,
           FROM_UNIXTIME(i.updated_at) AS interview_date
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
-        INNER JOIN ${this.TABLE_NAME} i ON RIGHT(cr.customer_number, 10) = i.phone
+        INNER JOIN ${this.TABLE_NAME} i ON (
+          cr.customer_number = i.phone 
+          OR RIGHT(cr.customer_number, 10) = i.phone
+          OR cr.customer_number = CONCAT('91', i.phone)
+        )
         LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
         ${whereClause}
         ORDER BY i.id DESC
@@ -1125,7 +1183,11 @@ export class CatiSurveyCallingInterviewRepository {
       const query = `
         SELECT COUNT(*) as total
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
-        INNER JOIN ${this.TABLE_NAME} i ON RIGHT(cr.customer_number, 10) = i.phone
+        INNER JOIN ${this.TABLE_NAME} i ON (
+          cr.customer_number = i.phone 
+          OR RIGHT(cr.customer_number, 10) = i.phone
+          OR cr.customer_number = CONCAT('91', i.phone)
+        )
         LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
         ${whereClause}
       `;
@@ -1219,7 +1281,11 @@ export class CatiSurveyCallingInterviewRepository {
           JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
         FROM ${this.TABLE_NAME} i
         LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
-        LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
+        LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
+          cr.customer_number = i.phone 
+          OR RIGHT(cr.customer_number, 10) = i.phone
+          OR cr.customer_number = CONCAT('91', i.phone)
+        )
         WHERE cr.talk_duration > 180
         AND i.status > 1
         ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
@@ -1304,7 +1370,11 @@ export class CatiSurveyCallingInterviewRepository {
         SELECT COUNT(*) as total
         FROM ${this.TABLE_NAME} i
         LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
-        LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
+        LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
+          cr.customer_number = i.phone 
+          OR RIGHT(cr.customer_number, 10) = i.phone
+          OR cr.customer_number = CONCAT('91', i.phone)
+        )
         WHERE cr.talk_duration > 180
         AND i.status > 1
         ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}

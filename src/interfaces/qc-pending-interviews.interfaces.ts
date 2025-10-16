@@ -167,7 +167,7 @@ export interface IQcPendingInterviewItem {
   qc_rejection_level: number | null;
   resp_caste_jati: number | null;
   resp_caste_jati_oth: string | null;
-  qc_q9: number | null;
+  qc_q9: string | null;
   ac_name?: string; // From joined survey_master_ac table
 }
 
