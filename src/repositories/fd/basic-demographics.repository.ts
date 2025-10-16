@@ -20,6 +20,31 @@ import {
 export class BasicDemographicsRepository {
   
   /**
+   * Helper function to round numeric values to remove decimal places
+   */
+  private roundValue(value: any): number {
+    if (value === null || value === undefined) return 0;
+    return Math.round(Number(value));
+  }
+
+  /**
+   * Helper function to round all numeric values in an object
+   */
+  private roundObjectValues(obj: any): any {
+    if (typeof obj !== 'object' || obj === null) return obj;
+    
+    const rounded: any = {};
+    for (const [key, value] of Object.entries(obj)) {
+      if (typeof value === 'number' || (typeof value === 'string' && !isNaN(Number(value)))) {
+        rounded[key] = this.roundValue(value);
+      } else {
+        rounded[key] = value;
+      }
+    }
+    return rounded;
+  }
+  
+  /**
    * Get survey configuration
    */
   async getSurveyConfig(): Promise<ISurveyConfig> {
@@ -106,23 +131,23 @@ export class BasicDemographicsRepository {
     const data = result[0] || {};
     
     return {
-      gender_coverage: {
+      gender_coverage: this.roundObjectValues({
         male: data.male || 0,
         female: data.female || 0,
         male_achievement: data.male_achievement || 0,
         female_achievement: data.female_achievement || 0,
         male_difference: data.male_difference || 0,
         female_difference: data.female_difference || 0
-      },
-      locality_coverage: {
+      }),
+      locality_coverage: this.roundObjectValues({
         urban: data.urban || 0,
         rural: data.rural || 0,
         urban_achievement: data.urban_achievement || 0,
         rural_achievement: data.rural_achievement || 0,
         urban_difference: data.urban_difference || 0,
         rural_difference: data.rural_difference || 0
-      },
-      social_category_coverage: {
+      }),
+      social_category_coverage: this.roundObjectValues({
         general: data.general || 0,
         obc: data.general_obc || 0, // Use general_obc column
         sc: data.sc || 0,
@@ -132,8 +157,8 @@ export class BasicDemographicsRepository {
         sc_achievement: data.sc_achievement || 0,
         st_achievement: data.st_achievement || 0,
         general_obc_achievement: data.general_obc_achievement || 0
-      },
-      age_coverage: {
+      }),
+      age_coverage: this.roundObjectValues({
         age_18_24: data.age_18_24 || 0,
         age_25_34: data.age_25_34 || 0,
         age_35_50: data.age_35_50 || 0,
@@ -142,8 +167,8 @@ export class BasicDemographicsRepository {
         age_25_34_achievement: data.age_25_34_achievement || 0,
         age_35_50_achievement: data.age_35_50_achievement || 0,
         age_50_above_achievement: data.age_50_above_achievement || 0
-      },
-      religion_coverage: {
+      }),
+      religion_coverage: this.roundObjectValues({
         hindu: data.hindu || 0,
         muslim: data.muslim || 0,
         sikh: data.sikh || 0,
@@ -154,7 +179,7 @@ export class BasicDemographicsRepository {
         sikh_achievement: 0, // Column doesn't exist in database
         christian_achievement: 0, // Column doesn't exist in database
         other_achievement: data.religion_others_achievement || 0
-      }
+      })
     };
   }
 
@@ -269,7 +294,7 @@ export class BasicDemographicsRepository {
       region_name: null, // Column doesn't exist in master_ac table
       sample_target: row.sample_target,
       valid_underqc_achived: row.valid_underqc_achived,
-      demographics: {
+      demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
         male_achievement: row.male_achievement,
@@ -322,7 +347,7 @@ export class BasicDemographicsRepository {
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
         general_obc_difference: row.general_obc_difference
-      }
+      })
     }));
   }
 
@@ -409,7 +434,7 @@ export class BasicDemographicsRepository {
       region_name: null, // Column doesn't exist in master_pc table
       sample_target: row.sample_target,
       valid_underqc_achived: row.valid_underqc_achived,
-      demographics: {
+      demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
         male_achievement: row.male_achievement,
@@ -462,7 +487,7 @@ export class BasicDemographicsRepository {
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
         general_obc_difference: row.general_obc_difference
-      }
+      })
     }));
   }
 
@@ -546,7 +571,7 @@ export class BasicDemographicsRepository {
       region_name: null, // Column doesn't exist in master_district table
       sample_target: row.sample_target,
       valid_underqc_achived: row.valid_underqc_achived,
-      demographics: {
+      demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
         male_achievement: row.male_achievement,
@@ -599,7 +624,7 @@ export class BasicDemographicsRepository {
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
         general_obc_difference: row.general_obc_difference
-      }
+      })
     }));
   }
 
@@ -681,7 +706,7 @@ export class BasicDemographicsRepository {
       region_name: row.region_name,
       sample_target: row.sample_target,
       valid_underqc_achived: row.valid_underqc_achived,
-      demographics: {
+      demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
         male_achievement: row.male_achievement,
@@ -734,7 +759,7 @@ export class BasicDemographicsRepository {
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
         general_obc_difference: row.general_obc_difference
-      }
+      })
     }));
   }
 
@@ -836,7 +861,7 @@ export class BasicDemographicsRepository {
           region_name: row.region_name,
           sample_target: row.sample_target,
           valid_underqc_achived: row.valid_underqc_achived,
-          caste_data: casteData.map(caste => ({
+          caste_data: casteData.map(caste => this.roundObjectValues({
             caste_name: caste.caste_name,
             population_percentage: caste.population_percentage,
             achievement_percentage: caste.achievement_percentage,
