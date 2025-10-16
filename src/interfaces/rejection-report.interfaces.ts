@@ -21,6 +21,7 @@ export interface RejectionReportQueryParams {
   // Search filters
   server_id?: number;
   mobile_no?: string;
+  status?: number; // Filter by status (20=rejected, 10=completed)
   
   // Pagination
   page?: number;
@@ -54,6 +55,19 @@ export interface RejectionInterviewRecord {
   audio1_status_label?: string;
   qc_recheck_status_audio?: number;
   qc_recheck_status_audio_label?: string;
+  audio_qc_rejection_level?: number;
+  qc_id?: string;
+  audio_qc_complete_date?: string;
+  audio_qc_status?: number;
+  qc_audio_status?: number;
+  qc_q2?: number;
+  qc_q3?: number;
+  qc_q4?: number;
+  qc_q5?: number;
+  qc_q6?: number;
+  qc_q7?: number;
+  qc_q8?: number;
+  qc_q9?: number;
   // outcome_color?: string; // Column doesn't exist in MySQL
   // qc_scenario_color?: string; // Column doesn't exist in MySQL
   qc_outcome?: string;
@@ -159,13 +173,12 @@ export const REJECTION_REASONS = {
 // Audio QC Options
 export const AUDIO_QC_OPTIONS = {
   1: "Survey Conversation can be heard",
-  2: "Complete Blank Audios",
+  2: "No Conversations",
   3: "Irrelevant Audios",
-  4: "Only the Interviewer voice can be heard",
-  5: "Interviewer acting as respondent",
-  6: "Only Background voice",
-  7: "Inconclusive",
-  8: "Pre Recorded Audios",
+  4: "Can hear the Interviewer more than the respondent",
+  7: "Can not hear the Response clearly",
+  8: "Duplicate Audio",
+  6: "Reject due to many can not hear the Response clearly",
 } as const;
 
 // Audio QC Rechecking Options
@@ -228,6 +241,19 @@ export interface RejectionDBResult {
   audio_qc_id?: string;
   audio1_status?: number;
   qc_recheck_status_audio?: number;
+  audio_qc_rejection_level?: number;
+  qc_id?: string;
+  audio_qc_complete_date?: string;
+  audio_qc_status?: number;
+  qc_audio_status?: number;
+  qc_q2?: number;
+  qc_q3?: number;
+  qc_q4?: number;
+  qc_q5?: number;
+  qc_q6?: number;
+  qc_q7?: number;
+  qc_q8?: number;
+  qc_q9?: number;
   // outcome_color?: string; // Column doesn't exist in MySQL
   // qc_scenario_color?: string; // Column doesn't exist in MySQL
   agency_id?: number;

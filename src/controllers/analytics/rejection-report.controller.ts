@@ -116,6 +116,13 @@ export class RejectionReportController {
    *         description: "Mobile number search"
    *         example: "9876543210"
    *       - in: query
+   *         name: status
+   *         schema:
+   *           type: integer
+   *           enum: [10, 20]
+   *         description: "Interview status filter - 10=Completed, 20=Rejected (default: 20)"
+   *         example: 20
+   *       - in: query
    *         name: page
    *         schema:
    *           type: integer
@@ -235,6 +242,59 @@ export class RejectionReportController {
    *                           audio_fail_reason:
    *                             type: string
    *                             nullable: true
+   *                           audio_qc_rejection_level:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
+   *                           qc_id:
+   *                             type: string
+   *                             nullable: true
+   *                             example: "QC123456"
+   *                           audio_qc_complete_date:
+   *                             type: string
+   *                             format: date-time
+   *                             nullable: true
+   *                             example: "2024-10-01T10:30:00Z"
+   *                           audio_qc_status:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
+   *                           qc_audio_status:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
+   *                           qc_q2:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
+   *                           qc_q3:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
+   *                           qc_q4:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
+   *                           qc_q5:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
+   *                           qc_q6:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
+   *                           qc_q7:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
+   *                           qc_q8:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
+   *                           qc_q9:
+   *                             type: integer
+   *                             nullable: true
+   *                             example: 1
    *                           audio1:
    *                             type: string
    *                             example: "consent_1759985014456.mp3"
@@ -383,6 +443,12 @@ export class RejectionReportController {
    *           type: string
    *           maxLength: 50
    *         description: "Interviewer ID"
+   *       - in: query
+   *         name: status
+   *         schema:
+   *           type: integer
+   *           enum: [10, 20]
+   *         description: "Interview status filter - 10=Completed, 20=Rejected (default: 20)"
    *     responses:
    *       200:
    *         description: "File download initiated"

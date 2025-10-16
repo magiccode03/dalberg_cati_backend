@@ -47,6 +47,19 @@ export class RejectionReportRepository {
         i.audio_qc_id,
         i.audio1_status,
         i.qc_recheck_status_audio,
+        i.audio_qc_rejection_level,
+        i.qc_id,
+        i.audio_qc_complete_date,
+        i.audio_qc_status,
+        i.qc_audio_status,
+        i.qc_q2,
+        i.qc_q3,
+        i.qc_q4,
+        i.qc_q5,
+        i.qc_q6,
+        i.qc_q7,
+        i.qc_q8,
+        i.qc_q9,
         i.agency_id,
         i.device_id,
         i.start_time,
@@ -69,7 +82,9 @@ export class RejectionReportRepository {
       WHERE i.status = ?
     `;
 
-    const queryParams: any[] = [REJECTION_STATUS.REJECT];
+    // Use provided status or default to rejected status (20)
+    const statusFilter = filters.status || REJECTION_STATUS.REJECT;
+    const queryParams: any[] = [statusFilter];
     const whereConditions: string[] = [];
 
     // Apply date range filters
@@ -327,6 +342,19 @@ export class RejectionReportRepository {
       audio1_status_label: isAudioRejection ? this.getAudio1StatusLabel(row.audio1_status) : '',
       qc_recheck_status_audio: row.qc_recheck_status_audio,
       qc_recheck_status_audio_label: this.getQCStatusLabel(row.qc_recheck_status_audio),
+      audio_qc_rejection_level: row.audio_qc_rejection_level,
+      qc_id: row.qc_id,
+      audio_qc_complete_date: row.audio_qc_complete_date,
+      audio_qc_status: row.audio_qc_status,
+      qc_audio_status: row.qc_audio_status,
+      qc_q2: row.qc_q2,
+      qc_q3: row.qc_q3,
+      qc_q4: row.qc_q4,
+      qc_q5: row.qc_q5,
+      qc_q6: row.qc_q6,
+      qc_q7: row.qc_q7,
+      qc_q8: row.qc_q8,
+      qc_q9: row.qc_q9,
       // outcome_color: row.outcome_color, // Column doesn't exist in MySQL
       // qc_scenario_color: row.qc_scenario_color, // Column doesn't exist in MySQL
       qc_outcome: 'unknown', // this.getQCOutcome(row.outcome_color), // Column doesn't exist in MySQL
