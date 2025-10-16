@@ -345,6 +345,18 @@ export interface ICatiSurveyCallingInterview {
   tdp_margin_nonweight?: number | null;
   tdp_margin_weight_2019?: number | null;
   tdp_margin_nonweight_2019?: number | null;
+
+  /** Audio file path from call_reports */
+  audio_file?: string | null;
+
+  /** IVR duration from call_reports */
+  ivr_duration?: number | null;
+
+  /** Talk duration from call_reports */
+  talk_duration?: number | null;
+
+  /** Generated audio URL */
+  audio_url?: string | null;
 }
 
 // Note: ICatiSurveyCallingInterviewWithAC interface removed - all AC fields now included in main ICatiSurveyCallingInterview interface
