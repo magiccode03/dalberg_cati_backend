@@ -240,7 +240,7 @@ export interface ICatiSurveyCallingInterview {
   qc_rejection_level: number | null;
   resp_caste_jati: number | null;
   resp_caste_jati_oth: string | null;
-  qc_q9: number | null;
+  qc_q9: string | null;
 
   /** Re-QC fields */
   re_qc_teleform_user_id: number | null;

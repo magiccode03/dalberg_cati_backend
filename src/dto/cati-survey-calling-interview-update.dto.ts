@@ -7,6 +7,7 @@ import {
   Min,
   Max,
   Length,
+  MaxLength,
   IsEnum,
   IsDateString 
 } from 'class-validator';
@@ -1157,10 +1158,9 @@ export class UpdateCatiSurveyCallingInterviewDto {
   qc_q8?: number;
 
   @IsOptional()
-  @TransformEmpty()
-  @Type(() => Number)
-  @IsInt()
-  qc_q9?: number;
+  @IsString()
+  @MaxLength(1000)
+  qc_q9?: string;
 
   // Call drop field
   @IsOptional()
