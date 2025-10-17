@@ -94,7 +94,7 @@ export class FindingsRepository implements IFindingsRepository {
       options.forEach((option, index) => {
         const count = result[`o${index}`] || 0;
         const total = result.server_id || 0;
-        const percentage = total > 0 ? Math.round((count / total) * 100 * 100) / 100 : 0;
+        const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
 
         chartData.push({
           name: option.label,
@@ -437,7 +437,7 @@ export class FindingsRepository implements IFindingsRepository {
                 percentage = 100 - runningTotal;
               }
               
-              breakdown[partyOption.label_short] = parseFloat(percentage.toFixed(1));
+              breakdown[partyOption.label_short] = Math.round(percentage);
               runningTotal += percentage;
             });
 
@@ -467,7 +467,7 @@ export class FindingsRepository implements IFindingsRepository {
 
             stateLevelData.push({
               '2021_party': party2020Option.label_short,
-              '2021_vote_share': parseFloat(voteSharePercentage.toFixed(1)),
+              '2021_vote_share': Math.round(voteSharePercentage),
               'upcoming': breakdown
             });
           } else {
@@ -588,7 +588,7 @@ export class FindingsRepository implements IFindingsRepository {
                     percentage = 100 - runningTotal;
                   }
                   
-                  breakdown[partyOption.label_short] = parseFloat(percentage.toFixed(1));
+                  breakdown[partyOption.label_short] = Math.round(percentage);
                   runningTotal += percentage;
                 });
 
@@ -620,7 +620,7 @@ export class FindingsRepository implements IFindingsRepository {
 
                 zoneData.push({
                   '2021_party': party2020Option.label_short,
-                  '2021_vote_share': parseFloat(voteSharePercentage.toFixed(1)),
+                  '2021_vote_share': Math.round(voteSharePercentage),
                   'upcoming': breakdown
                 });
               } else {
@@ -759,7 +759,7 @@ export class FindingsRepository implements IFindingsRepository {
                 percentage = 100 - runningTotal;
               }
               
-              breakdown[secondParty.label_short] = parseFloat(percentage.toFixed(1));
+              breakdown[secondParty.label_short] = Math.round(percentage);
               runningTotal += percentage;
             }
 
@@ -881,7 +881,7 @@ export class FindingsRepository implements IFindingsRepository {
                     percentage = 100 - runningTotal;
                   }
                   
-                  breakdown[secondParty.label_short] = parseFloat(percentage.toFixed(1));
+                  breakdown[secondParty.label_short] = Math.round(percentage);
                   runningTotal += percentage;
                 }
 
@@ -1005,10 +1005,7 @@ export class FindingsRepository implements IFindingsRepository {
    */
   async getMLASatisfactionData(filters: FindingsQueryParams): Promise<any> {
     try {
-      const { page = 1, per_page = 15 } = filters;
-      const offset = (page - 1) * per_page;
-
-      // Get AC list with MLA names
+      // Get all AC list with MLA names (no pagination)
       const acQuery = `
         SELECT 
           ma.ac_code,
@@ -1017,19 +1014,9 @@ export class FindingsRepository implements IFindingsRepository {
         FROM master_ac ma
         WHERE ma.ac_code != 0
         ORDER BY ma.ac_code ASC
-        LIMIT ${per_page} OFFSET ${offset}
       `;
 
       const acResults = await executeAnalyticsQuery(acQuery) as any[];
-
-      // Get total count
-      const countQuery = `
-        SELECT COUNT(*) as total
-        FROM master_ac
-        WHERE ac_code != 0
-      `;
-      const countResult = await executeAnalyticsQuery(countQuery) as any[];
-      const totalCount = countResult[0]?.total || 0;
 
       // Get satisfaction data for each AC
       const acData = await Promise.all(
@@ -1058,11 +1045,11 @@ export class FindingsRepository implements IFindingsRepository {
               ac_name: ac.ac_name,
               mla_name: ac.mla_name || 'Unknown',
               satisfaction_breakdown: {
-                'Highly Satisfied': parseFloat(((satisfaction.highly_satisfied / satisfaction.total) * 100).toFixed(1)),
-                'Somewhat satisfied': parseFloat(((satisfaction.somewhat_satisfied / satisfaction.total) * 100).toFixed(1)),
-                'Neither satisfied nor dissatisfied': parseFloat(((satisfaction.neither / satisfaction.total) * 100).toFixed(1)),
-                'Somewhat dissatisfied': parseFloat(((satisfaction.somewhat_dissatisfied / satisfaction.total) * 100).toFixed(1)),
-                'Highly Dissatisfied': parseFloat(((satisfaction.highly_dissatisfied / satisfaction.total) * 100).toFixed(1))
+                'Highly Satisfied': Math.round((satisfaction.highly_satisfied / satisfaction.total) * 100),
+                'Somewhat satisfied': Math.round((satisfaction.somewhat_satisfied / satisfaction.total) * 100),
+                'Neither satisfied nor dissatisfied': Math.round((satisfaction.neither / satisfaction.total) * 100),
+                'Somewhat dissatisfied': Math.round((satisfaction.somewhat_dissatisfied / satisfaction.total) * 100),
+                'Highly Dissatisfied': Math.round((satisfaction.highly_dissatisfied / satisfaction.total) * 100)
               }
             };
           } else {
@@ -1082,17 +1069,9 @@ export class FindingsRepository implements IFindingsRepository {
         })
       );
 
-      const totalPages = Math.ceil(totalCount / per_page);
-
       return {
         title: 'Satisfaction with current MLA',
-        ac_data: acData,
-        pagination: {
-          current_page: page,
-          per_page: per_page,
-          total_count: totalCount,
-          total_pages: totalPages
-        }
+        ac_data: acData
       };
 
     } catch (error) {
@@ -1199,7 +1178,7 @@ export class FindingsRepository implements IFindingsRepository {
 
       options.forEach((option, index) => {
         const count = result[`o${index}`] || 0;
-        const percentage = total > 0 ? Math.round((count / total) * 100 * 100) / 100 : 0;
+        const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
         partyData[option.label_short] = percentage;
       });
 
