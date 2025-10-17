@@ -34,6 +34,8 @@ export interface IACPerformanceReportRow {
   muslim_category_per: number;
   age_18_24_per: number;
   age_50_above_per: number;
+  audio_qc_status: number;
+  under_qc: number;
 }
 
 // PC Level Performance Report Row
@@ -161,6 +163,7 @@ export interface IACQualityReportRow {
   reject_duplicatephone: number;
   reject_qc_audio: number;
   reject_rta: number;
+  audio_qc_status: number;
 }
 
 export interface IPCQualityReportRow {
@@ -193,6 +196,7 @@ export interface IPCQualityReportRow {
   reject_qc: number;
   reject_qc_audio: number;
   reject_qc_gps: number;
+  audio_qc_status: number;
 }
 
 export interface IPollingStationQualityReportRow {
@@ -216,6 +220,7 @@ export interface IPollingStationQualityReportRow {
   reject_duplicatephone: number;
   reject_qc_audio: number;
   reject_rta: number;
+  audio_qc_status: number;
 }
 
 export interface IInterviewerQualityReportRow {
@@ -235,6 +240,7 @@ export interface IInterviewerQualityReportRow {
   reject_qc_audio: number;
   reject_rta: number;
   rejection_per: number;
+  audio_qc_status: number;
 }
 
 // Union type for all performance report rows
@@ -300,6 +306,8 @@ export interface IPerformanceReportSummary {
   reject_qc_audio_irrelevant: number;
   reject_qc_audio_notclear: number;
   reject_qc_gps: number;
+  audio_qc_status: number;
+  under_qc: number;
   interview_male: number;
   interview_female: number;
   male_per: number;
