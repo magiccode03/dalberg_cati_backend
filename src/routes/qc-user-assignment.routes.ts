@@ -127,6 +127,18 @@ const qcUserAssignmentController = new QcUserAssignmentController();
  *                               type: number
  *                               description: Interviewer (teleform user) ID
  *                               example: 101
+ *                             qc_pending:
+ *                               type: number
+ *                               description: Number of pending QC interviews
+ *                               example: 25
+ *                             qc_completed:
+ *                               type: number
+ *                               description: Number of completed QC interviews
+ *                               example: 75
+ *                             qc_total:
+ *                               type: number
+ *                               description: Total number of interviews assigned to QC
+ *                               example: 100
  *                 message:
  *                   type: string
  *                   example: "QC user assignments retrieved successfully"
@@ -142,21 +154,36 @@ const qcUserAssignmentController = new QcUserAssignmentController();
  *                     - ac_code: 1
  *                       ac_name: "Valmiki Nagar"
  *                       interviewer_id: 101
+ *                       qc_pending: 25
+ *                       qc_completed: 75
+ *                       qc_total: 100
  *                     - ac_code: 1
  *                       ac_name: "Valmiki Nagar"
  *                       interviewer_id: 102
+ *                       qc_pending: 30
+ *                       qc_completed: 70
+ *                       qc_total: 100
  *                     - ac_code: 1
  *                       ac_name: "Valmiki Nagar"
  *                       interviewer_id: 104
+ *                       qc_pending: 20
+ *                       qc_completed: 80
+ *                       qc_total: 100
  *                 - qc_id: 120
  *                   qc_user_name: "Supriya"
  *                   assignments:
  *                     - ac_code: 132
  *                       ac_name: "Warisnagar"
  *                       interviewer_id: 1182
+ *                       qc_pending: 15
+ *                       qc_completed: 85
+ *                       qc_total: 100
  *                     - ac_code: 132
  *                       ac_name: "Warisnagar"
  *                       interviewer_id: 4002
+ *                       qc_pending: 10
+ *                       qc_completed: 90
+ *                       qc_total: 100
  *               message: "QC user assignments retrieved successfully"
  *               timestamp: "2025-10-17T08:00:00.000Z"
  *       401:
