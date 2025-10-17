@@ -21,7 +21,8 @@ export class AcQcStatisticsController {
         agency_id: req.query.agency_id ? parseInt(req.query.agency_id as string, 10) : undefined,
         qc_id: req.query.qc_id ? parseInt(req.query.qc_id as string, 10) : undefined,
         page: req.query.page ? parseInt(req.query.page as string, 10) : 1,
-        page_size: req.query.page_size ? parseInt(req.query.page_size as string, 10) : 20
+        limit: req.query.limit ? parseInt(req.query.limit as string, 10) : undefined,
+        page_size: req.query.page_size ? parseInt(req.query.page_size as string, 10) : undefined
       };
 
       logger.info('AC QC Statistics Controller: Fetching statistics', { filters });

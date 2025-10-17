@@ -39,9 +39,9 @@ export class AcQcStatisticsRepository implements IAcQcStatisticsRepository {
 
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
-      // Pagination
+      // Pagination - support both 'limit' and 'page_size'
       const page = filters.page || 1;
-      const pageSize = filters.page_size || 20;
+      const pageSize = filters.limit || filters.page_size || 20;
       const offset = (page - 1) * pageSize;
 
       // Count total ACs

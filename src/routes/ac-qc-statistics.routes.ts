@@ -71,8 +71,16 @@ const acQcStatisticsController = new AcQcStatisticsController();
  *           type: integer
  *           minimum: 1
  *           default: 20
- *         description: Number of ACs per page
+ *         description: Number of ACs per page (alternative to limit)
  *         example: 20
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 20
+ *         description: "Number of ACs per page (alternative to page_size, takes precedence)"
+ *         example: 300
  *     responses:
  *       200:
  *         description: AC-wise QC statistics retrieved successfully

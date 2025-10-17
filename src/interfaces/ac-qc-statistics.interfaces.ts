@@ -47,6 +47,7 @@ export interface IAcQcStatisticsFilters {
   qc_id?: number;
   page?: number;
   page_size?: number;
+  limit?: number;
 }
 
 /**
