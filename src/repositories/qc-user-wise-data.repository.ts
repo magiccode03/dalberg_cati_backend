@@ -83,7 +83,7 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
           COUNT(CASE WHEN interview.audio_qc_status < 3 AND interview.audio_qc > 0 THEN 1 END) as audio_qc_completed,
           COUNT(CASE WHEN interview.audio_qc_status = 1 THEN 1 END) as audio_qc_pass,
           COUNT(CASE WHEN interview.audio_qc_status = 2 THEN 1 END) as audio_qc_fail,
-          COUNT(CASE WHEN interview.audio_qc_status = 3 OR (interview.audio_qc = 0 AND interview.qc_id IS NOT NULL) THEN 1 END) as audio_qc_pending
+          COUNT(CASE WHEN interview.audio_qc_status = 3 THEN 1 END) as audio_qc_pending
         FROM qc_user
         LEFT JOIN interview ON qc_user.qc_id = interview.qc_id
         ${whereClause}
@@ -109,7 +109,7 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
               COUNT(CASE WHEN interview.audio_qc_status < 3 AND interview.audio_qc > 0 THEN 1 END) as audio_qc_completed,
               COUNT(CASE WHEN interview.audio_qc_status = 1 THEN 1 END) as audio_qc_pass,
               COUNT(CASE WHEN interview.audio_qc_status = 2 THEN 1 END) as audio_qc_fail,
-              COUNT(CASE WHEN interview.audio_qc_status = 3 OR (interview.audio_qc = 0 AND interview.qc_id IS NOT NULL) THEN 1 END) as audio_qc_pending
+              COUNT(CASE WHEN interview.audio_qc_status = 3 THEN 1 END) as audio_qc_pending
             FROM interview
             LEFT JOIN master_ac ac ON interview.ac_code = ac.ac_code
             WHERE interview.qc_id = ?
