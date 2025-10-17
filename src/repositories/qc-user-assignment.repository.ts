@@ -102,7 +102,10 @@ export class QcUserAssignmentRepository implements IQcUserAssignmentRepository {
           qc_user.name as qc_user_name,
           interview.ac_code,
           ac.ac_name,
-          interview.interviewer_id
+          interview.interviewer_id,
+          COUNT(CASE WHEN interview.audio_qc_status = 3 THEN 1 END) as qc_pending,
+          COUNT(CASE WHEN interview.audio_qc_status < 3 AND interview.audio_qc > 0 THEN 1 END) as qc_completed,
+          COUNT(CASE WHEN interview.qc_id IS NOT NULL THEN 1 END) as qc_total
         FROM qc_user
         INNER JOIN interview ON qc_user.qc_id = interview.qc_id
         LEFT JOIN master_ac ac ON interview.ac_code = ac.ac_code
@@ -133,7 +136,10 @@ export class QcUserAssignmentRepository implements IQcUserAssignmentRepository {
         qcUser.assignments.push({
           ac_code: parseInt(row.ac_code) || 0,
           ac_name: row.ac_name || '',
-          interviewer_id: parseInt(row.interviewer_id) || 0
+          interviewer_id: parseInt(row.interviewer_id) || 0,
+          qc_pending: parseInt(row.qc_pending) || 0,
+          qc_completed: parseInt(row.qc_completed) || 0,
+          qc_total: parseInt(row.qc_total) || 0
         });
       });
 
