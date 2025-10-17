@@ -211,6 +211,12 @@ const agencyFilterService = new AgencyFilterService();
  *                           age_50_above_per:
  *                             type: number
  *                             description: Age 50+ percentage
+ *                           audio_qc_status:
+ *                             type: number
+ *                             description: Audio QC status count
+ *                           under_qc:
+ *                             type: number
+ *                             description: Under QC count (audio_qc_status = 3)
  *                 message:
  *                   type: string
  *                   example: "Performance report retrieved successfully"

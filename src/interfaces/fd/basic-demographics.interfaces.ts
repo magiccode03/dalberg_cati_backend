@@ -7,7 +7,7 @@
 export interface IBasicDemographicsFilters {
   progress_type?: number; // 1=PC, 2=District, 3=Zone, 4=AC (default: 4)
   progress_sub_type?: string; // For drill-down navigation
-  psu_code?: string; // Search by specific code
+  psu_code?: string; // Search by specific code or name (AC/PC/District/Zone)
   psu_name?: string; // Search by name
   progress_sub_type_label?: string; // Auto-generated label
   progress_page?: string; // Auto-generated page identifier

@@ -29,7 +29,7 @@ import { IBasicDemographicsFilters } from '@/interfaces/fd/basic-demographics.in
  *           example: "101"
  *         psu_code:
  *           type: string
- *           description: "Search by specific code"
+ *           description: "Search by specific code or name (AC/PC/District/Zone)"
  *           example: "101"
  *         psu_name:
  *           type: string
@@ -309,6 +309,8 @@ import { IBasicDemographicsFilters } from '@/interfaces/fd/basic-demographics.in
  *       
  *       **Filtering**: Supports filtering by demographic criteria to identify areas with low coverage.
  *       
+ *       **Search**: The `psu_code` parameter supports both code and name search across all organizational levels.
+ *       
  *       **Drill-down**: Supports navigation to specific records for detailed analysis.
  *       
  *       **Caste Analysis**: Special endpoint for caste-wise demographic analysis.
@@ -339,7 +341,7 @@ import { IBasicDemographicsFilters } from '@/interfaces/fd/basic-demographics.in
  *         name: psu_code
  *         schema:
  *           type: string
- *         description: Search by specific code (AC/PC/District/Zone code)
+ *         description: Search by specific code or name (AC/PC/District/Zone code or name)
  *         example: "101"
  *       - in: query
  *         name: psu_name
