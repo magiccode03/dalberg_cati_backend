@@ -971,25 +971,25 @@ export class FindingsRepository implements IFindingsRepository {
 
       // Get satisfaction with state government data
       const satisfactionData = await this.getChartData({
-        question_id: 'q12',
+        question_id: 'q14',
         chart_id: 'satisfaction_with_state_govt',
         weight_type
       });
 
-      // Get preferred CM data
-      const preferredCMData = await this.getChartData({
-        question_id: 'q11',
-        chart_id: 'preferred_cm',
-        weight_type
-      });
+      // Get preferred CM data - commented out for now
+      // const preferredCMData = await this.getChartData({
+      //   question_id: 'q11',
+      //   chart_id: 'preferred_cm',
+      //   weight_type
+      // });
 
       // Get MLA satisfaction data
       const mlaSatisfactionData = await this.getMLASatisfactionData(filters);
 
       return {
         charts: {
-          satisfaction_state_govt: satisfactionData,
-          preferred_cm: preferredCMData
+          satisfaction_state_govt: satisfactionData
+          // preferred_cm: preferredCMData - commented out for now
         },
         mla_satisfaction: mlaSatisfactionData
       };
@@ -1023,17 +1023,17 @@ export class FindingsRepository implements IFindingsRepository {
         acResults.map(async (ac) => {
           const satisfactionQuery = `
             SELECT 
-              COUNT(CASE WHEN q13 = '5' THEN 1 END) as highly_satisfied,
-              COUNT(CASE WHEN q13 = '4' THEN 1 END) as somewhat_satisfied,
-              COUNT(CASE WHEN q13 = '3' THEN 1 END) as neither,
-              COUNT(CASE WHEN q13 = '2' THEN 1 END) as somewhat_dissatisfied,
-              COUNT(CASE WHEN q13 = '1' THEN 1 END) as highly_dissatisfied,
+              COUNT(CASE WHEN q16_b = '5' THEN 1 END) as highly_satisfied,
+              COUNT(CASE WHEN q16_b = '4' THEN 1 END) as somewhat_satisfied,
+              COUNT(CASE WHEN q16_b = '3' THEN 1 END) as neither,
+              COUNT(CASE WHEN q16_b = '2' THEN 1 END) as somewhat_dissatisfied,
+              COUNT(CASE WHEN q16_b = '1' THEN 1 END) as highly_dissatisfied,
               COUNT(*) as total
             FROM instance i
             LEFT JOIN interview intv ON i.server_id = intv.server_id
             WHERE intv.status IN (10, 30, 50, 40, 60, 70, 80)
               AND intv.ac_code = ?
-              AND q13 IS NOT NULL AND q13 != ''
+              AND q16_b IS NOT NULL AND q16_b != ''
           `;
 
           const satisfactionResult = await executeAnalyticsQuery(satisfactionQuery, [ac.ac_code]) as any[];
