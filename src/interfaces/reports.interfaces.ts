@@ -86,6 +86,8 @@ export interface IPCPerformanceReportRow {
   age_18_24_per: number;
   age_50_above: number;
   age_50_above_per: number;
+  audio_qc_status: number;
+  under_qc: number;
 }
 
 // Polling Station Level Performance Report Row
@@ -111,6 +113,8 @@ export interface IPollingStationPerformanceReportRow {
   muslim_category_per: number;
   age_18_24_per: number;
   age_50_above_per: number;
+  audio_qc_status: number;
+  under_qc: number;
 }
 
 // Interviewer Level Performance Report Row
@@ -139,6 +143,8 @@ export interface IInterviewerPerformanceReportRow {
   muslim_category_per: number;
   age_18_24_per: number;
   age_50_above_per: number;
+  audio_qc_status: number;
+  under_qc: number;
 }
 
 // Quality Report Rows
