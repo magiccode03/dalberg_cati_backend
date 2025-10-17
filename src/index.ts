@@ -48,6 +48,7 @@ import catiQcAcListRoutes from '@/routes/cati-qc-ac-list.routes';
 import qcPendingInterviewsRoutes from '@/routes/qc-pending-interviews.routes';
 import catiQcTeleformUserReportRoutes from '@/routes/cati-qc-teleform-user-report.routes';
 import qcUserAssignmentRoutes from '@/routes/qc-user-assignment.routes';
+import acQcStatisticsRoutes from '@/routes/ac-qc-statistics.routes';
 
 /**
  * Create Express app
@@ -154,6 +155,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/capi', instanceRoutes); // Instance - Survey Instance Data Management
     app.use('/api/capi', qcUserWiseDataRoutes); // QC User Wise Data - QC Performance Metrics
     app.use('/api/capi', qcUserAssignmentRoutes); // QC User Assignments - QC User to AC and Interviewer Mapping
+    app.use('/api/capi', acQcStatisticsRoutes); // AC QC Statistics - AC-wise QC Report with Checker IDs
     app.use('/api/cati/qc', catiQcAcListRoutes); // CATI QC Management - AC List with QC Statistics
     app.use('/api/cati/qc', qcPendingInterviewsRoutes); // CATI QC Management - QC Pending Interviews List
     app.use('/api/cati/qc', catiQcTeleformUserReportRoutes); // CATI QC Management - Detailed QC Teleform User Reports
