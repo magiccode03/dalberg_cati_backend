@@ -31,5 +31,11 @@ export class AcQcStatisticsQueryDto {
   @Min(1)
   @Type(() => Number)
   page_size?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Type(() => Number)
+  limit?: number;
 }
 
