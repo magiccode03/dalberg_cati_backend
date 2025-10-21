@@ -1,4 +1,4 @@
-import { IsOptional, IsInt, Min } from 'class-validator';
+import { IsOptional, IsInt, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 
 /**
@@ -29,12 +29,14 @@ export class AcQcStatisticsQueryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(300, { message: 'Page size cannot exceed 300' })
   @Type(() => Number)
   page_size?: number;
 
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(300, { message: 'Limit cannot exceed 300' })
   @Type(() => Number)
   limit?: number;
 }

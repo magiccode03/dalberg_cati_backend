@@ -11,10 +11,10 @@ const qcUserAssignmentController = new QcUserAssignmentController();
  * @swagger
  * /api/capi/qc-user-assignments:
  *   get:
- *     summary: Get QC user assignments with AC and interviewer details
+ *     summary: Get QC user assignments with AC details
  *     description: |
- *       Retrieves QC user assignments showing which interviewers are assigned to each QC user per AC.
- *       Data is grouped by QC user, then by AC code and interviewer ID.
+ *       Retrieves QC user assignments showing AC-wise QC statistics for each QC user.
+ *       Data is grouped by QC user and AC code (aggregated across all interviewers).
  *       
  *       **Use Case:**
  *       - Display QC user assignments in a table with rowspan for QC users
@@ -123,10 +123,6 @@ const qcUserAssignmentController = new QcUserAssignmentController();
  *                               type: string
  *                               description: Assembly Constituency name
  *                               example: "Valmiki Nagar"
- *                             interviewer_id:
- *                               type: number
- *                               description: Interviewer (teleform user) ID
- *                               example: 101
  *                             qc_pending:
  *                               type: number
  *                               description: Number of pending QC interviews
@@ -153,37 +149,17 @@ const qcUserAssignmentController = new QcUserAssignmentController();
  *                   assignments:
  *                     - ac_code: 1
  *                       ac_name: "Valmiki Nagar"
- *                       interviewer_id: 101
- *                       qc_pending: 25
- *                       qc_completed: 75
- *                       qc_total: 100
- *                     - ac_code: 1
- *                       ac_name: "Valmiki Nagar"
- *                       interviewer_id: 102
- *                       qc_pending: 30
- *                       qc_completed: 70
- *                       qc_total: 100
- *                     - ac_code: 1
- *                       ac_name: "Valmiki Nagar"
- *                       interviewer_id: 104
- *                       qc_pending: 20
- *                       qc_completed: 80
- *                       qc_total: 100
+ *                       qc_pending: 75
+ *                       qc_completed: 225
+ *                       qc_total: 300
  *                 - qc_id: 120
  *                   qc_user_name: "Supriya"
  *                   assignments:
  *                     - ac_code: 132
  *                       ac_name: "Warisnagar"
- *                       interviewer_id: 1182
- *                       qc_pending: 15
- *                       qc_completed: 85
- *                       qc_total: 100
- *                     - ac_code: 132
- *                       ac_name: "Warisnagar"
- *                       interviewer_id: 4002
- *                       qc_pending: 10
- *                       qc_completed: 90
- *                       qc_total: 100
+ *                       qc_pending: 25
+ *                       qc_completed: 175
+ *                       qc_total: 200
  *               message: "QC user assignments retrieved successfully"
  *               timestamp: "2025-10-17T08:00:00.000Z"
  *       401:
