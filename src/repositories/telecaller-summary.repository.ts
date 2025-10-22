@@ -139,7 +139,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           -- Interview Metrics
           COUNT(CASE WHEN csci.resp_registered_voter = 1 AND csci.status = 2 THEN 1 END) as successful,
           COUNT(CASE WHEN (csci.consent = 2 OR csci.resp_age < 18 OR csci.resp_registered_voter = 2) AND csci.status = 2 THEN 1 END) as terminated_count,
-          COUNT(CASE WHEN csci.status > 2 THEN 1 END) as incompleted
+          COUNT(CASE WHEN csci.consent = 1 AND csci.status > 2 THEN 1 END) as incompleted
           
         FROM cati_survey_calling_interview csci
         WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
@@ -152,28 +152,28 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
       // Step 3: Get call_reports data for these telecallers
       // Handle phone number formats: 10-digit and 12-digit (with 91 prefix)
       const { clause: reportsClause, params: reportsParams } = this.buildWhereClause(filters);
-      const callReportsQuery = `
-        SELECT 
-          csci.teleform_user_id,
-          COUNT(CASE WHEN cr.talk_duration IS NOT NULL AND cr.talk_duration < 180 THEN 1 END) as less_than_180_sec,
-          COUNT(CASE WHEN cr.talk_duration IS NOT NULL AND cr.talk_duration > 180 THEN 1 END) as greater_than_180_sec,
-          COUNT(CASE WHEN cr.id IS NOT NULL THEN 1 END) as total_matched_reports,
-          MIN(cr.talk_duration) as min_talk_duration,
-          MAX(cr.talk_duration) as max_talk_duration
-        FROM cati_survey_calling_interview csci
-        LEFT JOIN call_reports cr ON (
-          cr.customer_number = csci.phone 
-        )
-        WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
-        ${reportsClause ? reportsClause.replace('WHERE', 'AND') : ''}
-        GROUP BY csci.teleform_user_id
-      `;
+      // const callReportsQuery = `
+      //   SELECT 
+      //     csci.teleform_user_id,
+      //     COUNT(CASE WHEN cr.talk_duration IS NOT NULL AND cr.talk_duration < 180 THEN 1 END) as less_than_180_sec,
+      //     COUNT(CASE WHEN cr.talk_duration IS NOT NULL AND cr.talk_duration > 180 THEN 1 END) as greater_than_180_sec,
+      //     COUNT(CASE WHEN cr.id IS NOT NULL THEN 1 END) as total_matched_reports,
+      //     MIN(cr.talk_duration) as min_talk_duration,
+      //     MAX(cr.talk_duration) as max_talk_duration
+      //   FROM cati_survey_calling_interview csci
+      //   LEFT JOIN call_reports cr ON (
+      //     cr.customer_number = csci.phone 
+      //   )
+      //   WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
+      //   ${reportsClause ? reportsClause.replace('WHERE', 'AND') : ''}
+      //   GROUP BY csci.teleform_user_id
+      // `;
 
-      const callReportsResults = await executeCatiQuery<any>(callReportsQuery, [...telecallerIdList, ...reportsParams]);
+      // const callReportsResults = await executeCatiQuery<any>(callReportsQuery, [...telecallerIdList, ...reportsParams]);
 
       // Build maps for quick lookup
       const metricsMap = new Map(metricsResults.map((m: any) => [m.teleform_user_id, m]));
-      const callReportsMap = new Map(callReportsResults.map((cr: any) => [cr.teleform_user_id, cr]));
+      // const callReportsMap = new Map(callReportsResults.map((cr: any) => [cr.teleform_user_id, cr]));
 
       // Get total count for pagination
       const { clause: countClause, params: countParams } = this.buildWhereClause(filters);
@@ -190,7 +190,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
       // Step 4: Merge all data
       const data: ITelecallerSummaryItem[] = telecallerIds.map((tc: any) => {
         const metrics = metricsMap.get(tc.teleform_user_id) || {};
-        const callReports = callReportsMap.get(tc.teleform_user_id) || {};
+        // const callReports = callReportsMap.get(tc.teleform_user_id) || {};
 
         return {
           caller_id: tc.teleform_user_id,
@@ -213,8 +213,10 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           successful: parseInt(metrics.successful) || 0,
           terminated: parseInt(metrics.terminated_count) || 0,
           incompleted: parseInt(metrics.incompleted) || 0,
-          less_than_180_sec: parseInt(callReports.less_than_180_sec) || 0,
-          greater_than_180_sec: parseInt(callReports.greater_than_180_sec) || 0,
+          // less_than_180_sec: parseInt(callReports.less_than_180_sec) || 0,
+          // greater_than_180_sec: parseInt(callReports.greater_than_180_sec) || 0,
+          less_than_180_sec: 0,
+          greater_than_180_sec: 0,
         };
       });
 

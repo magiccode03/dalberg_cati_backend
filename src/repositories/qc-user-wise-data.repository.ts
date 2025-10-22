@@ -19,9 +19,9 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
       const conditions: string[] = [];
       const params: any[] = [];
 
-      if (filters.qc_code) {
-        conditions.push('qc_user.qc_code = ?');
-        params.push(filters.qc_code);
+      if (filters.qc_id) {
+        conditions.push('qc_user.qc_id = ?');
+        params.push(filters.qc_id);
       }
 
       if (filters.ac_id) {

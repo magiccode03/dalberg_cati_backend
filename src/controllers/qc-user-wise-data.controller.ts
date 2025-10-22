@@ -17,7 +17,7 @@ export class QcUserWiseDataController {
   getQcUserWiseData = async (req: Request, res: Response): Promise<void> => {
     try {
       const filters: IQcUserWiseDataFilters = {
-        qc_code: req.query.qc_code ? parseInt(req.query.qc_code as string, 10) : undefined,
+        qc_id: req.query.qc_id ? parseInt(req.query.qc_id as string, 10) : undefined,
         ac_id: req.query.ac_id ? parseInt(req.query.ac_id as string, 10) : undefined,
         qc_user_status: req.query.qc_user_status ? parseInt(req.query.qc_user_status as string, 10) : undefined,
         date_from: req.query.date_from as string,

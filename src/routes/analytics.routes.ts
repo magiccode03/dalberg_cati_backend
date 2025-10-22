@@ -1947,7 +1947,7 @@ const gpsMapController = new GPSMapController();
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *       - in: query
@@ -2304,7 +2304,7 @@ router.get('/dashboard/master-ac/agencies',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *       - in: query
@@ -3045,7 +3045,7 @@ router.get('/dashboard/master-ac/agencies',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *       - in: query
@@ -3149,7 +3149,7 @@ router.get('/dashboard/master-ac/stats',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *       - in: query
@@ -3253,7 +3253,7 @@ router.get('/dashboard/master-ac-caste/list',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -3775,7 +3775,7 @@ router.put('/dashboard/master-ac-caste/update/:id',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *       - in: query
@@ -3889,7 +3889,7 @@ router.get('/dashboard/master-polling-station/list',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -4227,7 +4227,7 @@ router.get('/dashboard/master-polling-station/no/:polling_station_no',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -4596,7 +4596,7 @@ router.get('/dashboard/gps-map/interview/:server_id',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -4762,7 +4762,7 @@ router.get('/dashboard/master-ac-index/filters',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -5149,7 +5149,7 @@ router.put('/dashboard/master-ac-index/acupdate',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -5884,7 +5884,7 @@ router.get('/dashboard/team-registration/filters',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -6039,7 +6039,7 @@ router.get('/dashboard/master-polling-station-dynamic/filters',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -6725,7 +6725,7 @@ router.get('/dropdown/qc-agency',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *       - in: query

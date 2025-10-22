@@ -29,7 +29,7 @@ export interface IQcUserWiseDataItem {
  * QC User Wise Data filters interface
  */
 export interface IQcUserWiseDataFilters {
-  qc_code?: number;
+  qc_id?: number;
   ac_id?: number;
   qc_user_status?: number;
   date_from?: string;
