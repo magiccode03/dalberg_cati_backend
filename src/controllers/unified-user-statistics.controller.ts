@@ -21,6 +21,7 @@ export class UnifiedUserStatisticsController {
         qc: req.query.qc !== undefined ? parseInt(req.query.qc as string, 10) : undefined,
         agency_id: req.query.agency_id ? parseInt(req.query.agency_id as string, 10) : undefined,
         ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string, 10) : undefined,
+        teleform_user_id: req.query.teleform_user_id ? parseInt(req.query.teleform_user_id as string, 10) : undefined,
         status: req.query.status !== undefined ? parseInt(req.query.status as string, 10) : undefined,
         search: req.query.search as string,
         page: req.query.page ? parseInt(req.query.page as string, 10) : 1,
