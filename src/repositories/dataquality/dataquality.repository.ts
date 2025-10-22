@@ -16,15 +16,29 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
   
   async getDataQuality(agencyFilter?: { condition: string; params: any[] }): Promise<IDataQualityResponse> {
     try {
-      // Get total sample size from survey_setting table
-      const totalSampleQuery = `
-        SELECT total_sample 
+      // Get AC sample size from survey_setting
+      const acSampleQuery = `
+        SELECT ac_sample 
         FROM survey_setting 
         WHERE id = 1
         LIMIT 1
       `;
-      const totalSampleResult = await executeAnalyticsQueryOne<{ total_sample: number }>(totalSampleQuery);
-      const totalSample = totalSampleResult?.total_sample || 5000;
+      const acSampleResult = await executeAnalyticsQueryOne<{ ac_sample: number }>(acSampleQuery);
+      const acSample = acSampleResult?.ac_sample || 200;
+
+      // Get total AC count
+      const acCountQuery = `
+        SELECT COUNT(*) as ac_count
+        FROM master_ac
+        WHERE ac_code != 0 
+          AND ac_code != 999
+          AND (ac_closed = 0 OR ac_closed IS NULL)
+      `;
+      const acCountResult = await executeAnalyticsQueryOne<{ ac_count: number }>(acCountQuery);
+      const acCount = acCountResult?.ac_count || 294;
+
+      // Calculate total sample based on AC count and AC sample
+      const totalSample = acSample * acCount;
 
       // Get sample achieved (numbers) - interviews with valid statuses
       const sampleAchievedQuery = `
@@ -43,16 +57,6 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
       // Calculate sample achieved percentage
       const sampleAchievedPercentage = totalSample > 0 ? Math.round((sampleAchieved * 100) / totalSample * 100) / 100 : 0;
 
-      // Get AC sample size from survey_setting
-      const acSampleQuery = `
-        SELECT ac_sample 
-        FROM survey_setting 
-        WHERE id = 1
-        LIMIT 1
-      `;
-      const acSampleResult = await executeAnalyticsQueryOne<{ ac_sample: number }>(acSampleQuery);
-      const acSample = acSampleResult?.ac_sample || 200;
-
       // Get ACs completed (achieved >= target)
       const acsCompletedQuery = `
         WITH ac_progress AS (
@@ -68,6 +72,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
             ${agencyFilter?.condition ? `AND i.${agencyFilter.condition.replace('AND ', '').replace('agency_id', 'agency_id')}` : ''}
           WHERE ma.ac_code != 0 
             AND ma.ac_code != 999
+            AND (ma.ac_closed = 0 OR ma.ac_closed IS NULL)
           GROUP BY ma.ac_code, ma.ac_name, ma.agency_id
         )
         SELECT COUNT(*) as completed_acs
@@ -95,6 +100,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
             ${agencyFilter?.condition ? `AND i.${agencyFilter.condition.replace('AND ', '').replace('agency_id', 'agency_id')}` : ''}
           WHERE ma.ac_code != 0 
             AND ma.ac_code != 999
+            AND (ma.ac_closed = 0 OR ma.ac_closed IS NULL)
           GROUP BY ma.ac_code, ma.ac_name, ma.agency_id
         )
         SELECT COUNT(*) as in_progress_acs
@@ -122,6 +128,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
             ${agencyFilter?.condition ? `AND i.${agencyFilter.condition.replace('AND ', '').replace('agency_id', 'agency_id')}` : ''}
           WHERE ma.ac_code != 0 
             AND ma.ac_code != 999
+            AND (ma.ac_closed = 0 OR ma.ac_closed IS NULL)
           GROUP BY ma.ac_code, ma.ac_name, ma.agency_id
         )
         SELECT COUNT(*) as yet_to_initiate_acs
@@ -242,6 +249,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
 
         WHERE ma.ac_code != 0 
           AND ma.ac_code != 999
+          AND (ma.ac_closed = 0 OR ma.ac_closed IS NULL)
         ORDER BY ma.ac_code ASC
       `;
 
