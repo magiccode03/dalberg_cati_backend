@@ -1,17 +1,18 @@
-import { executeAnalyticsQuery } from '@/database/analytics';
+import { executeAnalyticsQuery, executeAnalyticsQueryOne } from '@/database/analytics';
 import { logger } from '@/utils/logger';
 import {
   IQcUserWiseDataItem,
   IQcUserWiseDataFilters,
   IQcUserWiseDataRepository,
-  IAssignedAc
+  IAssignedAc,
+  IQcUserWiseDataResponse
 } from '@/interfaces/qc-user-wise-data.interfaces';
 
 export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
   /**
    * Get QC user wise data with interview statistics
    */
-  async getQcUserWiseData(filters: IQcUserWiseDataFilters): Promise<IQcUserWiseDataItem[]> {
+  async getQcUserWiseData(filters: IQcUserWiseDataFilters): Promise<IQcUserWiseDataResponse> {
     try {
       logger.debug('QC User Wise Data Repository: Fetching data', { filters });
 
@@ -76,7 +77,26 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
 
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
-      // Main query to get all QC users with their interview statistics
+      // Pagination - support both 'limit' and 'pageSize'
+      const page = filters.page || 1;
+      const pageSize = filters.limit || filters.pageSize || 20;
+      const offset = (page - 1) * pageSize;
+
+      // Count total QC users
+      const countQuery = `
+        SELECT COUNT(DISTINCT qc_user.qc_id) as total
+        FROM qc_user
+        LEFT JOIN interview ON qc_user.qc_id = interview.qc_id
+        ${whereClause}
+      `;
+
+      logger.debug('Executing count query', { countQuery, params });
+
+      const countResult = await executeAnalyticsQueryOne<{ total: number }>(countQuery, params);
+      const totalCount = countResult?.total || 0;
+      const totalPages = Math.ceil(totalCount / pageSize);
+
+      // Main query to get paginated QC users with their interview statistics
       // LEFT JOIN ensures all QC users are included, even those with no assignments
       const query = `
         SELECT 
@@ -92,6 +112,7 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
         ${whereClause}
         GROUP BY qc_user.qc_id, qc_user.name
         ORDER BY qc_user.qc_id
+        LIMIT ${pageSize} OFFSET ${offset}
       `;
 
       logger.debug('Executing QC user wise query', { query, params });
@@ -149,10 +170,23 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
 
       logger.info('QC User Wise Data Repository: Data retrieved successfully', {
         total_qc_users: qcUserWiseData.length,
+        total_count: totalCount,
+        current_page: page,
+        total_pages: totalPages,
         filters
       });
 
-      return qcUserWiseData;
+      return {
+        data: qcUserWiseData,
+        pagination: {
+          current_page: page,
+          total_pages: totalPages,
+          total_count: totalCount,
+          page_size: pageSize,
+          has_next: page < totalPages,
+          has_previous: page > 1
+        }
+      };
     } catch (error) {
       logger.error('QC User Wise Data Repository: Error fetching data', { filters, error });
       throw error;

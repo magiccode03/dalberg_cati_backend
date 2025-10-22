@@ -30,7 +30,7 @@ const qcUserWiseDataController = new QcUserWiseDataController();
  *       - Tables: interview (main), qc_user
  *       - Join: qc_user.qc_id = interview.qc_id
  *       
- *       **No pagination - returns all QC users**
+ *       **Pagination available**
  *     tags: [QC User Wise Data]
  *     security:
  *       - bearerAuth: []
@@ -96,6 +96,31 @@ const qcUserWiseDataController = new QcUserWiseDataController();
  *           format: date
  *         description: End date for audio_qc_complete_date filter
  *         example: "2025-10-12"
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *         example: 1
+ *       - in: query
+ *         name: pageSize
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 300
+ *           default: 20
+ *         description: Number of QC users per page (max 300)
+ *         example: 20
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 300
+ *         description: Alternative to pageSize, takes precedence over pageSize
+ *         example: 50
  *     responses:
  *       200:
  *         description: QC user wise data retrieved successfully
@@ -165,12 +190,60 @@ const qcUserWiseDataController = new QcUserWiseDataController();
  *                             audio_qc_pending:
  *                               type: number
  *                               example: 100
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     current_page:
+ *                       type: number
+ *                       example: 1
+ *                     total_pages:
+ *                       type: number
+ *                       example: 5
+ *                     total_count:
+ *                       type: number
+ *                       example: 100
+ *                     page_size:
+ *                       type: number
+ *                       example: 20
+ *                     has_next:
+ *                       type: boolean
+ *                       example: true
+ *                     has_previous:
+ *                       type: boolean
+ *                       example: false
  *                 message:
  *                   type: string
  *                   example: "QC user wise data retrieved successfully"
  *                 timestamp:
  *                   type: string
  *                   format: date-time
+ *             example:
+ *               success: true
+ *               data:
+ *                 - caller_name: "Tanishka"
+ *                   qc_id: 100
+ *                   audio_qc_total: 500
+ *                   audio_qc_completed: 300
+ *                   audio_qc_pass: 50
+ *                   audio_qc_fail: 50
+ *                   audio_qc_pending: 100
+ *                   assigned_ac:
+ *                     - ac_code: 1
+ *                       ac_name: "Chopra"
+ *                       audio_qc_total: 500
+ *                       audio_qc_completed: 300
+ *                       audio_qc_pass: 50
+ *                       audio_qc_fail: 50
+ *                       audio_qc_pending: 100
+ *               pagination:
+ *                 current_page: 1
+ *                 total_pages: 5
+ *                 total_count: 100
+ *                 page_size: 20
+ *                 has_next: true
+ *                 has_previous: false
+ *               message: "QC user wise data retrieved successfully"
+ *               timestamp: "2025-01-17T08:00:00.000Z"
  *       401:
  *         description: Unauthorized
  *       500:
