@@ -109,6 +109,18 @@ const qcUserAssignmentController = new QcUserAssignmentController();
  *                         type: string
  *                         description: QC user name
  *                         example: "Kundan"
+ *                       qc_total:
+ *                         type: number
+ *                         description: Total number of interviews assigned to this QC user
+ *                         example: 36
+ *                       qc_pending:
+ *                         type: number
+ *                         description: Number of pending QC interviews for this QC user
+ *                         example: 0
+ *                       qc_completed:
+ *                         type: number
+ *                         description: Number of completed QC interviews for this QC user
+ *                         example: 36
  *                       assignments:
  *                         type: array
  *                         description: List of AC and interviewer assignments
@@ -144,22 +156,22 @@ const qcUserAssignmentController = new QcUserAssignmentController();
  *             example:
  *               success: true
  *               data:
- *                 - qc_id: 109
- *                   qc_user_name: "Kundan"
+ *                 - qc_id: 100
+ *                   qc_user_name: "Tanishka"
+ *                   qc_total: 36
+ *                   qc_pending: 0
+ *                   qc_completed: 36
  *                   assignments:
  *                     - ac_code: 1
- *                       ac_name: "Valmiki Nagar"
- *                       qc_pending: 75
- *                       qc_completed: 225
- *                       qc_total: 300
- *                 - qc_id: 120
- *                   qc_user_name: "Supriya"
- *                   assignments:
- *                     - ac_code: 132
- *                       ac_name: "Warisnagar"
- *                       qc_pending: 25
- *                       qc_completed: 175
- *                       qc_total: 200
+ *                       ac_name: "Mekliganj"
+ *                       qc_pending: 0
+ *                       qc_completed: 21
+ *                       qc_total: 21
+ *                     - ac_code: 7
+ *                       ac_name: "Dinhata"
+ *                       qc_pending: 0
+ *                       qc_completed: 15
+ *                       qc_total: 15
  *               message: "QC user assignments retrieved successfully"
  *               timestamp: "2025-10-17T08:00:00.000Z"
  *       401:

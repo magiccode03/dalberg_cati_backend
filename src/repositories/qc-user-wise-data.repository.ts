@@ -70,11 +70,14 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
         params.push(filters.audio_qc_complete_date_to);
       }
 
-      // Always filter for interviews assigned to QC
-      conditions.push('interview.qc_id IS NOT NULL');
+      // Remove the filter that only shows QC users with assignments
+      // This allows all QC users to be shown, even if they have no assignments
+      // conditions.push('interview.qc_id IS NOT NULL');
 
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
+      // Main query to get all QC users with their interview statistics
+      // LEFT JOIN ensures all QC users are included, even those with no assignments
       const query = `
         SELECT 
           qc_user.name as caller_name,
@@ -101,6 +104,7 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
           const qcId = parseInt(row.qc_id) || 0;
           
           // Get assigned ACs with QC statistics for this QC user
+          // If QC user has no assignments, this will return empty array
           const acQuery = `
             SELECT 
               interview.ac_code,
