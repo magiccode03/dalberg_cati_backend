@@ -721,7 +721,7 @@ export class CatiSurveyCallingInterviewRepository {
       FROM ${this.TABLE_NAME} i
       LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
-        cr.customer_number = i.phone 
+        cr.call_id = i.callid
         
       )
       WHERE i.id = ?
@@ -1120,7 +1120,7 @@ export class CatiSurveyCallingInterviewRepository {
           FROM_UNIXTIME(i.updated_at) AS interview_date
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
         INNER JOIN ${this.TABLE_NAME} i ON (
-          cr.customer_number = i.phone 
+          cr.call_id = i.callid
         )
         LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
         ${whereClause}
@@ -1177,7 +1177,7 @@ export class CatiSurveyCallingInterviewRepository {
         SELECT COUNT(*) as total
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
         INNER JOIN ${this.TABLE_NAME} i ON (
-          cr.customer_number = i.phone 
+          cr.call_id = i.callid
         )
         LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
         ${whereClause}
@@ -1273,7 +1273,7 @@ export class CatiSurveyCallingInterviewRepository {
         FROM ${this.TABLE_NAME} i
         LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
-          cr.customer_number = i.phone 
+          cr.call_id = i.callid
         )
         WHERE cr.talk_duration > 180
         AND i.status > 1
@@ -1360,7 +1360,7 @@ export class CatiSurveyCallingInterviewRepository {
         FROM ${this.TABLE_NAME} i
         LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
-          cr.customer_number = i.phone 
+          cr.call_id = i.callid
         )
         WHERE cr.talk_duration > 180
         AND i.status > 1
