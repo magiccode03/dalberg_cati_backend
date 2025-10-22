@@ -36,11 +36,11 @@ const qcUserWiseDataController = new QcUserWiseDataController();
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
- *         name: qc_code
+ *         name: qc_id
  *         schema:
  *           type: integer
- *         description: Filter by QC code
- *         example: 1
+ *         description: Filter by QC ID
+ *         example: 100
  *       - in: query
  *         name: ac_id
  *         schema:

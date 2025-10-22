@@ -7,8 +7,8 @@ import { Type } from 'class-transformer';
 export class QcUserWiseDataQueryDto {
   @IsOptional()
   @Type(() => Number)
-  @IsNumber({}, { message: 'QC code must be a number' })
-  qc_code?: number;
+  @IsNumber({}, { message: 'QC ID must be a number' })
+  qc_id?: number;
 
   @IsOptional()
   @Type(() => Number)
