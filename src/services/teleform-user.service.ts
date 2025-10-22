@@ -38,10 +38,10 @@ export class TeleformUserService extends BaseService implements ITeleformUserSer
       }
 
       // Check if mobile number already exists
-      const existingMobile = await this.teleformUserRepository.findByMobileNumber(data.mobile_number);
-      if (existingMobile) {
-        throw new AppError(`Mobile number ${data.mobile_number} is already registered`, 409);
-      }
+      // const existingMobile = await this.teleformUserRepository.findByMobileNumber(data.mobile_number);
+      // if (existingMobile) {
+      //   throw new AppError(`Mobile number ${data.mobile_number} is already registered`, 409);
+      // }
 
       // Create the user
       const createData = { ...data, created_by: createdBy };

@@ -85,7 +85,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
       );
       const acsCompleted = acsCompletedResult?.completed_acs || 0;
 
-      // Get ACs in progress (10 < achieved < target)
+      // Get ACs in progress (>= 10 and < target)
       const acsInProgressQuery = `
         WITH ac_progress AS (
           SELECT 
@@ -105,7 +105,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
         )
         SELECT COUNT(*) as in_progress_acs
         FROM ac_progress
-        WHERE achieved_sample > 10 
+        WHERE achieved_sample >= 10 
           AND achieved_sample < target_sample
       `;
       const acsInProgressResult = await executeAnalyticsQueryOne<{ in_progress_acs: number }>(
@@ -273,7 +273,7 @@ export class DataQualityRepository extends BaseRepository implements IDataQualit
         let status: 'completed' | 'in_progress' | 'yet_to_initiate';
         if (totalAchieved >= targetSample) {
           status = 'completed';
-        } else if (totalAchieved > 10) {
+        } else if (totalAchieved >= 10) {
           status = 'in_progress';
         } else {
           status = 'yet_to_initiate';
