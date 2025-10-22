@@ -17,15 +17,20 @@ const catiQcAcListService = new CatiQcAcListService();
  *       
  *       **Database Tables Used:**
  *       - `cati_survey_calling_interview`: Main table for CATI survey interview data
+ *       - `call_reports`: Call records table (only surveys with call records are included)
  *       - `survey_master_ac`: Master table for AC information
  *       
  *       **Statistics Included:**
- *       - Total interviews per AC
+ *       - Total interviews per AC (only those with call records)
  *       - Total assigned interviews (qc_teleform_user_id > 0)
  *       - Total not assigned interviews (qc_teleform_user_id = 0 or NULL)
  *       - Total pass (qc_status = 1)
  *       - Total fail (qc_status = 2)
  *       - Total pending (qc_status = 3)
+ *       
+ *       **Filter Criteria:**
+ *       - Only includes surveys where `callid` exists in `call_reports` table
+ *       - Ensures all statistics are based on surveys with actual call records
  *       
  *       **Use Cases:**
  *       - View AC-wise QC assignment statistics
