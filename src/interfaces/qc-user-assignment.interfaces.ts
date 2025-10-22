@@ -8,7 +8,6 @@
 export interface IInterviewerAssignment {
   ac_code: number;
   ac_name: string;
-  interviewer_id: number;
   qc_pending: number;
   qc_completed: number;
   qc_total: number;
