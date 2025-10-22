@@ -107,7 +107,7 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
           COALESCE(SUM(CASE WHEN (status = 2 OR status = 3) THEN form_duration_seconds ELSE 0 END), 0) as total_talk_duration_seconds,
           
           -- Interview Metrics
-          COUNT(CASE WHEN thanks_future > 0 AND status = 2 THEN 1 END) as successful,
+          COUNT(CASE WHEN resp_age >= 18 AND resp_registered_voter = 1 AND consent = 1 AND thanks_future > 0 AND status = 2 THEN 1 END) as successful,
           COUNT(CASE WHEN (consent = 2 OR resp_age < 18 OR resp_registered_voter = 2) AND status = 2 THEN 1 END) as terminated_count,
           COUNT(CASE WHEN consent = 1 AND status > 2 THEN 1 END) as incompleted
           

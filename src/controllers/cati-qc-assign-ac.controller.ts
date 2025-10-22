@@ -24,6 +24,7 @@ const catiQcAssignAcService = new CatiQcAssignAcService();
  *         - `qc_teleform_user_id` is NULL or 0 (not assigned)
  *         - `thanks_future > 0` (interview completed successfully)
  *         - `consent = 1` (user consented)
+ *         - `callid` exists in `call_reports` table (has call record)
  *       - Randomly selects up to 150 interviews
  *       - Updates the selected interviews with:
  *         - `qc_teleform_user_id` = provided teleform_user_id

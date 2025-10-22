@@ -73,6 +73,12 @@ const unifiedUserStatisticsController = new UnifiedUserStatisticsController();
  *         description: Filter statistics by specific AC code
  *         example: 1
  *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by specific teleform user ID
+ *         example: 1003
+ *       - in: query
  *         name: status
  *         schema:
  *           type: integer

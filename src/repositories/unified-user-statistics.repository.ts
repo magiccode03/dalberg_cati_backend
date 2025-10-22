@@ -22,22 +22,117 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
       const offset = (page - 1) * pageSize;
 
       const users: IUnifiedUserItem[] = [];
+      
+      logger.debug('Unified User Statistics: Filter analysis', {
+        teleform_user_id: filters.teleform_user_id,
+        fill_form: filters.fill_form,
+        qc: filters.qc,
+        page,
+        pageSize,
+        offset
+      });
 
       // Determine what to fetch based on filters
       const includeTelecallers = filters.fill_form !== undefined;
       const includeQcUsers = filters.qc !== undefined;
       const includeAll = !includeTelecallers && !includeQcUsers;
 
-      // Fetch telecallers if fill_form filter is provided or no specific filter
-      if (includeTelecallers || includeAll) {
-        const telecallerData = await this.getTelecallerStatistics(filters, includeTelecallers && !includeAll ? pageSize : undefined, includeTelecallers && !includeAll ? offset : undefined);
-        users.push(...telecallerData);
-      }
+      // If teleform_user_id is provided without fill_form/qc, determine user type automatically
+      if (filters.teleform_user_id && includeAll) {
+        logger.debug('Unified User Statistics: Using teleform_user_id filter with auto-detection', { 
+          teleform_user_id: filters.teleform_user_id,
+          includeAll,
+          includeTelecallers,
+          includeQcUsers
+        });
+        
+        // Check if user is a telecaller or QC user
+        const userTypeQuery = `
+          SELECT 
+            teleform_user_id,
+            name,
+            fill_form,
+            qc,
+            CASE 
+              WHEN fill_form = 1 AND qc = 1 THEN 'both'
+              WHEN fill_form = 1 THEN 'telecaller'
+              WHEN qc = 1 THEN 'qc_user'
+              ELSE 'none'
+            END as user_type
+          FROM teleform_user 
+          WHERE teleform_user_id = ?
+        `;
+        
+        const userTypeResult = await executeCatiQueryOne<{ 
+          teleform_user_id: number;
+          name: string;
+          fill_form: number;
+          qc: number;
+          user_type: string;
+        }>(userTypeQuery, [filters.teleform_user_id]);
+        
+        logger.debug('Unified User Statistics: User type detection result', { userTypeResult });
+        
+        if (!userTypeResult) {
+          logger.warn('Unified User Statistics: User not found', { teleform_user_id: filters.teleform_user_id });
+          // Return empty result if user not found
+        } else if (userTypeResult.user_type === 'telecaller') {
+          logger.debug('Unified User Statistics: Fetching telecaller data', { userTypeResult });
+          const telecallerData = await this.getTelecallerStatistics(filters, pageSize, offset);
+          users.push(...telecallerData);
+        } else if (userTypeResult.user_type === 'qc_user') {
+          logger.debug('Unified User Statistics: Fetching QC user data', { userTypeResult });
+          const qcUserData = await this.getQcUserStatistics(filters, pageSize, offset);
+          users.push(...qcUserData);
+        } else if (userTypeResult.user_type === 'both') {
+          logger.debug('Unified User Statistics: Fetching combined data for both roles', { userTypeResult });
+          // User is both telecaller and QC user - fetch both with combined data
+          const telecallerData = await this.getTelecallerStatistics(filters);
+          const qcUserData = await this.getQcUserStatistics(filters);
+          
+          // Merge the data for the same user
+          if (telecallerData.length > 0 && qcUserData.length > 0) {
+            const telecaller = telecallerData[0];
+            const qcUser = qcUserData[0];
+            
+            // Combine the statistics
+            const combinedUser: IUnifiedUserItem = {
+              ...telecaller,
+              user_type: 'both',
+              total_qc_pass: qcUser.total_qc_pass,
+              total_qc_fail: qcUser.total_qc_fail,
+              total_qc_pending: qcUser.total_qc_pending,
+              ac_wise_statistics: telecaller.ac_wise_statistics.map(ac => {
+                const qcAc = qcUser.ac_wise_statistics.find(qcAc => qcAc.ac_code === ac.ac_code);
+                return {
+                  ...ac,
+                  qc_pass: qcAc?.qc_pass,
+                  qc_fail: qcAc?.qc_fail,
+                  qc_pending: qcAc?.qc_pending
+                };
+              })
+            };
+            users.push(combinedUser);
+          } else {
+            users.push(...telecallerData, ...qcUserData);
+          }
+        } else {
+          logger.warn('Unified User Statistics: User has no active roles', { userTypeResult });
+          // User exists but has no active roles (fill_form=0 and qc=0)
+        }
+      } else {
+        // Original logic for when fill_form/qc filters are provided
+        // Fetch telecallers if fill_form filter is provided or no specific filter
+        if (includeTelecallers || includeAll) {
+          const telecallerData = await this.getTelecallerStatistics(filters, includeTelecallers && !includeAll ? pageSize : undefined, includeTelecallers && !includeAll ? offset : undefined);
+          users.push(...telecallerData);
+        }
 
-      // Fetch QC users if qc filter is provided or no specific filter
-      if (includeQcUsers || includeAll) {
-        const qcUserData = await this.getQcUserStatistics(filters, includeQcUsers && !includeAll ? pageSize : undefined, includeQcUsers && !includeAll ? offset : undefined);
-        users.push(...qcUserData);
+        // Fetch QC users if qc filter is provided or no specific filter
+        if (includeQcUsers || includeAll) {
+          const qcUserData = await this.getQcUserStatistics(filters, includeQcUsers && !includeAll ? pageSize : undefined, includeQcUsers && !includeAll ? offset : undefined);
+          users.push(...qcUserData);
+        }
       }
 
       // Apply pagination
@@ -83,6 +178,12 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
     if (filters.fill_form !== undefined) {
       conditions.push('tu.fill_form = ?');
       params.push(filters.fill_form);
+    }
+
+    // Filter by teleform_user_id if provided
+    if (filters.teleform_user_id) {
+      conditions.push('tu.teleform_user_id = ?');
+      params.push(filters.teleform_user_id);
     }
 
     // Filter by agency
@@ -201,6 +302,12 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
     if (filters.qc !== undefined) {
       conditions.push('tu.qc = ?');
       params.push(filters.qc);
+    }
+
+    // Filter by teleform_user_id if provided
+    if (filters.teleform_user_id) {
+      conditions.push('tu.teleform_user_id = ?');
+      params.push(filters.teleform_user_id);
     }
 
     // Filter by agency

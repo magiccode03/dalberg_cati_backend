@@ -14,15 +14,18 @@ export class CatiQcAssignAcRepository implements ICatiQcAssignAcRepository {
     logger.info('Assigning AC to QC user', { assignData });
 
     try {
-      // Step 1: Get available interviews count
+      // Step 1: Get available interviews count (only those with call records)
       const countQuery = `
         SELECT COUNT(*) as available_count
-        FROM cati_survey_calling_interview
-        WHERE status = 2
-          AND ac_code = ?
-          AND (qc_teleform_user_id = 0 OR qc_teleform_user_id IS NULL)
-          AND thanks_future > 0
-          AND consent = 1
+        FROM cati_survey_calling_interview i
+        INNER JOIN call_reports cr ON i.callid = cr.call_id
+        WHERE i.status = 2
+          AND i.ac_code = ?
+          AND (i.qc_teleform_user_id = 0 OR i.qc_teleform_user_id IS NULL)
+          AND i.thanks_future > 0
+          AND i.consent = 1
+          AND i.callid IS NOT NULL
+          AND i.callid != ''
       `;
 
       const countResult = await executeCatiQuery<{ available_count: number }>(
@@ -46,17 +49,20 @@ export class CatiQcAssignAcRepository implements ICatiQcAssignAcRepository {
         };
       }
 
-      // Step 2: Get 150 random interview IDs (or less if not enough available)
+      // Step 2: Get 150 random interview IDs (only those with call records)
       const limitCount = Math.min(150, availableCount);
       
       const selectQuery = `
-        SELECT id
-        FROM cati_survey_calling_interview
-        WHERE status = 2
-          AND ac_code = ?
-          AND (qc_teleform_user_id = 0 OR qc_teleform_user_id IS NULL)
-          AND thanks_future > 0
-          AND consent = 1
+        SELECT i.id
+        FROM cati_survey_calling_interview i
+        INNER JOIN call_reports cr ON i.callid = cr.call_id
+        WHERE i.status = 2
+          AND i.ac_code = ?
+          AND (i.qc_teleform_user_id = 0 OR i.qc_teleform_user_id IS NULL)
+          AND i.thanks_future > 0
+          AND i.consent = 1
+          AND i.callid IS NOT NULL
+          AND i.callid != ''
         ORDER BY RAND()
         LIMIT ?
       `;

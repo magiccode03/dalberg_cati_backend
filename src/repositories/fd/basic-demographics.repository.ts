@@ -220,10 +220,16 @@ export class BasicDemographicsRepository {
     let whereConditions = ['ac_code != 0', 'valid_underqc_achived > 0'];
     const params: any[] = [];
     
-    // Add search filters
-    if (filters.psu_code) {
+    // Add drill-down filter for specific record
+    if (filters.progress_sub_type) {
       whereConditions.push('ac_code = ?');
-      params.push(filters.psu_code);
+      params.push(parseInt(filters.progress_sub_type));
+    }
+    
+    // Add search filters - psu_code can be either code or name
+    if (filters.psu_code) {
+      whereConditions.push('(ac_code = ? OR ac_name LIKE ?)');
+      params.push(filters.psu_code, `%${filters.psu_code}%`);
     }
     
     if (filters.psu_name) {
@@ -301,8 +307,8 @@ export class BasicDemographicsRepository {
       district_name: row.district_name,
       region_code: null, // Column doesn't exist in master_ac table
       region_name: null, // Column doesn't exist in master_ac table
-      sample_target: row.sample_target,
-      valid_underqc_achived: row.valid_underqc_achived,
+      sample_target: this.roundValue(row.sample_target),
+      valid_underqc_achived: this.roundValue(row.valid_underqc_achived),
       demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
@@ -368,10 +374,16 @@ export class BasicDemographicsRepository {
     let whereConditions = ['pc_code != 0', 'valid_underqc_achived > 0'];
     const params: any[] = [];
     
-    // Add search filters
-    if (filters.psu_code) {
+    // Add drill-down filter for specific record
+    if (filters.progress_sub_type) {
       whereConditions.push('pc_code = ?');
-      params.push(filters.psu_code);
+      params.push(parseInt(filters.progress_sub_type));
+    }
+    
+    // Add search filters - psu_code can be either code or name
+    if (filters.psu_code) {
+      whereConditions.push('(pc_code = ? OR pc_name LIKE ?)');
+      params.push(filters.psu_code, `%${filters.psu_code}%`);
     }
     
     if (filters.psu_name) {
@@ -442,8 +454,8 @@ export class BasicDemographicsRepository {
       district_name: row.district, // Use 'district' column from master_pc
       region_code: null, // Column doesn't exist in master_pc table
       region_name: null, // Column doesn't exist in master_pc table
-      sample_target: row.sample_target,
-      valid_underqc_achived: row.valid_underqc_achived,
+      sample_target: this.roundValue(row.sample_target),
+      valid_underqc_achived: this.roundValue(row.valid_underqc_achived),
       demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
@@ -509,10 +521,16 @@ export class BasicDemographicsRepository {
     let whereConditions = ['district_code != 0', 'valid_underqc_achived > 0'];
     const params: any[] = [];
     
-    // Add search filters
-    if (filters.psu_code) {
+    // Add drill-down filter for specific record
+    if (filters.progress_sub_type) {
       whereConditions.push('district_code = ?');
-      params.push(filters.psu_code);
+      params.push(parseInt(filters.progress_sub_type));
+    }
+    
+    // Add search filters - psu_code can be either code or name
+    if (filters.psu_code) {
+      whereConditions.push('(district_code = ? OR district LIKE ?)');
+      params.push(filters.psu_code, `%${filters.psu_code}%`);
     }
     
     if (filters.psu_name) {
@@ -580,8 +598,8 @@ export class BasicDemographicsRepository {
       district_name: row.district_name,
       region_code: null, // Column doesn't exist in master_district table
       region_name: null, // Column doesn't exist in master_district table
-      sample_target: row.sample_target,
-      valid_underqc_achived: row.valid_underqc_achived,
+      sample_target: this.roundValue(row.sample_target),
+      valid_underqc_achived: this.roundValue(row.valid_underqc_achived),
       demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
@@ -647,10 +665,16 @@ export class BasicDemographicsRepository {
     let whereConditions = ['region_code != 0', 'valid_underqc_achived > 0'];
     const params: any[] = [];
     
-    // Add search filters
-    if (filters.psu_code) {
+    // Add drill-down filter for specific record
+    if (filters.progress_sub_type) {
       whereConditions.push('region_code = ?');
-      params.push(filters.psu_code);
+      params.push(parseInt(filters.progress_sub_type));
+    }
+    
+    // Add search filters - psu_code can be either code or name
+    if (filters.psu_code) {
+      whereConditions.push('(region_code = ? OR region_name LIKE ?)');
+      params.push(filters.psu_code, `%${filters.psu_code}%`);
     }
     
     if (filters.psu_name) {
@@ -716,8 +740,8 @@ export class BasicDemographicsRepository {
     return results.map(row => ({
       region_code: row.region_code,
       region_name: row.region_name,
-      sample_target: row.sample_target,
-      valid_underqc_achived: row.valid_underqc_achived,
+      sample_target: this.roundValue(row.sample_target),
+      valid_underqc_achived: this.roundValue(row.valid_underqc_achived),
       demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
@@ -801,7 +825,14 @@ export class BasicDemographicsRepository {
     }
     
     const results = await executeAnalyticsQuery<any>(query, params);
-    return results[0] || null;
+    const record = results[0] || null;
+    
+    // Apply rounding to all numeric values in the record
+    if (record) {
+      return this.roundObjectValues(record);
+    }
+    
+    return null;
   }
 
   /**
@@ -813,10 +844,16 @@ export class BasicDemographicsRepository {
     
     // Add caste filter - removed psu_caste_met parameter
     
-    // Add search filters
-    if (filters.psu_code) {
+    // Add drill-down filter for specific record
+    if (filters.progress_sub_type) {
       whereConditions.push('master_ac.ac_code = ?');
-      params.push(filters.psu_code);
+      params.push(parseInt(filters.progress_sub_type));
+    }
+    
+    // Add search filters - psu_code can be either code or name
+    if (filters.psu_code) {
+      whereConditions.push('(master_ac.ac_code = ? OR master_ac.ac_name LIKE ?)');
+      params.push(filters.psu_code, `%${filters.psu_code}%`);
     }
     
     if (filters.psu_name) {
@@ -872,8 +909,8 @@ export class BasicDemographicsRepository {
           district_name: row.district_name,
           region_code: row.region_code,
           region_name: row.region_name,
-          sample_target: row.sample_target,
-          valid_underqc_achived: row.valid_underqc_achived,
+          sample_target: this.roundValue(row.sample_target),
+          valid_underqc_achived: this.roundValue(row.valid_underqc_achived),
           caste_data: casteData.map(caste => this.roundObjectValues({
             caste_name: caste.caste_name,
             population_percentage: caste.population_percentage,

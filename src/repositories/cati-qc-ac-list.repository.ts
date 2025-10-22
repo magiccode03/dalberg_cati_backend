@@ -23,9 +23,7 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
         params.push(filters.ac_code);
       }
 
-      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-
-      // Query to get AC list with QC statistics
+      // Query to get AC list with QC statistics (only surveys with call records)
       const query = `
         SELECT 
           csci.ac_code,
@@ -37,8 +35,11 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
           COUNT(CASE WHEN csci.qc_status = 2 THEN 1 END) as total_fail,
           COUNT(CASE WHEN csci.qc_status = 3 THEN 1 END) as total_pending
         FROM cati_survey_calling_interview csci
+        INNER JOIN call_reports cr ON csci.callid = cr.call_id
         LEFT JOIN survey_master_ac sma ON csci.ac_code = sma.ac_code
-        ${whereClause}
+        WHERE csci.callid IS NOT NULL 
+          AND csci.callid != ''
+          ${conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : ''}
         GROUP BY csci.ac_code, sma.ac_name
         ORDER BY csci.ac_code
       `;

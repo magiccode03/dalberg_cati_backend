@@ -29,6 +29,11 @@ export class UnifiedUserStatisticsQueryDto {
 
   @IsOptional()
   @IsInt()
+  @Type(() => Number)
+  teleform_user_id?: number;
+
+  @IsOptional()
+  @IsInt()
   @IsIn([0, 1])
   @Type(() => Number)
   status?: number;
