@@ -22,7 +22,7 @@ const acQcStatisticsController = new AcQcStatisticsController();
  *       - Name: AC name
  *       - Agency Name: Name of the agency assigned to the AC
  *       - Sample: Sample target for the AC
- *       - Checker: Comma-separated list of QC user IDs assigned to this AC
+ *       - Checker: Comma-separated list of QC user IDs with pending QC work for this AC
  *       - Allotted: Total interviews assigned to QC
  *       - Completed: Interviews where QC is completed (audio_qc > 0 and audio_qc_status < 3)
  *       - Accepted: Interviews where QC status = 1 (Pass)
@@ -139,7 +139,7 @@ const acQcStatisticsController = new AcQcStatisticsController();
  *                         example: 300
  *                       checker_ids:
  *                         type: string
- *                         description: "Comma-separated QC user IDs"
+ *                         description: "Comma-separated QC user IDs with pending QC work"
  *                         example: "122, 116"
  *                       allotted:
  *                         type: number

@@ -66,12 +66,12 @@ export class AcQcStatisticsRepository implements IAcQcStatisticsRepository {
           ac.ac_name,
           ag.agency_name,
           ac.sample_target as sample,
-          GROUP_CONCAT(DISTINCT interview.qc_id ORDER BY interview.qc_id SEPARATOR ', ') as checker_ids,
+          GROUP_CONCAT(DISTINCT CASE WHEN interview.audio_qc_status = 3 THEN interview.qc_id END ORDER BY interview.qc_id SEPARATOR ', ') as checker_ids,
           COUNT(CASE WHEN interview.qc_id IS NOT NULL THEN 1 END) as allotted,
-          COUNT(CASE WHEN interview.audio_qc_status < 3 THEN 1 END) as completed,
-          COUNT(CASE WHEN interview.audio_qc_status = 1 THEN 1 END) as accepted,
-          COUNT(CASE WHEN interview.audio_qc_status = 2 THEN 1 END) as rejected,
-          COUNT(CASE WHEN interview.audio_qc_status = 3 THEN 1 END) as under_qc
+          COUNT(CASE WHEN qc_id IS NOT NULL AND (interview.audio_qc_status = 2 OR interview.audio_qc_status = 1) THEN 1 END) as completed,
+          COUNT(CASE WHEN qc_id IS NOT NULL AND interview.audio_qc_status = 1 THEN 1 END) as accepted,
+          COUNT(CASE WHEN qc_id IS NOT NULL AND interview.audio_qc_status = 2 THEN 1 END) as rejected,
+          COUNT(CASE WHEN qc_id IS NOT NULL AND interview.audio_qc_status = 3 THEN 1 END) as under_qc
         FROM master_ac ac
         LEFT JOIN agency ag ON ac.agency_id = ag.id
         LEFT JOIN interview ON ac.ac_code = interview.ac_code
