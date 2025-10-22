@@ -4,7 +4,7 @@ import { ResponseHelper } from '@/utils/response';
 import { MessageHelper } from '@/constants/messages';
 import { AuthenticatedRequest } from '@/types';
 import { logger } from '@/utils/logger';
-import { CatiSurveyAssignmentDto, CatiAssignmentStatsDto, CatiSurveyUnassignmentDto } from '@/dto/cati-survey.dto';
+import { CatiSurveyAssignmentDto, CatiAssignmentStatsDto, CatiSurveyUnassignmentDto, CatiQcUserUnassignmentDto } from '@/dto/cati-survey.dto';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { ValidationError, NotFoundError } from '@/utils/errors';
@@ -312,6 +312,71 @@ export class CatiSurveyAssignmentController {
       }
 
       ResponseHelper.internalError(res, error.message || 'Failed to unassign data from telecaller');
+    }
+  };
+
+  /**
+   * Unassign QC user from survey data
+   * POST /api/cati/qc/unassign-data
+   */
+  unassignQcUserFromSurvey = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      logger.info('CATI QC user unassignment request received', {
+        body: req.body,
+        userId: req.user?.id
+      });
+
+      // Validate request body
+      const dto = plainToInstance(CatiQcUserUnassignmentDto, req.body);
+      const errors = await validate(dto);
+
+      if (errors.length > 0) {
+        logger.error('DTO validation failed in unassignQcUserFromSurvey', {
+          body: req.body,
+          dto,
+          errors: errors.map(e => ({
+            property: e.property,
+            value: e.value,
+            constraints: e.constraints
+          }))
+        });
+        ResponseHelper.validationError(res, 'Validation failed', errors);
+        return;
+      }
+
+      // Perform unassignment
+      const unassignmentResult = await this.service.unassignQcUserFromSurvey({
+        qc_teleform_user_id: dto.qc_teleform_user_id,
+        ac_code: dto.ac_code
+      });
+
+      logger.info('CATI QC user unassignment completed successfully', {
+        qcTeleformUserId: dto.qc_teleform_user_id,
+        acCode: dto.ac_code,
+        unassignedCount: unassignmentResult.unassigned_count,
+        userId: req.user?.id
+      });
+
+      ResponseHelper.success(res, unassignmentResult, 'QC user unassigned from survey data successfully');
+    } catch (error: any) {
+      logger.error('Error in unassignQcUserFromSurvey:',
+        {
+          error: error.message,
+          stack: error.stack,
+          body: req.body,
+          userId: req.user?.id
+        }
+      );
+
+      if (error instanceof ValidationError) {
+        return ResponseHelper.badRequest(res, error.message);
+      }
+
+      if (error instanceof NotFoundError) {
+        return ResponseHelper.notFound(res, error.message);
+      }
+
+      ResponseHelper.internalError(res, error.message || 'Failed to unassign QC user from survey data');
     }
   };
 }

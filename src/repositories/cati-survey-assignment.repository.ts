@@ -1,5 +1,5 @@
 import { executeCatiQuery, executeCatiQueryOne, executeCatiInsert, executeCatiUpdate, executeCatiDelete } from '@/database/cati';
-import { ICallerMasterData, ICatiSurveyCallingInterview, ICatiAssignmentStats, ICatiSurveyUnassignmentRequest, ICatiSurveyUnassignmentResponse } from '@/interfaces/cati-survey.interfaces';
+import { ICallerMasterData, ICatiSurveyCallingInterview, ICatiAssignmentStats, ICatiSurveyUnassignmentRequest, ICatiSurveyUnassignmentResponse, ICatiQcUserUnassignmentRequest, ICatiQcUserUnassignmentResponse } from '@/interfaces/cati-survey.interfaces';
 import { logger } from '@/utils/logger';
 
 /**
@@ -350,6 +350,89 @@ export class CatiSurveyAssignmentRepository {
       return response;
     } catch (error) {
       logger.error('Error unassigning data from telecaller:', { request, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Unassign QC user from survey data
+   * Finds records with qc_teleform_user_id and ac_code
+   * Updates qc_teleform_user_id to NULL and resets QC status
+   */
+  async unassignQcUserFromSurvey(request: ICatiQcUserUnassignmentRequest): Promise<ICatiQcUserUnassignmentResponse> {
+    try {
+      logger.info('Unassigning QC user from survey data', { request });
+
+      // Step 1: Get survey IDs that are assigned to this QC user
+      const selectQuery = `
+        SELECT id
+        FROM ${this.surveyInterviewTable}
+        WHERE qc_teleform_user_id = ?
+        AND ac_code = ?
+        AND qc_status = 3
+      `;
+
+      const assignedSurveys = await executeCatiQuery<{ id: number }>(
+        selectQuery,
+        [request.qc_teleform_user_id, request.ac_code]
+      );
+
+      if (assignedSurveys.length === 0) {
+        logger.info('No surveys found to unassign from QC user', { request });
+        return {
+          unassigned_count: 0,
+          qc_teleform_user_id: request.qc_teleform_user_id,
+          ac_code: request.ac_code,
+          unassignment_date: new Date(),
+          unassigned_survey_ids: [],
+          message: 'No surveys found to unassign from QC user'
+        };
+      }
+
+      const surveyIds = assignedSurveys.map(s => s.id);
+      logger.info('Found surveys to unassign from QC user', { 
+        count: surveyIds.length, 
+        surveyIds: surveyIds.slice(0, 5) 
+      });
+
+      // Step 2: Update surveys to remove QC assignment
+      const surveyIdPlaceholders = surveyIds.map(() => '?').join(',');
+      const updateQuery = `
+        UPDATE ${this.surveyInterviewTable}
+        SET qc_teleform_user_id = NULL,
+            qc = 0,
+            qc_assign_date = NULL,
+            qc_status = NULL,
+            qc_complete_date = NULL,
+            updated_at = UNIX_TIMESTAMP(),
+            updated_by = ?
+        WHERE id IN (${surveyIdPlaceholders})
+        AND ac_code = ?
+      `;
+
+      const updateResult = await executeCatiUpdate(
+        updateQuery,
+        [request.qc_teleform_user_id, ...surveyIds, request.ac_code]
+      );
+
+      logger.info('Updated surveys to remove QC assignment', {
+        affectedRows: updateResult.affectedRows
+      });
+
+      const response: ICatiQcUserUnassignmentResponse = {
+        unassigned_count: updateResult.affectedRows,
+        qc_teleform_user_id: request.qc_teleform_user_id,
+        ac_code: request.ac_code,
+        unassignment_date: new Date(),
+        unassigned_survey_ids: surveyIds,
+        message: `Successfully unassigned ${updateResult.affectedRows} surveys from QC user ${request.qc_teleform_user_id} for AC ${request.ac_code}`
+      };
+
+      logger.info('QC user unassigned successfully', response);
+
+      return response;
+    } catch (error) {
+      logger.error('Error unassigning QC user from survey data:', { request, error });
       throw error;
     }
   }
