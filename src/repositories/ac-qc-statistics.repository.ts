@@ -68,7 +68,7 @@ export class AcQcStatisticsRepository implements IAcQcStatisticsRepository {
           ac.sample_target as sample,
           GROUP_CONCAT(DISTINCT interview.qc_id ORDER BY interview.qc_id SEPARATOR ', ') as checker_ids,
           COUNT(CASE WHEN interview.qc_id IS NOT NULL THEN 1 END) as allotted,
-          COUNT(CASE WHEN interview.audio_qc > 0 AND interview.audio_qc_status < 3 THEN 1 END) as completed,
+          COUNT(CASE WHEN interview.audio_qc_status < 3 THEN 1 END) as completed,
           COUNT(CASE WHEN interview.audio_qc_status = 1 THEN 1 END) as accepted,
           COUNT(CASE WHEN interview.audio_qc_status = 2 THEN 1 END) as rejected,
           COUNT(CASE WHEN interview.audio_qc_status = 3 THEN 1 END) as under_qc
