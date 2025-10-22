@@ -722,12 +722,7 @@ export class CatiSurveyCallingInterviewRepository {
       LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
         cr.customer_number = i.phone 
-        OR (
-          cr.customer_number = i.phone 
-          OR RIGHT(cr.customer_number, 10) = i.phone
-          OR cr.customer_number = CONCAT('91', i.phone)
-        )
-        OR cr.customer_number = CONCAT('91', i.phone)
+        
       )
       WHERE i.id = ?
       LIMIT 1
@@ -1126,8 +1121,6 @@ export class CatiSurveyCallingInterviewRepository {
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
         INNER JOIN ${this.TABLE_NAME} i ON (
           cr.customer_number = i.phone 
-          OR RIGHT(cr.customer_number, 10) = i.phone
-          OR cr.customer_number = CONCAT('91', i.phone)
         )
         LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
         ${whereClause}
@@ -1185,8 +1178,6 @@ export class CatiSurveyCallingInterviewRepository {
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
         INNER JOIN ${this.TABLE_NAME} i ON (
           cr.customer_number = i.phone 
-          OR RIGHT(cr.customer_number, 10) = i.phone
-          OR cr.customer_number = CONCAT('91', i.phone)
         )
         LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
         ${whereClause}
@@ -1283,8 +1274,6 @@ export class CatiSurveyCallingInterviewRepository {
         LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
           cr.customer_number = i.phone 
-          OR RIGHT(cr.customer_number, 10) = i.phone
-          OR cr.customer_number = CONCAT('91', i.phone)
         )
         WHERE cr.talk_duration > 180
         AND i.status > 1
@@ -1372,8 +1361,6 @@ export class CatiSurveyCallingInterviewRepository {
         LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
           cr.customer_number = i.phone 
-          OR RIGHT(cr.customer_number, 10) = i.phone
-          OR cr.customer_number = CONCAT('91', i.phone)
         )
         WHERE cr.talk_duration > 180
         AND i.status > 1
