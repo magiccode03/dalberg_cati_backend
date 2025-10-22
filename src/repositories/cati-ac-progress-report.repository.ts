@@ -85,10 +85,7 @@ export class CatiAcProgressReportRepository {
         FROM ${this.SURVEY_MASTER_AC_TABLE} sma
         LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
         LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON (
-          CASE 
-            WHEN LENGTH(cr.customer_number) = 12 THEN SUBSTRING(cr.customer_number, 3)
-            ELSE cr.customer_number
-          END = csi.phone
+          cr.call_id = csi.callid
           AND DATE(cr.created_at) = DATE(csi.generate_date)
         )
         ${clause}
@@ -138,10 +135,7 @@ export class CatiAcProgressReportRepository {
         FROM ${this.SURVEY_MASTER_AC_TABLE} sma
         LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
         LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON (
-          CASE 
-            WHEN LENGTH(cr.customer_number) = 12 THEN SUBSTRING(cr.customer_number, 3)
-            ELSE cr.customer_number
-          END = csi.phone
+          cr.call_id = csi.callid
           AND DATE(cr.created_at) = DATE(csi.generate_date)
         )
         GROUP BY sma.ac_code, sma.ac_name, sma.district_name
