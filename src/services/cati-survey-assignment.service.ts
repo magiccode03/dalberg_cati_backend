@@ -5,7 +5,9 @@ import {
   ICatiAssignmentStats,
   ICatiAssignmentValidation,
   ICatiSurveyUnassignmentRequest,
-  ICatiSurveyUnassignmentResponse
+  ICatiSurveyUnassignmentResponse,
+  ICatiQcUserUnassignmentRequest,
+  ICatiQcUserUnassignmentResponse
 } from '@/interfaces/cati-survey.interfaces';
 import { logger } from '@/utils/logger';
 import { ValidationError, NotFoundError } from '@/utils/errors';
@@ -282,6 +284,38 @@ export class CatiSurveyAssignmentService {
       return result;
     } catch (error) {
       logger.error('Error in unassignDataFromTelecaller:', { request, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Unassign QC user from survey data
+   */
+  async unassignQcUserFromSurvey(request: ICatiQcUserUnassignmentRequest): Promise<ICatiQcUserUnassignmentResponse> {
+    try {
+      logger.info('Starting QC user unassignment process', { request });
+
+      // Validate request
+      if (!request.qc_teleform_user_id || !request.ac_code) {
+        throw new ValidationError('QC user ID and AC code are required');
+      }
+
+      if (request.qc_teleform_user_id <= 0 || request.ac_code <= 0) {
+        throw new ValidationError('QC user ID and AC code must be positive numbers');
+      }
+
+      // Perform unassignment
+      const result = await this.repository.unassignQcUserFromSurvey(request);
+
+      logger.info('QC user unassignment completed successfully', {
+        qcTeleformUserId: request.qc_teleform_user_id,
+        acCode: request.ac_code,
+        unassignedCount: result.unassigned_count
+      });
+
+      return result;
+    } catch (error) {
+      logger.error('Error in unassignQcUserFromSurvey:', { request, error });
       throw error;
     }
   }
