@@ -80,7 +80,8 @@ export class QcAssignAcRepository {
       const updateQuery = `
         UPDATE interview
         SET qc_id = ?, 
-            audio_qc_assigned_date = ?
+            audio_qc_assigned_date = ?,
+            audio_qc_status = 3
         WHERE server_id IN (${placeholders})
       `;
 
