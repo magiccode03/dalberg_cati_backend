@@ -3775,7 +3775,7 @@ router.put('/dashboard/master-ac-caste/update/:id',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 300
+ *           maximum: 15000
  *           default: 20
  *         description: Number of items per page
  *       - in: query

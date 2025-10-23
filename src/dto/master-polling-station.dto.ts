@@ -17,7 +17,7 @@ export class MasterPollingStationListQueryDto {
   @Type(() => Number)
   @IsNumber()
   @Min(1)
-  @Max(100)
+  @Max(15000)
   limit?: number = 20;
 
   @IsOptional()
