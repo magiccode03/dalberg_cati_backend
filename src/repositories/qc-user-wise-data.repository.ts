@@ -103,7 +103,7 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
           qc_user.name as caller_name,
           qc_user.qc_id as qc_id,
           COUNT(CASE WHEN interview.qc_id IS NOT NULL THEN 1 END) as audio_qc_total,
-          COUNT(CASE WHEN interview.audio_qc_status < 3 AND interview.audio_qc > 0 THEN 1 END) as audio_qc_completed,
+          COUNT(CASE WHEN (interview.audio_qc_status = 2 OR interview.audio_qc_status = 1) THEN 1 END) as audio_qc_completed,
           COUNT(CASE WHEN interview.audio_qc_status = 1 THEN 1 END) as audio_qc_pass,
           COUNT(CASE WHEN interview.audio_qc_status = 2 THEN 1 END) as audio_qc_fail,
           COUNT(CASE WHEN interview.audio_qc_status = 3 THEN 1 END) as audio_qc_pending
@@ -131,7 +131,7 @@ export class QcUserWiseDataRepository implements IQcUserWiseDataRepository {
               interview.ac_code,
               ac.ac_name,
               COUNT(CASE WHEN interview.qc_id IS NOT NULL THEN 1 END) as audio_qc_total,
-              COUNT(CASE WHEN interview.audio_qc_status < 3 AND interview.audio_qc > 0 THEN 1 END) as audio_qc_completed,
+              COUNT(CASE WHEN (interview.audio_qc_status = 2 OR interview.audio_qc_status = 1) THEN 1 END) as audio_qc_completed,
               COUNT(CASE WHEN interview.audio_qc_status = 1 THEN 1 END) as audio_qc_pass,
               COUNT(CASE WHEN interview.audio_qc_status = 2 THEN 1 END) as audio_qc_fail,
               COUNT(CASE WHEN interview.audio_qc_status = 3 THEN 1 END) as audio_qc_pending
