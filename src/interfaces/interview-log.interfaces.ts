@@ -16,6 +16,11 @@ export interface InterviewLogQueryParams {
   device_id?: string;
   mobile_no?: string;
   
+  // Date filtering (same as reports repository)
+  report_days?: string; // 'all', 'yesterday', 'dby', 'custom', 'l3', 'l7', 'l15', 'currentmonth'
+  custom_date?: string; // Required when report_days = 'custom'
+  custom_date_end?: string; // Required when report_days = 'custom'
+  
   // QC Status filters - supports multiple selection
   audio_qc?: number[]; // 0=NA, 1=Pending, 2=Completed
   audio_qc_status?: number[]; // 0=NA, 1=Pass, 2=Fail, 3=Pending

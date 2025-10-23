@@ -22,10 +22,14 @@ export class InterviewLogRepository {
    */
   async getInterviewLogs(params: InterviewLogQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<InterviewLogResponse> {
     const {
+      report_days,
+      custom_date,
+      custom_date_end,
       ...filters
     } = params;
 
-    // Removed pagination - return all results
+    // Build base conditions for date filtering
+    const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end);
 
     // Build the main query
     let query = `
@@ -86,7 +90,7 @@ export class InterviewLogRepository {
       LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
       LEFT JOIN agency a ON i.agency_id = a.id
       LEFT JOIN instance inst ON i.server_id = inst.server_id
-      WHERE 1=1
+      WHERE ${baseConditions}
     `;
 
     const queryParams: any[] = [];
@@ -206,10 +210,7 @@ export class InterviewLogRepository {
     }
 
     // Apply LIKE filters for partial matching
-    if (filters.interview_date !== undefined) {
-      whereConditions.push('i.interview_date LIKE ?');
-      queryParams.push(`%${filters.interview_date}%`);
-    }
+    // Note: interview_date filtering is now handled by report_days in baseConditions
 
     if (filters.server_date !== undefined) {
       whereConditions.push('i.server_date LIKE ?');
@@ -600,5 +601,59 @@ export class InterviewLogRepository {
     } catch {
       return 0;
     }
+  }
+
+  /**
+   * Build base conditions for date filtering (same as reports repository)
+   */
+  private buildBaseConditions(report_days?: string, custom_date?: string, custom_date_end?: string): string {
+    let conditions = '1=1';
+
+    // Date filtering based on report_days
+    if (report_days && report_days !== 'all') {
+      switch (report_days) {
+        case 'today':
+          conditions += ` AND interview_date = '${this.getDateString(0)}'`;
+          break;
+        case 'yesterday':
+          conditions += ` AND interview_date = '${this.getDateString(-1)}'`;
+          break;
+        case 'dby': // day before yesterday
+          conditions += ` AND interview_date = '${this.getDateString(-2)}'`;
+          break;
+        case 'custom':
+          if (custom_date && custom_date_end) {
+            conditions += ` AND interview_date >= '${custom_date}' AND interview_date <= '${custom_date_end}'`;
+          }
+          break;
+        case 'l3': // last 3 days
+          conditions += ` AND interview_date >= '${this.getDateString(-3)}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'l7': // last 7 days
+          conditions += ` AND interview_date >= '${this.getDateString(-7)}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'l15': // last 15 days
+          conditions += ` AND interview_date >= '${this.getDateString(-15)}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'currentmonth':
+          const firstDayOfMonth = new Date().toISOString().slice(0, 7) + '-01';
+          conditions += ` AND interview_date >= '${firstDayOfMonth}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        default: // fallback to today
+          conditions += ` AND interview_date = '${this.getDateString(0)}'`;
+          break;
+      }
+    }
+
+    return conditions;
+  }
+
+  /**
+   * Get date string with offset (same as reports repository)
+   */
+  private getDateString(daysOffset: number): string {
+    const date = new Date();
+    date.setDate(date.getDate() + daysOffset);
+    return date.toISOString().slice(0, 10);
   }
 }
