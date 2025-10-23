@@ -282,4 +282,64 @@ export class MasterPollingStationDynamicController {
       });
     }
   });
+
+  /**
+   * Download all Master Polling Station Dynamic records as CSV
+   * Returns all records without pagination for download purposes
+   */
+  downloadMasterPollingStationDynamicRecords = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const records = await this.masterPollingStationDynamicService.getAllMasterPollingStationDynamicRecords();
+
+      // Convert to CSV format (excluding ID field)
+      const csvHeaders = [
+        'AC Code',
+        'Lot No',
+        'AC Lot',
+        'Polling Station No',
+        'Polling Station Name',
+        'Polling Station Name L2',
+        'Polling Station Location',
+        'Valid Interview',
+        'Valid Interview Limit'
+      ];
+
+      const csvRows = records.map(record => [
+        record.ac_code,
+        record.lot_no,
+        record.ac_lot,
+        record.polling_station_no,
+        record.polling_station_name,
+        record.polling_station_name_l2 || '',
+        record.polling_station_location || '',
+        record.valid_interview,
+        record.valid_interview_limit
+      ]);
+
+      // Create CSV content
+      const csvContent = [
+        csvHeaders.join(','),
+        ...csvRows.map(row => row.map(field => `"${field}"`).join(','))
+      ].join('\n');
+
+      // Set response headers for file download
+      const timestamp = new Date().toISOString().split('T')[0];
+      const filename = `master-polling-station-dynamic-${timestamp}.csv`;
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Cache-Control', 'no-cache');
+
+      res.send(csvContent);
+
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        error: 'Failed to download master polling station dynamic records',
+        message: error instanceof Error ? error.message : 'Unknown error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
 }

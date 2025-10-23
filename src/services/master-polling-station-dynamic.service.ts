@@ -80,4 +80,16 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
       throw error;
     }
   }
+
+  async getAllMasterPollingStationDynamicRecords(): Promise<IMasterPollingStationDynamic[]> {
+    try {
+      logger.info('Getting all master polling station dynamic records for download');
+      const records = await this.masterPollingStationDynamicRepository.getAllMasterPollingStationDynamicRecords();
+      logger.info('Retrieved all master polling station dynamic records', { count: records.length });
+      return records;
+    } catch (error) {
+      logger.error('Error in getAllMasterPollingStationDynamicRecords service:', { error });
+      throw error;
+    }
+  }
 }

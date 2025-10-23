@@ -67,7 +67,21 @@ export class InterviewLogController {
    *         name: interview_date
    *         schema:
    *           type: string
-   *         description: "Interview date filter (YYYY-MM-DD format)"
+   *           enum: ['all', 'today', 'yesterday', 'dby', 'custom', 'l3', 'l7', 'l15', 'currentmonth']
+   *           default: 'all'
+   *         description: "Date range filter - all (no filter), today, yesterday, dby (day before yesterday), custom (requires custom_date and custom_date_end), l3 (last 3 days), l7 (last 7 days), l15 (last 15 days), currentmonth"
+   *       - in: query
+   *         name: custom_date
+   *         schema:
+   *           type: string
+   *           format: date
+   *         description: "Start date for custom range (YYYY-MM-DD format) - Required when interview_date = 'custom'"
+   *       - in: query
+   *         name: custom_date_end
+   *         schema:
+   *           type: string
+   *           format: date
+   *         description: "End date for custom range (YYYY-MM-DD format) - Required when interview_date = 'custom'"
    *       - in: query
    *         name: ac_code
    *         schema:

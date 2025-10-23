@@ -14,6 +14,16 @@ import { BaseRepository } from './base.repository';
 
 export class ReportsRepository extends BaseRepository implements IReportsRepository {
   
+  // QC Audio Status Mapping
+  private readonly QC_AUDIO_STATUS = {
+    GENDER: 1,                    // Survey Conversation can be heard
+    BLANK: 2,                     // No Conversation
+    IRRELEVANT: 3,                // Irrelevant Conversation
+    INTERVIEWER_MORE: 4,          // Can hear the interviewer more than the respondent
+    CANNOT_HEAR_RESPONSE: 7,      // Cannot hear the response clearly
+    DUPLICATE_AUDIO: 8            // Duplicate Audio
+  };
+  
   async getPerformanceReport(filters: IPerformanceReportFilters): Promise<IPerformanceReport> {
     return this.getProgressReport(filters);
   }
@@ -189,7 +199,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         record_table.sc,
         record_table.muslim,
         ${acSample} as target_sample,
-        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ${agencyFilterForSubqueries}) as interviewer,
+        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.interviewer_id IS NOT NULL and i2.interviewer_id != '' ${agencyFilterForSubqueries}) as interviewer,
         (SELECT count( DISTINCT( concat( i2.ac_code, i2.ps_code ) ) ) as pscovered FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ${agencyFilterForSubqueries}) as pscovered,
         ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ${agencyFilterForSubqueries}) as total_interview, 
         (SELECT count(i2.server_id) as invalid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 0 ${agencyFilterForSubqueries}) as invalid,
@@ -233,8 +243,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         ( SELECT count(i2.server_id) as without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ${agencyFilterForSubqueries}) as without_phone, 
         
         -- Social category calculations
-        ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 6 ${agencyFilterForSubqueries}) as sc_category, 
-        ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 2 ${agencyFilterForSubqueries}) as muslim_category, 
+        ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 2 ${agencyFilterForSubqueries}) as sc_category, 
+        ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.religion = 2 ${agencyFilterForSubqueries}) as muslim_category, 
         
         -- Age group calculations
         ( SELECT count(i2.server_id) as age_18_24 FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10,40,30,50,60,70,80) and i2.age between 18 and 24 ${agencyFilterForSubqueries}) as age_18_24, 
@@ -296,13 +306,18 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         interview_in_reqc_complete: row.interview_in_reqc_complete,
         valid: row.valid,
         reject: row.reject,
+        valid_with_qc: row.valid_with_qc || 0,
         sc: row.sc,
         muslim: row.muslim,
         female_per: totalValid > 0 ? Math.round(((row.interview_female || 0) * 100) / totalValid * 10) / 10 : 0,
-        without_phone_per: (row.total_interview || 0) > 0 ? Math.round(((row.without_phone || 0) * 100) / (row.total_interview || 1) * 10) / 10 : 0,
+        without_phone_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.without_phone || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
+        sc_category: row.sc_category || 0,
         sc_category_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.sc_category || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
+        muslim_category: row.muslim_category || 0,
         muslim_category_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.muslim_category || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
+        age_18_24: row.age_18_24 || 0,
         age_18_24_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.age_18_24 || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
+        age_50_above: row.age_50_above || 0,
         age_50_above_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.age_50_above || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
         audio_qc_status: row.audio_qc_status || 0,
         under_qc: row.under_qc || 0
@@ -330,7 +345,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         record_table.pc_code,
         record_table.pc_name,
         ${pcSample} as target_sample,
-        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code ) as interviewer,
+        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.interviewer_id IS NOT NULL and i2.interviewer_id != '' ) as interviewer,
         (SELECT count( DISTINCT( concat( i2.district_code, i2.ac_code, i2.ps_code ) ) ) as pscovered FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code ) as pscovered,
         @total_interview := ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code ) as total_interview, 
         (SELECT count(i2.server_id) as invalid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status = 0) as invalid,
@@ -371,9 +386,9 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         @valid_interviews_with_qc := ( SELECT count(i2.server_id) as valid_with_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80)) as valid_with_qc, 
         @without_phone := ( SELECT count(i2.server_id) as without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ) as without_phone, 
         ROUND(((@without_phone * 100) / @total_interview), 1) as without_phone_per,
-        @sc_category := ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 6) as sc_category, 
+        @sc_category := ( SELECT count(i2.server_id) as sc_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 2) as sc_category, 
         ROUND(((@sc_category * 100) / @valid_interviews_with_qc), 1) as sc_category_per,
-        @muslim_category := ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.social_category = 2) as muslim_category, 
+        @muslim_category := ( SELECT count(i2.server_id) as muslim_category FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.religion = 2) as muslim_category, 
         ROUND(((@muslim_category * 100) / @valid_interviews_with_qc), 1) as muslim_category_per,
         @age_18_24 := ( SELECT count(i2.server_id) as age_18_24 FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.status IN (10,40,30,50,60,70,80) and i2.age between 18 and 24) as age_18_24, 
         ROUND(((@age_18_24 * 100) / @valid_interviews_with_qc), 1) as age_18_24_per,
@@ -412,7 +427,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         ...row,
         male_per: totalValid > 0 ? Math.round(((row.interview_male || 0) * 100) / totalValid * 10) / 10 : 0,
         female_per: totalValid > 0 ? Math.round(((row.interview_female || 0) * 100) / totalValid * 10) / 10 : 0,
-        without_phone_per: (row.total_interview || 0) > 0 ? Math.round(((row.without_phone || 0) * 100) / (row.total_interview || 1) * 10) / 10 : 0,
+        without_phone_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.without_phone || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
         sc_category_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.sc_category || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
         muslim_category_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.muslim_category || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
         age_18_24_per: (row.valid_with_qc || 0) > 0 ? Math.round(((row.age_18_24 || 0) * 100) / (row.valid_with_qc || 1) * 10) / 10 : 0,
@@ -452,7 +467,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (SELECT count(ac_code) FROM master_ac WHERE ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions}${additionalFilters})) as ac,
         (SELECT count(DISTINCT(district_code)) FROM master_ac WHERE district_code IN (SELECT district_code FROM interview WHERE ${baseConditions}${additionalFilters})) as district,
         (SELECT count(DISTINCT(supervisor_id)) as supervisor FROM interview WHERE ${baseConditions}${additionalFilters}) as supervisor,
-        (SELECT count(DISTINCT(interviewer_id)) as interviewer FROM interview WHERE ${baseConditions}${additionalFilters}) as interviewer,
+        (SELECT count(DISTINCT(interviewer_id)) as interviewer FROM interview WHERE ${baseConditions}${additionalFilters} and interviewer_id IS NOT NULL and interviewer_id != '') as interviewer,
         (SELECT count( DISTINCT( concat( ac_code, ps_code ) ) ) as pscovered FROM interview WHERE ${baseConditions}${additionalFilters}) as pscovered,
         (SELECT count(DISTINCT(interview_date)) as no_of_day FROM interview WHERE ${baseConditions}${additionalFilters} ) as no_of_day,
         (SELECT count(DISTINCT(ac_code)) as no_of_ac FROM interview WHERE ${baseConditions}${additionalFilters} ) as no_of_ac,
@@ -482,8 +497,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         ( SELECT count(server_id) as interview_male FROM interview WHERE ${baseConditions}${additionalFilters}  and gender = 1 and status IN (10,40,30,50,60,70,80)) as interview_male,
         ( SELECT count(server_id) as interview_female FROM interview WHERE ${baseConditions}${additionalFilters}  and gender = 2 and status IN (10,40,30,50,60,70,80)) as interview_female,
         ( SELECT count(server_id) as without_phone FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and (mobile_no='' OR mobile_no IS NULL)) as without_phone, 
-        ( SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 6) as sc_category, 
-        ( SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 2) as muslim_category, 
+        ( SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 2) as sc_category, 
+        ( SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and religion = 2) as muslim_category, 
         ( SELECT count(server_id) as age_18_24 FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age between 18 and 24) as age_18_24, 
         ( SELECT count(server_id) as age_50_above FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age >=50) as age_50_above,
         ( SELECT count(server_id) as without_audio FROM interview WHERE ${baseConditions}${additionalFilters} and audio = 0) as without_audio,
@@ -559,8 +574,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       reject_qc_audio_gender: 0,
       reject_qc_audio_irrelevant: 0,
       reject_qc_audio_interviewer_more: 0,
-      reject_qc_audio_mechanical: 0,
-      reject_qc_audio_respondent: 0,
+      reject_duplicate_audio: 0,
+      cannot_hear_the_response_clearly: 0,
       reject_qc_gps: 0,
       without_audio: summary.without_audio || 0,
       without_audio_valid: summary.without_audio_valid || 0,
@@ -597,7 +612,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (SELECT count(ac_code) FROM master_ac WHERE ac_code IN (SELECT ac_code FROM interview WHERE ${baseConditions}${additionalFilters})) as ac,
         (SELECT count(DISTINCT(district_code)) FROM master_ac WHERE district_code IN (SELECT district_code FROM interview WHERE ${baseConditions}${additionalFilters})) as district,
         (SELECT count(DISTINCT(supervisor_id)) as supervisor FROM interview WHERE ${baseConditions}${additionalFilters}) as supervisor,
-        (SELECT count(DISTINCT(interviewer_id)) as interviewer FROM interview WHERE ${baseConditions}${additionalFilters}) as interviewer,
+        (SELECT count(DISTINCT(interviewer_id)) as interviewer FROM interview WHERE ${baseConditions}${additionalFilters} and interviewer_id IS NOT NULL and interviewer_id != '') as interviewer,
         (SELECT count( DISTINCT( concat( ac_code, ps_code ) ) ) as pscovered FROM interview WHERE ${baseConditions}${additionalFilters}) as pscovered,
         (SELECT count(DISTINCT(interview_date)) as no_of_day FROM interview WHERE ${baseConditions}${additionalFilters} ) as no_of_day,
         (SELECT count(DISTINCT(ac_code)) as no_of_ac FROM interview WHERE ${baseConditions}${additionalFilters} ) as no_of_ac,
@@ -627,8 +642,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (SELECT count(server_id) as interview_male FROM interview WHERE ${baseConditions}${additionalFilters} and gender = 1 and status IN (10,40,30,50,60,70,80)) as interview_male, 
         (SELECT count(server_id) as interview_female FROM interview WHERE ${baseConditions}${additionalFilters} and gender = 2 and status IN (10,40,30,50,60,70,80)) as interview_female, 
         (SELECT count(server_id) as without_phone FROM interview WHERE ${baseConditions}${additionalFilters} and (mobile_no='' OR mobile_no IS NULL) and status IN (10,40,30,50,60,70,80)) as without_phone, 
-        (SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 6) as sc_category, 
-        (SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 2) as muslim_category, 
+        (SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 2) as sc_category, 
+        (SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and religion = 2) as muslim_category, 
         (SELECT count(server_id) as age_18_24 FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age between 18 and 24) as age_18_24, 
         (SELECT count(server_id) as age_50_above FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age >=50) as age_50_above,
         (SELECT count(server_id) as without_audio FROM interview WHERE ${baseConditions}${additionalFilters} and audio = 0) as without_audio,
@@ -645,8 +660,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         ROUND((SELECT count(server_id) as valid FROM interview WHERE ${baseConditions}${additionalFilters} and (status = 10) ) / NULLIF((SELECT count(DISTINCT(interview_date)) as no_of_day FROM interview WHERE ${baseConditions}${additionalFilters} ), 0), 2) as average_per_day_valid,
         (SELECT count(server_id) as valid FROM interview WHERE ${baseConditions}${additionalFilters} and (status = 10) ) as valid_after_qc,
         ROUND((SELECT count(server_id) as without_phone FROM interview WHERE ${baseConditions}${additionalFilters} and (mobile_no='' OR mobile_no IS NULL) and status IN (10,40,30,50,60,70,80)) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as without_phone_per,
-        ROUND((SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 6) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as sc_category_per,
-        ROUND((SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 2) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as muslim_category_per,
+        ROUND((SELECT count(server_id) as sc_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and social_category = 2) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as sc_category_per,
+        ROUND((SELECT count(server_id) as muslim_category FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and religion = 2) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as muslim_category_per,
         ROUND((SELECT count(server_id) as age_18_24 FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age between 18 and 24) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as age_18_24_per,
         ROUND((SELECT count(server_id) as age_50_above FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80) and age >=50) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as age_50_above_per,
         ROUND((SELECT count(server_id) as reject FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 ) * 100.0 / NULLIF((SELECT count(server_id) as total_interview FROM interview WHERE ${baseConditions}${additionalFilters}), 0), 1) as rejection_per,
@@ -664,14 +679,15 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (SELECT count(server_id) as reject_rta FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 and status_reason_reject=39) as reject_rta,
         (SELECT count(server_id) as reject_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status = 20 and status_reason_reject IN (31,32,33,34,35,61,62)) as reject_qc,
         (SELECT count(server_id) as reject_qc_audio FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36))) as reject_qc_audio,
-        (SELECT count(server_id) as reject_qc_audio_blank FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 2)) as reject_qc_audio_blank,
-        (SELECT count(server_id) as reject_qc_audio_gender FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 1)) as reject_qc_audio_gender,
-        (SELECT count(server_id) as reject_qc_audio_irrelevant FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 3)) as reject_qc_audio_irrelevant,
-        (SELECT count(server_id) as reject_qc_audio_interviewer_more FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 4)) as reject_qc_audio_interviewer_more,
-        (SELECT count(server_id) as reject_qc_audio_mechanical FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 5)) as reject_qc_audio_mechanical,
-        (SELECT count(server_id) as reject_qc_audio_respondent FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and audio1_status = 6)) as reject_qc_audio_respondent,
+        (SELECT count(server_id) as reject_qc_audio_blank FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and qc_audio_status = ${this.QC_AUDIO_STATUS.BLANK})) as reject_qc_audio_blank,
+        (SELECT count(server_id) as reject_qc_audio_gender FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and qc_audio_status = ${this.QC_AUDIO_STATUS.GENDER})) as reject_qc_audio_gender,
+        (SELECT count(server_id) as reject_qc_audio_irrelevant FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and qc_audio_status = ${this.QC_AUDIO_STATUS.IRRELEVANT})) as reject_qc_audio_irrelevant,
+        (SELECT count(server_id) as reject_qc_audio_interviewer_more FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and qc_audio_status = ${this.QC_AUDIO_STATUS.INTERVIEWER_MORE})) as reject_qc_audio_interviewer_more,
+        (SELECT count(server_id) as reject_duplicate_audio FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and qc_audio_status = ${this.QC_AUDIO_STATUS.DUPLICATE_AUDIO})) as reject_duplicate_audio,
+        (SELECT count(server_id) as cannot_hear_the_response_clearly FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=25 or audio_qc_status=25 OR audio_qc_status=36) and qc_audio_status = ${this.QC_AUDIO_STATUS.CANNOT_HEAR_RESPONSE})) as cannot_hear_the_response_clearly,
         (SELECT count(server_id) as reject_qc_gps FROM interview WHERE ${baseConditions}${additionalFilters} and ((status= 20) and (status_reason_reject=26 OR status_reason_reject=27))) as reject_qc_gps,
         (SELECT count(server_id) as audio_qc_status FROM interview WHERE ${baseConditions}${additionalFilters} and audio_qc_status IS NOT NULL) as audio_qc_status,
+        (SELECT count(server_id) as under_qc FROM interview WHERE ${baseConditions}${additionalFilters} and audio_qc_status = 3) as under_qc,
         (SELECT count(server_id) as valid_without_phone FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10) and (mobile_no='' OR mobile_no IS NULL)) as valid_without_phone,
         ROUND((SELECT count(server_id) as valid_without_phone FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10) and (mobile_no='' OR mobile_no IS NULL)) * 100.0 / NULLIF((SELECT count(server_id) as valid FROM interview WHERE ${baseConditions}${additionalFilters} and (status = 10)), 0), 1) as valid_without_phone_per,
         ROUND((SELECT count(server_id) as interview_male FROM interview WHERE ${baseConditions}${additionalFilters} and gender = 1 and status IN (10,40,30,50,60,70,80)) * 100.0 / NULLIF((SELECT count(server_id) as valid_with_qc FROM interview WHERE ${baseConditions}${additionalFilters} and status IN (10,40,30,50,60,70,80)), 0), 1) as male_per,
@@ -715,7 +731,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       male_per: summary.male_per ? Math.round((summary.male_per || 0) * 10) / 10 : 0,
       female_per: summary.female_per ? Math.round((summary.female_per || 0) * 10) / 10 : 0,
       average_per_day: summary.average_per_day ? Math.round((summary.average_per_day || 0) * 10) / 10 : 0,
-      average_per_day_valid: summary.average_per_day_valid ? Math.round((summary.average_per_day_valid || 0) * 10) / 10 : 0
+      average_per_day_valid: summary.average_per_day_valid ? Math.round((summary.average_per_day_valid || 0) * 10) / 10 : 0,
+      under_qc: summary.under_qc || 0
     };
   }
 
@@ -737,7 +754,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         record_table.district_name,
         record_table.pc_name,
         ${acSample} as target_sample,
-        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ${agencyFilterForSubqueries}) as interviewer,
+        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.interviewer_id IS NOT NULL and i2.interviewer_id != '' ${agencyFilterForSubqueries}) as interviewer,
         ( SELECT count(i2.server_id) FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code ${agencyFilterForSubqueries}) as total_interview, 
         ( SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and (i2.status = 10) ${agencyFilterForSubqueries}) as valid, 
         (SELECT count(i2.server_id) as valid_without_phone FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status IN (10) and (i2.mobile_no='' OR i2.mobile_no IS NULL) ${agencyFilterForSubqueries}) as valid_without_phone, 
@@ -755,14 +772,15 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (SELECT count(i2.server_id) as reject_rta FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.status = 20 and i2.status_reason_reject=39 ${agencyFilterForSubqueries}) as reject_rta,
         
         -- Audio QC Rejection Details (matching your key mappings)
-        (SELECT count(i2.server_id) as reject_qc_audio_blank FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 2) ${agencyFilterForSubqueries}) as reject_qc_audio_blank,
-        (SELECT count(i2.server_id) as reject_qc_audio_gender FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 1) ${agencyFilterForSubqueries}) as reject_qc_audio_gender,
-        (SELECT count(i2.server_id) as reject_qc_audio_irrelevant FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 3) ${agencyFilterForSubqueries}) as reject_qc_audio_irrelevant,
-        (SELECT count(i2.server_id) as reject_qc_audio_interviewer_more FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 4) ${agencyFilterForSubqueries}) as reject_qc_audio_interviewer_more,
-        (SELECT count(i2.server_id) as reject_qc_audio_mechanical FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 5) ${agencyFilterForSubqueries}) as reject_qc_audio_mechanical,
-        (SELECT count(i2.server_id) as reject_qc_audio_respondent FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.audio1_status = 6) ${agencyFilterForSubqueries}) as reject_qc_audio_respondent,
+        (SELECT count(i2.server_id) as reject_qc_audio_blank FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.qc_audio_status = ${this.QC_AUDIO_STATUS.BLANK}) ${agencyFilterForSubqueries}) as reject_qc_audio_blank,
+        (SELECT count(i2.server_id) as reject_qc_audio_gender FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.qc_audio_status = ${this.QC_AUDIO_STATUS.GENDER}) ${agencyFilterForSubqueries}) as reject_qc_audio_gender,
+        (SELECT count(i2.server_id) as reject_qc_audio_irrelevant FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.qc_audio_status = ${this.QC_AUDIO_STATUS.IRRELEVANT}) ${agencyFilterForSubqueries}) as reject_qc_audio_irrelevant,
+        (SELECT count(i2.server_id) as reject_qc_audio_interviewer_more FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.qc_audio_status = ${this.QC_AUDIO_STATUS.INTERVIEWER_MORE}) ${agencyFilterForSubqueries}) as reject_qc_audio_interviewer_more,
+        (SELECT count(i2.server_id) as reject_duplicate_audio FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.qc_audio_status = ${this.QC_AUDIO_STATUS.DUPLICATE_AUDIO}) ${agencyFilterForSubqueries}) as reject_duplicate_audio,
+        (SELECT count(i2.server_id) as cannot_hear_the_response_clearly FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36) and i2.qc_audio_status = ${this.QC_AUDIO_STATUS.CANNOT_HEAR_RESPONSE}) ${agencyFilterForSubqueries}) as cannot_hear_the_response_clearly,
         (SELECT count(i2.server_id) as reject_qc_gps FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and ((i2.status= 20) and (i2.status_reason_reject=26 OR i2.status_reason_reject=27)) ${agencyFilterForSubqueries}) as reject_qc_gps,
-        (SELECT count(i2.server_id) as audio_qc_status FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.audio_qc_status IS NOT NULL ${agencyFilterForSubqueries}) as audio_qc_status
+        (SELECT count(i2.server_id) as audio_qc_status FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.audio_qc_status IS NOT NULL ${agencyFilterForSubqueries}) as audio_qc_status,
+        (SELECT count(i2.server_id) as under_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.ac_code = record_table.ac_code and i2.audio_qc_status = 3 ${agencyFilterForSubqueries}) as under_qc
       FROM ( 
         SELECT 
           i.ac_code, 
@@ -803,7 +821,7 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         record_table.pc_code,
         record_table.pc_name,
         ${pcSample} as target_sample,
-        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code ) as interviewer,
+        (SELECT count(DISTINCT(i2.interviewer_id)) as interviewer FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.interviewer_id IS NOT NULL and i2.interviewer_id != '' ) as interviewer,
         ( SELECT count(i2.server_id) as total_interview FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code ) as total_interview, 
         0 as blue, 
         ( SELECT count(i2.server_id) as valid FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.status = 10) ) as qc_valid, 
@@ -829,7 +847,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (SELECT count(i2.server_id) as reject_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and (i2.status= 20 and i2.status_reason_reject IN (31,32,33,34,35,61,62))) as reject_qc,
         (SELECT count(i2.server_id) as reject_qc_audio FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and ((i2.status= 20) and (i2.status_reason_reject=25 or i2.audio_qc_status=25 OR i2.audio_qc_status=36))) as reject_qc_audio,
         (SELECT count(i2.server_id) as reject_qc_gps FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and ((i2.status= 20) and (i2.status_reason_reject=26 OR i2.status_reason_reject=27))) as reject_qc_gps,
-        (SELECT count(i2.server_id) as audio_qc_status FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.audio_qc_status IS NOT NULL) as audio_qc_status            
+        (SELECT count(i2.server_id) as audio_qc_status FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.audio_qc_status IS NOT NULL) as audio_qc_status,
+        (SELECT count(i2.server_id) as under_qc FROM interview i2 WHERE ${baseConditions.replace('1=1', '1=1')} and i2.pc_code = record_table.pc_code and i2.audio_qc_status = 3) as under_qc            
       FROM ( 
         SELECT 
           i.pc_code, 
@@ -884,8 +903,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         COUNT(CASE WHEN i.status = 80 THEN 1 END) as interview_in_reqc_complete,
         ROUND((COUNT(CASE WHEN i.gender = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as female_per,
         ROUND((COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as without_phone_per,
-        ROUND((COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as sc_category_per,
-        ROUND((COUNT(CASE WHEN i.social_category = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as muslim_category_per,
+        ROUND((COUNT(CASE WHEN i.social_category = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as sc_category_per,
+        ROUND((COUNT(CASE WHEN i.religion = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as muslim_category_per,
         ROUND((COUNT(CASE WHEN i.age BETWEEN 18 AND 24 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as age_18_24_per,
         ROUND((COUNT(CASE WHEN i.age >= 50 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as age_50_above_per,
         
@@ -946,7 +965,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 22 THEN 1 END) as reject_duplicatephone,
         COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) THEN 1 END) as reject_qc_audio,
         COUNT(CASE WHEN i.status = 20 AND i.status_reason_reject = 39 THEN 1 END) as reject_rta,
-        COUNT(CASE WHEN i.audio_qc_status IS NOT NULL THEN 1 END) as audio_qc_status
+        COUNT(CASE WHEN i.audio_qc_status IS NOT NULL THEN 1 END) as audio_qc_status,
+        COUNT(CASE WHEN i.audio_qc_status = 3 THEN 1 END) as under_qc
       FROM interview i
       LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
       LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
@@ -1010,8 +1030,8 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         (SELECT MIN(daily_count.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id${acFilter.replace('i.ac_code', 'ac_code')}${agencyFilter.replace('i.ac_code', 'ac_code')} GROUP BY interview_date) daily_count) as min_achivement,
         (SELECT MAX(daily_count.total_interview) FROM (SELECT interview_date, COUNT(*) as total_interview FROM interview WHERE ${baseConditions} AND interviewer_id = i.interviewer_id${acFilter.replace('i.ac_code', 'ac_code')}${agencyFilter.replace('i.ac_code', 'ac_code')} GROUP BY interview_date) daily_count) as max_achivement,
         ROUND((COUNT(CASE WHEN (i.mobile_no='' OR i.mobile_no IS NULL) AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as without_phone_per,
-        ROUND((COUNT(CASE WHEN i.social_category = 6 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as sc_category_per,
-        ROUND((COUNT(CASE WHEN i.social_category = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as muslim_category_per,
+        ROUND((COUNT(CASE WHEN i.social_category = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as sc_category_per,
+        ROUND((COUNT(CASE WHEN i.religion = 2 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as muslim_category_per,
         ROUND((COUNT(CASE WHEN i.age BETWEEN 18 AND 24 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as age_18_24_per,
         ROUND((COUNT(CASE WHEN i.age >= 50 AND i.status IN (10,40,30,50,60,70,80) THEN 1 END) * 100.0) / NULLIF(COUNT(CASE WHEN i.status IN (10,40,30,50,60,70,80) THEN 1 END), 0), 1) as age_50_above_per,
         ROUND(((COUNT(CASE WHEN i.status = 20 THEN 1 END) + COUNT(CASE WHEN i.status = 0 THEN 1 END)) * 100.0) / NULLIF(COUNT(*), 0), 1) as rejection_per,
@@ -1069,14 +1089,15 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
         ROUND((COUNT(CASE WHEN i.status = 20 THEN 1 END) * 100.0) / NULLIF(COUNT(*), 0), 1) as rejection_per,
         
         -- Audio QC Rejection Details (matching your key mappings)
-        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 2 THEN 1 END) as reject_qc_audio_blank,
-        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 1 THEN 1 END) as reject_qc_audio_gender,
-        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 3 THEN 1 END) as reject_qc_audio_irrelevant,
-        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 4 THEN 1 END) as reject_qc_audio_interviewer_more,
-        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 5 THEN 1 END) as reject_qc_audio_mechanical,
-        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.audio1_status = 6 THEN 1 END) as reject_qc_audio_respondent,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.qc_audio_status = ${this.QC_AUDIO_STATUS.BLANK} THEN 1 END) as reject_qc_audio_blank,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.qc_audio_status = ${this.QC_AUDIO_STATUS.GENDER} THEN 1 END) as reject_qc_audio_gender,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.qc_audio_status = ${this.QC_AUDIO_STATUS.IRRELEVANT} THEN 1 END) as reject_qc_audio_irrelevant,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.qc_audio_status = ${this.QC_AUDIO_STATUS.INTERVIEWER_MORE} THEN 1 END) as reject_qc_audio_interviewer_more,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.qc_audio_status = ${this.QC_AUDIO_STATUS.DUPLICATE_AUDIO} THEN 1 END) as reject_duplicate_audio,
+        COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject = 25 OR i.audio_qc_status = 25 OR i.audio_qc_status = 36) AND i.qc_audio_status = ${this.QC_AUDIO_STATUS.CANNOT_HEAR_RESPONSE} THEN 1 END) as cannot_hear_the_response_clearly,
         COUNT(CASE WHEN (i.status = 20) AND (i.status_reason_reject IN (26,27)) THEN 1 END) as reject_qc_gps,
-        COUNT(CASE WHEN i.audio_qc_status IS NOT NULL THEN 1 END) as audio_qc_status
+        COUNT(CASE WHEN i.audio_qc_status IS NOT NULL THEN 1 END) as audio_qc_status,
+        COUNT(CASE WHEN i.audio_qc_status = 3 THEN 1 END) as under_qc
       FROM interview i
       WHERE ${baseConditions}${acFilter}
       ${agencyFilter}
@@ -1110,10 +1131,11 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       acc.reject_qc_audio_gender += row.reject_qc_audio_gender || 0;
       acc.reject_qc_audio_irrelevant += row.reject_qc_audio_irrelevant || 0;
       acc.reject_qc_audio_interviewer_more += row.reject_qc_audio_interviewer_more || 0;
-      acc.reject_qc_audio_mechanical += row.reject_qc_audio_mechanical || 0;
-      acc.reject_qc_audio_respondent += row.reject_qc_audio_respondent || 0;
+      acc.reject_duplicate_audio += row.reject_duplicate_audio || 0;
+      acc.cannot_hear_the_response_clearly += row.cannot_hear_the_response_clearly || 0;
       acc.reject_qc_gps += row.reject_qc_gps || 0;
       acc.audio_qc_status += row.audio_qc_status || 0;
+      acc.under_qc += row.under_qc || 0;
       acc.assign_to_audioqc += row.assign_to_audioqc || 0;
       acc.interview_in_qc += row.interview_in_qc || 0;
       acc.interview_in_qc_complete += row.interview_in_qc_complete || 0;
@@ -1136,10 +1158,11 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       reject_qc_audio_gender: 0,
       reject_qc_audio_irrelevant: 0,
       reject_qc_audio_interviewer_more: 0,
-      reject_qc_audio_mechanical: 0,
-      reject_qc_audio_respondent: 0,
+      reject_duplicate_audio: 0,
+      cannot_hear_the_response_clearly: 0,
       reject_qc_gps: 0,
       audio_qc_status: 0,
+      under_qc: 0,
       assign_to_audioqc: 0,
       interview_in_qc: 0,
       interview_in_qc_complete: 0,
@@ -1239,10 +1262,11 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
       reject_qc_audio_gender: aggregated.reject_qc_audio_gender,
       reject_qc_audio_irrelevant: aggregated.reject_qc_audio_irrelevant,
       reject_qc_audio_interviewer_more: aggregated.reject_qc_audio_interviewer_more,
-      reject_qc_audio_mechanical: aggregated.reject_qc_audio_mechanical,
-      reject_qc_audio_respondent: aggregated.reject_qc_audio_respondent,
+      reject_duplicate_audio: aggregated.reject_duplicate_audio,
+      cannot_hear_the_response_clearly: aggregated.cannot_hear_the_response_clearly,
       reject_qc_gps: aggregated.reject_qc_gps,
       audio_qc_status: aggregated.audio_qc_status,
+      under_qc: aggregated.under_qc,
       without_audio: aggregated.without_audio,
       without_audio_valid: aggregated.without_audio_valid,
       valid_without_phone: aggregated.valid_without_phone,

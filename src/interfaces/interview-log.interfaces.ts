@@ -8,13 +8,17 @@ export interface InterviewLogQueryParams {
   // Basic filters
   agency_id?: number;
   server_id?: number;
-  interview_date?: string;
   ac_code?: number;
   ps_code?: string; // Can be integer string or compound format (AC_CODE_PS_CODE)
   user_id?: string;
   interviewer_id?: number;
   device_id?: string;
   mobile_no?: string;
+  
+  // Date filtering (same as reports repository)
+  interview_date?: string; // 'all', 'today', 'yesterday', 'dby', 'custom', 'l3', 'l7', 'l15', 'currentmonth'
+  custom_date?: string; // Required when interview_date = 'custom'
+  custom_date_end?: string; // Required when interview_date = 'custom'
   
   // QC Status filters - supports multiple selection
   audio_qc?: number[]; // 0=NA, 1=Pending, 2=Completed

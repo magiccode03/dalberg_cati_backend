@@ -282,16 +282,17 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getGenderWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<IGenderWiseDemographic> {
+  async getGenderWiseDemographic(agencyId?: number | null, isPpmUser?: boolean): Promise<IGenderWiseDemographic> {
     try {
-      this.logInfo('AnalyticsService: Getting gender-wise demographic', { agencyFilter: agencyFilter?.condition });
+      this.logInfo('AnalyticsService: Getting gender-wise demographic', { agencyId, isPpmUser });
       
-      const genderWiseDemographic = await this.analyticsRepository.getGenderWiseDemographic(agencyFilter);
+      const genderWiseDemographic = await this.analyticsRepository.getGenderWiseDemographic(agencyId, isPpmUser);
       
       this.logInfo('AnalyticsService: Gender-wise demographic retrieved successfully', {
         totalConstituencies: genderWiseDemographic.constituencies.length,
         totalSample: genderWiseDemographic.summary.total_sample_achieved,
-        agencyFilter: agencyFilter?.condition
+        agencyId,
+        isPpmUser
       });
 
       return genderWiseDemographic;
@@ -301,11 +302,11 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getAgeWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<any> {
+  async getAgeWiseDemographic(agencyId?: number | null, isPpmUser?: boolean): Promise<any> {
     try {
-      this.logInfo('AnalyticsService: Getting age-wise demographic', { agencyFilter: agencyFilter?.condition });
+      this.logInfo('AnalyticsService: Getting age-wise demographic', { agencyId, isPpmUser });
       
-      const rawData = await this.analyticsRepository.getAgeWiseDemographic(agencyFilter);
+      const rawData = await this.analyticsRepository.getAgeWiseDemographic(agencyId, isPpmUser);
       
       // Business logic: Format constituencies data with proper structure
       const constituencies = rawData.constituencies.map((row: any) => ({
@@ -343,7 +344,9 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
 
       this.logInfo('AnalyticsService: Age-wise demographic retrieved successfully', {
         totalConstituencies: constituencies.length,
-        totalSample: rawData.summary.total_sample_achieved
+        totalSample: rawData.summary.total_sample_achieved,
+        agencyId,
+        isPpmUser
       });
 
       return response;
@@ -352,15 +355,17 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getReligionWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<IReligionWiseDemographic> {
+  async getReligionWiseDemographic(agencyId?: number | null, isPpmUser?: boolean): Promise<IReligionWiseDemographic> {
     try {
-      this.logInfo('AnalyticsService: Getting religion-wise demographic', { agencyFilter: agencyFilter?.condition });
+      this.logInfo('AnalyticsService: Getting religion-wise demographic', { agencyId, isPpmUser });
       
-      const religionWiseDemographic = await this.analyticsRepository.getReligionWiseDemographic(agencyFilter);
+      const religionWiseDemographic = await this.analyticsRepository.getReligionWiseDemographic(agencyId, isPpmUser);
       
       this.logInfo('AnalyticsService: Religion-wise demographic retrieved successfully', {
         totalConstituencies: religionWiseDemographic.ac_data.length,
-        totalSample: religionWiseDemographic.summary.total_sample
+        totalSample: religionWiseDemographic.summary.total_sample,
+        agencyId,
+        isPpmUser
       });
 
       return religionWiseDemographic;
@@ -369,15 +374,17 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getSocialCategoryWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<ISocialCategoryWiseDemographic> {
+  async getSocialCategoryWiseDemographic(agencyId?: number | null, isPpmUser?: boolean): Promise<ISocialCategoryWiseDemographic> {
     try {
-      this.logInfo('AnalyticsService: Getting social category-wise demographic', { agencyFilter: agencyFilter?.condition });
+      this.logInfo('AnalyticsService: Getting social category-wise demographic', { agencyId, isPpmUser });
       
-      const socialCategoryWiseDemographic = await this.analyticsRepository.getSocialCategoryWiseDemographic(agencyFilter);
+      const socialCategoryWiseDemographic = await this.analyticsRepository.getSocialCategoryWiseDemographic(agencyId, isPpmUser);
       
       this.logInfo('AnalyticsService: Social category-wise demographic retrieved successfully', {
         totalConstituencies: socialCategoryWiseDemographic.ac_data.length,
-        totalSample: socialCategoryWiseDemographic.summary.total_sample
+        totalSample: socialCategoryWiseDemographic.summary.total_sample,
+        agencyId,
+        isPpmUser
       });
 
       return socialCategoryWiseDemographic;
@@ -386,11 +393,11 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
     }
   }
 
-  async getCasteWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<any> {
+  async getCasteWiseDemographic(agencyId?: number | null, isPpmUser?: boolean): Promise<any> {
     try {
-      this.logInfo('AnalyticsService: Getting caste-wise demographic', { agencyFilter: agencyFilter?.condition });
+      this.logInfo('AnalyticsService: Getting caste-wise demographic', { agencyId, isPpmUser });
       
-      const rawData = await this.analyticsRepository.getCasteWiseDemographic(agencyFilter);
+      const rawData = await this.analyticsRepository.getCasteWiseDemographic(agencyId, isPpmUser);
       
       // Business logic: Data is already properly formatted in repository
       const response = {
@@ -401,7 +408,9 @@ export class AnalyticsService extends BaseService implements IAnalyticsService {
       this.logInfo('AnalyticsService: Caste-wise demographic retrieved successfully', {
         totalConstituencies: rawData.constituencies.length,
         totalSample: rawData.summary.total_sample_achieved,
-        totalCastes: rawData.summary.total_castes
+        totalCastes: rawData.summary.total_castes,
+        agencyId,
+        isPpmUser
       });
 
       return response;
