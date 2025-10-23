@@ -25,7 +25,10 @@ export class QcUserWiseDataController {
         audio_qc_assigned_date_from: req.query.audio_qc_assigned_date_from as string,
         audio_qc_assigned_date_to: req.query.audio_qc_assigned_date_to as string,
         audio_qc_complete_date_from: req.query.audio_qc_complete_date_from as string,
-        audio_qc_complete_date_to: req.query.audio_qc_complete_date_to as string
+        audio_qc_complete_date_to: req.query.audio_qc_complete_date_to as string,
+        page: req.query.page ? parseInt(req.query.page as string, 10) : undefined,
+        pageSize: req.query.pageSize ? parseInt(req.query.pageSize as string, 10) : undefined,
+        limit: req.query.limit ? parseInt(req.query.limit as string, 10) : undefined
       };
 
       logger.info('QC User Wise Data Controller: Fetching QC user wise data', { filters });
@@ -33,11 +36,19 @@ export class QcUserWiseDataController {
       const data = await this.qcUserWiseDataService.getQcUserWiseData(filters);
 
       logger.info('QC User Wise Data Controller: Data retrieved successfully', {
-        total_qc_users: data.length,
+        total_qc_users: data.data.length,
+        total_count: data.pagination.total_count,
+        current_page: data.pagination.current_page,
         filters
       });
 
-      ResponseHelper.success(res, data, 'QC user wise data retrieved successfully');
+      // Create response with data and pagination at the same level
+      const response = {
+        data: data.data,
+        pagination: data.pagination
+      };
+
+      ResponseHelper.success(res, response, 'QC user wise data retrieved successfully');
     } catch (error) {
       logger.error('QC User Wise Data Controller: Error fetching data', {
         error,
