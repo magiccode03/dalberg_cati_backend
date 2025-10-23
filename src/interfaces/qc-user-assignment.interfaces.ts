@@ -19,6 +19,9 @@ export interface IInterviewerAssignment {
 export interface IQcUserAssignment {
   qc_id: number;
   qc_user_name: string;
+  qc_total: number;
+  qc_pending: number;
+  qc_completed: number;
   assignments: IInterviewerAssignment[];
 }
 
