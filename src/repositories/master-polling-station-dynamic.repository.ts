@@ -295,4 +295,42 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       throw error;
     }
   }
+
+  async getAllMasterPollingStationDynamicRecords(): Promise<IMasterPollingStationDynamic[]> {
+    try {
+      const query = `
+        SELECT
+          id,
+          ac_code,
+          lot_no,
+          ac_lot,
+          polling_station_no,
+          polling_station_name,
+          polling_station_name_l2,
+          polling_station_location,
+          valid_interview,
+          valid_interview_limit
+        FROM master_polling_station_dynamic
+        ORDER BY id ASC
+      `;
+
+      const results = await executeAnalyticsQuery<any>(query);
+
+      return results.map(row => ({
+        id: row.id,
+        ac_code: row.ac_code,
+        lot_no: row.lot_no,
+        ac_lot: row.ac_lot,
+        polling_station_no: row.polling_station_no,
+        polling_station_name: row.polling_station_name,
+        polling_station_name_l2: row.polling_station_name_l2,
+        polling_station_location: row.polling_station_location,
+        valid_interview: row.valid_interview,
+        valid_interview_limit: row.valid_interview_limit
+      }));
+    } catch (error) {
+      logger.error('Error getting all master polling station dynamic records:', error);
+      throw error;
+    }
+  }
 }

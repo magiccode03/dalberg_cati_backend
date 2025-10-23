@@ -50,16 +50,25 @@ export const getGenderWiseDemographic = async (req: AuthenticatedRequest, res: R
     // Get agency_id from query parameter or selected agency
     const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
     const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
-    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
+    const userAgencyId = req.user?.agency || null;
+
+    // For agency filtering: use queryAgencyId if provided, otherwise use selectedAgencyId, 
+    // and if that's null, use userAgencyId for non-PPM users
+    const agencyIdForFiltering = queryAgencyId || selectedAgencyId || (!isPpmUser ? userAgencyId : null);
 
     // Use service layer for business logic with agency filtering
-    const response = await analyticsService.getGenderWiseDemographic(agencyFilter);
+    const response = await analyticsService.getGenderWiseDemographic(agencyIdForFiltering, isPpmUser);
 
     logger.info('Gender-wise demographic data retrieved successfully', { 
       userId: req.user?.id,
       totalConstituencies: response.constituencies.length,
       totalSample: response.summary.total_sample_achieved,
-      agencyFilter: agencyFilter?.condition,
+      agencyIdForFiltering,
+      isPpmUser,
+      userAgencyId,
       selectedAgencyId
     });
 
@@ -106,16 +115,25 @@ export const getAgeWiseDemographic = async (req: AuthenticatedRequest, res: Resp
     // Get agency_id from query parameter or selected agency
     const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
     const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
-    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
+    const userAgencyId = req.user?.agency || null;
+
+    // For agency filtering: use queryAgencyId if provided, otherwise use selectedAgencyId, 
+    // and if that's null, use userAgencyId for non-PPM users
+    const agencyIdForFiltering = queryAgencyId || selectedAgencyId || (!isPpmUser ? userAgencyId : null);
 
     // Use service layer for business logic with agency filtering
-    const response = await analyticsService.getAgeWiseDemographic(agencyFilter);
+    const response = await analyticsService.getAgeWiseDemographic(agencyIdForFiltering, isPpmUser);
 
     logger.info('Age-wise demographic data retrieved successfully', { 
       userId: req.user?.id,
       totalConstituencies: response.constituencies.length,
       totalSample: response.summary.total_sample_achieved,
-      agencyFilter: agencyFilter?.condition,
+      agencyIdForFiltering,
+      isPpmUser,
+      userAgencyId,
       selectedAgencyId
     });
 
@@ -317,15 +335,26 @@ export const getReligionWiseDemographic = async (req: AuthenticatedRequest, res:
     // Get agency_id from query parameter or selected agency
     const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
     const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
-    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
+    const userAgencyId = req.user?.agency || null;
+
+    // For agency filtering: use queryAgencyId if provided, otherwise use selectedAgencyId, 
+    // and if that's null, use userAgencyId for non-PPM users
+    const agencyIdForFiltering = queryAgencyId || selectedAgencyId || (!isPpmUser ? userAgencyId : null);
 
     // Use service layer for business logic with agency filtering
-    const response = await analyticsService.getReligionWiseDemographic(agencyFilter);
+    const response = await analyticsService.getReligionWiseDemographic(agencyIdForFiltering, isPpmUser);
 
     logger.info('Religion-wise demographic data retrieved successfully', { 
       userId: req.user?.id,
       totalConstituencies: response.ac_data.length,
-      totalSample: response.summary.total_sample
+      totalSample: response.summary.total_sample,
+      agencyIdForFiltering,
+      isPpmUser,
+      userAgencyId,
+      selectedAgencyId
     });
 
     return ResponseHelper.success(res, response, 'Religion-wise demographic data retrieved successfully');
@@ -500,15 +529,26 @@ export const getSocialCategoryWiseDemographic = async (req: AuthenticatedRequest
     // Get agency_id from query parameter or selected agency
     const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
     const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
-    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
+    const userAgencyId = req.user?.agency || null;
+
+    // For agency filtering: use queryAgencyId if provided, otherwise use selectedAgencyId, 
+    // and if that's null, use userAgencyId for non-PPM users
+    const agencyIdForFiltering = queryAgencyId || selectedAgencyId || (!isPpmUser ? userAgencyId : null);
 
     // Use service layer for business logic with agency filtering
-    const response = await analyticsService.getSocialCategoryWiseDemographic(agencyFilter);
+    const response = await analyticsService.getSocialCategoryWiseDemographic(agencyIdForFiltering, isPpmUser);
 
     logger.info('Social category-wise demographic data retrieved successfully', { 
       userId: req.user?.id,
       totalConstituencies: response.ac_data.length,
-      totalSample: response.summary.total_sample
+      totalSample: response.summary.total_sample,
+      agencyIdForFiltering,
+      isPpmUser,
+      userAgencyId,
+      selectedAgencyId
     });
 
     return ResponseHelper.success(res, response, 'Social category-wise demographic data retrieved successfully');
@@ -554,16 +594,27 @@ export const getCasteWiseDemographic = async (req: AuthenticatedRequest, res: Re
     // Get agency_id from query parameter or selected agency
     const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
     const selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
-    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
+    const userAgencyId = req.user?.agency || null;
+
+    // For agency filtering: use queryAgencyId if provided, otherwise use selectedAgencyId, 
+    // and if that's null, use userAgencyId for non-PPM users
+    const agencyIdForFiltering = queryAgencyId || selectedAgencyId || (!isPpmUser ? userAgencyId : null);
 
     // Use service layer for business logic with agency filtering
-    const response = await analyticsService.getCasteWiseDemographic(agencyFilter);
+    const response = await analyticsService.getCasteWiseDemographic(agencyIdForFiltering, isPpmUser);
 
     logger.info('Caste-wise demographic data retrieved successfully', { 
       userId: req.user?.id,
       totalConstituencies: response.constituencies.length,
       totalSample: response.summary.total_sample_achieved,
-      totalCastes: response.summary.total_castes
+      totalCastes: response.summary.total_castes,
+      agencyIdForFiltering,
+      isPpmUser,
+      userAgencyId,
+      selectedAgencyId
     });
 
     return ResponseHelper.success(res, response, 'Caste-wise demographic data retrieved successfully');

@@ -587,8 +587,14 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getGenderWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<IGenderWiseDemographic> {
+  async getGenderWiseDemographic(agencyId?: number | null, isPpmUser?: boolean): Promise<IGenderWiseDemographic> {
     try {
+      // Build agency filter condition
+      let agencyFilterCondition = '';
+      if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+        agencyFilterCondition = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agencyId})`;
+      }
+
       const query = `
         SELECT 
           ma.ac_code,
@@ -603,12 +609,12 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
         FROM master_ac ma
         LEFT JOIN interview i ON ma.ac_code = i.ac_code
         WHERE ma.ac_code != 0
-        ${agencyFilter?.condition || ''}
+        ${agencyFilterCondition}
         GROUP BY ma.ac_code, ma.ac_name, ma.male_min_sample, ma.female_min_sample
         ORDER BY ma.ac_code
       `;
 
-      const results = await executeAnalyticsQuery<any>(query, agencyFilter?.params || []);
+      const results = await executeAnalyticsQuery<any>(query);
 
       // Process results to ensure balance calculations are correct
       const processedResults = results.map((row: any) => ({
@@ -655,8 +661,14 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getAgeWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<any> {
+  async getAgeWiseDemographic(agencyId?: number | null, isPpmUser?: boolean): Promise<any> {
     try {
+      // Build agency filter condition
+      let agencyFilterCondition = '';
+      if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+        agencyFilterCondition = ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agencyId})`;
+      }
+
       const query = `
         SELECT 
           ma.ac_code,
@@ -673,12 +685,12 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
         FROM master_ac ma
         LEFT JOIN interview i ON ma.ac_code = i.ac_code
         WHERE ma.ac_code != 0
-        ${agencyFilter?.condition || ''}
+        ${agencyFilterCondition}
         GROUP BY ma.ac_code, ma.ac_name, ma.age_18_24_min_sample, ma.age_25_34_min_sample, ma.age_35_50_min_sample, ma.age_50_above_min_sample
         ORDER BY ma.ac_code
       `;
 
-      const results = await executeAnalyticsQuery<any>(query, agencyFilter?.params || []);
+      const results = await executeAnalyticsQuery<any>(query);
 
       // Calculate summary totals
       const summary = results.reduce((acc, row) => {
@@ -718,7 +730,7 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getReligionWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<IReligionWiseDemographic> {
+  async getReligionWiseDemographic(agencyId?: number | null, isPpmUser?: boolean): Promise<IReligionWiseDemographic> {
     try {
       // Get overall population data from AC code 0 (summary data)
       const summaryPopulationQuery = `
@@ -871,11 +883,11 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
 
         FROM master_ac ma
         WHERE ma.ac_code != 0
-        ${agencyFilter?.condition || ''}
+        ${!isPpmUser && agencyId !== undefined && agencyId !== null ? ` AND ma.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agencyId})` : ''}
         ORDER BY ma.ac_code ASC
       `;
 
-      const acResults = await executeAnalyticsQuery<any>(acDataQuery, agencyFilter?.params || []);
+      const acResults = await executeAnalyticsQuery<any>(acDataQuery);
 
       // Process AC data
       const acData: IReligionWiseDemographicRow[] = acResults.map((row: any) => {
@@ -934,7 +946,7 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getSocialCategoryWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<ISocialCategoryWiseDemographic> {
+  async getSocialCategoryWiseDemographic(agencyId?: number | null, isPpmUser?: boolean): Promise<ISocialCategoryWiseDemographic> {
     try {
       // Get overall population data from AC code 0 (summary data)
       const summaryPopulationQuery = `
@@ -1083,11 +1095,11 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
           GROUP BY ac_code
         ) ac_samples ON ma.ac_code = ac_samples.ac_code
         WHERE ma.ac_code != 0
-        ${agencyFilter?.condition || ''}
+        ${!isPpmUser && agencyId !== undefined && agencyId !== null ? ` AND ma.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agencyId})` : ''}
         ORDER BY ma.ac_code ASC
       `;
 
-      const acResults = await executeAnalyticsQuery<any>(acDataQuery, agencyFilter?.params || []);
+      const acResults = await executeAnalyticsQuery<any>(acDataQuery);
 
       // Process AC data
       const acData: ISocialCategoryWiseDemographicRow[] = acResults.map((row: any) => {
@@ -1123,7 +1135,7 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
     }
   }
 
-  async getCasteWiseDemographic(agencyFilter?: { condition: string; params: any[] }): Promise<any> {
+  async getCasteWiseDemographic(agencyId?: number | null, isPpmUser?: boolean): Promise<any> {
     try {
       const query = `
         SELECT 
@@ -1139,12 +1151,12 @@ export class AnalyticsRepository extends BaseRepository implements IAnalyticsRep
         LEFT JOIN master_ac_caste mac ON ma.ac_code = mac.ac_code
         LEFT JOIN interview i ON ma.ac_code = i.ac_code
         WHERE ma.ac_code != 0
-        ${agencyFilter?.condition || ''}
+        ${!isPpmUser && agencyId !== undefined && agencyId !== null ? ` AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ${agencyId})` : ''}
         GROUP BY ma.ac_code, ma.ac_name, mac.caste_name, mac.caste_code, mac.minsample, mac.rank
         ORDER BY ma.ac_code, mac.rank
       `;
 
-      const results = await executeAnalyticsQuery<any>(query, agencyFilter?.params || []);
+      const results = await executeAnalyticsQuery<any>(query);
 
       // Calculate summary totals
       const summary = {
