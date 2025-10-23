@@ -55,6 +55,7 @@ export interface IMasterPollingStationDynamicRepository {
     polling_station_location?: string;
     valid_interview_limit?: number;
   }): Promise<boolean>;
+  getAllMasterPollingStationDynamicRecords(): Promise<IMasterPollingStationDynamic[]>;
 }
 
 // Service interface
@@ -69,4 +70,5 @@ export interface IMasterPollingStationDynamicService {
     polling_station_location?: string;
     valid_interview_limit?: number;
   }): Promise<boolean>;
+  getAllMasterPollingStationDynamicRecords(): Promise<IMasterPollingStationDynamic[]>;
 }

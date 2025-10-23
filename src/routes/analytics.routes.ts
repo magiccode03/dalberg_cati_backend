@@ -6005,6 +6005,57 @@ router.get('/dashboard/master-polling-station-dynamic/filters',
 
 /**
  * @swagger
+ * /api/dashboard/master-polling-station-dynamic/download:
+ *   get:
+ *     summary: Download all Master Polling Station Dynamic records as CSV (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: CSV file download of all master polling station dynamic records
+ *         content:
+ *           text/csv:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *             example: |
+ *               AC Code,Lot No,AC Lot,Polling Station No,Polling Station Name,Polling Station Name L2,Polling Station Location,Valid Interview,Valid Interview Limit
+ *               "999","1","999_1","999_1","1. dummy ps name1","","","0","20"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Failed to download master polling station dynamic records"
+ *                 message:
+ *                   type: string
+ *                   example: "Database connection error"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ */
+router.get('/dashboard/master-polling-station-dynamic/download', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterPollingStationDynamicController();
+    await controller.downloadMasterPollingStationDynamicRecords(req, res, next);
+  }
+);
+
+/**
+ * @swagger
  * /api/dashboard/master-polling-station-dynamic/search:
  *   get:
  *     summary: Get Master Polling Station Dynamic search results with specific filters (polling_station_no, polling_station_name, ac_code) (PRIMARY USED IN PMT DASHBOARD)
