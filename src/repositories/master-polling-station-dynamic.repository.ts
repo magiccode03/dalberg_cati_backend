@@ -50,7 +50,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
         ${whereClause}
       `;
 
-      // Main data query with 9 required fields (without id), ordered by id DESC
+      // Main data query with 9 required fields (without id), ordered by ac_code ASC
       const dataQuery = `
         SELECT 
           ac_code,
@@ -64,7 +64,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
           valid_interview_limit
         FROM master_polling_station_dynamic
         ${whereClause}
-        ORDER BY id DESC
+        ORDER BY id ASC
         LIMIT ${limit} OFFSET ${offset}
       `;
 
