@@ -26,12 +26,28 @@ export class InterviewLogQueryDto {
   server_id?: number;
 
   /**
-   * Interview date filter (YYYY-MM-DD format)
+   * Date range filter - same as reports repository
    */
   @IsOptional()
   @IsString({ message: 'Interview date must be a string' })
-  @Transform(({ value }) => value?.trim())
+  @IsIn(['all', 'today', 'yesterday', 'dby', 'custom', 'l3', 'l7', 'l15', 'currentmonth'], {
+    message: 'Interview date must be one of: all, today, yesterday, dby, custom, l3, l7, l15, currentmonth'
+  })
   interview_date?: string;
+
+  /**
+   * Start date for custom range (YYYY-MM-DD format) - Required when interview_date = 'custom'
+   */
+  @IsOptional()
+  @IsDateString({}, { message: 'Custom date must be a valid date string (YYYY-MM-DD)' })
+  custom_date?: string;
+
+  /**
+   * End date for custom range (YYYY-MM-DD format) - Required when interview_date = 'custom'
+   */
+  @IsOptional()
+  @IsDateString({}, { message: 'Custom date end must be a valid date string (YYYY-MM-DD)' })
+  custom_date_end?: string;
 
   /**
    * Assembly Constituency code
