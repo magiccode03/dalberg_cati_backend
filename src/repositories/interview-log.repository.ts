@@ -22,14 +22,14 @@ export class InterviewLogRepository {
    */
   async getInterviewLogs(params: InterviewLogQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<InterviewLogResponse> {
     const {
-      report_days,
+      interview_date,
       custom_date,
       custom_date_end,
       ...filters
     } = params;
 
     // Build base conditions for date filtering
-    const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end);
+    const baseConditions = this.buildBaseConditions(interview_date, custom_date, custom_date_end);
 
     // Build the main query
     let query = `
@@ -606,12 +606,12 @@ export class InterviewLogRepository {
   /**
    * Build base conditions for date filtering (same as reports repository)
    */
-  private buildBaseConditions(report_days?: string, custom_date?: string, custom_date_end?: string): string {
+  private buildBaseConditions(interview_date?: string, custom_date?: string, custom_date_end?: string): string {
     let conditions = '1=1';
 
-    // Date filtering based on report_days
-    if (report_days && report_days !== 'all') {
-      switch (report_days) {
+    // Date filtering based on interview_date
+    if (interview_date && interview_date !== 'all') {
+      switch (interview_date) {
         case 'today':
           conditions += ` AND interview_date = '${this.getDateString(0)}'`;
           break;
