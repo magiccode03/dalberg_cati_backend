@@ -5,8 +5,9 @@
  * which provides polling station data with interview limits and search functionality.
  */
 
-// Master Polling Station Dynamic entity with 9 required keys (without id)
+// Master Polling Station Dynamic entity with 10 required keys (including id)
 export interface IMasterPollingStationDynamic {
+  id: number;
   ac_code: number;
   lot_no: number;
   ac_lot: string;

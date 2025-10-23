@@ -50,9 +50,10 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
         ${whereClause}
       `;
 
-      // Main data query with 9 required fields (without id), ordered by ac_code ASC
+      // Main data query with 10 required fields (including id), ordered by ac_code ASC
       const dataQuery = `
         SELECT 
+          id,
           ac_code,
           lot_no,
           ac_lot,
@@ -100,7 +101,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
           COUNT(*) as count
         FROM master_polling_station_dynamic 
         GROUP BY ac_code 
-        ORDER BY ac_code ASC
+        ORDER BY id ASC
       `;
 
       const acCodesResult = await executeAnalyticsQuery<{ac_code: number, count: number}>(acCodesQuery);
@@ -148,9 +149,10 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
         ${whereClause}
       `;
 
-      // Main data query with 9 required fields (without id), ordered by id DESC
+      // Main data query with 10 required fields (including id), ordered by id DESC
       const dataQuery = `
         SELECT 
+          id,
           ac_code,
           lot_no,
           ac_lot,
@@ -162,7 +164,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
           valid_interview_limit
         FROM master_polling_station_dynamic
         ${whereClause}
-        ORDER BY id DESC
+        ORDER BY id ASC
         LIMIT ${limit} OFFSET ${offset}
       `;
 
