@@ -1265,7 +1265,7 @@ export class CatiSurveyCallingInterviewRepository {
           COALESCE(tu.name, CONCAT('User_', i.teleform_user_id)) AS caller_name,
           i.phone,
           i.ac_code,
-          FROM_UNIXTIME(i.updated_at) AS call_time,
+          cr.ivr_start_time AS call_time,
           i.call_received,
           cr.ivr_duration,
           cr.talk_duration,
@@ -1276,9 +1276,9 @@ export class CatiSurveyCallingInterviewRepository {
           cr.call_id = i.callid
         )
         WHERE cr.talk_duration > 180
-        AND i.status > 1
+        AND i.status = 2 AND i.consent = 1 AND i.resp_age >= 18 AND i.resp_registered_voter = 1
         ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
-        ORDER BY i.id DESC
+        ORDER BY cr.updated_at DESC
         LIMIT ? OFFSET ?
       `;
 
@@ -1363,7 +1363,7 @@ export class CatiSurveyCallingInterviewRepository {
           cr.call_id = i.callid
         )
         WHERE cr.talk_duration > 180
-        AND i.status > 1
+        AND i.status = 2 AND i.consent = 1 AND i.resp_age >= 18 AND i.resp_registered_voter = 1
         ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
       `;
 

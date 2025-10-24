@@ -207,6 +207,93 @@ router.post('/qc/unassign-ac',
 
 /**
  * @swagger
+ * /api/capi/qc/gps-unassign-ac:
+ *   post:
+ *     summary: Unassign AC interviews from GPS QC user
+ *     description: |
+ *       Unassigns interviews from a GPS QC user based on gps_qc_id and ac_code.
+ *       Only unassigns interviews where gps_qc_status = 3 (Pending).
+ *       
+ *       **What it does:**
+ *       - Finds interviews with gps_qc_status = 3, matching gps_qc_id and ac_code
+ *       - Sets gps_qc_id = NULL
+ *       - Sets gps_qc_assigned_date = NULL
+ *       
+ *       **Database:**
+ *       - Database: bh202504
+ *       - Table: interview
+ *       
+ *       **Conditions:**
+ *       - gps_qc_status = 3 (Pending only)
+ *       - gps_qc_id = {provided gps_qc_id}
+ *       - ac_code = {provided ac_code}
+ *     tags: [QC Assign AC]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - qc_id
+ *               - ac_code
+ *             properties:
+ *               qc_id:
+ *                 type: integer
+ *                 description: GPS QC user ID
+ *                 example: 4
+ *               ac_code:
+ *                 type: integer
+ *                 description: Assembly Constituency code
+ *                 example: 1
+ *     responses:
+ *       200:
+ *         description: GPS QC interviews unassigned successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     qc_id:
+ *                       type: integer
+ *                       example: 4
+ *                     ac_code:
+ *                       type: integer
+ *                       example: 1
+ *                     unassigned_count:
+ *                       type: integer
+ *                       example: 8
+ *                 message:
+ *                   type: string
+ *                   example: "Successfully unassigned 8 interviews from GPS QC user"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - No interviews found or invalid data
+ *       401:
+ *         description: Unauthorized
+ *       422:
+ *         description: Validation error
+ *       500:
+ *         description: Server error
+ */
+router.post('/qc/gps-unassign-ac',
+  requireAuthMiddleware,
+  validateBody(QcUnassignAcDto),
+  qcAssignAcController.unassignAcFromGpsQc
+);
+
+/**
+ * @swagger
  * /api/capi/interviews/qc-user/{qc_id}/statistics:
  *   get:
  *     summary: Get QC user interview statistics
@@ -293,6 +380,96 @@ router.post('/qc/unassign-ac',
 router.get('/interviews/qc-user/:qc_id/statistics',
   requireAuthMiddleware,
   qcAssignAcController.getQcUserStatistics
+);
+
+/**
+ * @swagger
+ * /api/capi/interviews/gps-qc-user/{gps_qc_id}/statistics:
+ *   get:
+ *     summary: Get GPS QC user interview statistics
+ *     description: |
+ *       Retrieves statistics for interviews assigned to a GPS QC user.
+ *       
+ *       **Statistics Include:**
+ *       - Total interviews assigned (status = 40, gps_qc_id = {value})
+ *       - Total pass (gps_qc_status = 1)
+ *       - Total fail (gps_qc_status = 2)
+ *       - Total pending (gps_qc_status = 3)
+ *       
+ *       **Database:**
+ *       - Database: bh202504
+ *       - Table: interview
+ *       
+ *       **Criteria:**
+ *       - status = 40 (Under QC)
+ *       - gps_qc_id = {specified gps_qc_id}
+ *     tags: [QC Assign AC]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: gps_qc_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: GPS QC user ID
+ *         example: 4
+ *     responses:
+ *       200:
+ *         description: GPS QC user statistics retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   description: AC-wise statistics for GPS QC user
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       ac_code:
+ *                         type: number
+ *                         example: 104
+ *                       ac_name:
+ *                         type: string
+ *                         description: Assembly Constituency name
+ *                         example: "Mekliganj"
+ *                       total_assigned:
+ *                         type: number
+ *                         description: Total interviews assigned for this AC
+ *                         example: 150
+ *                       total_pass:
+ *                         type: number
+ *                         description: Interviews with gps_qc_status = 1
+ *                         example: 100
+ *                       total_fail:
+ *                         type: number
+ *                         description: Interviews with gps_qc_status = 2
+ *                         example: 30
+ *                       total_pending:
+ *                         type: number
+ *                         description: Interviews with gps_qc_status = 3
+ *                         example: 20
+ *                 message:
+ *                   type: string
+ *                   example: "GPS QC user interview statistics retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid GPS QC ID
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *       500:
+ *         description: Server error
+ */
+router.get('/interviews/gps-qc-user/:gps_qc_id/statistics',
+  requireAuthMiddleware,
+  qcAssignAcController.getGpsQcUserStatistics
 );
 
 /**
