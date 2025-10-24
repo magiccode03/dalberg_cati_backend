@@ -16,15 +16,16 @@ export class AcDetailsRepository {
     try {
       // Determine which QC status column to use based on type
       const qcStatusColumn = qcType === 'audio' ? 'audio_qc_status' : 'gps_qc_status';
+      const qcIdColumn = qcType === 'audio' ? 'qc_id' : 'gps_qc_id';
 
       // Query to get AC details with interview statistics
       const query = `
         SELECT 
           ma.ac_code,
           ma.ac_name,
-          COUNT(i.server_id) as total_interviews,
-          SUM(CASE WHEN i.qc_id IS NOT NULL AND i.qc_id != 0 THEN 1 ELSE 0 END) as total_assigned,
-          SUM(CASE WHEN i.audio=1 AND i.status = 40 AND i.qc_id IS NULL OR i.qc_id = 0 THEN 1 ELSE 0 END) as total_not_assigned,
+          COUNT(i.server_id AND i.status = 40 AND i.audio=1) as total_interviews,
+          SUM(CASE WHEN i.${qcIdColumn} IS NOT NULL AND i.${qcIdColumn} != 0 THEN 1 ELSE 0 END) as total_assigned,
+          SUM(CASE WHEN i.status = 40 AND ${qcType === 'audio' ? `i.${qcStatusColumn} = 2 AND` : ''} (i.${qcIdColumn} = 0 OR i.${qcIdColumn} IS NULL) THEN 1 ELSE 0 END) as total_not_assigned,
           SUM(CASE WHEN i.${qcStatusColumn} = 1 THEN 1 ELSE 0 END) as total_pass,
           SUM(CASE WHEN i.${qcStatusColumn} = 2 THEN 1 ELSE 0 END) as total_fail,
           SUM(CASE WHEN i.${qcStatusColumn} = 3 THEN 1 ELSE 0 END) as total_pending
@@ -73,14 +74,15 @@ export class AcDetailsRepository {
 
     try {
       const qcStatusColumn = qcType === 'audio' ? 'audio_qc_status' : 'gps_qc_status';
+      const qcIdColumn = qcType === 'audio' ? 'qc_id' : 'gps_qc_id';
 
       const query = `
         SELECT 
           ma.ac_code,
           ma.ac_name,
-          COUNT(i.server_id) as total_interviews,
-          SUM(CASE WHEN i.qc_id IS NOT NULL AND i.qc_id != 0 THEN 1 ELSE 0 END) as total_assigned,
-          SUM(CASE WHEN i.audio=1 AND i.qc_id IS NULL OR i.qc_id = 0 THEN 1 ELSE 0 END) as total_not_assigned,
+          COUNT(i.server_id AND i.status = 40 AND i.audio=1) as total_interviews,
+          SUM(CASE WHEN i.${qcIdColumn} IS NOT NULL AND i.${qcIdColumn} != 0 THEN 1 ELSE 0 END) as total_assigned,
+          SUM(CASE WHEN i.status = 40 AND ${qcType === 'audio' ? `i.${qcStatusColumn} = 2 AND` : ''} (i.${qcIdColumn} = 0 OR i.${qcIdColumn} IS NULL) THEN 1 ELSE 0 END) as total_not_assigned,
           SUM(CASE WHEN i.${qcStatusColumn} = 1 THEN 1 ELSE 0 END) as total_pass,
           SUM(CASE WHEN i.${qcStatusColumn} = 2 THEN 1 ELSE 0 END) as total_fail,
           SUM(CASE WHEN i.${qcStatusColumn} = 3 THEN 1 ELSE 0 END) as total_pending
