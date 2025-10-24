@@ -1280,35 +1280,15 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
 
   async getACListForDropdown(report_days?: string, custom_date?: string, custom_date_end?: string, agency_id?: number | null, is_ppm_user?: boolean): Promise<Array<{ac_code: number, ac_name: string, acnameandcode: string}>> {
     try {
-      // Build base WHERE conditions
-      const baseConditions = this.buildBaseConditions(report_days, custom_date, custom_date_end, agency_id, is_ppm_user);
-      
-      const query = `
-        SELECT DISTINCT i.ac_code
-        FROM interview i
-        WHERE ${baseConditions}
-        ORDER BY i.ac_code ASC
-      `;
-      
-      const acCodes = await executeAnalyticsQuery(query);
-      
-      if (!acCodes || acCodes.length === 0) {
-        return [];
-      }
-      
-      // Get AC details from master_ac table
-      const acCodeList = acCodes.map((row: any) => row.ac_code).filter(code => code !== 0);
-      
-      if (acCodeList.length === 0) {
-        return [];
-      }
-      
       // Build agency filter for AC details query
       let agencyFilter = '';
       if (!is_ppm_user && agency_id !== undefined && agency_id !== null) {
         agencyFilter = ` AND agency_id = ${agency_id}`;
       }
 
+      // Get ALL ACs from master_ac table (not filtered by interviews)
+      // This ensures all ACs are available in dropdown regardless of interview data
+      // But still respects agency filtering for non-PPM users
       const acDetailsQuery = `
         SELECT 
           ac_code,
@@ -1316,7 +1296,6 @@ export class ReportsRepository extends BaseRepository implements IReportsReposit
           CONCAT(ac_name, ' (', ac_code, ')') as acnameandcode
         FROM master_ac 
         WHERE ac_code != 0 
-        AND ac_code IN (${acCodeList.join(',')})
         ${agencyFilter}
         ORDER BY ac_code ASC
       `;
