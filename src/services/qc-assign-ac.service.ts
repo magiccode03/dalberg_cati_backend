@@ -85,6 +85,38 @@ export class QcAssignAcService {
   }
 
   /**
+   * Unassign AC interviews from GPS QC user
+   */
+  async unassignAcFromGpsQc(unassignData: IQcUnassignAcRequest): Promise<IQcUnassignAcResult> {
+    logger.debug('QC Assign AC Service: Unassigning AC from GPS QC user', { unassignData });
+
+    try {
+      // Validate input
+      if (!unassignData.qc_id || unassignData.qc_id <= 0) {
+        throw new ValidationError('Valid GPS QC ID is required');
+      }
+
+      if (!unassignData.ac_code || unassignData.ac_code <= 0) {
+        throw new ValidationError('Valid AC code is required');
+      }
+
+      const result: IQcUnassignAcResult = await this.qcAssignAcRepository.unassignAcFromGpsQc(unassignData);
+
+      logger.info('QC Assign AC Service: GPS AC unassignment completed', {
+        gps_qc_id: unassignData.qc_id,
+        ac_code: unassignData.ac_code,
+        success: result.success,
+        unassigned_count: result.data?.unassigned_count
+      });
+
+      return result;
+    } catch (error) {
+      logger.error('QC Assign AC Service: Error unassigning AC from GPS QC user', { unassignData, error });
+      throw error;
+    }
+  }
+
+  /**
    * Get assignment statistics
    */
   async getAssignmentStats(qc_id: number, ac_code: number): Promise<any> {
@@ -121,6 +153,35 @@ export class QcAssignAcService {
       return statistics;
     } catch (error) {
       logger.error('QC Assign AC Service: Error getting QC user interview statistics', { qc_id, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get GPS QC user interview statistics
+   */
+  async getGpsQcUserInterviewStatistics(gps_qc_id: number): Promise<IQcUserInterviewStatistics> {
+    logger.debug('QC Assign AC Service: Getting GPS QC user interview statistics', { gps_qc_id });
+
+    try {
+      // Validate input
+      if (!gps_qc_id || gps_qc_id <= 0) {
+        throw new ValidationError('Invalid GPS QC ID provided');
+      }
+
+      const statistics = await this.qcAssignAcRepository.getGpsQcUserInterviewStatistics(gps_qc_id);
+
+      const totalAssigned = statistics.data.reduce((sum, item) => sum + item.total_assigned, 0);
+
+      logger.info('QC Assign AC Service: GPS statistics retrieved successfully', {
+        gps_qc_id,
+        total_acs: statistics.data.length,
+        total_assigned: totalAssigned
+      });
+
+      return statistics;
+    } catch (error) {
+      logger.error('QC Assign AC Service: Error getting GPS QC user interview statistics', { gps_qc_id, error });
       throw error;
     }
   }

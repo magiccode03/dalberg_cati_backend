@@ -113,6 +113,51 @@ export class QcAssignAcController {
   };
 
   /**
+   * Unassign AC interviews from GPS QC user
+   */
+  unassignAcFromGpsQc = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const unassignData: IQcUnassignAcRequest = {
+        qc_id: req.body.qc_id,
+        ac_code: req.body.ac_code
+      };
+
+      logger.info('QC Assign AC Controller: Unassigning AC from GPS QC user', {
+        unassignData
+      });
+
+      const result: IQcUnassignAcResult = await this.qcAssignAcService.unassignAcFromGpsQc(unassignData);
+
+      if (result.success) {
+        logger.info('QC Assign AC Controller: GPS AC unassigned successfully', {
+          gps_qc_id: unassignData.qc_id,
+          ac_code: unassignData.ac_code,
+          unassigned_count: result.data?.unassigned_count
+        });
+        ResponseHelper.success(res, result.data, result.message);
+      } else {
+        logger.warn('QC Assign AC Controller: GPS AC unassignment failed', {
+          gps_qc_id: unassignData.qc_id,
+          ac_code: unassignData.ac_code,
+          message: result.message
+        });
+        ResponseHelper.badRequest(res, result.message);
+      }
+    } catch (error) {
+      logger.error('QC Assign AC Controller: Error unassigning AC from GPS QC user', {
+        error,
+        body: req.body
+      });
+
+      if (error instanceof ValidationError) {
+        return ResponseHelper.badRequest(res, error.message);
+      }
+
+      ResponseHelper.error(res, error);
+    }
+  };
+
+  /**
    * Get QC user interview statistics
    */
   getQcUserStatistics = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -143,6 +188,48 @@ export class QcAssignAcController {
       logger.error('QC Assign AC Controller: Error getting QC user interview statistics', {
         error,
         qc_id: req.params.qc_id,
+        userId: req.user?.id
+      });
+
+      if (error instanceof ValidationError) {
+        return ResponseHelper.badRequest(res, error.message);
+      }
+
+      ResponseHelper.error(res, error);
+    }
+  };
+
+  /**
+   * Get GPS QC user interview statistics
+   */
+  getGpsQcUserStatistics = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const { gps_qc_id } = req.params;
+      const parsedGpsQcId = parseInt(gps_qc_id, 10);
+
+      if (isNaN(parsedGpsQcId) || parsedGpsQcId <= 0) {
+        return ResponseHelper.badRequest(res, 'Invalid GPS QC ID provided');
+      }
+
+      logger.info('QC Assign AC Controller: Getting GPS QC user interview statistics', {
+        gps_qc_id: parsedGpsQcId,
+        userId: req.user?.id
+      });
+
+      const statistics: IQcUserInterviewStatistics = await this.qcAssignAcService.getGpsQcUserInterviewStatistics(parsedGpsQcId);
+
+      logger.info('QC Assign AC Controller: GPS statistics retrieved successfully', {
+        gps_qc_id: parsedGpsQcId,
+        total_acs: statistics.data.length,
+        userId: req.user?.id
+      });
+
+      // Return just the data array as requested
+      ResponseHelper.success(res, statistics.data, 'GPS QC user interview statistics retrieved successfully');
+    } catch (error) {
+      logger.error('QC Assign AC Controller: Error getting GPS QC user interview statistics', {
+        error,
+        gps_qc_id: req.params.gps_qc_id,
         userId: req.user?.id
       });
 
