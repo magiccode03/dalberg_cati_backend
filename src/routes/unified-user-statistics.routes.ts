@@ -9,7 +9,7 @@ const unifiedUserStatisticsController = new UnifiedUserStatisticsController();
 
 /**
  * @swagger
- * /api/capi/unified-user-statistics:
+ * /api/cati/unified-user-statistics:
  *   get:
  *     summary: Get unified user statistics (telecallers and QC users combined)
  *     description: |
@@ -42,7 +42,7 @@ const unifiedUserStatisticsController = new UnifiedUserStatisticsController();
  *       - Table: survey_master_ac (for AC names)
  *       
  *       **Pagination available**
- *     tags: [CAPI - Unified User Statistics]
+ *     tags: [CATI - Unified User Statistics]
  *     security:
  *       - bearerAuth: []
  *     parameters:

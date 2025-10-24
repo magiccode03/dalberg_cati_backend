@@ -1276,7 +1276,7 @@ export class CatiSurveyCallingInterviewRepository {
           cr.call_id = i.callid
         )
         WHERE cr.talk_duration > 180
-        AND i.status > 1
+        AND i.status = 2 AND i.consent = 1 AND i.resp_age >= 18 AND i.resp_registered_voter = 1
         ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
         ORDER BY i.id DESC
         LIMIT ? OFFSET ?
@@ -1363,7 +1363,7 @@ export class CatiSurveyCallingInterviewRepository {
           cr.call_id = i.callid
         )
         WHERE cr.talk_duration > 180
-        AND i.status > 1
+        AND i.status = 2 AND i.consent = 1 AND i.resp_age >= 18 AND i.resp_registered_voter = 1
         ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
       `;
 
