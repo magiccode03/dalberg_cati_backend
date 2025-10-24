@@ -558,6 +558,116 @@ export class RejectionReportRepository {
   }
 
   /**
+   * Get all rejection report records without pagination for download
+   */
+  async getAllRejectionReportRecords(params: RejectionReportQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<RejectionInterviewRecord[]> {
+    const filters = params;
+
+    // Build the main query (same as getRejectionReport but without pagination)
+    let query = `
+      SELECT 
+        i.server_id,
+        i.interview_date,
+        i.ac_code,
+        i.ps_code,
+        i.interviewer_id,
+        i.supervisor_id,
+        i.user_id,
+        i.respondent_name,
+        i.mobile_no,
+        i.status,
+        i.status_reason_reject,
+        i.total_duration,
+        i.audio_duration,
+        i.audio_qc_id,
+        i.audio1_status,
+        i.qc_recheck_status_audio,
+        i.audio_qc_rejection_level,
+        i.qc_id,
+        i.audio_qc_complete_date,
+        i.audio_qc_status,
+        i.qc_audio_status,
+        i.qc_q2,
+        i.qc_q3,
+        i.qc_q4,
+        i.qc_q5,
+        i.qc_q6,
+        i.qc_q7,
+        i.qc_q8,
+        i.qc_q9,
+        i.agency_id,
+        i.device_id,
+        i.start_time,
+        i.end_time,
+        i.created_at,
+        i.updated_at,
+        -- Related data from joins
+        ac.ac_name,
+        ac.district_name,
+        ac.pc_name,
+        ps.polling_station_name as ps_name,
+        a.agency_name,
+        -- Audio data from instance table
+        inst.audio1
+      FROM interview i
+      LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
+      LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
+      LEFT JOIN agency a ON i.agency_id = a.id
+      LEFT JOIN instance inst ON i.server_id = inst.server_id
+      WHERE i.status = ?
+    `;
+
+    // Use provided status or default to rejected status (20)
+    const statusFilter = filters.status || REJECTION_STATUS.REJECT;
+    const queryParams: any[] = [statusFilter];
+    const whereConditions: string[] = [];
+
+    // Apply date range filters
+    this.applyDateRangeFilter(filters, whereConditions, queryParams);
+
+    // Apply level-based filters
+    this.applyLevelFilters(filters, whereConditions, queryParams);
+
+    // Apply quality status filters
+    if (filters.qualityreportstatus) {
+      this.applyQualityStatusFilter(filters.qualityreportstatus, whereConditions, queryParams);
+    }
+
+    // Apply search filters
+    if (filters.server_id !== undefined) {
+      whereConditions.push('i.server_id = ?');
+      queryParams.push(filters.server_id);
+    }
+
+    if (filters.mobile_no !== undefined) {
+      whereConditions.push('i.mobile_no = ?');
+      queryParams.push(filters.mobile_no);
+    }
+
+    // Add agency filter if provided - same approach as other components
+    if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+      whereConditions.push('i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ?)');
+      queryParams.push(agencyId);
+    }
+
+    // Add WHERE conditions to query
+    if (whereConditions.length > 0) {
+      query += ' AND ' + whereConditions.join(' AND ');
+    }
+
+    // Add sorting
+    query += ' ORDER BY i.interview_date DESC, i.server_id ASC';
+
+    // Execute query without pagination
+    const results = await executeAnalyticsQuery(query, queryParams) as RejectionDBResult[];
+
+    // Transform results
+    const interviews = results.map(row => this.transformRejectionRecord(row));
+
+    return interviews;
+  }
+
+  /**
    * Convert seconds to human readable format (HH:MM:SS)
    */
   private formatDuration(seconds?: number): string {

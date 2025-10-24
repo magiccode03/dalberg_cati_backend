@@ -6020,8 +6020,8 @@ router.get('/dashboard/master-polling-station-dynamic/filters',
  *               type: string
  *               format: binary
  *             example: |
- *               AC Code,Lot No,AC Lot,Polling Station No,Polling Station Name,Polling Station Name L2,Polling Station Location,Valid Interview,Valid Interview Limit
- *               "999","1","999_1","999_1","1. dummy ps name1","","","0","20"
+ *               ID,AC Code,Lot No,AC Lot,Polling Station No,Polling Station Name,Polling Station Name L2,Polling Station Location,Valid Interview,Valid Interview Limit
+ *               "1","999","1","999_1","999_1","1. dummy ps name1","","","0","20"
  *       401:
  *         description: Unauthorized
  *       500:
@@ -8278,6 +8278,17 @@ router.get('/progress/rejectreport/export',
   requireAuthMiddleware,
   validateQuery(RejectionReportExportDto),
   asyncHandler(rejectionReportController.exportRejectionReport)
+);
+
+/**
+ * GET /api/progress/rejectreport/download
+ * Download all rejection report records without pagination
+ * PRIMARY USED IN PMT DASHBOARD - Complete rejection report download
+ */
+router.get('/progress/rejectreport/download',
+  requireAuthMiddleware,
+  validateQuery(RejectionReportQueryDto),
+  asyncHandler(rejectionReportController.downloadRejectionReportRecords)
 );
 
 /**

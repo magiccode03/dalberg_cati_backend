@@ -204,6 +204,111 @@ export class RejectionReportService {
   }
 
   /**
+   * Get all rejection report records without pagination for download
+   */
+  async getAllRejectionReportRecords(params: RejectionReportQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<any[]> {
+    try {
+      logger.info('RejectionReportService: Getting all rejection report records for download', { params, agencyId, isPpmUser });
+      
+      // Validate and normalize parameters
+      const normalizedParams = this.validateAndNormalizeParams(params);
+      
+      // Get all records without pagination
+      const records = await this.repository.getAllRejectionReportRecords(normalizedParams, agencyId, isPpmUser);
+      
+      // Transform data for download with headers matching the frontend logic
+      const downloadData = records.map((interview, index) => ({
+        'Sr. No': index + 1,
+        'Server ID': interview.server_id,
+        'AC Name': interview.ac_name ? `${interview.ac_name}(${interview.ac_code})` : interview.ac_code,
+        'PS Code': interview.ps_code,
+        'Interview Date': new Date(interview.interview_date).toISOString().split('T')[0], // Format as YYYY-MM-DD
+        'Interviewer ID': interview.interviewer_id,
+        'Interview Duration': this.formatDuration(interview.total_duration),
+        'Respondent Name': interview.respondent_name,
+        'Fail Reason': interview.fail_reason,
+        'Audio QC ID': interview.qc_id?.toString() || '', // Use qc_id instead of audio_qc_id
+        'Audio Fail Reason': this.getAudioFailReasonDisplayText(interview) // Use complex logic from frontend
+      }));
+      
+      logger.info('RejectionReportService: Successfully retrieved all rejection report records for download', { 
+        agencyId,
+        isPpmUser,
+        recordCount: downloadData.length
+      });
+      
+      return downloadData;
+    } catch (error) {
+      logger.error('RejectionReportService: Error getting all rejection report records for download', { error, params, agencyId, isPpmUser });
+      throw new Error(`Failed to get all rejection report records: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Get the display text for Audio Fail Reason column (matching frontend logic)
+   */
+  private getAudioFailReasonDisplayText(interview: any): string {
+    if (!interview.audio_qc_rejection_level || !interview.qc_audio_status) {
+      return interview.audio_qc_rejection_level?.toString() || '-';
+    }
+
+    const audioQcRejectionLevel = parseInt(interview.audio_qc_rejection_level?.toString() || '0');
+    const qcAudioStatus = interview.qc_audio_status;
+
+    // Handle specific mappings based on audio_qc_rejection_level and qc_audio_status
+    if (audioQcRejectionLevel === 2 && qcAudioStatus === 1) {
+      return 'Survey Conversation can be heard | Gender Rejection';
+    }
+    
+    if (audioQcRejectionLevel === 3 && qcAudioStatus === 1) {
+      return 'Survey Conversation can be heard | Upcoming Election Rejection';
+    }
+    
+    if (audioQcRejectionLevel === 4 && qcAudioStatus === 1) {
+      return 'Survey Conversation can be heard | 2021 AE Rejection';
+    }
+    
+    if (audioQcRejectionLevel === 5 && qcAudioStatus === 1) {
+      return 'Survey Conversation can be heard | 2024 Election Rejection';
+    }
+    
+    if (audioQcRejectionLevel === 1 && qcAudioStatus === 2) {
+      return 'No Conversation';
+    }
+    
+    if (audioQcRejectionLevel === 1 && qcAudioStatus === 3) {
+      return 'Irrelevant Conversation';
+    }
+    
+    if (audioQcRejectionLevel === 2 && qcAudioStatus === 4) {
+      return 'Can hear the interviewer more than the respondent | Gender Rejection';
+    }
+    
+    if (audioQcRejectionLevel === 3 && qcAudioStatus === 4) {
+      return 'Can hear the interviewer more than the respondent | Upcoming Election Rejection';
+    }
+    
+    if (audioQcRejectionLevel === 4 && qcAudioStatus === 4) {
+      return 'Can hear the interviewer more than the respondent | 2021 AE Rejection';
+    }
+    
+    if (audioQcRejectionLevel === 5 && qcAudioStatus === 4) {
+      return 'Can hear the interviewer more than the respondent | 2024 Election Rejection';
+    }
+    
+    if (audioQcRejectionLevel === 1 && qcAudioStatus === 7) {
+      return 'Cannot hear the response clearly';
+    }
+    
+    if (audioQcRejectionLevel === 1 && qcAudioStatus === 8) {
+      return 'Duplicate Audio';
+    }
+
+    // Fallback to raw value if no mapping matches
+    return interview.audio_qc_rejection_level?.toString() || '-';
+  }
+
+  /**
    * Format duration from seconds to human readable format
    */
   private formatDuration(seconds?: number): string {

@@ -576,6 +576,131 @@ export class RejectionReportController {
   });
 
   /**
+   * @swagger
+   * /api/progress/rejectreport/download:
+   *   get:
+   *     summary: "Download all rejection report records without pagination"
+   *     description: "Download all rejected interview records as CSV file with no pagination limits. Returns complete dataset matching the frontend table headers."
+   *     tags:
+   *       - Rejection Report
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: report_days
+   *         schema:
+   *           type: string
+   *           enum: [all, today, yesterday, dby, l3, l7, l15, currentmonth, custom]
+   *         description: "Report period for data filtering"
+   *         example: "all"
+   *       - in: query
+   *         name: custom_date
+   *         schema:
+   *           type: string
+   *           format: date
+   *         description: "Start date for custom range (YYYY-MM-DD format)"
+   *         example: "2024-10-01"
+   *       - in: query
+   *         name: custom_date_end
+   *         schema:
+   *           type: string
+   *           format: date
+   *         description: "End date for custom range (YYYY-MM-DD format)"
+   *         example: "2024-10-07"
+   *       - in: query
+   *         name: qualityreportstatus
+   *         schema:
+   *           type: string
+   *           enum: [autorejectstatus, shortinterviewstatus, duplicatemobilenumberstatus, noaudionomobilestatus, gpsrejectedstatus, autorejectedstatus, rtastatus, reautorejectedstatus, qcrejectstatus]
+   *         description: "Quality report status filter"
+   *       - in: query
+   *         name: report_level
+   *         schema:
+   *           type: string
+   *           enum: [0, ac, interviewer, polingstation]
+   *         description: "Report level filtering"
+   *       - in: query
+   *         name: ac_code
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *         description: "Assembly Constituency code"
+   *       - in: query
+   *         name: interviewer_id
+   *         schema:
+   *           type: string
+   *           maxLength: 50
+   *         description: "Interviewer ID"
+   *       - in: query
+   *         name: status
+   *         schema:
+   *           type: integer
+   *           enum: [10, 20]
+   *         description: "Interview status filter - 10=Completed, 20=Rejected (default: 20)"
+   *       - in: query
+   *         name: agency_id
+   *         schema:
+   *           type: integer
+   *         description: "Agency ID to filter data (optional, overrides selected agency)"
+   *     responses:
+   *       200:
+   *         description: "CSV file download initiated"
+   *         content:
+   *           text/csv:
+   *             schema:
+   *               type: string
+   *               format: binary
+   *             example: |
+   *               Sr. No,Server ID,AC Name,PS Code,Interview Date,Interviewer ID,Interview Duration,Respondent Name,Fail Reason,Audio QC ID,Audio Fail Reason
+   *               "1","323051","Kumargram(10)","90","2025-10-22","513","00:05:35","Kalyan Biswa sharma","Rejected (Short Interview - 0 sec)","",""
+   *               "2","321968","Harischandrapur(46)","138","2025-10-21","103","02:40:11","Anjali bhuiya","Rejected (Audio reject)","130","Survey Conversation can be heard | Gender Rejection"
+   *       400:
+   *         description: "Bad request - Invalid parameters"
+   *       401:
+   *         description: "Unauthorized - Invalid or missing token"
+   *       500:
+   *         description: "Internal server error"
+   */
+  downloadRejectionReportRecords = asyncHandler(async (req: Request, res: Response) => {
+    const validatedQuery = await this.validateQueryParams<RejectionReportQueryDto>(req, RejectionReportQueryDto);
+    
+    // Get agency_id from query parameter or user's agency
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    const userAgencyId = (req as any).user?.agency || null;
+    const selectedAgencyId = queryAgencyId || userAgencyId;
+
+    // Check if user is PPM (role_id=3 and role name='ppm')
+    const isPpmUser = (req as any).user?.role_id === 3 && (req as any).user?.role_name === 'ppm';
+    
+    try {
+      // Get all records without pagination
+      const records = await this.service.getAllRejectionReportRecords(validatedQuery, selectedAgencyId, isPpmUser);
+      
+      // Convert to CSV format
+      const csvContent = this.convertToCSV(records);
+      
+      // Generate filename with timestamp
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+      const filename = `rejection-report-${timestamp}.csv`;
+      
+      // Set headers for file download
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Cache-Control', 'no-cache');
+      
+      // Send CSV content
+      res.send(csvContent);
+      
+    } catch (error: any) {
+      if (error.message.includes('Validation failed') || error.message.includes('required')) {
+        return ResponseHelper.badRequest(res, error.message);
+      }
+      throw error;
+    }
+  });
+
+  /**
    * Convert data array to CSV format
    */
   private convertToCSV(data: any[]): string {

@@ -291,8 +291,9 @@ export class MasterPollingStationDynamicController {
     try {
       const records = await this.masterPollingStationDynamicService.getAllMasterPollingStationDynamicRecords();
 
-      // Convert to CSV format (excluding ID field)
+      // Convert to CSV format (including ID field)
       const csvHeaders = [
+        'ID',
         'AC Code',
         'Lot No',
         'AC Lot',
@@ -305,6 +306,7 @@ export class MasterPollingStationDynamicController {
       ];
 
       const csvRows = records.map(record => [
+        record.id,
         record.ac_code,
         record.lot_no,
         record.ac_lot,
