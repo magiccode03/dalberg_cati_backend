@@ -72,7 +72,14 @@ export class InterviewController {
         userId
       });
 
-      return ResponseHelper.successWithPagination(res, result.data, result.pagination, 'Interviews retrieved successfully');
+      // Transform pagination to match ResponseHelper format
+      const paginationOptions = {
+        page: result.pagination.current_page,
+        limit: result.pagination.page_size,
+        total: result.pagination.total_count
+      };
+      
+      return ResponseHelper.successWithPagination(res, result.data, paginationOptions, 'Interviews retrieved successfully');
 
     } catch (error) {
       logger.error('InterviewController: Error getting interviews', { 
