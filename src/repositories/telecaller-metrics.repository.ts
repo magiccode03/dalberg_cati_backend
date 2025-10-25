@@ -108,7 +108,7 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
           
           -- Interview Metrics
           COUNT(CASE WHEN status = 2 and q_call_status=1 THEN 1 END) as successful,
-          COUNT(CASE WHEN (status = 6 OR status = 7) AND q_call_status=1 THEN 1 END) as terminated,
+          COUNT(CASE WHEN (status = 6 OR status = 7) AND q_call_status=1 THEN 1 END) as terminated_count,
           COUNT(CASE WHEN (status = 3 OR status = 4 OR status = 5) AND q_call_status=1 THEN 1 END) as incompleted
           
           FROM cati_survey_calling_interview
@@ -159,7 +159,7 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
         },
         interview_metrics: {
           successful: parseInt(result.successful) || 0,
-          terminated: parseInt(result.terminated) || 0,
+          terminated: parseInt(result.terminated_count) || 0,
           incompleted: parseInt(result.incompleted) || 0,
         },
       };
