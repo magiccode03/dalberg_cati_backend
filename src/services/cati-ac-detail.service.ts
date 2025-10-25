@@ -65,7 +65,7 @@ export class CatiAcDetailService {
       if (pagination.page < 1) {
         pagination.page = 1;
       }
-      if (pagination.limit < 1 || pagination.limit > 100) {
+      if (pagination.limit < 1 || pagination.limit > 1000) {
         pagination.limit = 10;
       }
 

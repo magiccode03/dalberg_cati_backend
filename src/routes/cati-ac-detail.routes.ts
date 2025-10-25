@@ -384,7 +384,7 @@ router.get('/:acCode', requireAuthMiddleware, catiAcDetailController.getAcDetail
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 1000
  *           default: 10
  *         description: Number of items per page
  *         example: 10
@@ -677,7 +677,7 @@ router.get('/district/:districtCode', requireAuthMiddleware, catiAcDetailControl
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 1000
  *           default: 10
  *         description: Number of items per page
  *         example: 10
@@ -768,7 +768,7 @@ router.get('/search', requireAuthMiddleware, catiAcDetailController.searchAcDeta
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 1000
  *           default: 10
  *         description: Number of items per page
  *         example: 10
@@ -1078,7 +1078,7 @@ router.get('/assignment-stats/:acCode/:teleformUserId', requireAuthMiddleware, c
  *         schema:
  *           type: integer
  *           default: 50
- *           maximum: 100
+ *           maximum: 1000
  *         description: Number of records to return
  *     responses:
  *       200:

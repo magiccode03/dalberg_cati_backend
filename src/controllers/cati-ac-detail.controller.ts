@@ -138,7 +138,7 @@ export class CatiAcDetailController {
       if (pagination.page < 1) pagination.page = 1;
       
       const defaultLimit = hasFilters ? 10 : 50;
-      const maxLimit = hasFilters ? 100 : 500; // Allow higher limit when no filters
+      const maxLimit = 1000; // Increased limit to 1000
       
       if (pagination.limit < 1 || pagination.limit > maxLimit) {
         pagination.limit = defaultLimit;

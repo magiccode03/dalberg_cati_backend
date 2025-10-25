@@ -164,6 +164,9 @@ export interface ICatiAcDetail {
   
   /** TDP margin non-weight 2019 */
   tdp_margin_nonweight_2019: number | null;
+  
+  /** Pending for assign count from caller_master_data where status=0 */
+  pending_for_assign: number;
 }
 
 /**
