@@ -119,6 +119,53 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
         } else {
           logger.warn('Unified User Statistics: User has no active roles', { userTypeResult });
           // User exists but has no active roles (fill_form=0 and qc=0)
+          // Still return the user with empty statistics
+          
+          // Fetch complete user data
+          const completeUserQuery = `
+            SELECT 
+              teleform_user_id,
+              name,
+              mobile_number,
+              agency_id,
+              status
+            FROM teleform_user 
+            WHERE teleform_user_id = ?
+          `;
+          
+          const completeUserResult = await executeCatiQueryOne<{
+            teleform_user_id: number;
+            name: string;
+            mobile_number: string;
+            agency_id: number | null;
+            status: number;
+          }>(completeUserQuery, [filters.teleform_user_id]);
+          
+          // Get agency name if agency_id exists
+          let agencyName = null;
+          if (completeUserResult?.agency_id) {
+            const agencyQuery = `SELECT agency_name FROM agency WHERE id = ?`;
+            const agencyResult = await executeAnalyticsQueryOne<{ agency_name: string }>(agencyQuery, [completeUserResult.agency_id]);
+            agencyName = agencyResult?.agency_name || null;
+          }
+          
+          const userWithNoRoles: IUnifiedUserItem = {
+            user_id: completeUserResult?.teleform_user_id || userTypeResult.teleform_user_id,
+            user_name: completeUserResult?.name || userTypeResult.name,
+            mobile_number: completeUserResult?.mobile_number || '',
+            user_type: 'none' as any,
+            agency_id: completeUserResult?.agency_id || null,
+            agency_name: agencyName,
+            status: completeUserResult?.status || 1,
+            total_assigned: 0,
+            total_call_attempted: 0,
+            total_call_pending: 0,
+            total_qc_pass: 0,
+            total_qc_fail: 0,
+            total_qc_pending: 0,
+            ac_wise_statistics: []
+          };
+          users.push(userWithNoRoles);
         }
       } else {
         // Original logic for when fill_form/qc filters are provided
@@ -216,7 +263,7 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
         tu.status
       FROM teleform_user tu
       ${whereClause}
-      ORDER BY tu.teleform_user_id ASC
+      ORDER BY tu.created_at DESC
       ${limitClause}
     `;
 

@@ -17,33 +17,46 @@ export interface ICatiQcAcListItem {
 }
 
 /**
+ * Pagination interface
+ */
+export interface IPagination {
+  current_page: number;
+  total_pages: number;
+  total_count: number;
+  page_size: number;
+  has_next: boolean;
+  has_previous: boolean;
+}
+
+/**
  * CATI QC AC List filters
  */
 export interface ICatiQcAcListFilters {
   ac_code?: number;
+  page?: number;
+  pageSize?: number;
+  limit?: number;
 }
 
 /**
  * CATI QC AC List response
  */
 export interface ICatiQcAcListResponse {
-  success: boolean;
   data: ICatiQcAcListItem[];
-  message: string;
-  timestamp: string;
+  pagination: IPagination;
 }
 
 /**
  * CATI QC AC List repository interface
  */
 export interface ICatiQcAcListRepository {
-  getAcList(filters: ICatiQcAcListFilters): Promise<ICatiQcAcListItem[]>;
+  getAcList(filters: ICatiQcAcListFilters): Promise<ICatiQcAcListResponse>;
 }
 
 /**
  * CATI QC AC List service interface
  */
 export interface ICatiQcAcListService {
-  getAcList(filters: ICatiQcAcListFilters): Promise<ICatiQcAcListItem[]>;
+  getAcList(filters: ICatiQcAcListFilters): Promise<ICatiQcAcListResponse>;
 }
 
