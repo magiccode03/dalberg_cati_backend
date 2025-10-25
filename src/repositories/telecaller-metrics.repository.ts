@@ -107,9 +107,9 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
           COALESCE(SUM(CASE WHEN (status = 2 OR status = 3) THEN form_duration_seconds ELSE 0 END), 0) as total_talk_duration_seconds,
           
           -- Interview Metrics
-          COUNT(CASE WHEN status = 2 THEN 1 END) as successful,
-          COUNT(CASE WHEN (status = 6 OR status = 7) THEN 1 END) as terminated_count,
-          COUNT(CASE WHEN (status = 3 OR status = 4 OR status = 5) THEN 1 END) as incompleted
+          COUNT(CASE WHEN status = 2 and q_call_status=1 THEN 1 END) as successful,
+          COUNT(CASE WHEN (status = 6 OR status = 7) AND q_call_status=1 THEN 1 END) as terminated_count,
+          COUNT(CASE WHEN (status = 3 OR status = 4 OR status = 5) AND q_call_status=1 THEN 1 END) as incompleted
           
           FROM cati_survey_calling_interview
         ${clause}
