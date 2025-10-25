@@ -169,6 +169,21 @@ export class InterviewLogController {
    *         style: form
    *         explode: false
    *         description: "Interview status. Supports multiple values as comma-separated or array"
+   *       - in: query
+   *         name: page
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           default: 1
+   *         description: "Page number for pagination (default: 1)"
+   *       - in: query
+   *         name: limit
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           maximum: 100
+   *           default: 50
+   *         description: "Records per page (default: 50, max: 100)"
    *     responses:
    *       200:
    *         description: "Interview logs retrieved successfully"
@@ -257,6 +272,21 @@ export class InterviewLogController {
    *                         direction:
    *                           type: string
    *                           example: "DESC"
+   *                     pagination:
+   *                       type: object
+   *                       properties:
+   *                         current_page:
+   *                           type: integer
+   *                           example: 1
+   *                         per_page:
+   *                           type: integer
+   *                           example: 50
+   *                         total_count:
+   *                           type: integer
+   *                           example: 1250
+   *                         total_pages:
+   *                           type: integer
+   *                           example: 25
    *                     message:
    *                       type: string
    *                       example: "Interview logs retrieved successfully"

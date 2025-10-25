@@ -25,6 +25,8 @@ export class InterviewLogRepository {
       interview_date,
       custom_date,
       custom_date_end,
+      page = 1,
+      limit = 50,
       ...filters
     } = params;
 
@@ -243,10 +245,34 @@ export class InterviewLogRepository {
       queryParams.push(agencyId);
     }
 
-    // Removed count query - no pagination needed
+    // Build count query for pagination
+    const countQuery = `
+      SELECT COUNT(*) as total
+      FROM interview i
+      LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
+      LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
+      LEFT JOIN agency a ON i.agency_id = a.id
+      LEFT JOIN instance inst ON i.server_id = inst.server_id
+      WHERE ${baseConditions}
+      ${whereConditions.length > 0 ? 'AND ' + whereConditions.join(' AND ') : ''}
+      ${!isPpmUser && agencyId !== undefined && agencyId !== null ? 'AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ?)' : ''}
+    `;
 
-    // Add sorting only (no pagination)
+    // Execute count query
+    const countParams = [...queryParams];
+    if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+      countParams.push(agencyId);
+    }
+    const countResult = await executeAnalyticsQuery(countQuery, countParams) as any[];
+    const totalCount = countResult[0]?.total || 0;
+
+    // Calculate pagination
+    const offset = (page - 1) * limit;
+    const totalPages = Math.ceil(totalCount / limit);
+
+    // Add sorting and pagination to main query
     query += ' ORDER BY i.interview_date DESC, i.server_id ASC';
+    query += ` LIMIT ${limit} OFFSET ${offset}`;
 
     // Execute main query
     const results = await executeAnalyticsQuery(query, queryParams) as InterviewDBResult[];
@@ -260,6 +286,12 @@ export class InterviewLogRepository {
       sorting: {
         field: 'interview_date',
         direction: 'DESC'
+      },
+      pagination: {
+        current_page: page,
+        per_page: limit,
+        total_count: totalCount,
+        total_pages: totalPages
       }
     };
   }

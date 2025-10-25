@@ -21,7 +21,14 @@ export class InterviewLogService {
    */
   async getInterviewLogs(params: InterviewLogQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<InterviewLogResponse> {
     try {
-      const result = await this.repository.getInterviewLogs(params, agencyId, isPpmUser);
+      // Validate and normalize pagination parameters
+      const normalizedParams = {
+        ...params,
+        page: Math.max(1, params.page || 1),
+        limit: Math.min(100, Math.max(1, params.limit || 50))
+      };
+
+      const result = await this.repository.getInterviewLogs(normalizedParams, agencyId, isPpmUser);
       
       // Add message based on results
       if (result.interviews.length === 0) {

@@ -328,6 +328,25 @@ export class InterviewLogQueryDto {
   @Length(1, 100, { message: 'Collect device ID must be between 1 and 100 characters' })
   @Transform(({ value }) => value?.trim())
   collect_device_id?: string;
+
+  /**
+   * Page number for pagination (default: 1)
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Page must be an integer' })
+  @Min(1, { message: 'Page must be at least 1' })
+  page?: number;
+
+  /**
+   * Records per page (default: 50, max: 100)
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Limit must be an integer' })
+  @Min(1, { message: 'Limit must be at least 1' })
+  @Max(100, { message: 'Limit cannot exceed 100' })
+  limit?: number;
 }
 
 // Export the main DTO as default

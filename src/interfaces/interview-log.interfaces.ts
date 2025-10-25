@@ -44,6 +44,10 @@ export interface InterviewLogQueryParams {
   qc_scenario?: number;
   over_achievement?: number;
   collect_device_id?: string;
+  
+  // Pagination parameters
+  page?: number; // Page number (default: 1)
+  limit?: number; // Records per page (default: 50)
 }
 
 // Main interview record interface
@@ -191,6 +195,7 @@ export interface InterviewLogResponse {
     field: string;
     direction: 'ASC' | 'DESC';
   };
+  pagination: Pagination;
   message?: string;
 }
 
