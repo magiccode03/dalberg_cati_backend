@@ -263,7 +263,7 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
         tu.status
       FROM teleform_user tu
       ${whereClause}
-      ORDER BY tu.teleform_user_id ASC
+      ORDER BY tu.created_at DESC
       ${limitClause}
     `;
 
