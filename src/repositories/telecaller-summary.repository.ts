@@ -138,7 +138,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           
           -- Interview Metrics
           COUNT(CASE WHEN csci.status = 2 and csci.q_call_status=1 THEN 1 END) as successful,
-          COUNT(CASE WHEN (csci.status = 6 OR csci.status = 7) AND csci.q_call_status=1 THEN 1 END) as terminated,
+          COUNT(CASE WHEN (csci.status = 6 OR csci.status = 7) AND csci.q_call_status=1 THEN 1 END) as terminated_count,
           COUNT(CASE WHEN (csci.status = 3 OR csci.status = 4 OR csci.status = 5) AND csci.q_call_status=1 THEN 1 END) as incompleted
           
         FROM cati_survey_calling_interview csci
@@ -211,7 +211,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           refuse_to_respond: parseInt(metrics.refuse_to_respond) || 0,
           call_back_later: parseInt(metrics.call_back_later) || 0,
           successful: parseInt(metrics.successful) || 0,
-          terminated: parseInt(metrics.terminated) || 0,
+          terminated: parseInt(metrics.terminated_count) || 0,
           incompleted: parseInt(metrics.incompleted) || 0,
           // less_than_180_sec: parseInt(callReports.less_than_180_sec) || 0,
           // greater_than_180_sec: parseInt(callReports.greater_than_180_sec) || 0,
