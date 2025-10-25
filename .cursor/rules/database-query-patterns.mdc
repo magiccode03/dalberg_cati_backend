@@ -1,0 +1,105 @@
+---
+description: Database query patterns and optimization guidelines
+---
+
+# Database Query Patterns
+
+## Query Structure Guidelines
+
+### 1. Master Data with Related Statistics
+When showing all records from a master table with optional related statistics:
+
+```sql
+-- Use LEFT JOINs to include all master records
+SELECT 
+  master.id,
+  master.name,
+  COUNT(CASE WHEN related.condition THEN 1 END) as statistic_count
+FROM master_table master
+LEFT JOIN related_table related ON master.id = related.master_id
+WHERE 1=1
+  AND (optional_filters)
+GROUP BY master.id, master.name
+ORDER BY master.id
+LIMIT ? OFFSET ?
+```
+
+### 2. Count Queries for Pagination
+```sql
+-- Count distinct records for accurate pagination
+SELECT COUNT(DISTINCT master.id) as total_count
+FROM master_table master
+LEFT JOIN related_table related ON master.id = related.master_id
+WHERE 1=1
+  AND (optional_filters)
+```
+
+### 3. Conditional Statistics
+Use `COUNT(CASE WHEN ...)` for conditional statistics:
+```sql
+COUNT(CASE WHEN condition1 AND condition2 THEN 1 END) as metric_name
+```
+
+## Error Handling Patterns
+
+### Repository Error Handling
+```typescript
+let totalCount = 0;
+try {
+  const countResult = await executeQueryOne<{ total_count: number }>(countQuery, params);
+  totalCount = countResult?.total_count || 0;
+} catch (countError) {
+  logger.warn('Count query failed, using fallback estimation', { countError });
+  totalCount = 0;
+}
+```
+
+### Fallback Estimation
+```typescript
+// If count query fails but we have results, estimate total
+if (totalCount === 0 && results.length > 0) {
+  if (results.length === limit) {
+    // Full page suggests more pages exist
+    finalTotalCount = (page * limit) + 1;
+  } else {
+    // Partial page suggests this is the last page
+    finalTotalCount = (page - 1) * limit + results.length;
+  }
+}
+```
+
+## Database Connection Patterns
+
+### Query Execution Functions
+- `executeQuery<T>(query, params)` - Multiple results
+- `executeQueryOne<T>(query, params)` - Single result
+- `executeInsert(query, params)` - Insert operations
+- `executeUpdate(query, params)` - Update operations
+
+### Database-Specific Functions
+- Analytics DB: `executeAnalyticsQuery`, `executeAnalyticsQueryOne`
+- CATI DB: `executeCatiQuery`, `executeCatiQueryOne`
+- MySQL: `executeQuery`, `executeQueryOne`
+
+## Performance Optimization
+
+### Query Optimization Tips
+1. Use `COUNT(DISTINCT column)` for accurate counts
+2. Apply filters within `COUNT(CASE WHEN ...)` functions
+3. Use appropriate JOIN types (INNER vs LEFT)
+4. Index frequently queried columns
+5. Use LIMIT and OFFSET for pagination
+
+### Logging Query Execution
+```typescript
+logger.debug('Executing query', { 
+  query: query.substring(0, 100) + '...', 
+  params,
+  limit,
+  offset 
+});
+```
+
+## File References
+- Database utilities: [src/database/](mdc:src/database/)
+- Example implementation: [src/repositories/cati-qc-ac-list.repository.ts](mdc:src/repositories/cati-qc-ac-list.repository.ts)

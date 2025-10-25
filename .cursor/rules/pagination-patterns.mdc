@@ -1,0 +1,61 @@
+---
+description: Pagination implementation patterns for REST APIs
+---
+
+# Pagination Implementation Patterns
+
+## Standard Pagination Structure
+
+When implementing pagination for REST APIs, follow this consistent pattern:
+
+### 1. Interface Definitions
+```typescript
+// Pagination interface
+export interface IPagination {
+  current_page: number;
+  total_pages: number;
+  total_count: number;
+  page_size: number;
+  has_next: boolean;
+  has_previous: boolean;
+}
+
+// Response interface with pagination
+export interface IListResponse<T> {
+  data: T[];
+  pagination: IPagination;
+}
+```
+
+### 2. Repository Pattern
+- Always implement count query for total records
+- Use try-catch around count queries for error handling
+- Implement fallback estimation when count query fails
+- Use LEFT JOINs when showing all master records (even without related data)
+
+### 3. Controller Pattern
+```typescript
+// Convert pagination format for ResponseHelper
+const paginationOptions = {
+  page: response.pagination.current_page,
+  limit: response.pagination.page_size,
+  total: response.pagination.total_count
+};
+
+return ResponseHelper.successWithPagination(res, response.data, paginationOptions, message);
+```
+
+### 4. Query Optimization
+- Use `COUNT(DISTINCT column)` for accurate counts
+- Apply filtering conditions within `COUNT(CASE WHEN ...)` functions
+- Use LEFT JOINs to include all master records
+- Implement LIMIT and OFFSET for pagination
+
+### 5. Error Handling
+- Wrap count queries in try-catch blocks
+- Provide fallback estimation when count query returns 0
+- Log warnings when using fallback estimation
+- Ensure pagination metadata is never null
+
+## Example Implementation
+See [src/repositories/cati-qc-ac-list.repository.ts](mdc:src/repositories/cati-qc-ac-list.repository.ts) for complete implementation.

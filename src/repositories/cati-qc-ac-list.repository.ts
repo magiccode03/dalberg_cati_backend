@@ -124,7 +124,7 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
         FROM survey_master_ac sma
         LEFT JOIN cati_survey_calling_interview csci ON sma.ac_code = csci.ac_code
         LEFT JOIN call_reports cr ON csci.callid = cr.call_id
-        WHERE 1=1
+        WHERE 1=1 AND csci.updated_at > 1759967400
           ${conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : ''}
         GROUP BY sma.ac_code, sma.ac_name
         ORDER BY sma.ac_code
