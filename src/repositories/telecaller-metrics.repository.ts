@@ -109,8 +109,8 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
           -- Interview Metrics
           COUNT(CASE WHEN status = 2 and q_call_status=1 THEN 1 END) as successful,
           COUNT(CASE WHEN (status = 6 OR status = 7) AND q_call_status=1 THEN 1 END) as terminated_count,
-          COUNT(CASE WHEN status = 4 AND q_call_status=1 THEN 1 END) as incompleted
-          COUNT(CASE WHEN status = 5 AND q_call_status=1 THEN 1 END) as ineligible,
+          COUNT(CASE WHEN status = 4 AND q_call_status=1 THEN 1 END) as incompleted,
+          COUNT(CASE WHEN status = 5 AND q_call_status=1 THEN 1 END) as ineligible
           
           FROM cati_survey_calling_interview
         ${clause}
