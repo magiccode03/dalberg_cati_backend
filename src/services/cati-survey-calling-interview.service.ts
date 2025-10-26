@@ -401,9 +401,9 @@ export class CatiSurveyCallingInterviewService {
       try {
         const formLogRequest: ICatiSurveySaveFormLogRequest = {
           survey_id: id,
-          teleform_user_id: updatedBy || existingInterview.teleform_user_id || 0,
+          teleform_user_id: existingInterview.teleform_user_id || 0,
           form_data: updateData, // Save the complete form data
-          save_type: SaveType.UPDATE // 3 = Update
+          save_type: updateData.status
         };
 
         await this.repository.saveFormLog(formLogRequest);
