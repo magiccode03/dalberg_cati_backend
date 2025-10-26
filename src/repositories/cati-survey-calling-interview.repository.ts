@@ -6,6 +6,7 @@ import {
   ICatiSurveyCallingInterviewSummary,
   ICatiTeleformUserStatistics
 } from '@/interfaces/cati-survey-calling-interview.interfaces';
+import { ICatiSurveySaveFormLogRequest, ICatiSurveySaveFormLog } from '@/interfaces/cati-survey-save-form-log.interfaces';
 import { logger } from '@/utils/logger';
 
 export class CatiSurveyCallingInterviewRepository {
@@ -1011,6 +1012,118 @@ export class CatiSurveyCallingInterviewRepository {
   }
 
   /**
+   * Comprehensive update method for CATI survey calling interview
+   * Supports updating ALL fields from the table schema
+   * @param id - Interview ID
+   * @param data - Complete interview data to update
+   * @returns Updated interview or null if not found
+   */
+  async comprehensiveUpdate(id: number, data: any): Promise<ICatiSurveyCallingInterview | null> {
+    logger.debug(`Comprehensive update for CATI survey calling interview ID: ${id}`, { data });
+
+    try {
+      // Build SET clause dynamically based on provided fields
+      const updateFields: string[] = [];
+      const values: any[] = [];
+      const skippedFields: string[] = [];
+
+      // Define all valid columns from the schema
+      const validColumns = new Set([
+        'teleform_user_id', 'generate_date', 'calling_group', 'status', 'ac_code', 'part_no',
+        'phone', 'call_attempt', 'call_received', 'call_date', 'callid', 'starttime', 'endtime',
+        'survey_complete_date', 'number_status', 'call_not_ring', 'call_ring_status', 'q_call_status',
+        'consent', 'resp_age', 'resp_registered_voter', 'resp_gender', 'q5', 'q5_oth', 'q5_ind',
+        'q6', 'q6_oth', 'q6_ind', 'q7', 'q7_oth', 'q7_ind', 'q8', 'q8_oth', 'q8_ind',
+        'q9', 'q9_oth', 'q9_ind', 'q10_1', 'q10_2', 'q10_3', 'q10_4', 'q10_5', 'q10_44', 'q10_99', 'q10_oth',
+        'q11_1', 'q11_2', 'q11_3', 'q11_4', 'q11_5', 'q11_6', 'q11_7', 'q11_8', 'q11_9', 'q11_10',
+        'q11_11', 'q11_13', 'q11_14', 'q11_15', 'q11_44', 'q11_99', 'q11_oth',
+        'q12_1', 'q12_2', 'q12_3', 'q12_5', 'q12_6', 'q12_7', 'q12_8', 'q12_9', 'q12_11', 'q12_12',
+        'q12_14', 'q12_44', 'q12_99', 'q12_oth',
+        'q13_2', 'q13_3', 'q13_4', 'q13_5', 'q13_6', 'q13_7', 'q13_8', 'q13_9', 'q13_10', 'q13_11',
+        'q13_12', 'q13_13', 'q13_44', 'q13_oth',
+        'q14', 'q15', 'q16', 'q16_a', 'q16_b', 'q17', 'q17_oth', 'q19', 'q19_oth',
+        'resp_religion', 'resp_religion_oth', 'resp_caste_jati', 'resp_caste_jati_oth', 'resp_social_cat',
+        'resp_female_edu', 'resp_male_edu', 'resp_occupation', 'thanks_future',
+        'cloud_api_id', 'calling_request_id', 'invalid_phone', 'invalid_phone_verify_by', 'invalid_phone_verify_date',
+        'form_duration_seconds', 'language_used', 'user_timezone', 'user_localdatetime', 'final_submit',
+        'call_reschedule_datetime', 'q_call_drop', 'qc_teleform_user_id', 'qc', 'qc_assign_date', 'qc_audio_status',
+        'qc_q2', 'qc_q3', 'qc_q4', 'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8', 'qc_q9',
+        'q_consent', 'q_age', 'q_locality', 'q_register_voter', 'q_gender',
+        'q1_1', 'q1_2', 'q1_3', 'q1_4', 'q1_5', 'q1_44', 'q1_other',
+        'q2', 'q2_other', 'q3', 'q3_other', 'q4',
+        'q7_3', 'q7_4', 'q7_5', 'q7_6', 'q7_7', 'q7_8', 'q7_10', 'q7_11', 'q7_12', 'q7_13', 'q7_55',
+        'q7_44', 'q7_99', 'q7_other',
+        'q8_2', 'q8_3', 'q8_4', 'q8_5', 'q8_7', 'q8_9', 'q8_10', 'q8_11', 'q8_12', 'q8_13', 'q8_14',
+        'q8_44', 'q8_99', 'q8_other', 'q8a', 'q8b', 'q8c',
+        'q9_1', 'q9_2', 'q9_3', 'q9_4', 'q9_5', 'q9_6', 'q9_7', 'q9_8', 'q9_9', 'q9_10', 'q9_11', 'q9_12',
+        'q9_13', 'q9_44', 'q9_99', 'q9_other',
+        'q10_6', 'q10_7', 'q10_8', 'q10_9', 'q10_10', 'q10_11', 'q10_12', 'q10_13', 'q10_14', 'q10_other',
+        'q11', 'q11_other', 'q12', 'q12_other', 'q13', 'q13_other', 'q13_a', 'q13_a_other',
+        'q14_other', 'q15_other', 'q_caste_jati', 'q_caste_jati_other', 'q_interview_status',
+        'reject_reason', 'reject_date', 'recomplete', 'recomplete_date', 'recomplete_by',
+        'pre_survey_calling_id', 're_sent_for_calling',
+        'qc_q_intro', 'qc_q12', 'qc_q11', 'qc_q16', 'qc_q14', 'qc_q28', 'qc_remark', 'qc_complete_date', 'qc_status',
+        're_qc_teleform_user_id', 're_qc', 're_qc_assign_date', 're_qc_q_intro', 're_qc_q12', 're_qc_q11',
+        're_qc_q16', 're_qc_q14', 're_qc_q28', 're_qc_remark', 're_qc_complete_date', 're_qc_status',
+        'weight', 'non_weight', 'created_at', 'created_by', 'updated_at', 'updated_by',
+        'q10_other', 'response', 'q18', 'qc_rejection_level', 'status_new', 'final_submit_new'
+      ]);
+
+      Object.entries(data).forEach(([key, value]) => {
+        // Skip id field
+        if (key === 'id') return;
+        
+        // Skip undefined values (only update fields that are explicitly provided)
+        if (value === undefined) return;
+        
+        // Skip fields that don't exist in the database schema
+        if (!validColumns.has(key)) {
+          skippedFields.push(key);
+          logger.warn(`Skipping unknown column: ${key}`);
+          return;
+        }
+        
+        updateFields.push(`${key} = ?`);
+        values.push(value);
+      });
+
+      if (skippedFields.length > 0) {
+        logger.warn(`Skipped ${skippedFields.length} unknown columns in comprehensive update:`, { 
+          interviewId: id, 
+          skippedFields 
+        });
+      }
+
+      if (updateFields.length === 0) {
+        logger.warn(`No fields to update for interview ID: ${id}`);
+        return this.findById(id);
+      }
+
+      // Add updated_at timestamp
+      updateFields.push('updated_at = UNIX_TIMESTAMP()');
+      
+      // Add ID to values for WHERE clause
+      values.push(id);
+
+      const updateQuery = `
+        UPDATE ${this.TABLE_NAME}
+        SET ${updateFields.join(', ')}
+        WHERE id = ?
+      `;
+
+      await executeCatiQuery(updateQuery, values);
+
+      logger.debug(`Successfully completed comprehensive update for interview ID: ${id}`);
+
+      // Fetch and return updated record
+      return this.findById(id);
+    } catch (error) {
+      logger.error(`Error in comprehensive update for interview ID: ${id}`, { error });
+      throw error;
+    }
+  }
+
+  /**
    * Get teleform user statistics by teleform_user_id
    * @param teleformUserId - Teleform user ID
    * @returns Statistics including total count, AC details, and call status counts
@@ -1371,6 +1484,145 @@ export class CatiSurveyCallingInterviewRepository {
       return result[0]?.total || 0;
     } catch (error) {
       logger.error('Error fetching call details count', { error, teleformUserId, acCode, callReceived });
+      throw error;
+    }
+  }
+
+  /**
+   * Save form data to log table
+   * @param request - Form log request data
+   * @returns Created form log entry
+   */
+  async saveFormLog(request: ICatiSurveySaveFormLogRequest): Promise<ICatiSurveySaveFormLog> {
+    logger.debug('Saving form data to log table', { 
+      surveyId: request.survey_id, 
+      userId: request.teleform_user_id,
+      saveType: request.save_type 
+    });
+
+    try {
+      const insertQuery = `
+        INSERT INTO cati_survey_save_form_log (
+          survey_id, 
+          teleform_user_id, 
+          form_data, 
+          save_type
+        ) VALUES (?, ?, ?, ?)
+      `;
+
+      const formDataJson = JSON.stringify(request.form_data);
+      
+      const result = await executeCatiQuery(insertQuery, [
+        request.survey_id,
+        request.teleform_user_id,
+        formDataJson,
+        request.save_type
+      ]);
+
+      // Fetch the created record
+      const selectQuery = `
+        SELECT 
+          id,
+          survey_id,
+          teleform_user_id,
+          form_data,
+          save_type,
+          created_at
+        FROM cati_survey_save_form_log
+        WHERE id = LAST_INSERT_ID()
+      `;
+
+      const createdRecord = await executeCatiQueryOne<ICatiSurveySaveFormLog>(
+        selectQuery, 
+        []
+      );
+
+      logger.debug('Form data saved to log table successfully', { 
+        logId: createdRecord?.id,
+        surveyId: request.survey_id 
+      });
+
+      return createdRecord!;
+    } catch (error) {
+      logger.error('Error saving form data to log table', { 
+        request, 
+        error 
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Get form logs by survey ID
+   * @param surveyId - Survey ID
+   * @returns Array of form log entries
+   */
+  async getFormLogsBySurveyId(surveyId: number): Promise<ICatiSurveySaveFormLog[]> {
+    logger.debug('Getting form logs by survey ID', { surveyId });
+
+    try {
+      const query = `
+        SELECT 
+          id,
+          survey_id,
+          teleform_user_id,
+          form_data,
+          save_type,
+          created_at
+        FROM cati_survey_save_form_log
+        WHERE survey_id = ?
+        ORDER BY created_at DESC
+      `;
+
+      const results = await executeCatiQuery<ICatiSurveySaveFormLog>(query, [surveyId]);
+
+      logger.debug('Form logs retrieved successfully', { 
+        surveyId, 
+        count: results.length 
+      });
+
+      return results;
+    } catch (error) {
+      logger.error('Error getting form logs by survey ID', { surveyId, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get form logs by user ID
+   * @param userId - User ID
+   * @param limit - Maximum number of records to return
+   * @returns Array of form log entries
+   */
+  async getFormLogsByUserId(userId: number, limit: number = 50): Promise<ICatiSurveySaveFormLog[]> {
+    logger.debug('Getting form logs by user ID', { userId, limit });
+
+    try {
+      const query = `
+        SELECT 
+          id,
+          survey_id,
+          teleform_user_id,
+          form_data,
+          save_type,
+          created_at
+        FROM cati_survey_save_form_log
+        WHERE teleform_user_id = ?
+        ORDER BY created_at DESC
+        LIMIT ?
+      `;
+
+      const results = await executeCatiQuery<ICatiSurveySaveFormLog>(query, [userId, limit]);
+
+      logger.debug('Form logs retrieved successfully', { 
+        userId, 
+        limit,
+        count: results.length 
+      });
+
+      return results;
+    } catch (error) {
+      logger.error('Error getting form logs by user ID', { userId, limit, error });
       throw error;
     }
   }

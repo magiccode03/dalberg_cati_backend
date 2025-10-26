@@ -534,6 +534,50 @@ export class CatiSurveyCallingInterviewController {
   };
 
   /**
+   * PUT /api/cati/interviews/:id/comprehensive
+   * Comprehensive update interview by ID - supports ALL fields from schema
+   */
+  public comprehensiveUpdateInterview = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+      const interviewId = parseInt(id, 10);
+
+      if (isNaN(interviewId) || interviewId <= 0) {
+        return ResponseHelper.badRequest(res, 'Invalid interview ID');
+      }
+
+      logger.info('Comprehensive update for CATI survey calling interview', {
+        interviewId,
+        userId: req.user?.id,
+        updates: Object.keys(req.body)
+      });
+
+      const updatedInterview = await this.service.comprehensiveUpdateInterview(
+        interviewId,
+        req.body,
+        req.user?.id
+      );
+
+      if (!updatedInterview) {
+        return ResponseHelper.notFound(res, `Interview with ID ${interviewId} not found`);
+      }
+
+      // Return success response with form logging indication
+      ResponseHelper.success(res, {
+        ...updatedInterview,
+        form_logged: true // Indicate that form data was logged
+      }, 'Interview comprehensive update completed successfully');
+    } catch (error) {
+      logger.error('Error in comprehensive update interview:', {
+        error,
+        interviewId: req.params.id,
+        userId: req.user?.id
+      });
+      ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
+    }
+  };
+
+  /**
    * GET /api/cati/interviews/teleform-user/:teleformUserId/statistics
    * Get statistics for a specific teleform user
    */
