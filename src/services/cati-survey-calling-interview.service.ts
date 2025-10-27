@@ -6,6 +6,7 @@ import {
   ICatiSurveyCallingInterviewSummary,
   ICatiTeleformUserStatistics
 } from '@/interfaces/cati-survey-calling-interview.interfaces';
+import { ICatiSurveySaveFormLogRequest, SaveType } from '@/interfaces/cati-survey-save-form-log.interfaces';
 import { logger } from '@/utils/logger';
 import { NotFoundError, ValidationError } from '@/utils/errors';
 import { MessageHelper } from '@/constants/messages';
@@ -360,6 +361,72 @@ export class CatiSurveyCallingInterviewService {
       return updatedInterview;
     } catch (error) {
       logger.error('Error updating interview:', { id, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Comprehensive update method for CATI survey calling interview
+   * Supports updating ALL fields from the table schema
+   * @param id - Interview ID
+   * @param updateData - Complete interview data to update
+   * @param updatedBy - ID of user making the update
+   * @returns Updated interview
+   */
+  async comprehensiveUpdateInterview(
+    id: number,
+    updateData: any,
+    updatedBy?: number
+  ): Promise<ICatiSurveyCallingInterview | null> {
+    try {
+      logger.info('Comprehensive update for CATI survey calling interview', { id, updatedBy });
+
+      // Check if interview exists
+      const existingInterview = await this.repository.findById(id);
+      if (!existingInterview) {
+        logger.warn(`Interview with ID ${id} not found`);
+        return null;
+      }
+
+      // Add updated_by if provided
+      const dataToUpdate = {
+        ...updateData,
+        ...(updatedBy && { updated_by: updatedBy })
+      };
+
+      // Perform the comprehensive update
+      const updatedInterview = await this.repository.comprehensiveUpdate(id, dataToUpdate);
+
+      // Save form data to log table
+      try {
+        const formLogRequest: ICatiSurveySaveFormLogRequest = {
+          survey_id: id,
+          teleform_user_id: existingInterview.teleform_user_id || 0,
+          form_data: updateData, // Save the complete form data
+          save_type: updateData.status
+        };
+
+        await this.repository.saveFormLog(formLogRequest);
+        
+        logger.info('Form data saved to log table successfully', {
+          surveyId: id,
+          userId: formLogRequest.teleform_user_id,
+          saveType: SaveType.UPDATE
+        });
+      } catch (logError) {
+        // Log the error but don't fail the main update
+        logger.error('Error saving form data to log table', {
+          surveyId: id,
+          userId: updatedBy,
+          error: logError
+        });
+      }
+
+      logger.info('Interview comprehensive update completed successfully', { id });
+
+      return updatedInterview;
+    } catch (error) {
+      logger.error('Error in comprehensive update for interview:', { id, error });
       throw error;
     }
   }

@@ -137,9 +137,10 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           COUNT(CASE WHEN csci.q_call_status = 4 THEN 1 END) as call_back_later,
           
           -- Interview Metrics
-          COUNT(CASE WHEN csci.resp_registered_voter = 1 AND csci.status = 2 THEN 1 END) as successful,
-          COUNT(CASE WHEN (csci.consent = 2 OR csci.resp_age < 18 OR csci.resp_registered_voter = 2) AND csci.status = 2 THEN 1 END) as terminated_count,
-          COUNT(CASE WHEN csci.consent = 1 AND csci.status > 2 THEN 1 END) as incompleted
+          COUNT(CASE WHEN csci.status = 2 and csci.q_call_status=1 THEN 1 END) as successful,
+          COUNT(CASE WHEN (csci.status = 6 OR csci.status = 7) AND csci.q_call_status=1 THEN 1 END) as terminated_count,
+          COUNT(CASE WHEN csci.status = 4 AND csci.q_call_status=1 THEN 1 END) as incompleted,
+          COUNT(CASE WHEN csci.status = 5 AND csci.q_call_status=1 THEN 1 END) as ineligible
           
         FROM cati_survey_calling_interview csci
         WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
@@ -213,6 +214,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           successful: parseInt(metrics.successful) || 0,
           terminated: parseInt(metrics.terminated_count) || 0,
           incompleted: parseInt(metrics.incompleted) || 0,
+          ineligible: parseInt(metrics.ineligible) || 0,
           // less_than_180_sec: parseInt(callReports.less_than_180_sec) || 0,
           // greater_than_180_sec: parseInt(callReports.greater_than_180_sec) || 0,
           less_than_180_sec: 0,
