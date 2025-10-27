@@ -19,7 +19,51 @@ import { QcAgencyProgressDetailSearchDto } from '@/dto/qc-agency-progress-detail
 
 export class QcAgencyProgressDetailRepository extends BaseRepository implements IQcAgencyProgressDetailRepository {
   
+  // Interview Status Constants
+  private static readonly STATUS_DUMMY = -1;
+  private static readonly STATUS_INVALID = 0;
+  private static readonly STATUS_VALID = 10;
+  private static readonly STATUS_REJECT = 20;
+  private static readonly STATUS_RECIVIED = 30;
+  private static readonly STATUS_UNDERQC = 40;
+  private static readonly STATUS_GPS_PASS = 50;
+  private static readonly STATUS_QC_COMPLETED = 60;
+  private static readonly STATUS_UNDERREQC = 70;
+  private static readonly STATUS_REQC_COMPLETED = 80;
+  private static readonly STATUS_REMOVE_FROM_QC = 90;
+
+  // Rejection Reason - System
+  private static readonly STATUS_REJECT_REASON_MIN_TIME = 21;
+  private static readonly STATUS_REJECT_REASON_REPEAT_MOBILE = 22;
+  private static readonly STATUS_REJECT_REASON_LESS_GAP = 23;
+  private static readonly STATUS_REJECT_REASON_LESS_RTA = 39;
+  private static readonly STATUS_REJECT_REASON_OUT_OF_RANGE_POLING_STATION = 50;
+  private static readonly STATUS_REJECT_REASON_50_ABOVE_CANCELLATIONS = 51;
+
+  // Rejection Reason - GPS
+  private static readonly STATUS_REJECT_REASON_GPS = 26;
+  private static readonly STATUS_REJECT_REASON_GPS_BULK = 27;
+
+  // Rejection Reason - Audio
+  private static readonly STATUS_REJECT_REASON_NO_AUDIO_NO_PHONE = 24;
+  private static readonly STATUS_REJECT_REASON_AUDIO = 25;
+  private static readonly STATUS_REJECT_REASON_AUDIO_INCONCLUSIVE = 36;
+
+  // Rejection Reason - Tele
+  private static readonly STATUS_REJECT_REASON_QC_WRONG_NUMBER = 31;
+  private static readonly STATUS_REJECT_REASON_QC_NO_INTERVIEW = 33;
+  private static readonly STATUS_REJECT_REASON_QC_REFUSED = 34;
+  private static readonly STATUS_REJECT_REASON_QC_WRONG_NAME = 32;
+  private static readonly STATUS_REJECT_REASON_QC_WRONG_AC = 34;
+  private static readonly STATUS_REJECT_REASON_QC_NOT_ASKED = 35;
+
   // QC Status Constants
+  private static readonly STATUS_QC_SUCCESS = 60;
+  private static readonly STATUS_QC_NUM_NOT_WORKING = 61;
+  private static readonly STATUS_QC_REFUSED = 62;
+  private static readonly STATUS_QC_NOT_AVAILABLE = 63;
+
+  // QC Pass/Fail Constants
   private static readonly STATUS_QC_PASS = 1;
   private static readonly STATUS_QC_FAIL = 2;
   private static readonly STATUS_QC_PENDING = 3;
@@ -283,6 +327,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
         i.agency_id,
         i.tele_qc,
         i.audio_qc,
+        i.status,
+        i.status_reason_reject,
+        i.broadcast_call_dtmf,
         i.submission_token,
         i.audio,
         i.audio_duration,
@@ -418,7 +465,7 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       tele_qc_complete_date: row.tele_qc_complete_date,
       tele_qc_status: this.mapQcStatus(row.tele_qc_status),
       tele_qc_id: row.tele_qc_id,
-      qc_outcome: this.mapQcScenarioColor(row.qc_scenario_color),
+      qc_outcome: this.getQcOutcomeLabel(row),
       qc_scenario_color: row.qc_scenario_color,
       outcome_color: row.outcome_color,
       edit_available: this.isEditAvailable(row),
@@ -476,6 +523,371 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       [QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED]: 'NA'
     };
     return statusMap[audioQcStatus] || '-';
+  }
+
+  /**
+   * Get QC Outcome Label based on complex business logic
+   * Implements the same logic as the PHP getQcoutcomelabel method
+   */
+  private getQcOutcomeLabel(row: IQcAgencyProgressDetailInterviewResult): string {
+    const screeningLabel = this.getScreeningLabel(row);
+    const gpsCheckLabel = this.getGpsCheckLabel(row);
+    const tbcIvrValidatedLabel = this.getTbcIvrValidatedLabel(row);
+    const tbcIvrRespondentConfirmedLabel = this.getTbcIvrRespondentConfirmedLabel(row);
+    const tbcManualLabel = this.getTbcManualLabel(row);
+    const audioLabel = this.getAudioLabel(row);
+
+    // Screening Fail
+    if (screeningLabel === 'Fail') {
+      return 'Red Badge'; // This would be the actual badge text from PHP
+    }
+
+    // GPS Fail
+    if (screeningLabel === 'Pass' && gpsCheckLabel === 'Outside range') {
+      return 'Red Badge';
+    }
+
+    // Under QC
+    if (screeningLabel === 'Pass' && [
+      QcAgencyProgressDetailRepository.STATUS_RECIVIED,
+      QcAgencyProgressDetailRepository.STATUS_UNDERQC,
+      QcAgencyProgressDetailRepository.STATUS_GPS_PASS
+    ].includes(row.status)) {
+      return 'Blue Badge';
+    }
+
+    // Complex combinations for Red Badge (200-216)
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === 'Fail') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === '-') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === '-' && audioLabel === '-') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === '-') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
+      return 'Red Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
+      return 'Red Badge';
+    }
+
+    // Green Badge combinations (100-127)
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === '-' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === '-' && audioLabel === 'Fail') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Pass' && audioLabel === 'Fail') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === '-' && audioLabel === '-') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Fail') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'NA' && audioLabel === 'NA') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'NA') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
+        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Fail') {
+      return 'Green Badge';
+    }
+
+    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
+        tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
+      return 'Green Badge';
+    }
+
+    // Default fallback
+    return 'Unknown';
+  }
+
+  /**
+   * Get Screening Label
+   */
+  private getScreeningLabel(row: IQcAgencyProgressDetailInterviewResult): string {
+    if (row.status === QcAgencyProgressDetailRepository.STATUS_INVALID) {
+      return 'Fail';
+    }
+    if (row.status === QcAgencyProgressDetailRepository.STATUS_REJECT) {
+      if ([
+        QcAgencyProgressDetailRepository.STATUS_REJECT_REASON_MIN_TIME,
+        QcAgencyProgressDetailRepository.STATUS_REJECT_REASON_REPEAT_MOBILE,
+        QcAgencyProgressDetailRepository.STATUS_REJECT_REASON_NO_AUDIO_NO_PHONE,
+        QcAgencyProgressDetailRepository.STATUS_REJECT_REASON_LESS_RTA
+      ].includes(row.status_reason_reject)) {
+        return 'Fail';
+      } else {
+        return 'Pass';
+      }
+    }
+    return 'Pass';
+  }
+
+  /**
+   * Get GPS Check Label
+   */
+  private getGpsCheckLabel(row: IQcAgencyProgressDetailInterviewResult): string {
+    if (row.gps_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
+      return 'Within range';
+    } else if (row.gps_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_FAIL) {
+      return 'Outside range';
+    } else if (row.gps_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING) {
+      return 'Checks Pending';
+    } else if (row.gps_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED) {
+      return 'Within range';
+    } else {
+      return '-';
+    }
+  }
+
+  /**
+   * Get TBC/IVR Validated Label
+   */
+  private getTbcIvrValidatedLabel(row: IQcAgencyProgressDetailInterviewResult): string {
+    if (row.broadcast_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
+      return 'Pass';
+    } else if (row.broadcast_status === QcAgencyProgressDetailRepository.STATUS_QC_FAIL) {
+      return 'Fail';
+    } else {
+      return '-';
+    }
+  }
+
+  /**
+   * Get TBC/IVR Respondent Confirmed Label
+   */
+  private getTbcIvrRespondentConfirmedLabel(row: IQcAgencyProgressDetailInterviewResult): string {
+    if (row.broadcast_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
+      if (row.broadcast_call_dtmf === '1') {
+        return 'Pass';
+      } else if (row.broadcast_call_dtmf === '2') {
+        return 'Fail';
+      } else {
+        return 'NA';
+      }
+    } else {
+      return '-';
+    }
+  }
+
+  /**
+   * Get TBC Manual Label
+   */
+  private getTbcManualLabel(row: IQcAgencyProgressDetailInterviewResult): string {
+    if (row.tele_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
+      return 'Pass';
+    } else if (row.tele_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_FAIL) {
+      return 'Fail';
+    } else if (row.tele_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING) {
+      return 'Pending';
+    } else if (row.tele_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED) {
+      return 'NA';
+    } else {
+      return '-';
+    }
+  }
+
+  /**
+   * Get Audio Label
+   */
+  private getAudioLabel(row: IQcAgencyProgressDetailInterviewResult): string {
+    if (row.audio_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
+      return 'Pass';
+    } else if (row.audio_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_FAIL) {
+      return 'Fail';
+    } else if (row.audio_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING) {
+      return 'Pending';
+    } else if (row.audio_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED) {
+      return 'NA';
+    } else {
+      return '-';
+    }
   }
 
   private isEditAvailable(row: IQcAgencyProgressDetailInterviewResult): boolean {

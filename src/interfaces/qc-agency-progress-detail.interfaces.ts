@@ -83,12 +83,14 @@ export interface IQcAgencyProgressDetailInterviewResult {
   agency_id: number;
   tele_qc: number;
   audio_qc: number;
+  status: number;
+  status_reason_reject: number;
+  broadcast_call_dtmf: string;
   submission_token: string;
   audio: number;
   audio_duration: number;
   start_time: string;
   end_time: string;
-  status: number;
   gps_lat: string;
   gps_lng: number;
   gps: string;
