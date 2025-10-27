@@ -27,13 +27,13 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
     this.qcAgencyProgressDetailRepository = new QcAgencyProgressDetailRepository();
   }
 
-  async getProgressDetail(filters: QcAgencyProgressDetailFiltersDto, agencyId: number): Promise<IQcAgencyProgressDetailResponse> {
+  async getProgressDetail(filters: QcAgencyProgressDetailFiltersDto, agencyId?: number): Promise<IQcAgencyProgressDetailResponse> {
     try {
       this.logInfo('QcAgencyProgressDetailService: Getting progress detail', { filters, agencyId });
 
-      // Validate agency ID
+      // If no agency ID provided, get data from all agencies
       if (!agencyId) {
-        throw new Error('Agency ID is required');
+        this.logInfo('No agency ID provided, getting data from all agencies');
       }
 
       // Convert filters to search DTO
@@ -115,13 +115,13 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
     }
   }
 
-  async getFilterOptions(agencyId: number, acCode?: number): Promise<IQcAgencyProgressDetailFilterOptionsResponse> {
+  async getFilterOptions(agencyId?: number, acCode?: number): Promise<IQcAgencyProgressDetailFilterOptionsResponse> {
     try {
       this.logInfo('QcAgencyProgressDetailService: Getting filter options', { agencyId, acCode });
 
-      // Validate agency ID
+      // If no agency ID provided, get filter options from all agencies
       if (!agencyId) {
-        throw new Error('Agency ID is required');
+        this.logInfo('No agency ID provided, getting filter options from all agencies');
       }
 
       // Get filter options from repository

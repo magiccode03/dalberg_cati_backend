@@ -372,16 +372,15 @@ export const getQcAgencyProgressDetail = async (req: AuthenticatedRequest, res: 
     const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
     let selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
     
-    // If no agency is selected, use a default agency ID (1) or show all agencies
+    // If no agency is selected, show data from all agencies  
     if (!selectedAgencyId) {
-      logger.warn('No agency ID provided, using default agency ID 1', { userId: req.user?.id });
-      selectedAgencyId = 1; // Default agency ID, you can change this based on your requirements
-    }
-
-    // Check if user has access to this agency
-    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
-    if (!agencyFilter.condition) {
-      return ResponseHelper.error(res, 'Access denied. You don\'t have permission to view this data.', 403);
+      logger.info('No agency ID provided, showing data from all agencies', { userId: req.user?.id });
+    } else {
+      // Check if user has access to this agency
+      const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+      if (agencyFilter && !agencyFilter.condition) {
+        return ResponseHelper.error(res, 'Access denied. You don\'t have permission to view this data.', 403);
+      }
     }
 
     // Build filters from query parameters
@@ -568,16 +567,15 @@ export const getQcAgencyProgressDetailFilterOptions = async (req: AuthenticatedR
     const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
     let selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
     
-    // If no agency is selected, use a default agency ID (1) or show all agencies
+    // If no agency is selected, show data from all agencies
     if (!selectedAgencyId) {
-      logger.warn('No agency ID provided for filter options, using default agency ID 1', { userId: req.user?.id });
-      selectedAgencyId = 1; // Default agency ID, you can change this based on your requirements
-    }
-
-    // Check if user has access to this agency
-    const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
-    if (!agencyFilter.condition) {
-      return ResponseHelper.error(res, 'Access denied. You don\'t have permission to view this data.', 403);
+      logger.info('No agency ID provided for filter options, showing data from all agencies', { userId: req.user?.id });
+    } else {
+      // Check if user has access to this agency
+      const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+      if (agencyFilter && !agencyFilter.condition) {
+        return ResponseHelper.error(res, 'Access denied. You don\'t have permission to view this data.', 403);
+      }
     }
 
     // Get AC code from query if provided

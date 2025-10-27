@@ -13,7 +13,7 @@ import {
   IQcAgencyProgressDetailSearchParams,
   IQcAgencyProgressDetailFilterOptions
 } from '@/interfaces/qc-agency-progress-detail.interfaces';
-import { executeAnalyticsQuery } from '@/database/analytics';
+import { executeCatiQuery } from '@/database/cati';
 import { BaseRepository } from './base.repository';
 import { QcAgencyProgressDetailSearchDto } from '@/dto/qc-agency-progress-detail.dto';
 
@@ -69,13 +69,15 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
   private static readonly STATUS_QC_PENDING = 3;
   private static readonly STATUS_QC_NOT_REQUIRED = 0;
   
-  async getProgressDetail(filters: QcAgencyProgressDetailSearchDto, agencyId: number): Promise<{
+  async getProgressDetail(filters: QcAgencyProgressDetailSearchDto, agencyId?: number): Promise<{
     interviews: any[];
     totalCount: number;
   }> {
     try {
-      // Get QC user IDs for the agency
+      // Get QC user IDs - if no agency specified, get all QC users
       const qcUserIds = await this.getQcUserIds(agencyId);
+      console.log('Agency ID:', agencyId);
+      console.log('QC User IDs found:', qcUserIds);
       
       if (qcUserIds.length === 0) {
         return { interviews: [], totalCount: 0 };
@@ -84,14 +86,46 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       // Build the main query
       const query = this.buildProgressDetailQuery(filters, qcUserIds);
       
+      // Test: Get total count without any filters first
+      const testQuery = `
+        SELECT COUNT(*) as total_count
+        FROM cati_survey_calling_interview i
+        WHERE i.qc_status IN (1,2,3)
+      `;
+      const testResult = await executeCatiQuery(testQuery);
+      console.log('Test - Total interviews with QC:', (testResult[0] as any)?.total_count);
+
+      // Test: Check interviews with QC status but no assigned QC user
+      const testQuery2 = `
+        SELECT COUNT(*) as total_count
+        FROM cati_survey_calling_interview i
+        WHERE i.qc_status IN (1,2,3)
+        AND i.qc_teleform_user_id IS NULL
+      `;
+      const testResult2 = await executeCatiQuery(testQuery2);
+      console.log('Test - Interviews with QC but no assigned QC user:', (testResult2[0] as any)?.total_count);
+
+      // Test: Check interviews with QC status but assigned to QC users NOT in agency 1
+      const testQuery3 = `
+        SELECT COUNT(*) as total_count
+        FROM cati_survey_calling_interview i
+        WHERE i.qc_status IN (1,2,3)
+        AND i.qc_teleform_user_id NOT IN (${qcUserIds.join(',')})
+      `;
+      const testResult3 = await executeCatiQuery(testQuery3);
+      console.log('Test - Interviews assigned to QC users NOT in agency 1:', (testResult3[0] as any)?.total_count);
+
       // Get total count
       const countQuery = this.buildCountQuery(filters, qcUserIds);
-      const countResult = await executeAnalyticsQuery(countQuery);
+      console.log('Count Query:', countQuery);
+      console.log('QC User IDs:', qcUserIds);
+      const countResult = await executeCatiQuery(countQuery);
       const totalCount = (countResult[0] as any)?.total_count || 0;
+      console.log('Total Count:', totalCount);
 
       // Get paginated results
       const paginatedQuery = this.addPaginationToQuery(query, filters.page || 1, filters.pageSize || 50);
-      const results = await executeAnalyticsQuery(paginatedQuery);
+      const results = await executeCatiQuery(paginatedQuery);
 
       // Process and map results
       const interviews = results.map((row: IQcAgencyProgressDetailInterviewResult) => 
@@ -105,7 +139,7 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     }
   }
 
-  async getFilterOptions(agencyId: number, acCode?: number): Promise<IQcAgencyProgressDetailFilterOptions> {
+  async getFilterOptions(agencyId?: number, acCode?: number): Promise<IQcAgencyProgressDetailFilterOptions> {
     try {
       const [
         interviewDates,
@@ -152,36 +186,69 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     }
   }
 
-  async getQcUserIds(agencyId: number): Promise<number[]> {
+  async getQcUserIds(agencyId?: number): Promise<number[]> {
     try {
-      const query = `
-        SELECT qc_id 
-        FROM qc_user 
-        WHERE agency_id = ? 
-        AND (tele = 1 OR audio = 1)
-      `;
+      let query: string;
+      let params: any[] = [];
       
-      const results = await executeAnalyticsQuery(query, [agencyId]);
-      return results.map((row: any) => row.qc_id);
+      if (agencyId) {
+        // Filter by specific agency
+        query = `
+          SELECT teleform_user_id, name, agency_id, qc
+          FROM teleform_user 
+          WHERE agency_id = ? 
+          AND qc = 1
+        `;
+        params = [agencyId];
+      } else {
+        // Get all QC users from all agencies
+        query = `
+          SELECT teleform_user_id, name, agency_id, qc
+          FROM teleform_user 
+          WHERE qc = 1
+        `;
+      }
+      
+      console.log('QC User Query:', query);
+      console.log('Agency ID:', agencyId);
+      const results = await executeCatiQuery(query, params);
+      console.log('QC User Results:', results);
+      
+      return results.map((row: any) => row.teleform_user_id);
     } catch (error) {
       this.logError('getQcUserIds', error);
       throw error;
     }
   }
 
-  async getInterviewDates(agencyId: number): Promise<string[]> {
+  async getInterviewDates(agencyId?: number): Promise<string[]> {
     try {
-      const query = `
-        SELECT DISTINCT i.interview_date
-        FROM interview i
-        INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
-        WHERE qu.agency_id = ?
-        AND (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
-        AND i.interview_date IS NOT NULL
-        ORDER BY i.interview_date DESC
-      `;
+      let query: string;
+      let params: any[] = [];
       
-      const results = await executeAnalyticsQuery(query, [agencyId]);
+      if (agencyId) {
+        query = `
+          SELECT DISTINCT i.call_date as interview_date
+          FROM cati_survey_calling_interview i
+          INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
+          WHERE tu.agency_id = ?
+          AND i.qc_status IN (1,2,3)
+          AND i.call_date IS NOT NULL
+          ORDER BY i.call_date DESC
+        `;
+        params = [agencyId];
+      } else {
+        query = `
+          SELECT DISTINCT i.call_date as interview_date
+          FROM cati_survey_calling_interview i
+          INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
+          WHERE i.qc_status IN (1,2,3)
+          AND i.call_date IS NOT NULL
+          ORDER BY i.call_date DESC
+        `;
+      }
+      
+      const results = await executeCatiQuery(query, params);
       return results.map((row: any) => row.interview_date);
     } catch (error) {
       this.logError('getInterviewDates', error);
@@ -189,19 +256,34 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     }
   }
 
-  async getAcCodes(agencyId: number): Promise<Array<{ ac_code: number; ac_name: string }>> {
+  async getAcCodes(agencyId?: number): Promise<Array<{ ac_code: number; ac_name: string }>> {
     try {
-      const query = `
-        SELECT DISTINCT i.ac_code, ma.ac_name
-        FROM interview i
-        INNER JOIN master_ac ma ON i.ac_code = ma.ac_code
-        INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
-        WHERE qu.agency_id = ?
-        AND (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
-        ORDER BY i.ac_code ASC
-      `;
+      let query: string;
+      let params: any[] = [];
       
-      const results = await executeAnalyticsQuery(query, [agencyId]);
+      if (agencyId) {
+        query = `
+          SELECT DISTINCT i.ac_code, ma.ac_name
+          FROM cati_survey_calling_interview i
+          INNER JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
+          INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
+          WHERE tu.agency_id = ?
+          AND i.qc_status IN (1,2,3)
+          ORDER BY i.ac_code ASC
+        `;
+        params = [agencyId];
+      } else {
+        query = `
+          SELECT DISTINCT i.ac_code, ma.ac_name
+          FROM cati_survey_calling_interview i
+          INNER JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
+          INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
+          WHERE i.qc_status IN (1,2,3)
+          ORDER BY i.ac_code ASC
+        `;
+      }
+      
+      const results = await executeCatiQuery(query, params);
       return results.map((row: any) => ({
         ac_code: row.ac_code,
         ac_name: row.ac_name
@@ -212,29 +294,41 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     }
   }
 
-  async getInterviewerIds(agencyId: number, acCode?: number): Promise<Array<{ interviewer_id: string; interviewer_name: string }>> {
+  async getInterviewerIds(agencyId?: number, acCode?: number): Promise<Array<{ interviewer_id: string; interviewer_name: string }>> {
     try {
-      let query = `
-        SELECT DISTINCT i.interviewer_id, 
-               CONCAT('Interviewer ', i.interviewer_id) as interviewer_name
-        FROM interview i
-        INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
-        WHERE qu.agency_id = ?
-        AND (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
-        AND i.interviewer_id IS NOT NULL
-        AND i.interviewer_id != ''
-      `;
+      let query: string;
+      let params: any[] = [];
       
-      const params: any[] = [agencyId];
+      if (agencyId) {
+        query = `
+          SELECT DISTINCT i.teleform_user_id as interviewer_id, 
+                 CONCAT('Interviewer ', i.teleform_user_id) as interviewer_name
+          FROM cati_survey_calling_interview i
+          INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
+          WHERE tu.agency_id = ?
+          AND i.qc_status IN (1,2,3)
+          AND i.teleform_user_id IS NOT NULL
+        `;
+        params = [agencyId];
+      } else {
+        query = `
+          SELECT DISTINCT i.teleform_user_id as interviewer_id, 
+                 CONCAT('Interviewer ', i.teleform_user_id) as interviewer_name
+          FROM cati_survey_calling_interview i
+          INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
+          WHERE i.qc_status IN (1,2,3)
+          AND i.teleform_user_id IS NOT NULL
+        `;
+      }
       
       if (acCode) {
         query += ` AND i.ac_code = ?`;
         params.push(acCode);
       }
       
-      query += ` ORDER BY i.interviewer_id ASC`;
+      query += ` ORDER BY i.teleform_user_id ASC`;
       
-      const results = await executeAnalyticsQuery(query, params);
+      const results = await executeCatiQuery(query, params);
       return results.map((row: any) => ({
         interviewer_id: row.interviewer_id,
         interviewer_name: row.interviewer_name
@@ -245,19 +339,34 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     }
   }
 
-  async getQcDates(agencyId: number): Promise<string[]> {
+  async getQcDates(agencyId?: number): Promise<string[]> {
     try {
-      const query = `
-        SELECT DISTINCT COALESCE(i.tele_qc_complete_date, i.audio_qc_complete_date) as qc_date
-        FROM interview i
-        INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
-        WHERE qu.agency_id = ?
-        AND (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
-        AND (i.tele_qc_complete_date IS NOT NULL OR i.audio_qc_complete_date IS NOT NULL)
-        ORDER BY qc_date DESC
-      `;
+      let query: string;
+      let params: any[] = [];
       
-      const results = await executeAnalyticsQuery(query, [agencyId]);
+      if (agencyId) {
+        query = `
+          SELECT DISTINCT i.qc_complete_date as qc_date
+          FROM cati_survey_calling_interview i
+          INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
+          WHERE tu.agency_id = ?
+          AND i.qc_status IN (1,2,3)
+          AND i.qc_complete_date IS NOT NULL
+          ORDER BY i.qc_complete_date DESC
+        `;
+        params = [agencyId];
+      } else {
+        query = `
+          SELECT DISTINCT i.qc_complete_date as qc_date
+          FROM cati_survey_calling_interview i
+          INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
+          WHERE i.qc_status IN (1,2,3)
+          AND i.qc_complete_date IS NOT NULL
+          ORDER BY i.qc_complete_date DESC
+        `;
+      }
+      
+      const results = await executeCatiQuery(query, params);
       return results
         .map((row: any) => row.qc_date)
         .filter(date => date !== null);
@@ -267,17 +376,30 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     }
   }
 
-  async getQcUsers(agencyId: number): Promise<Array<{ qc_id: number; qc_name: string }>> {
+  async getQcUsers(agencyId?: number): Promise<Array<{ qc_id: number; qc_name: string }>> {
     try {
-      const query = `
-        SELECT qc_id, name as qc_name
-        FROM qc_user
-        WHERE agency_id = ?
-        AND (tele = 1 OR audio = 1)
-        ORDER BY name ASC
-      `;
+      let query: string;
+      let params: any[] = [];
       
-      const results = await executeAnalyticsQuery(query, [agencyId]);
+      if (agencyId) {
+        query = `
+          SELECT teleform_user_id as qc_id, name as qc_name
+          FROM teleform_user
+          WHERE agency_id = ?
+          AND qc = 1
+          ORDER BY name ASC
+        `;
+        params = [agencyId];
+      } else {
+        query = `
+          SELECT teleform_user_id as qc_id, name as qc_name
+          FROM teleform_user
+          WHERE qc = 1
+          ORDER BY name ASC
+        `;
+      }
+      
+      const results = await executeCatiQuery(query, params);
       return results.map((row: any) => ({
         qc_id: row.qc_id,
         qc_name: row.qc_name
@@ -293,59 +415,80 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     
     let query = `
       SELECT 
-        i.server_id,
-        i.interview_date,
+        i.id as server_id,
+        i.call_date as interview_date,
         i.ac_code,
         ma.ac_name,
         ma.district_name,
         ma.pc_name,
-        i.ps_code,
-        mps.polling_station_name as ps_name,
-        i.interviewer_id,
-        i.supervisor_id,
-        i.user_id,
-        i.respondent_name,
-        i.gender,
-        i.age,
-        i.mobile_no,
-        i.social_category,
-        i.religion,
-        i.audio_qc_complete_date,
-        i.audio_qc_status,
-        i.audio_qc_id,
-        i.audio1_status,
-        i.audio_qc_rejection_level,
-        i.tele_qc_complete_date,
-        i.tele_qc_status,
-        i.tele_qc_id,
-        i.qc_audio_status,
-        i.qc_scenario_color,
-        i.outcome_color,
-        i.gps_qc_status,
-        i.broadcast_status,
-        i.audio1_status,
-        i.agency_id,
-        i.tele_qc,
-        i.audio_qc,
-        i.status,
-        i.status_reason_reject,
-        i.broadcast_call_dtmf,
-        i.submission_token,
-        i.audio,
-        i.audio_duration,
-        i.start_time,
-        i.end_time,
-        i.status,
-        i.gps_lat,
-        i.gps_lng,
-        i.gps,
-        i.qc_scenario,
-        i.manual_qc
-      FROM interview i
-      LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-      LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
-      WHERE (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
-      AND (i.tele_qc_id IN (${qcUserIdsStr}) OR i.audio_qc_id IN (${qcUserIdsStr}))
+        i.part_no as ps_code,
+        COALESCE(mps.poling_station_name, 'N/A') as ps_name,
+        i.teleform_user_id as interviewer_id,
+        tu.supervisor_id,
+        i.teleform_user_id as user_id,
+        COALESCE(i.resp_gender, 0) as gender,
+        COALESCE(i.resp_age, 0) as age,
+        i.phone as mobile_no,
+        COALESCE(i.resp_social_cat, 0) as social_category,
+        COALESCE(i.resp_religion, 0) as religion,
+        i.qc_assign_date as audio_qc_complete_date,
+        i.qc_teleform_user_id as audio_qc_id,
+        COALESCE(i.qc_rejection_level, 0) as qc_rejection_level,
+        i.qc_complete_date as tele_qc_complete_date,
+        i.qc_status as tele_qc_status,
+        i.qc_teleform_user_id as tele_qc_id,
+        CASE 
+          WHEN i.qc_status = 1 THEN 'green'
+          WHEN i.qc_status = 2 THEN 'red'
+          WHEN i.qc_status = 3 THEN 'blue'
+          ELSE 'gray'
+        END as qc_scenario_color,
+        CASE 
+          WHEN i.qc_status = 1 THEN 'green'
+          WHEN i.qc_status = 2 THEN 'red'
+          WHEN i.qc_status = 3 THEN 'blue'
+          ELSE 'gray'
+        END as outcome_color,
+        COALESCE(i.q_call_status, 0) as gps_qc_status,
+        COALESCE(i.q_consent, 0) as broadcast_status,
+        COALESCE(tu.agency_id, 1) as agency_id,
+        i.qc as tele_qc,
+        i.qc as audio_qc,
+        COALESCE(i.status, 0) as status,
+        COALESCE(i.qc_rejection_level, 0) as status_reason_reject,
+        COALESCE(i.callid, '') as submission_token,
+        COALESCE(i.q_call_status, 0) as audio,
+        CASE 
+          WHEN i.endtime IS NOT NULL AND i.starttime IS NOT NULL 
+          THEN i.endtime - i.starttime 
+          ELSE 0 
+        END as audio_duration,
+        CASE 
+          WHEN i.starttime IS NOT NULL 
+          THEN FROM_UNIXTIME(i.starttime) 
+          ELSE NULL 
+        END as start_time,
+        CASE 
+          WHEN i.endtime IS NOT NULL 
+          THEN FROM_UNIXTIME(i.endtime) 
+          ELSE NULL 
+        END as end_time,
+        COALESCE(mps.gps_lat, 0) as gps_lat,
+        COALESCE(mps.gps_lng, 0) as gps_lng,
+        CASE 
+          WHEN mps.gps_lat IS NOT NULL AND mps.gps_lng IS NOT NULL 
+          THEN CONCAT(mps.gps_lat, ',', mps.gps_lng) 
+          ELSE '0,0' 
+        END as gps,
+        i.qc_status as qc_scenario,
+        i.qc as manual_qc,
+        COALESCE(i.qc_audio_status, 0) as qc_audio_status
+      FROM cati_survey_calling_interview i
+      LEFT JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
+      LEFT JOIN survey_master_poling_station mps ON i.part_no = mps.poling_station_no
+      LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
+      WHERE i.qc_status IN (1,2,3)
+      AND i.qc_teleform_user_id IN (${qcUserIdsStr})
     `;
 
     // Add filters
@@ -362,9 +505,12 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     
     let query = `
       SELECT COUNT(*) as total_count
-      FROM interview i
-      WHERE (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
-      AND (i.tele_qc_id IN (${qcUserIdsStr}) OR i.audio_qc_id IN (${qcUserIdsStr}))
+      FROM cati_survey_calling_interview i
+      LEFT JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
+      LEFT JOIN survey_master_poling_station mps ON i.part_no = mps.poling_station_no
+      LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
+      WHERE i.qc_status IN (1,2,3)
+      AND i.qc_teleform_user_id IN (${qcUserIdsStr})
     `;
 
     // Add filters
@@ -377,11 +523,11 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     let conditions = '';
 
     if (filters.server_id) {
-      conditions += ` AND i.server_id = ${filters.server_id}`;
+      conditions += ` AND i.id = ${filters.server_id}`;
     }
 
     if (filters.interview_date) {
-      conditions += ` AND i.interview_date = '${filters.interview_date}'`;
+      conditions += this.buildDateConditions(filters.interview_date, filters.custom_date, filters.custom_date_end);
     }
 
     if (filters.ac_code) {
@@ -389,38 +535,52 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     }
 
     if (filters.interviewer_id) {
-      conditions += ` AND i.interviewer_id = '${filters.interviewer_id}'`;
+      conditions += ` AND i.teleform_user_id = '${filters.interviewer_id}'`;
     }
 
     if (filters.qc_date) {
       if (Array.isArray(filters.qc_date)) {
         const qcDatesStr = filters.qc_date.map(date => `'${date}'`).join(',');
-        conditions += ` AND (i.tele_qc_complete_date IN (${qcDatesStr}) OR i.audio_qc_complete_date IN (${qcDatesStr}))`;
+        conditions += ` AND i.qc_complete_date IN (${qcDatesStr})`;
       } else {
-        conditions += ` AND (i.tele_qc_complete_date = '${filters.qc_date}' OR i.audio_qc_complete_date = '${filters.qc_date}')`;
+        conditions += ` AND i.qc_complete_date = '${filters.qc_date}'`;
       }
     }
 
     if (filters.qc_id) {
-      conditions += ` AND (i.tele_qc_id = ${filters.qc_id} OR i.audio_qc_id = ${filters.qc_id})`;
+      conditions += ` AND i.qc_teleform_user_id = ${filters.qc_id}`;
     }
 
     if (filters.audio_qc_status && filters.audio_qc_status.length > 0) {
       const statusStr = filters.audio_qc_status.join(',');
-      conditions += ` AND i.audio_qc_status IN (${statusStr})`;
+      conditions += ` AND i.qc_audio_status IN (${statusStr})`;
     }
 
     if (filters.audio1_status && filters.audio1_status.length > 0) {
       const statusStr = filters.audio1_status.join(',');
-      conditions += ` AND i.audio1_status IN (${statusStr})`;
+      conditions += ` AND i.qc_audio_status IN (${statusStr})`;
     }
 
     if (filters.qc_scenario_color && filters.qc_scenario_color.length > 0) {
       const colorsStr = filters.qc_scenario_color.map(color => `'${color}'`).join(',');
-      conditions += ` AND i.qc_scenario_color IN (${colorsStr})`;
+      conditions += ` AND i.qc_status IN (${this.mapColorToStatus(colorsStr)})`;
     }
 
     return conditions;
+  }
+
+  private mapColorToStatus(colorsStr: string): string {
+    // Map color names to status values
+    const colorMap: { [key: string]: number } = {
+      'green': 1,
+      'red': 2,
+      'blue': 3,
+      'gray': 0
+    };
+    
+    const colors = colorsStr.replace(/'/g, '').split(',');
+    const statuses = colors.map(color => colorMap[color] || 0);
+    return statuses.join(',');
   }
 
   private buildSorting(sortBy?: string, sortOrder?: 'ASC' | 'DESC'): string {
@@ -428,7 +588,17 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     const field = sortBy && validSortFields.includes(sortBy) ? sortBy : 'server_id';
     const order = sortOrder === 'DESC' ? 'DESC' : 'ASC';
     
-    return ` ORDER BY i.${field} ${order}`;
+    // Map field names to actual database columns
+    const fieldMap: { [key: string]: string } = {
+      'server_id': 'i.id',
+      'interview_date': 'i.call_date',
+      'ac_code': 'i.ac_code',
+      'interviewer_id': 'i.teleform_user_id',
+      'audio_qc_complete_date': 'i.qc_complete_date'
+    };
+    
+    const dbField = fieldMap[field] || 'i.id';
+    return ` ORDER BY ${dbField} ${order}`;
   }
 
   private addPaginationToQuery(query: string, page: number, pageSize: number): string {
@@ -449,18 +619,15 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       interviewer_id: row.interviewer_id,
       supervisor_id: row.supervisor_id,
       user_id: row.user_id,
-      respondent_name: row.respondent_name,
       gender: this.mapGender(row.gender),
       age: row.age,
       mobile_no: row.mobile_no,
       social_category: row.social_category,
       religion: row.religion,
       audio_qc_complete_date: row.audio_qc_complete_date,
-      audio_qc_status: this.mapQcStatus(row.audio_qc_status),
       audio_qc_id: row.audio_qc_id,
-      audio1_status: this.mapQcStatus(row.audio1_status),
-      audio_label: this.mapAudioLabel(row.audio_qc_status),
-      audio_qc_rejection_level: row.audio_qc_rejection_level,
+      audio_label: this.getAudioLabel(row),
+      qc_rejection_level: row.qc_rejection_level,
       qc_audio_status: row.qc_audio_status,
       tele_qc_complete_date: row.tele_qc_complete_date,
       tele_qc_status: this.mapQcStatus(row.tele_qc_status),
@@ -471,7 +638,7 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       edit_available: this.isEditAvailable(row),
       gps_qc_status: this.mapQcStatus(row.gps_qc_status),
       broadcast_status: this.mapQcStatus(row.broadcast_status),
-      audio_1_quality: this.mapQcStatus(row.audio1_status),
+      audio_1_quality: this.mapQcStatus(row.qc_audio_status),
       submission_token: row.submission_token,
       audio: row.audio,
       audio_duration: row.audio_duration,
@@ -492,17 +659,17 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       2: 'Female',
       3: 'Other'
     };
-    return genderMap[gender] || 'Unknown';
+    return genderMap[gender] || 'Not Specified';
   }
 
   private mapQcStatus(status: number): string {
     const statusMap: { [key: number]: string } = {
-      [QcAgencyProgressDetailRepository.STATUS_QC_PASS]: 'Pass',
-      [QcAgencyProgressDetailRepository.STATUS_QC_FAIL]: 'Fail',
-      [QcAgencyProgressDetailRepository.STATUS_QC_PENDING]: 'Pending',
-      [QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED]: 'NA'
+      1: 'Pass',
+      2: 'Fail', 
+      3: 'Pending',
+      0: 'Not Required'
     };
-    return statusMap[status] || 'Unknown';
+    return statusMap[status] || 'Not Specified';
   }
 
   private mapQcScenarioColor(color: string): string {
@@ -517,12 +684,12 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
 
   private mapAudioLabel(audioQcStatus: number): string {
     const statusMap: { [key: number]: string } = {
-      [QcAgencyProgressDetailRepository.STATUS_QC_PASS]: 'Pass',
-      [QcAgencyProgressDetailRepository.STATUS_QC_FAIL]: 'Fail', 
-      [QcAgencyProgressDetailRepository.STATUS_QC_PENDING]: 'Pending',
-      [QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED]: 'NA'
+      1: 'Pass',
+      2: 'Fail', 
+      3: 'Pending',
+      0: 'Not Required'
     };
-    return statusMap[audioQcStatus] || '-';
+    return statusMap[audioQcStatus] || 'Not Specified';
   }
 
   /**
@@ -530,261 +697,17 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
    * Implements the same logic as the PHP getQcoutcomelabel method
    */
   private getQcOutcomeLabel(row: IQcAgencyProgressDetailInterviewResult): string {
-    const screeningLabel = this.getScreeningLabel(row);
-    const gpsCheckLabel = this.getGpsCheckLabel(row);
-    const tbcIvrValidatedLabel = this.getTbcIvrValidatedLabel(row);
-    const tbcIvrRespondentConfirmedLabel = this.getTbcIvrRespondentConfirmedLabel(row);
-    const tbcManualLabel = this.getTbcManualLabel(row);
-    const audioLabel = this.getAudioLabel(row);
-
-    // Screening Fail
-    if (screeningLabel === 'Fail') {
+    // For the new database structure, we'll use the qc_status directly
+    // qc_status: 1 = Pass, 2 = Fail, 3 = Pending
+    if (row.qc_scenario === 1) {
+      return 'Pass';
+    } else if (row.qc_scenario === 2) {
       return 'Fail';
-    }
-
-    // GPS Fail
-    if (screeningLabel === 'Pass' && gpsCheckLabel === 'Outside range') {
-      return 'Fail';
-    }
-
-    // Under QC
-    if (screeningLabel === 'Pass' && [
-      QcAgencyProgressDetailRepository.STATUS_RECIVIED,
-      QcAgencyProgressDetailRepository.STATUS_UNDERQC,
-      QcAgencyProgressDetailRepository.STATUS_GPS_PASS
-    ].includes(row.status)) {
+    } else if (row.qc_scenario === 3) {
       return 'Pending';
+    } else {
+      return 'Unknown';
     }
-
-    // Complex combinations for Red Badge (200-216)
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === 'Fail') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === '-') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === '-' && audioLabel === '-') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === '-') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
-      return 'Fail';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
-      return 'Fail';
-    }
-
-    // Green Badge combinations (100-127)
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === '-' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === '-' && audioLabel === 'Fail') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Pass' && audioLabel === 'Fail') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === '-' && audioLabel === '-') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Fail') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'NA' && audioLabel === 'NA') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'NA') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
-        tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Fail') {
-      return 'Pass';
-    }
-
-    if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
-        tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
-      return 'Pass';
-    }
-
-    // Default fallback
-    return 'Unknown';
   }
 
   /**
@@ -844,13 +767,8 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
    */
   private getTbcIvrRespondentConfirmedLabel(row: IQcAgencyProgressDetailInterviewResult): string {
     if (row.broadcast_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
-      if (row.broadcast_call_dtmf === '1') {
-        return 'Pass';
-      } else if (row.broadcast_call_dtmf === '2') {
-        return 'Fail';
-      } else {
-        return 'NA';
-      }
+      // Since broadcast_call_dtmf doesn't exist, return 'NA' for now
+      return 'NA';
     } else {
       return '-';
     }
@@ -877,13 +795,13 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
    * Get Audio Label
    */
   private getAudioLabel(row: IQcAgencyProgressDetailInterviewResult): string {
-    if (row.audio_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
+    if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
       return 'Pass';
-    } else if (row.audio_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_FAIL) {
+    } else if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_FAIL) {
       return 'Fail';
-    } else if (row.audio_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING) {
+    } else if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING) {
       return 'Pending';
-    } else if (row.audio_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED) {
+    } else if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED) {
       return 'NA';
     } else {
       return '-';
@@ -894,6 +812,51 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     // Edit is available if the interview is not completed or has pending QC
     return (row.tele_qc === 1 || row.audio_qc === 1) && 
            (row.tele_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING || 
-            row.audio_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING);
+            row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING);
+  }
+
+  /**
+   * Build date conditions based on report_days pattern
+   */
+  private buildDateConditions(report_days?: string, custom_date?: string, custom_date_end?: string): string {
+    if (!report_days || report_days === 'all') {
+      return '';
+    }
+
+    switch (report_days) {
+      case 'today':
+        return ` AND i.call_date = '${this.getDateString(0)}'`;
+      case 'yesterday':
+        return ` AND i.call_date = '${this.getDateString(-1)}'`;
+      case 'dby': // day before yesterday
+        return ` AND i.call_date = '${this.getDateString(-2)}'`;
+      case 'custom':
+        if (custom_date && custom_date_end) {
+          return ` AND i.call_date >= '${custom_date}' AND i.call_date <= '${custom_date_end}'`;
+        }
+        break;
+      case 'l3': // last 3 days
+        return ` AND i.call_date >= '${this.getDateString(-3)}' AND i.call_date < '${this.getDateString(0)}'`;
+      case 'l7': // last 7 days
+        return ` AND i.call_date >= '${this.getDateString(-7)}' AND i.call_date < '${this.getDateString(0)}'`;
+      case 'l15': // last 15 days
+        return ` AND i.call_date >= '${this.getDateString(-15)}' AND i.call_date < '${this.getDateString(0)}'`;
+      case 'currentmonth':
+        const firstDayOfMonth = new Date().toISOString().slice(0, 7) + '-01';
+        return ` AND i.call_date >= '${firstDayOfMonth}' AND i.call_date < '${this.getDateString(0)}'`;
+      default: // today
+        return ` AND i.call_date = '${this.getDateString(0)}'`;
+    }
+
+    return '';
+  }
+
+  /**
+   * Get date string for given offset (0 = today, -1 = yesterday, etc.)
+   */
+  private getDateString(offset: number): string {
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    return date.toISOString().split('T')[0];
   }
 }

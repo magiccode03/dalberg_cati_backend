@@ -18,6 +18,14 @@ export class QcAgencyProgressDetailFiltersDto {
   interview_date?: string;
 
   @IsOptional()
+  @IsString()
+  custom_date?: string;
+
+  @IsOptional()
+  @IsString()
+  custom_date_end?: string;
+
+  @IsOptional()
   @IsNumber()
   @Type(() => Number)
   ac_code?: number;
@@ -85,18 +93,15 @@ export class QcAgencyProgressDetailInterviewDto {
   interviewer_id: string;
   supervisor_id: string;
   user_id: number;
-  respondent_name: string;
   gender: string;
   age: number;
   mobile_no: string;
   social_category: number;
   religion: number;
   audio_qc_complete_date: string;
-  audio_qc_status: string;
   audio_qc_id: string;
-  audio1_status: string;
   audio_label: string;
-  audio_qc_rejection_level: number;
+  qc_rejection_level: number;
   qc_audio_status: number;
   tele_qc_complete_date: string;
   tele_qc_status: string;
@@ -191,6 +196,8 @@ export const GENDER_OPTIONS = [
 export class QcAgencyProgressDetailSearchDto {
   server_id?: number;
   interview_date?: string;
+  custom_date?: string;
+  custom_date_end?: string;
   ac_code?: number;
   interviewer_id?: string;
   qc_date?: string | string[];
