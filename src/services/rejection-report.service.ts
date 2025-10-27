@@ -256,6 +256,8 @@ export class RejectionReportService {
     const qcAudioStatus = interview.qc_audio_status;
 
     // Handle specific mappings based on audio_qc_rejection_level and qc_audio_status
+    
+    // qc_audio_status = 1 mappings
     if (audioQcRejectionLevel === 2 && qcAudioStatus === 1) {
       return 'Survey Conversation can be heard | Gender Rejection';
     }
@@ -272,14 +274,17 @@ export class RejectionReportService {
       return 'Survey Conversation can be heard | 2024 Election Rejection';
     }
     
+    // qc_audio_status = 2 mappings
     if (audioQcRejectionLevel === 1 && qcAudioStatus === 2) {
       return 'No Conversation';
     }
     
+    // qc_audio_status = 3 mappings
     if (audioQcRejectionLevel === 1 && qcAudioStatus === 3) {
       return 'Irrelevant Conversation';
     }
     
+    // qc_audio_status = 4 mappings
     if (audioQcRejectionLevel === 2 && qcAudioStatus === 4) {
       return 'Can hear the interviewer more than the respondent | Gender Rejection';
     }
@@ -296,12 +301,36 @@ export class RejectionReportService {
       return 'Can hear the interviewer more than the respondent | 2024 Election Rejection';
     }
     
-    if (audioQcRejectionLevel === 1 && qcAudioStatus === 7) {
-      return 'Cannot hear the response clearly';
+    // qc_audio_status = 7 mappings
+    if (audioQcRejectionLevel === 2 && qcAudioStatus === 7) {
+      return 'Cannot hear the response clearly | Gender Rejection';
     }
     
+    if (audioQcRejectionLevel === 3 && qcAudioStatus === 7) {
+      return 'Cannot hear the response clearly | Upcoming Election Rejection';
+    }
+    
+    if (audioQcRejectionLevel === 4 && qcAudioStatus === 7) {
+      return 'Cannot hear the response clearly | 2021 AE Rejection';
+    }
+    
+    if (audioQcRejectionLevel === 5 && qcAudioStatus === 7) {
+      return 'Cannot hear the response clearly | 2024 Election Rejection';
+    }
+    
+    // qc_audio_status = 8 mappings
     if (audioQcRejectionLevel === 1 && qcAudioStatus === 8) {
       return 'Duplicate Audio';
+    }
+    
+    // qc_audio_status = 9 mappings
+    if (audioQcRejectionLevel === 1 && qcAudioStatus === 9) {
+      return 'Interviewer acting as respondent';
+    }
+    
+    // qc_audio_status = 10 mappings
+    if (audioQcRejectionLevel === 1 && qcAudioStatus === 10) {
+      return 'Same respondent as before';
     }
 
     // Fallback to raw value if no mapping matches
