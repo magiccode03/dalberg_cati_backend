@@ -539,12 +539,12 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
 
     // Screening Fail
     if (screeningLabel === 'Fail') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     // GPS Fail
     if (screeningLabel === 'Pass' && gpsCheckLabel === 'Outside range') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     // Under QC
@@ -553,234 +553,234 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       QcAgencyProgressDetailRepository.STATUS_UNDERQC,
       QcAgencyProgressDetailRepository.STATUS_GPS_PASS
     ].includes(row.status)) {
-      return '<span class="badge badge-primary">Pending</span>'; // Blue Badge
+      return 'Pending';
     }
 
     // Complex combinations for Red Badge (200-216)
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === 'Fail') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === '-') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Fail') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === '-' && audioLabel === '-') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === '-') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'NA') {
-      return '<span class="badge badge-danger">Fail</span>'; // Red Badge
+      return 'Fail';
     }
 
     // Green Badge combinations (100-127)
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === '-' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === '-' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === '-' && audioLabel === 'Fail') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Pass' && audioLabel === 'Fail') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === '-' && audioLabel === '-') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'NA' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'Fail' && audioLabel === 'Fail') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Fail') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'Pass' && audioLabel === 'NA') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Fail' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcIvrRespondentConfirmedLabel === 'Pass' && tbcManualLabel === 'NA' && audioLabel === 'NA') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Fail' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'NA' && audioLabel === 'NA') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Fail' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === '-' && 
         tbcIvrRespondentConfirmedLabel === '-' && tbcManualLabel === 'Pass' && audioLabel === 'Fail') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     if (screeningLabel === 'Pass' && tbcIvrValidatedLabel === 'Pass' && 
         tbcManualLabel === 'Pass' && audioLabel === 'Pass') {
-      return '<span class="badge badge-success">Pass</span>'; // Green Badge
+      return 'Pass';
     }
 
     // Default fallback
