@@ -70,6 +70,8 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
             AND csci.status = 2
             AND csci.consent = 1
             AND csci.thanks_future > 0
+            AND csci.q5 is not null
+            AND csci.q6 is not null
             THEN 1 END) as total_interviews,
           COUNT(CASE WHEN csci.callid IS NOT NULL 
             AND csci.callid != ''
@@ -81,45 +83,34 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
             AND csci.thanks_future > 0
             AND csci.qc_teleform_user_id > 0 
             THEN 1 END) as total_assigned,
-          COUNT(CASE WHEN csci.callid IS NOT NULL 
-            AND csci.callid != ''
-            AND cr.talk_duration > 180
-            AND csci.resp_age >= 18
-            AND csci.resp_registered_voter = 1
-            AND csci.status = 2
-            AND csci.consent = 1
-            AND csci.thanks_future > 0
-            AND (csci.qc_status IS NULL OR csci.qc_status=0) 
-            THEN 1 END) as total_not_assigned,
-          COUNT(CASE WHEN csci.callid IS NOT NULL 
-            AND csci.callid != ''
-            AND cr.talk_duration > 180
-            AND csci.resp_age >= 18
-            AND csci.resp_registered_voter = 1
-            AND csci.status = 2
-            AND csci.consent = 1
-            AND csci.thanks_future > 0
-            AND csci.qc_status = 1 
+          COUNT(
+            CASE 
+              WHEN csci.callid IS NOT NULL 
+                AND csci.callid != ''
+                AND cr.talk_duration > 180
+                AND csci.resp_age >= 18
+                AND csci.resp_registered_voter = 1
+                AND csci.status = 2
+                AND csci.consent = 1
+                AND csci.thanks_future > 0
+                AND (csci.qc_status IS NULL OR csci.qc_status = 0)
+                AND csci.q5 IS NOT NULL
+                AND csci.q6 IS NOT NULL
+                AND csci.q8 IS NOT NULL
+                AND csci.resp_gender IS NOT NULL
+                AND csci.resp_age IS NOT NULL
+                AND (
+                      (csci.q5 IS NOT NULL AND csci.resp_age >= 22)
+                      OR (csci.q6 IS NOT NULL AND csci.resp_age >= 19)
+                    )
+              THEN 1 
+            END
+          ) AS total_not_assigned,
+          COUNT(CASE WHEN csci.qc_status = 1 
             THEN 1 END) as total_pass,
-          COUNT(CASE WHEN csci.callid IS NOT NULL 
-            AND csci.callid != ''
-            AND cr.talk_duration > 180
-            AND csci.resp_age >= 18
-            AND csci.resp_registered_voter = 1
-            AND csci.status = 2
-            AND csci.consent = 1
-            AND csci.thanks_future > 0
-            AND csci.qc_status = 2 
+          COUNT(CASE WHEN csci.qc_status = 2 
             THEN 1 END) as total_fail,
-          COUNT(CASE WHEN csci.callid IS NOT NULL 
-            AND csci.callid != ''
-            AND cr.talk_duration > 180
-            AND csci.resp_age >= 18
-            AND csci.resp_registered_voter = 1
-            AND csci.status = 2
-            AND csci.consent = 1
-            AND csci.thanks_future > 0
-            AND csci.qc_status = 3 
+          COUNT(CASE WHEN csci.qc_status = 3 
             THEN 1 END) as total_pending
         FROM survey_master_ac sma
         LEFT JOIN cati_survey_calling_interview csci ON sma.ac_code = csci.ac_code
