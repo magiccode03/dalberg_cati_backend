@@ -1449,20 +1449,20 @@ export class CatiSurveyCallingInterviewRepository {
 
       // Date filtering logic
       if (date) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = ?');
+        conditions.push('DATE(cr.ivr_start_time) = ?');
         params.push(date);
       } else if (filter === 'today') {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = CURDATE()');
+        conditions.push('DATE(cr.updated_at) = CURDATE()');
       } else if (filter === 'week') {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+        conditions.push('DATE(cr.updated_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
       } else if (dateFrom && dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) BETWEEN ? AND ?');
+        conditions.push('DATE(cr.updated_at) BETWEEN ? AND ?');
         params.push(dateFrom, dateTo);
       } else if (dateFrom) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= ?');
+        conditions.push('DATE(cr.updated_at) >= ?');
         params.push(dateFrom);
       } else if (dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) <= ?');
+        conditions.push('DATE(cr.updated_at) <= ?');
         params.push(dateTo);
       }
 
