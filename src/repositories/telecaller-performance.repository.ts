@@ -29,25 +29,25 @@ export class TelecallerPerformanceRepository {
 
     // Date filtering based on updated_at for status > 1 records
     if (filters.filter === 'today') {
-      conditions.push('DATE(FROM_UNIXTIME(updated_at)) = CURDATE()');
+      conditions.push('DATE(call_date) = CURDATE()');
       conditions.push('status > 1');
     } else if (filters.filter === 'week') {
-      conditions.push('DATE(FROM_UNIXTIME(updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+      conditions.push('DATE(call_date) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
       conditions.push('status > 1');
     } else if (filters.date) {
-      conditions.push('DATE(FROM_UNIXTIME(updated_at)) = ?');
+      conditions.push('DATE(call_date) = ?');
       conditions.push('status > 1');
       params.push(filters.date);
     } else if (filters.start_date && filters.end_date) {
-      conditions.push('DATE(FROM_UNIXTIME(updated_at)) BETWEEN ? AND ?');
+      conditions.push('DATE(call_date) BETWEEN ? AND ?');
       conditions.push('status > 1');
       params.push(filters.start_date, filters.end_date);
     } else if (filters.start_date) {
-      conditions.push('DATE(FROM_UNIXTIME(updated_at)) >= ?');
+      conditions.push('DATE(call_date) >= ?');
       conditions.push('status > 1');
       params.push(filters.start_date);
     } else if (filters.end_date) {
-      conditions.push('DATE(FROM_UNIXTIME(updated_at)) <= ?');
+      conditions.push('DATE(call_date) <= ?');
       conditions.push('status > 1');
       params.push(filters.end_date);
     }
