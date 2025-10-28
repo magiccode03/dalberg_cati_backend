@@ -37,13 +37,13 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
 
     // Date filtering using updated_at with FROM_UNIXTIME
     if (filters.date_from && filters.date_to) {
-      conditions.push('DATE(call_date) BETWEEN ? AND ?');
+      conditions.push('DATE(call_date_time) BETWEEN ? AND ?');
       params.push(filters.date_from, filters.date_to);
     } else if (filters.date_from) {
-      conditions.push('DATE(call_date) >= ?');
+      conditions.push('DATE(call_date_time) >= ?');
       params.push(filters.date_from);
     } else if (filters.date_to) {
-      conditions.push('DATE(call_date) <= ?');
+      conditions.push('DATE(call_date_time) <= ?');
       params.push(filters.date_to);
     }
 
