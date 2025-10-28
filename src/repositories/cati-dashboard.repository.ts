@@ -36,16 +36,16 @@ export class CatiDashboardRepository {
 
       // Date filtering - only apply if date filters are provided
       if (date) {
-        conditions.push('DATE(csci.call_date) = ?');
+        conditions.push('DATE(csci.call_date_time) = ?');
         params.push(date);
       } else if (startDate && endDate) {
-        conditions.push('DATE(csci.call_date) BETWEEN ? AND ?');
+        conditions.push('DATE(csci.call_date_time) BETWEEN ? AND ?');
         params.push(startDate, endDate);
       } else if (startDate) {
-        conditions.push('DATE(csci.call_date) >= ?');
+        conditions.push('DATE(csci.call_date_time) >= ?');
         params.push(startDate);
       } else if (endDate) {
-        conditions.push('DATE(csci.call_date) <= ?');
+        conditions.push('DATE(csci.call_date_time) <= ?');
         params.push(endDate);
       }
       // No default date filter - show all data if no date filter provided
@@ -56,7 +56,7 @@ export class CatiDashboardRepository {
       const mainQuery = `
         SELECT 
           COUNT(DISTINCT csci.teleform_user_id) as total_callers,
-          DATEDIFF(CURDATE(), MIN(DATE(csci.call_date))) + 1 as days_till_now,
+          DATEDIFF(CURDATE(), MIN(DATE(csci.call_date_time))) + 1 as days_till_now,
           SUM(CASE WHEN csci.status > 0 THEN 1 ELSE 0 END) as number_of_dials,
           SUM(CASE WHEN csci.call_ring_status = 2 THEN 1 ELSE 0 END) as caller_did_not_pick,
           SUM(CASE WHEN csci.call_not_ring = 3 THEN 1 ELSE 0 END) as number_does_not_exist,
