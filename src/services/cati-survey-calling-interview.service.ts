@@ -533,6 +533,8 @@ export class CatiSurveyCallingInterviewService {
       ivr_duration: number | null;
       talk_duration: number | null;
       audio: string | null;
+      status: number;
+      form_duration: number | null;
     }>;
     pagination: {
       page: number;
@@ -575,7 +577,9 @@ export class CatiSurveyCallingInterviewService {
           call_received: record.call_received,
           ivr_duration: record.ivr_duration,
           talk_duration: record.talk_duration,
-          audio
+          audio,
+          status: record.status,
+          form_duration: record.form_duration
         };
       });
 

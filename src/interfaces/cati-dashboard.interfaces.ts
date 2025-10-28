@@ -62,5 +62,8 @@ export interface ICatiDashboardMetrics {
 
   /** Number not reachable (call_not_ring = 2) */
   number_not_reachable: number;
+
+  /** Form duration in seconds */
+  total_form_duration: string;
 }
 
