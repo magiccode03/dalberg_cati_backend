@@ -353,8 +353,24 @@ export class InterviewLogController {
 
       // Get agency_id from query parameter or user's agency
       const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
-      const userAgencyId = req.user?.agency || null;
+      let userAgencyId = req.user?.agency || null;
+      
+      // If agency is not available in JWT, fetch it from database
+      if (!userAgencyId && req.user?.id) {
+        try {
+          const { executeQueryOne } = await import('@/database/mysql');
+          const userData = await executeQueryOne(
+            'SELECT agency FROM user WHERE id = ? AND is_active = 1',
+            [req.user.id]
+          );
+          userAgencyId = userData?.agency || null;
+        } catch (error) {
+          logger.error('Error fetching user agency from database', { error, userId: req.user?.id });
+        }
+      }
+      
       const selectedAgencyId = queryAgencyId || userAgencyId;
+
 
       // Check if user is PPM (role_id=3 and role name='ppm')
       const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';

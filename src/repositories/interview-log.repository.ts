@@ -260,9 +260,10 @@ export class InterviewLogRepository {
 
     // Execute count query
     const countParams = [...queryParams];
-    if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
-      countParams.push(agencyId);
-    }
+    // if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+    //   countParams.push(agencyId);
+    // }
+    
     const countResult = await executeAnalyticsQuery(countQuery, countParams) as any[];
     const totalCount = countResult[0]?.total || 0;
 
@@ -671,8 +672,7 @@ export class InterviewLogRepository {
           const firstDayOfMonth = new Date().toISOString().slice(0, 7) + '-01';
           conditions += ` AND interview_date >= '${firstDayOfMonth}' AND interview_date < '${this.getDateString(0)}'`;
           break;
-        default: // fallback to today
-          conditions += ` AND interview_date = '${this.getDateString(0)}'`;
+        default: // no additional filtering for unknown values
           break;
       }
     }
