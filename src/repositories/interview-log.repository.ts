@@ -105,10 +105,10 @@ export class InterviewLogRepository {
     }
 
     // Note: agency_id filter is handled by agencyFilter, so we skip it here to avoid duplication
-    // if (filters.agency_id !== undefined) {
-    //   whereConditions.push('i.agency_id = ?');
-    //   queryParams.push(filters.agency_id);
-    // }
+    if (filters.agency_id !== undefined) {
+      whereConditions.push('i.agency_id = ?');
+      queryParams.push(filters.agency_id);
+    }
 
     if (filters.ac_code !== undefined) {
       whereConditions.push('i.ac_code = ?');
