@@ -89,6 +89,7 @@ export interface IQcAgencyProgressDetailInterviewResult {
   gps: string;
   qc_scenario: number;
   manual_qc: number;
+  call_recordings: any;
 }
 
 // QC User Interface

@@ -482,11 +482,13 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
         END as gps,
         i.qc_status as qc_scenario,
         i.qc as manual_qc,
-        COALESCE(i.qc_audio_status, 0) as qc_audio_status
+        COALESCE(i.qc_audio_status, 0) as qc_audio_status,
+        cr.recordings as call_recordings
       FROM cati_survey_calling_interview i
       LEFT JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
       LEFT JOIN survey_master_poling_station mps ON i.part_no = mps.poling_station_no
       LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
+      LEFT JOIN call_reports cr ON i.callid = cr.call_id
       WHERE i.qc_status IN (1,2,3)
       AND i.qc_teleform_user_id IN (${qcUserIdsStr})
     `;
@@ -509,6 +511,7 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       LEFT JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
       LEFT JOIN survey_master_poling_station mps ON i.part_no = mps.poling_station_no
       LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
+      LEFT JOIN call_reports cr ON i.callid = cr.call_id
       WHERE i.qc_status IN (1,2,3)
       AND i.qc_teleform_user_id IN (${qcUserIdsStr})
     `;
@@ -649,7 +652,8 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       gps_lng: row.gps_lng,
       gps: row.gps,
       qc_scenario: row.qc_scenario,
-      manual_qc: row.manual_qc
+      manual_qc: row.manual_qc,
+      call_recordings: row.call_recordings
     };
   }
 
