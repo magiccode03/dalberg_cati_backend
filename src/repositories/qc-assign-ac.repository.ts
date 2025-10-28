@@ -152,7 +152,7 @@ export class QcAssignAcRepository {
       const updateQuery = `
         UPDATE interview
         SET qc_id = NULL, 
-            audio_qc_assigned_date = NULL
+            audio_qc_assigned_date = NULL,
             audio_qc_status = NULL
         WHERE audio_qc_status = 3
         AND qc_id = ?

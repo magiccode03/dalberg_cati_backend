@@ -69,6 +69,15 @@ export class CatiQcAssignAcRepository implements ICatiQcAssignAcRepository {
           AND i.callid IS NOT NULL
           AND i.callid != ''
           AND cr.talk_duration > 180
+          AND i.q5 IS NOT NULL
+          AND i.q6 IS NOT NULL
+          AND i.q8 IS NOT NULL
+          AND i.resp_gender IS NOT NULL
+          AND i.resp_age IS NOT NULL
+          AND (
+                (i.q5 IS NOT NULL AND i.resp_age >= 22)
+                OR (i.q6 IS NOT NULL AND i.resp_age >= 19)
+              )
         ORDER BY RAND()
         LIMIT ?
       `;
