@@ -36,16 +36,16 @@ export class CatiDashboardRepository {
 
       // Date filtering - only apply if date filters are provided
       if (date) {
-        conditions.push('DATE(FROM_UNIXTIME(updated_at)) = ?');
+        conditions.push('DATE(call_date) = ?');
         params.push(date);
       } else if (startDate && endDate) {
-        conditions.push('DATE(FROM_UNIXTIME(updated_at)) BETWEEN ? AND ?');
+        conditions.push('DATE(call_date) BETWEEN ? AND ?');
         params.push(startDate, endDate);
       } else if (startDate) {
-        conditions.push('DATE(FROM_UNIXTIME(updated_at)) >= ?');
+        conditions.push('DATE(call_date) >= ?');
         params.push(startDate);
       } else if (endDate) {
-        conditions.push('DATE(FROM_UNIXTIME(updated_at)) <= ?');
+        conditions.push('DATE(call_date) <= ?');
         params.push(endDate);
       }
       // No default date filter - show all data if no date filter provided
@@ -56,7 +56,7 @@ export class CatiDashboardRepository {
       const mainQuery = `
         SELECT 
           COUNT(DISTINCT teleform_user_id) as total_callers,
-          DATEDIFF(CURDATE(), MIN(DATE(FROM_UNIXTIME(updated_at)))) + 1 as days_till_now,
+          DATEDIFF(CURDATE(), MIN(DATE(call_date))) + 1 as days_till_now,
           SUM(CASE WHEN status > 0 THEN 1 ELSE 0 END) as number_of_dials,
           SUM(CASE WHEN call_ring_status = 2 THEN 1 ELSE 0 END) as caller_did_not_pick,
           SUM(CASE WHEN call_not_ring = 3 THEN 1 ELSE 0 END) as number_does_not_exist,
@@ -67,6 +67,7 @@ export class CatiDashboardRepository {
           SUM(CASE WHEN call_not_ring = 1 THEN 1 ELSE 0 END) as switched_off,
           SUM(CASE WHEN call_ring_status = 1 THEN 1 ELSE 0 END) as picked_up,
           SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) as completed_interview,
+          SEC_TO_TIME(COALESCE(SUM(form_duration_seconds), 0)) as form_duration,
           SUM(CASE WHEN status=4 AND q_call_status=1 THEN 1 ELSE 0 END) as incomplete_interview,
           SUM(CASE WHEN status = 2 AND q_call_status = 1 AND consent = 1 AND resp_registered_voter = 1 THEN 1 ELSE 0 END) as successful_interview,
           SUM(CASE WHEN call_ring_status = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as ringing_no_response,
@@ -82,16 +83,16 @@ export class CatiDashboardRepository {
       const callReportsParams: any[] = [];
 
       if (date) {
-        callReportsDateCondition = 'DATE(created_at) = ?';
+        callReportsDateCondition = 'DATE(ivr_start_time) = ?';
         callReportsParams.push(date);
       } else if (startDate && endDate) {
-        callReportsDateCondition = 'DATE(created_at) BETWEEN ? AND ?';
+        callReportsDateCondition = 'DATE(ivr_start_time) BETWEEN ? AND ?';
         callReportsParams.push(startDate, endDate);
       } else if (startDate) {
-        callReportsDateCondition = 'DATE(created_at) >= ?';
+        callReportsDateCondition = 'DATE(ivr_start_time) >= ?';
         callReportsParams.push(startDate);
       } else if (endDate) {
-        callReportsDateCondition = 'DATE(created_at) <= ?';
+        callReportsDateCondition = 'DATE(ivr_start_time) <= ?';
         callReportsParams.push(endDate);
       }
 
@@ -151,7 +152,8 @@ export class CatiDashboardRepository {
         successful_interview: parseInt(mainResult?.successful_interview) || 0,
         ringing_no_response: parseInt(mainResult?.ringing_no_response) || 0,
         rejected: rejectedResult?.rejected || 0,
-        number_not_reachable: parseInt(mainResult?.number_not_reachable) || 0
+        number_not_reachable: parseInt(mainResult?.number_not_reachable) || 0,
+        total_form_duration: mainResult?.form_duration || '00:00:00',
       };
 
       logger.debug('Today\'s dashboard metrics calculated successfully', {

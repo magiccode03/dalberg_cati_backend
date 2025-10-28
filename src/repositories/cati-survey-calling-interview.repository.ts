@@ -936,7 +936,7 @@ export class CatiSurveyCallingInterviewRepository {
     'qc_audio_status', 'qc_q2', 'qc_q3', 'qc_q4', 'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8',
     're_qc_teleform_user_id', 're_qc', 're_qc_assign_date', 're_qc_q_intro', 're_qc_q12',
     're_qc_q11', 're_qc_q16', 're_qc_q14', 're_qc_q28', 're_qc_remark', 're_qc_complete_date', 're_qc_status',
-    'weight', 'non_weight', 'created_at', 'created_by', 'updated_at', 'updated_by',
+    'weight', 'non_weight', 'created_at', 'created_by', 'call_date', 'updated_by',
     'form_duration_seconds', 'language_used', 'user_timezone', 'user_localdatetime',
     'final_submit', 'number_status', 'call_not_ring', 'call_ring_status', 'call_reschedule_datetime',
     'q5_ind', 'q6_oth', 'q6_ind', 'q7_oth', 'q7_ind', 'q8_ind', 'q9_ind', 'q10_other', 'q19_oth', 'response'
@@ -987,8 +987,8 @@ export class CatiSurveyCallingInterviewRepository {
         return this.findById(id);
       }
 
-      // Add updated_at and updated_by
-      updateFields.push('updated_at = UNIX_TIMESTAMP()');
+      // Add call_date and updated_by
+      updateFields.push('call_date = UNIX_TIMESTAMP()');
       
       // Add ID to values for WHERE clause
       values.push(id);
@@ -1065,7 +1065,7 @@ export class CatiSurveyCallingInterviewRepository {
         'qc_q_intro', 'qc_q12', 'qc_q11', 'qc_q16', 'qc_q14', 'qc_q28', 'qc_remark', 'qc_complete_date', 'qc_status',
         're_qc_teleform_user_id', 're_qc', 're_qc_assign_date', 're_qc_q_intro', 're_qc_q12', 're_qc_q11',
         're_qc_q16', 're_qc_q14', 're_qc_q28', 're_qc_remark', 're_qc_complete_date', 're_qc_status',
-        'weight', 'non_weight', 'created_at', 'created_by', 'updated_at', 'updated_by',
+        'weight', 'non_weight', 'created_at', 'created_by', 'call_date', 'updated_by',
         'q10_other', 'response', 'q18', 'qc_rejection_level', 'status_new', 'final_submit_new'
       ]);
 
@@ -1099,8 +1099,8 @@ export class CatiSurveyCallingInterviewRepository {
         return this.findById(id);
       }
 
-      // Add updated_at timestamp
-      updateFields.push('updated_at = UNIX_TIMESTAMP()');
+      // Add call_date timestamp
+      updateFields.push('call_date = UNIX_TIMESTAMP()');
       
       // Add ID to values for WHERE clause
       values.push(id);
@@ -1230,7 +1230,7 @@ export class CatiSurveyCallingInterviewRepository {
           i.ac_code,
           ac.ac_name,
           JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS file,
-          FROM_UNIXTIME(i.updated_at) AS interview_date
+          i.call_date) AS interview_date
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
         INNER JOIN ${this.TABLE_NAME} i ON (
           cr.call_id = i.callid
@@ -1329,6 +1329,8 @@ export class CatiSurveyCallingInterviewRepository {
     ivr_duration: number | null;
     talk_duration: number | null;
     audio_file: string | null;
+    status: number;
+    form_duration: number | null;
   }>> {
     try {
       const conditions: string[] = [];
@@ -1350,26 +1352,29 @@ export class CatiSurveyCallingInterviewRepository {
       }
 
 
-      // Date filtering logic
+      // Date filtering logic - use call_date from cati_survey_calling_interview
+      // call_date is a DATETIME column in the format "2025-10-06 10:38:48"
+      
       if (date) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = ?');
+        conditions.push('DATE(i.call_date) = ?');
         params.push(date);
       } else if (filter === 'today') {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = CURDATE()');
+        conditions.push('DATE(i.call_date) = CURDATE()');
       } else if (filter === 'week') {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+        conditions.push('DATE(i.call_date) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
       } else if (dateFrom && dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) BETWEEN ? AND ?');
+        // Use >= for start_date and <= for end_date to include all records on both dates
+        conditions.push('DATE(i.call_date) >= ? AND DATE(i.call_date) <= ?');
         params.push(dateFrom, dateTo);
       } else if (dateFrom) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= ?');
+        conditions.push('DATE(i.call_date) >= ?');
         params.push(dateFrom);
       } else if (dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) <= ?');
+        conditions.push('DATE(i.call_date) <= ?');
         params.push(dateTo);
       }
 
-      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+      const additionalConditions = conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
       const query = `
         SELECT 
@@ -1378,20 +1383,21 @@ export class CatiSurveyCallingInterviewRepository {
           COALESCE(tu.name, CONCAT('User_', i.teleform_user_id)) AS caller_name,
           i.phone,
           i.ac_code,
-          cr.ivr_start_time AS call_time,
+          i.call_date,
           i.call_received,
           cr.ivr_duration,
           cr.talk_duration,
+          i.status,
+          i.form_duration_seconds AS form_duration,
           JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
         FROM ${this.TABLE_NAME} i
         LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
           cr.call_id = i.callid
         )
-        WHERE cr.talk_duration > 180
-        AND i.status = 2 AND i.consent = 1 AND i.resp_age >= 18 AND i.resp_registered_voter = 1
-        ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
-        ORDER BY cr.updated_at DESC
+        WHERE i.status > 0
+        ${additionalConditions}
+        ORDER BY i.call_date DESC
         LIMIT ? OFFSET ?
       `;
 
@@ -1402,11 +1408,13 @@ export class CatiSurveyCallingInterviewRepository {
         caller_name: r.caller_name || null,
         phone: r.phone,
         ac_code: r.ac_code,
-        call_time: r.call_time,
+        call_time: r.call_date,
         call_received: r.call_received,
         ivr_duration: r.ivr_duration,
         talk_duration: r.talk_duration,
-        audio_file: r.audio_file
+        audio_file: r.audio_file,
+        status: r.status,
+        form_duration: r.form_duration
       }));
     } catch (error) {
       logger.error('Error fetching call details', { error, teleformUserId, acCode, callReceived });
@@ -1447,26 +1455,29 @@ export class CatiSurveyCallingInterviewRepository {
       }
 
 
-      // Date filtering logic
+      // Date filtering logic - use call_date from cati_survey_calling_interview
+      // call_date is a DATETIME column in the format "2025-10-06 10:38:48"
+      
       if (date) {
-        conditions.push('DATE(cr.ivr_start_time) = ?');
+        conditions.push('DATE(i.call_date) = ?');
         params.push(date);
       } else if (filter === 'today') {
-        conditions.push('DATE(cr.updated_at) = CURDATE()');
+        conditions.push('DATE(i.call_date) = CURDATE()');
       } else if (filter === 'week') {
-        conditions.push('DATE(cr.updated_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+        conditions.push('DATE(i.call_date) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
       } else if (dateFrom && dateTo) {
-        conditions.push('DATE(cr.updated_at) BETWEEN ? AND ?');
+        // Use >= for start_date and <= for end_date to include all records on both dates
+        conditions.push('DATE(i.call_date) >= ? AND DATE(i.call_date) <= ?');
         params.push(dateFrom, dateTo);
       } else if (dateFrom) {
-        conditions.push('DATE(cr.updated_at) >= ?');
+        conditions.push('DATE(i.call_date) >= ?');
         params.push(dateFrom);
       } else if (dateTo) {
-        conditions.push('DATE(cr.updated_at) <= ?');
+        conditions.push('DATE(i.call_date) <= ?');
         params.push(dateTo);
       }
 
-      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+      const additionalConditions = conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
       const query = `
         SELECT COUNT(*) as total
@@ -1475,9 +1486,8 @@ export class CatiSurveyCallingInterviewRepository {
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
           cr.call_id = i.callid
         )
-        WHERE cr.talk_duration > 180
-        AND i.status = 2 AND i.consent = 1 AND i.resp_age >= 18 AND i.resp_registered_voter = 1
-        ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
+        WHERE i.status > 0
+        ${additionalConditions}
       `;
 
       const result = await executeCatiQuery<{ total: number }>(query, params);

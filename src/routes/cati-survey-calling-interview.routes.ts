@@ -686,6 +686,20 @@ router.get('/ac-audio',
  *         description: Filter to date (YYYY-MM-DD). Used for custom date range.
  *         example: "2025-10-08"
  *       - in: query
+ *         name: start_date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Alternative parameter for start date (YYYY-MM-DD). Same as date_from.
+ *         example: "2025-10-01"
+ *       - in: query
+ *         name: end_date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Alternative parameter for end date (YYYY-MM-DD). Same as date_to.
+ *         example: "2025-10-08"
+ *       - in: query
  *         name: page
  *         schema:
  *           type: integer
