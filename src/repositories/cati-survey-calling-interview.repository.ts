@@ -972,7 +972,15 @@ export class CatiSurveyCallingInterviewRepository {
         }
         
         updateFields.push(`${key} = ?`);
-        values.push(value);
+        
+        // Convert ISO date string to MySQL DATETIME format for call_date
+        if (key === 'call_date' && typeof value === 'string') {
+          const date = new Date(value);
+          const mysqlDateTime = date.toISOString().slice(0, 19).replace('T', ' ');
+          values.push(mysqlDateTime);
+        } else {
+          values.push(value);
+        }
       });
 
       if (skippedFields.length > 0) {
