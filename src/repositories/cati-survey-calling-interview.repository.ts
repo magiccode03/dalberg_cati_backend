@@ -1368,21 +1368,21 @@ export class CatiSurveyCallingInterviewRepository {
       // call_date is a DATETIME column in the format "2025-10-06 10:38:48"
       
       if (date) {
-        conditions.push('DATE(i.call_date) = ?');
+        conditions.push('DATE(i.call_date_time) = ?');
         params.push(date);
       } else if (filter === 'today') {
-        conditions.push('DATE(i.call_date) = CURDATE()');
+        conditions.push('DATE(i.call_date_time) = CURDATE()');
       } else if (filter === 'week') {
-        conditions.push('DATE(i.call_date) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+        conditions.push('DATE(i.call_date_time) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
       } else if (dateFrom && dateTo) {
         // Use >= for start_date and <= for end_date to include all records on both dates
-        conditions.push('DATE(i.call_date) >= ? AND DATE(i.call_date) <= ?');
+        conditions.push('DATE(i.call_date_time) >= ? AND DATE(i.call_date_time) <= ?');
         params.push(dateFrom, dateTo);
       } else if (dateFrom) {
-        conditions.push('DATE(i.call_date) >= ?');
+        conditions.push('DATE(i.call_date_time) >= ?');
         params.push(dateFrom);
       } else if (dateTo) {
-        conditions.push('DATE(i.call_date) <= ?');
+        conditions.push('DATE(i.call_date_time) <= ?');
         params.push(dateTo);
       }
 
@@ -1409,7 +1409,7 @@ export class CatiSurveyCallingInterviewRepository {
         )
         WHERE i.status > 0
         ${additionalConditions}
-        ORDER BY i.call_date DESC
+        ORDER BY i.call_date_time DESC
         LIMIT ? OFFSET ?
       `;
 
@@ -1471,21 +1471,21 @@ export class CatiSurveyCallingInterviewRepository {
       // call_date is a DATETIME column in the format "2025-10-06 10:38:48"
       
       if (date) {
-        conditions.push('DATE(i.call_date) = ?');
+        conditions.push('DATE(i.call_date_time) = ?');
         params.push(date);
       } else if (filter === 'today') {
-        conditions.push('DATE(i.call_date) = CURDATE()');
+        conditions.push('DATE(i.call_date_time) = CURDATE()');
       } else if (filter === 'week') {
-        conditions.push('DATE(i.call_date) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+        conditions.push('DATE(i.call_date_time) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
       } else if (dateFrom && dateTo) {
         // Use >= for start_date and <= for end_date to include all records on both dates
-        conditions.push('DATE(i.call_date) >= ? AND DATE(i.call_date) <= ?');
+        conditions.push('DATE(i.call_date_time) >= ? AND DATE(i.call_date_time) <= ?');
         params.push(dateFrom, dateTo);
       } else if (dateFrom) {
-        conditions.push('DATE(i.call_date) >= ?');
+        conditions.push('DATE(i.call_date_time) >= ?');
         params.push(dateFrom);
       } else if (dateTo) {
-        conditions.push('DATE(i.call_date) <= ?');
+        conditions.push('DATE(i.call_date_time) <= ?');
         params.push(dateTo);
       }
 
