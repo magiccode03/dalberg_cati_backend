@@ -90,6 +90,7 @@ export interface IQcAgencyProgressDetailInterviewResult {
   qc_scenario: number;
   manual_qc: number;
   call_recordings: any;
+  audio_file: string;
 }
 
 // QC User Interface

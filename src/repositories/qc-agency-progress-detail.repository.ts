@@ -16,6 +16,7 @@ import {
 import { executeCatiQuery } from '@/database/cati';
 import { BaseRepository } from './base.repository';
 import { QcAgencyProgressDetailSearchDto } from '@/dto/qc-agency-progress-detail.dto';
+import { externalApiConfig } from '@/config/environment';
 
 export class QcAgencyProgressDetailRepository extends BaseRepository implements IQcAgencyProgressDetailRepository {
   
@@ -483,7 +484,8 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
         i.qc_status as qc_scenario,
         i.qc as manual_qc,
         COALESCE(i.qc_audio_status, 0) as qc_audio_status,
-        cr.recordings as call_recordings
+        cr.recordings as call_recordings,
+        JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
       FROM cati_survey_calling_interview i
       LEFT JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
       LEFT JOIN survey_master_poling_station mps ON i.part_no = mps.poling_station_no
@@ -653,8 +655,30 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       gps: row.gps,
       qc_scenario: row.qc_scenario,
       manual_qc: row.manual_qc,
-      call_recordings: row.call_recordings
+      call_recordings: row.call_recordings,
+      audio_file: this.generateAudioUrl(row.audio_file)
     };
+  }
+
+  /**
+   * Generate audio URL with authentication parameters
+   * Same logic as used in CATI survey calling interview service
+   */
+  private generateAudioUrl(audioFile: string | null): string | null {
+    if (!audioFile) {
+      return null;
+    }
+
+    const { baseUrl, userId, token } = externalApiConfig.sarvCtc;
+    const trimmedBase = (baseUrl || '').replace(/\/$/, '');
+    const normalizedBase = trimmedBase.includes('/Audio/v1')
+      ? trimmedBase
+      : trimmedBase.includes('/v2')
+        ? trimmedBase.replace(/\/v2$/, '/Audio/v1')
+        : `${trimmedBase}/Audio/v1`;
+
+    const audioData = JSON.stringify({ userId, token, file: audioFile });
+    return `${normalizedBase}/recording?data=${audioData}`;
   }
 
   private mapGender(gender: number): string {
