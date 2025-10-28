@@ -48,11 +48,14 @@ export interface ICatiDashboardMetrics {
   /** Completed interview (status = 2) */
   completed_interview: number;
 
+  /** Terminated interview (status = 6 OR status = 7) */
+  terminated_interview: number;
+
   /** Incomplete interview (call_received = 1 AND final_submit = 0) */
   incomplete_interview: number;
 
-  /** Successful interview (status = 2 AND q_call_status = 1 AND consent = 1 AND resp_registered_voter = 1) */
-  successful_interview: number;
+  /** Ineligible interview (status = 5) */
+  ineligible_interview: number;
 
   /** Ringing no response (call_ring_status = 1 AND q_call_status = 0) */
   ringing_no_response: number;
