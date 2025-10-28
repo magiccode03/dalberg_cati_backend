@@ -987,9 +987,6 @@ export class CatiSurveyCallingInterviewRepository {
         return this.findById(id);
       }
 
-      // Add call_date and updated_by
-      updateFields.push('call_date = UNIX_TIMESTAMP()');
-      
       // Add ID to values for WHERE clause
       values.push(id);
 
