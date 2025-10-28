@@ -38,6 +38,7 @@ export class CatiSurveyCallingInterviewRepository {
       call_attempt: row.call_attempt,
       call_received: row.call_received,
       call_date: row.call_date,
+      call_date_time: row.call_date_time,
       callid: row.callid,
       q_call_drop: row.q_call_drop,
       starttime: row.starttime,
@@ -973,8 +974,14 @@ export class CatiSurveyCallingInterviewRepository {
         
         updateFields.push(`${key} = ?`);
         
-        // Convert ISO date string to MySQL DATETIME format for call_date
+        // Convert ISO date string to MySQL format
         if (key === 'call_date' && typeof value === 'string') {
+          // call_date is now DATE type, so extract only date part
+          const date = new Date(value);
+          const mysqlDate = date.toISOString().slice(0, 10); // YYYY-MM-DD format
+          values.push(mysqlDate);
+        } else if (key === 'call_date_time' && typeof value === 'string') {
+          // call_date_time is DATETIME type, so convert to MySQL DATETIME format
           const date = new Date(value);
           const mysqlDateTime = date.toISOString().slice(0, 19).replace('T', ' ');
           values.push(mysqlDateTime);
@@ -1388,7 +1395,7 @@ export class CatiSurveyCallingInterviewRepository {
           COALESCE(tu.name, CONCAT('User_', i.teleform_user_id)) AS caller_name,
           i.phone,
           i.ac_code,
-          i.call_date,
+          i.call_date_time,
           i.call_received,
           cr.ivr_duration,
           cr.talk_duration,
@@ -1413,7 +1420,7 @@ export class CatiSurveyCallingInterviewRepository {
         caller_name: r.caller_name || null,
         phone: r.phone,
         ac_code: r.ac_code,
-        call_time: r.call_date,
+        call_time: r.call_date_time,
         call_received: r.call_received,
         ivr_duration: r.ivr_duration,
         talk_duration: r.talk_duration,

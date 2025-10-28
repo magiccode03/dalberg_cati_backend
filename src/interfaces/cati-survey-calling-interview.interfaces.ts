@@ -57,6 +57,9 @@ export interface ICatiSurveyCallingInterview {
   /** Call date */
   call_date: Date | null;
 
+  /** Call date and time (DATETIME) */
+  call_date_time: Date | null;
+
   /** Call ID */
   callid: string | null;
 
