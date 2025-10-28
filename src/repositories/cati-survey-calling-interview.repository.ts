@@ -1100,7 +1100,7 @@ export class CatiSurveyCallingInterviewRepository {
       }
 
       // Add call_date timestamp
-      updateFields.push('call_date = UNIX_TIMESTAMP()');
+      // updateFields.push('call_date = NOW()');
       
       // Add ID to values for WHERE clause
       values.push(id);
