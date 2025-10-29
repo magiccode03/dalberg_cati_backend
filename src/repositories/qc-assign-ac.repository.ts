@@ -56,6 +56,7 @@ export class QcAssignAcRepository {
         FROM interview
         WHERE status = 40
         AND ac_code = ?
+        AND audio=1
         AND (qc_id IS NULL OR qc_id = 0)
         ORDER BY RAND()
         LIMIT ?
