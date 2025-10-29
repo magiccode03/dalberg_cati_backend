@@ -41,6 +41,7 @@ export interface ITelecallerSummaryItem {
   terminated: number;                         // COUNT((consent=2 OR resp_age<18 OR resp_registered_voter=2) AND status=2)
   incompleted: number;                        // COUNT(status > 2)
   ineligible: number;                         // COUNT(status = 5)
+  call_date: string;                          // Latest call date (YYYY-MM-DD)
   less_than_180_sec: number;                  // COUNT(call_reports.talk_duration < 180)
   greater_than_180_sec: number;               // COUNT(call_reports.talk_duration >= 180)
 }

@@ -38,6 +38,7 @@ export class CatiSurveyCallingInterviewRepository {
       call_attempt: row.call_attempt,
       call_received: row.call_received,
       call_date: row.call_date,
+      call_date_time: row.call_date_time,
       callid: row.callid,
       q_call_drop: row.q_call_drop,
       starttime: row.starttime,
@@ -905,7 +906,7 @@ export class CatiSurveyCallingInterviewRepository {
   private readonly VALID_COLUMNS = new Set([
     'supervisor_id', 'teleform_user_id', 'generate_date',
     'track', 'calling_group', 'priority', 'status', 'ac_code', 'part_no', 'phone',
-    'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'callid',
+    'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'call_date_time', 'callid',
     'starttime', 'endtime', 'survey_complete_date', 'q_call_status', 'q_consent',
     'q_age', 'q_locality', 'q_register_voter', 'q_gender',
     'q1_1', 'q1_2', 'q1_3', 'q1_4', 'q1_5', 'q1_44', 'q1_other',
@@ -973,8 +974,14 @@ export class CatiSurveyCallingInterviewRepository {
         
         updateFields.push(`${key} = ?`);
         
-        // Convert ISO date string to MySQL DATETIME format for call_date
+        // Convert ISO date string to MySQL format
         if (key === 'call_date' && typeof value === 'string') {
+          // call_date is now DATE type, so extract only date part
+          const date = new Date(value);
+          const mysqlDate = date.toISOString().slice(0, 10); // YYYY-MM-DD format
+          values.push(mysqlDate);
+        } else if (key === 'call_date_time' && typeof value === 'string') {
+          // call_date_time is DATETIME type, so convert to MySQL DATETIME format
           const date = new Date(value);
           const mysqlDateTime = date.toISOString().slice(0, 19).replace('T', ' ');
           values.push(mysqlDateTime);
@@ -1361,21 +1368,21 @@ export class CatiSurveyCallingInterviewRepository {
       // call_date is a DATETIME column in the format "2025-10-06 10:38:48"
       
       if (date) {
-        conditions.push('DATE(i.call_date) = ?');
+        conditions.push('DATE(i.call_date_time) = ?');
         params.push(date);
       } else if (filter === 'today') {
-        conditions.push('DATE(i.call_date) = CURDATE()');
+        conditions.push('DATE(i.call_date_time) = CURDATE()');
       } else if (filter === 'week') {
-        conditions.push('DATE(i.call_date) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+        conditions.push('DATE(i.call_date_time) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
       } else if (dateFrom && dateTo) {
         // Use >= for start_date and <= for end_date to include all records on both dates
-        conditions.push('DATE(i.call_date) >= ? AND DATE(i.call_date) <= ?');
+        conditions.push('DATE(i.call_date_time) >= ? AND DATE(i.call_date_time) <= ?');
         params.push(dateFrom, dateTo);
       } else if (dateFrom) {
-        conditions.push('DATE(i.call_date) >= ?');
+        conditions.push('DATE(i.call_date_time) >= ?');
         params.push(dateFrom);
       } else if (dateTo) {
-        conditions.push('DATE(i.call_date) <= ?');
+        conditions.push('DATE(i.call_date_time) <= ?');
         params.push(dateTo);
       }
 
@@ -1388,7 +1395,7 @@ export class CatiSurveyCallingInterviewRepository {
           COALESCE(tu.name, CONCAT('User_', i.teleform_user_id)) AS caller_name,
           i.phone,
           i.ac_code,
-          i.call_date,
+          i.call_date_time,
           i.call_received,
           cr.ivr_duration,
           cr.talk_duration,
@@ -1402,7 +1409,7 @@ export class CatiSurveyCallingInterviewRepository {
         )
         WHERE i.status > 0
         ${additionalConditions}
-        ORDER BY i.call_date DESC
+        ORDER BY i.call_date_time DESC
         LIMIT ? OFFSET ?
       `;
 
@@ -1413,7 +1420,7 @@ export class CatiSurveyCallingInterviewRepository {
         caller_name: r.caller_name || null,
         phone: r.phone,
         ac_code: r.ac_code,
-        call_time: r.call_date,
+        call_time: r.call_date_time,
         call_received: r.call_received,
         ivr_duration: r.ivr_duration,
         talk_duration: r.talk_duration,
@@ -1464,21 +1471,21 @@ export class CatiSurveyCallingInterviewRepository {
       // call_date is a DATETIME column in the format "2025-10-06 10:38:48"
       
       if (date) {
-        conditions.push('DATE(i.call_date) = ?');
+        conditions.push('DATE(i.call_date_time) = ?');
         params.push(date);
       } else if (filter === 'today') {
-        conditions.push('DATE(i.call_date) = CURDATE()');
+        conditions.push('DATE(i.call_date_time) = CURDATE()');
       } else if (filter === 'week') {
-        conditions.push('DATE(i.call_date) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+        conditions.push('DATE(i.call_date_time) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
       } else if (dateFrom && dateTo) {
         // Use >= for start_date and <= for end_date to include all records on both dates
-        conditions.push('DATE(i.call_date) >= ? AND DATE(i.call_date) <= ?');
+        conditions.push('DATE(i.call_date_time) >= ? AND DATE(i.call_date_time) <= ?');
         params.push(dateFrom, dateTo);
       } else if (dateFrom) {
-        conditions.push('DATE(i.call_date) >= ?');
+        conditions.push('DATE(i.call_date_time) >= ?');
         params.push(dateFrom);
       } else if (dateTo) {
-        conditions.push('DATE(i.call_date) <= ?');
+        conditions.push('DATE(i.call_date_time) <= ?');
         params.push(dateTo);
       }
 

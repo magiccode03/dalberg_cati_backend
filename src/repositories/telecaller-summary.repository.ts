@@ -37,13 +37,13 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
 
     // Date filtering using updated_at with FROM_UNIXTIME
     if (filters.date_from && filters.date_to) {
-      conditions.push('DATE(FROM_UNIXTIME(csci.updated_at)) BETWEEN ? AND ?');
+      conditions.push('DATE(call_date_time) BETWEEN ? AND ?');
       params.push(filters.date_from, filters.date_to);
     } else if (filters.date_from) {
-      conditions.push('DATE(FROM_UNIXTIME(csci.updated_at)) >= ?');
+      conditions.push('DATE(call_date_time) >= ?');
       params.push(filters.date_from);
     } else if (filters.date_to) {
-      conditions.push('DATE(FROM_UNIXTIME(csci.updated_at)) <= ?');
+      conditions.push('DATE(call_date_time) <= ?');
       params.push(filters.date_to);
     }
 
@@ -140,8 +140,8 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           COUNT(CASE WHEN csci.status = 2 and csci.q_call_status=1 THEN 1 END) as successful,
           COUNT(CASE WHEN (csci.status = 6 OR csci.status = 7) AND csci.q_call_status=1 THEN 1 END) as terminated_count,
           COUNT(CASE WHEN csci.status = 4 AND csci.q_call_status=1 THEN 1 END) as incompleted,
-          COUNT(CASE WHEN csci.status = 5 AND csci.q_call_status=1 THEN 1 END) as ineligible
-          
+          COUNT(CASE WHEN csci.status = 5 AND csci.q_call_status=1 THEN 1 END) as ineligible,
+          MAX(DATE(csci.call_date)) as call_date
         FROM cati_survey_calling_interview csci
         WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
         ${metricsClause ? metricsClause.replace('WHERE', 'AND') : ''}
@@ -215,6 +215,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           terminated: parseInt(metrics.terminated_count) || 0,
           incompleted: parseInt(metrics.incompleted) || 0,
           ineligible: parseInt(metrics.ineligible) || 0,
+          call_date: metrics.call_date,
           // less_than_180_sec: parseInt(callReports.less_than_180_sec) || 0,
           // greater_than_180_sec: parseInt(callReports.greater_than_180_sec) || 0,
           less_than_180_sec: 0,

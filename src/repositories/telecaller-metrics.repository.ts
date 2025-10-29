@@ -36,13 +36,13 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
 
     // Date filtering using updated_at with FROM_UNIXTIME
     if (filters.date_from && filters.date_to) {
-      conditions.push('DATE(FROM_UNIXTIME(updated_at)) BETWEEN ? AND ?');
+      conditions.push('DATE(call_date) BETWEEN ? AND ?');
       params.push(filters.date_from, filters.date_to);
     } else if (filters.date_from) {
-      conditions.push('DATE(FROM_UNIXTIME(updated_at)) >= ?');
+      conditions.push('DATE(call_date) >= ?');
       params.push(filters.date_from);
     } else if (filters.date_to) {
-      conditions.push('DATE(FROM_UNIXTIME(updated_at)) <= ?');
+      conditions.push('DATE(call_date) <= ?');
       params.push(filters.date_to);
     }
 
