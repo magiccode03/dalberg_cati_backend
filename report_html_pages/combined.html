@@ -501,648 +501,107 @@
         </div>
     </div>
 </div><div class="page-wrapper"><style>
+        .page-wrapper {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
         @page {
             margin: 0;
             size: A4 landscape;
         }
         
         .page-wrapper {
-            margin: 0;
-            padding: 0;
+            margin: 0 !important;
+            padding: 0 !important;
             font-family: 'Arial', sans-serif;
             background: white;
             color: #000;
             page-break-after: always;
-            height: 100vh;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
             display: flex;
             flex-direction: column;
             position: relative;
+            box-sizing: border-box;
         }
         
         .page-container {
-            padding: 20px;
+            padding: 0 !important;
+            margin: 0 !important;
             display: flex;
             flex-direction: column;
-            min-height: 100vh;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
             position: relative;
-            padding-bottom: 60px; /* Add space for footer */
-        }
-        
-        .title-banner {
-            width: 100%;
-            background-color: #ADD8E6;
-            padding: 30px 20px;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        
-        .title-banner h1 {
-            margin: 0;
-            font-size: 28px;
-            font-weight: bold;
-            color: #000;
-            font-family: 'Arial', sans-serif;
-        }
-        
-        .table-header {
-            display: table;
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 20px;
-        }
-        
-        .table-header-row {
-            display: table-row;
-        }
-        
-        .table-header-cell {
-            display: table-cell;
-            border: 1px solid #000;
-            padding: 10px;
-            text-align: center;
-            font-size: 12px;
-            background-color: #f0f0f0;
-        }
-        
-        .table-header-cell.empty {
-            background-color: #fff;
-        }
-        
-        .table-header-cell span {
-            display: block;
-            line-height: 1.4;
-        }
-        
-        .content-area {
-            min-height: 400px;
-            border: 1px solid #e0e0e0;
-            padding: 20px;
-            background-color: #fff;
-            margin-bottom: 20px;
-        }
-        
-        .toc-container {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 10px;
-        }
-        
-        .toc-column {
-            flex: 0 0 calc(50% - 5px);
-        }
-        
-        .toc-section {
-            display: flex;
-            justify-content: space-between;
-            padding: 10px;
-            border-bottom: 1px solid #d0d0d0;
-            background-color: #E6F3FF;
-            margin-bottom: 5px;
-        }
-        
-        .toc-section-number {
-            font-weight: bold;
-            color: #000;
-        }
-        
-        .toc-section-title {
-            text-decoration: underline;
-            color: #000;
-            flex: 1;
-            margin-left: 10px;
+            box-sizing: border-box;
         }
         
         .content-wrapper {
             flex: 1;
             display: flex;
             flex-direction: column;
+            width: 100% !important;
+            height: 100% !important;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        .section-banner {
+            width: 100%;
+            height: 100vh;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .section-text {
+            font-size: 48px;
+            font-weight: normal;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 30px 60px;
+            background-color: #dcf4fc;
+            display: inline-block;
+            width: fit-content;
+            min-width: 100%;
         }
         
         .footer {
             position: absolute;
             bottom: 20px;
-            left: 20px;
-            right: 20px;
+            right: 40px;
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-end;
             align-items: center;
-        }
-        
-        .analysis-date {
-            font-size: 14px;
-            color: #000;
         }
         
         .page-number {
             font-size: 14px;
             color: #000;
-            font-weight: bold;
-        }
-        
-        .section-header {
-            font-size: 18px;
-            font-weight: bold;
-            margin: 20px 0;
-            color: #000;
-            border-bottom: 2px solid #000;
-            padding-bottom: 5px;
-        }
-        
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-        }
-        
-        .data-table th,
-        .data-table td {
-            border: 1px solid #000;
-            padding: 10px;
-            text-align: left;
-        }
-        
-        .data-table th {
-            background-color: #f0f0f0;
-            font-weight: bold;
-        }
-        
-        .data-table td {
-            background-color: #fff;
+            font-weight: normal;
         }
     </style>
     <div class="page-container">
         <div class="content-wrapper">
-            <div class="title-banner">
-                <h1>West Bengal Survey Report</h1>
+            <div class="section-banner">
+                <div class="section-text">Section 1 : Party Vote Share</div>
             </div>
-            
-            <div class="section-header">Section 1: Party Vote Share</div>
-    
-    <div class="content-area">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Category</th>
-                    <th>Total</th>
-                    <th>Percentage</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Sample Data 1</td>
-                    <td>--</td>
-                    <td>--</td>
-                </tr>
-                <tr>
-                    <td>Sample Data 2</td>
-                    <td>--</td>
-                    <td>--</td>
-                </tr>
-                <tr>
-                    <td>Sample Data 3</td>
-                    <td>--</td>
-                    <td>--</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-            
-            
         </div>
         
         <div class="footer">
-            <div></div>
             <div class="page-number">3</div>
         </div>
-    </div>
-</div><div class="page-wrapper"><style>
-        @page {
-            margin: 0;
-            size: A4 landscape;
-        }
-        
-        .page-wrapper {
-            margin: 0;
-            padding: 0;
-            font-family: 'Arial', sans-serif;
-            background: white;
-            color: #000;
-            page-break-after: always;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-        }
-        
-        .page-container {
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-            position: relative;
-            padding-bottom: 60px; /* Add space for footer */
-        }
-        
-        .title-banner {
-            width: 100%;
-            background-color: #ADD8E6;
-            padding: 30px 20px;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        
-        .title-banner h1 {
-            margin: 0;
-            font-size: 28px;
-            font-weight: bold;
-            color: #000;
-            font-family: 'Arial', sans-serif;
-        }
-        
-        .table-header {
-            display: table;
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 20px;
-        }
-        
-        .table-header-row {
-            display: table-row;
-        }
-        
-        .table-header-cell {
-            display: table-cell;
-            border: 1px solid #000;
-            padding: 10px;
-            text-align: center;
-            font-size: 12px;
-            background-color: #f0f0f0;
-        }
-        
-        .table-header-cell.empty {
-            background-color: #fff;
-        }
-        
-        .table-header-cell span {
-            display: block;
-            line-height: 1.4;
-        }
-        
-        .content-area {
-            min-height: 400px;
-            border: 1px solid #e0e0e0;
-            padding: 20px;
-            background-color: #fff;
-            margin-bottom: 20px;
-        }
-        
-        .toc-container {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 10px;
-        }
-        
-        .toc-column {
-            flex: 0 0 calc(50% - 5px);
-        }
-        
-        .toc-section {
-            display: flex;
-            justify-content: space-between;
-            padding: 10px;
-            border-bottom: 1px solid #d0d0d0;
-            background-color: #E6F3FF;
-            margin-bottom: 5px;
-        }
-        
-        .toc-section-number {
-            font-weight: bold;
-            color: #000;
-        }
-        
-        .toc-section-title {
-            text-decoration: underline;
-            color: #000;
-            flex: 1;
-            margin-left: 10px;
-        }
-        
-        .content-wrapper {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-        
-        .footer {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            right: 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .analysis-date {
-            font-size: 14px;
-            color: #000;
-        }
-        
-        .page-number {
-            font-size: 14px;
-            color: #000;
-            font-weight: bold;
-        }
-        
-        .section-header {
-            font-size: 18px;
-            font-weight: bold;
-            margin: 20px 0;
-            color: #000;
-            border-bottom: 2px solid #000;
-            padding-bottom: 5px;
-        }
-        
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-        }
-        
-        .data-table th,
-        .data-table td {
-            border: 1px solid #000;
-            padding: 10px;
-            text-align: left;
-        }
-        
-        .data-table th {
-            background-color: #f0f0f0;
-            font-weight: bold;
-        }
-        
-        .data-table td {
-            background-color: #fff;
-        }
-    </style>
-    <div class="page-container">
-        <div class="content-wrapper">
-            <div class="title-banner">
-                <h1>West Bengal Survey Report</h1>
-            </div>
-            
-            <div class="section-header">Section 2: Profile-Wise Party Vote Share</div>
-    
-    <div class="content-area">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Category</th>
-                    <th>Total</th>
-                    <th>Percentage</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Sample Data 1</td>
-                    <td>--</td>
-                    <td>--</td>
-                </tr>
-                <tr>
-                    <td>Sample Data 2</td>
-                    <td>--</td>
-                    <td>--</td>
-                </tr>
-                <tr>
-                    <td>Sample Data 3</td>
-                    <td>--</td>
-                    <td>--</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-            
-            
-        </div>
-        
-        <div class="footer">
-            <div></div>
-            <div class="page-number">4</div>
-        </div>
-    </div>
-</div><div class="page-wrapper"><style>
-        @page {
-            margin: 0;
-            size: A4 landscape;
-        }
-        
-        .page-wrapper {
-            margin: 0;
-            padding: 0;
-            font-family: 'Arial', sans-serif;
-            background: white;
-            color: #000;
-            page-break-after: always;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-        }
-        
-        .page-container {
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-            position: relative;
-            padding-bottom: 60px; /* Add space for footer */
-        }
-        
-        .title-banner {
-            width: 100%;
-            background-color: #ADD8E6;
-            padding: 30px 20px;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        
-        .title-banner h1 {
-            margin: 0;
-            font-size: 28px;
-            font-weight: bold;
-            color: #000;
-            font-family: 'Arial', sans-serif;
-        }
-        
-        .table-header {
-            display: table;
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 20px;
-        }
-        
-        .table-header-row {
-            display: table-row;
-        }
-        
-        .table-header-cell {
-            display: table-cell;
-            border: 1px solid #000;
-            padding: 10px;
-            text-align: center;
-            font-size: 12px;
-            background-color: #f0f0f0;
-        }
-        
-        .table-header-cell.empty {
-            background-color: #fff;
-        }
-        
-        .table-header-cell span {
-            display: block;
-            line-height: 1.4;
-        }
-        
-        .content-area {
-            min-height: 400px;
-            border: 1px solid #e0e0e0;
-            padding: 20px;
-            background-color: #fff;
-            margin-bottom: 20px;
-        }
-        
-        .toc-container {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 10px;
-        }
-        
-        .toc-column {
-            flex: 0 0 calc(50% - 5px);
-        }
-        
-        .toc-section {
-            display: flex;
-            justify-content: space-between;
-            padding: 10px;
-            border-bottom: 1px solid #d0d0d0;
-            background-color: #E6F3FF;
-            margin-bottom: 5px;
-        }
-        
-        .toc-section-number {
-            font-weight: bold;
-            color: #000;
-        }
-        
-        .toc-section-title {
-            text-decoration: underline;
-            color: #000;
-            flex: 1;
-            margin-left: 10px;
-        }
-        
-        .content-wrapper {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-        
-        .footer {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            right: 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .analysis-date {
-            font-size: 14px;
-            color: #000;
-        }
-        
-        .page-number {
-            font-size: 14px;
-            color: #000;
-            font-weight: bold;
-        }
-        
-        .section-header {
-            font-size: 18px;
-            font-weight: bold;
-            margin: 20px 0;
-            color: #000;
-            border-bottom: 2px solid #000;
-            padding-bottom: 5px;
-        }
-        
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-        }
-        
-        .data-table th,
-        .data-table td {
-            border: 1px solid #000;
-            padding: 10px;
-            text-align: left;
-        }
-        
-        .data-table th {
-            background-color: #f0f0f0;
-            font-weight: bold;
-        }
-        
-        .data-table td {
-            background-color: #fff;
-        }
-    </style>
-    <div class="page-container">
-        <div class="content-wrapper">
-            <div class="title-banner">
-                <h1>West Bengal Survey Report</h1>
-            </div>
-            
-            <div class="section-header">Section 3: Caste Vote Share</div>
-    
-    <div class="content-area">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Category</th>
-                    <th>Total</th>
-                    <th>Percentage</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Sample Data 1</td>
-                    <td>--</td>
-                    <td>--</td>
-                </tr>
-                <tr>
-                    <td>Sample Data 2</td>
-                    <td>--</td>
-                    <td>--</td>
-                </tr>
-                <tr>
-                    <td>Sample Data 3</td>
-                    <td>--</td>
-                    <td>--</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-            
-            
-        
-        
     </div>
 </div><div class="page-wrapper"><style>
         .page-wrapper {
@@ -1286,57 +745,934 @@
         
         .content-area {
             width: 100% !important;
-            height: auto !important;
-            min-height: auto !important;
-            padding: 20px 40px !important;
+            height: 80vh !important;
+            min-height: 80vh !important;
+            padding: 40px 5px 20px 5px !important;
             box-sizing: border-box;
             margin: 0;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
+            align-items: stretch;
         }
         
         .table-title {
-            font-size: 24px !important;
-            font-weight: bold;
-            margin-bottom: 5px !important;
-            text-align: right;
+            font-size: 32px !important;
+            font-weight: normal;
+            margin-bottom: 15px !important;
+            text-align: left !important;
             color: #000;
             flex-shrink: 0;
+            width: 100%;
+            padding: 0 5px;
         }
         
         .data-table {
-            width: 80% !important;
+            width: 100% !important;
             border-collapse: collapse;
-            margin: 20px auto;
+            margin: 40px 0 0 0 !important;
             font-size: 14px;
             table-layout: fixed;
-            height: auto !important;
-            min-height: auto !important;
-            max-height: 70vh !important;
-            flex: 0 1 auto;
+            height: 80vh !important;
+            min-height: 80vh !important;
+            max-height: 80vh !important;
+            flex: 1;
             display: table;
         }
         
         .data-table th,
         .data-table td {
             border: 1px solid #000;
-            padding: 12px 10px !important;
+            padding: 18px 12px !important;
             text-align: center;
-            font-size: 12px !important;
+            font-size: 13px !important;
             height: auto !important;
             vertical-align: middle;
         }
         
         .data-table tbody tr {
-            height: auto !important;
-            min-height: auto !important;
+            height: calc(80vh / 8) !important;
+            min-height: calc(80vh / 8) !important;
         }
         
         .data-table thead tr {
+            height: calc(80vh / 8) !important;
+            min-height: calc(80vh / 8) !important;
+        }
+        
+        .data-table th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+            vertical-align: middle;
+        }
+        
+        .data-table th div {
+            line-height: 1.2;
+        }
+        
+        .data-table th.header-party,
+        .data-table th.header-raw {
+            background-color: #ADD8E6 !important;
+        }
+        
+        .data-table th.header-normalized,
+        .data-table th.header-ae2021,
+        .data-table th.header-ge2024 {
+            background-color: #D3D3D3 !important;
+        }
+        
+        .data-table th.header-3dma {
+            background-color: #FFFF99 !important;
+        }
+        
+        .data-table th.header-7dma {
+            background-color: #FFFF99 !important;
+        }
+        
+        .data-table th.header-overall {
+            background-color: #90EE90 !important;
+        }
+        
+        .data-table td {
+            background-color: #fff;
+        }
+        
+        .data-table td.party-aitc {
+            background-color: #90EE90 !important;
+        }
+        
+        .data-table td.party-bjp {
+            background-color: #FFB366 !important;
+        }
+        
+        .data-table td.party-cpim {
+            background-color: #FF0000 !important;
+        }
+        
+        .data-table td.party-inc {
+            background-color: #87CEEB !important;
+        }
+        
+        .data-table td.party-others {
+            background-color: #F5F5F5 !important;
+        }
+        
+        .data-table .party-aitc {
+            background-color: #90EE90 !important;
+        }
+        
+        .data-table .party-bjp {
+            background-color: #FFB366 !important;
+        }
+        
+        .data-table .party-cpim {
+            background-color: #FF0000 !important;
+        }
+        
+        .data-table .party-inc {
+            background-color: #87CEEB !important;
+        }
+        
+        .data-table .party-others {
+            background-color: #F5F5F5 !important;
+        }
+        
+        .data-table .header-party {
+            background-color: #ADD8E6 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-raw {
+            background-color: #ADD8E6 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-normalized {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-3dma {
+            background-color: #FFFF99 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-7dma {
+            background-color: #FFFF99 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-overall {
+            background-color: #90EE90 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-ae2021 {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-ge2024 {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #808080;
+            font-weight: normal;
+        }
+        
+    </style>
+    <div class="page-container">
+        <div class="content-wrapper">
+    
+    <div class="content-area">
+        <div class="table-title">Party Vote Share: State Normalized</div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th class="header-party" rowspan="3" style="background-color: #ADD8E6 !important;">Party</th>
+                    <th class="header-raw" rowspan="3" style="background-color: #ADD8E6 !important;">Raw Vote Share</th>
+                    <th class="header-normalized" colspan="6" style="background-color: #D3D3D3 !important;">Normalized Vote Share</th>
+                    <th class="header-ae2021" rowspan="3" style="background-color: #D3D3D3 !important;">AE2021 Vote Share</th>
+                    <th class="header-ge2024" rowspan="3" style="background-color: #D3D3D3 !important;">GE2024 Vote Share</th>
+                </tr>
+                <tr>
+                    <th class="header-3dma" colspan="2" style="background-color: #FFFF99 !important;">
+                        <div>3DMA</div>
+                        <div style="color: red; font-size: 10px; margin-top: 2px;">Samples:</div>
+                    </th>
+                    <th class="header-7dma" colspan="2" style="background-color: #FFFF99 !important;">
+                        <div>7DMA</div>
+                        <div style="color: red; font-size: 10px; margin-top: 2px;">Samples:</div>
+                    </th>
+                    <th class="header-overall" colspan="2" style="background-color: #90EE90 !important;">
+                        <div>Overall</div>
+                        <div style="color: red; font-size: 10px; margin-top: 2px;">Samples:</div>
+                    </th>
+                </tr>
+                <tr>
+                    <th class="header-3dma" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-3dma" style="background-color: #ADD8E6 !important;">With Gender</th>
+                    <th class="header-7dma" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-7dma" style="background-color: #ADD8E6 !important;">With Gender</th>
+                    <th class="header-overall" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-overall" style="background-color: #ADD8E6 !important;">With Gender</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="party-aitc" style="background-color: #90EE90 !important;">AITC</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-bjp" style="background-color: #FFB366 !important;">BJP</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-cpim" style="background-color: #FF0000 !important;">CPI(M)</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-inc" style="background-color: #87CEEB !important;">INC</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-others" style="background-color: #F5F5F5 !important;">Others</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+            
+            
+    </div>
+    
+    <div class="footer">
+        <div class="page-number">4</div>
+    </div>
+    </div>
+</div><div class="page-wrapper"><style>
+        .page-wrapper {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        
+        .page-wrapper {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .page-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .title-banner {
+            width: 100%;
+            background-color: #ADD8E6;
+            padding: 30px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .title-banner h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        .table-header {
+            display: table;
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        
+        .table-header-row {
+            display: table-row;
+        }
+        
+        .table-header-cell {
+            display: table-cell;
+            border: 1px solid #000;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            background-color: #f0f0f0;
+        }
+        
+        .table-header-cell.empty {
+            background-color: #fff;
+        }
+        
+        .table-header-cell span {
+            display: block;
+            line-height: 1.4;
+        }
+        
+        
+        .toc-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        
+        .toc-column {
+            flex: 0 0 calc(50% - 5px);
+        }
+        
+        .toc-section {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #d0d0d0;
+            background-color: #E6F3FF;
+            margin-bottom: 5px;
+        }
+        
+        .toc-section-number {
+            font-weight: bold;
+            color: #000;
+        }
+        
+        .toc-section-title {
+            text-decoration: underline;
+            color: #000;
+            flex: 1;
+            margin-left: 10px;
+        }
+        
+        .content-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100% !important;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        
+        .section-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #000;
+            border-bottom: 2px solid #000;
+            padding-bottom: 5px;
+        }
+        
+        .content-area {
+            width: 100% !important;
+            height: 80vh !important;
+            min-height: 80vh !important;
+            padding: 40px 5px 20px 5px !important;
+            box-sizing: border-box;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .table-title {
+            font-size: 32px !important;
+            font-weight: normal;
+            margin-bottom: 15px !important;
+            text-align: left !important;
+            color: #000;
+            flex-shrink: 0;
+            width: 100%;
+            padding: 0 5px;
+        }
+        
+        .data-table {
+            width: 100% !important;
+            border-collapse: collapse;
+            margin: 40px 0 0 0 !important;
+            font-size: 14px;
+            table-layout: fixed;
+            height: 80vh !important;
+            min-height: 80vh !important;
+            max-height: 80vh !important;
+            flex: 1;
+            display: table;
+        }
+        
+        .data-table th,
+        .data-table td {
+            border: 1px solid #000;
+            padding: 18px 12px !important;
+            text-align: center;
+            font-size: 13px !important;
             height: auto !important;
-            min-height: auto !important;
+            vertical-align: middle;
+        }
+        
+        .data-table tbody tr {
+            height: calc(80vh / 8) !important;
+            min-height: calc(80vh / 8) !important;
+        }
+        
+        .data-table thead tr {
+            height: calc(80vh / 8) !important;
+            min-height: calc(80vh / 8) !important;
+        }
+        
+        .data-table th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+            vertical-align: middle;
+        }
+        
+        .data-table th div {
+            line-height: 1.2;
+        }
+        
+        .data-table th.header-party,
+        .data-table th.header-raw {
+            background-color: #ADD8E6 !important;
+        }
+        
+        .data-table th.header-normalized,
+        .data-table th.header-ae2021,
+        .data-table th.header-ge2024 {
+            background-color: #D3D3D3 !important;
+        }
+        
+        .data-table th.header-15dma {
+            background-color: #FFFF99 !important;
+        }
+        
+        .data-table th.header-30dma {
+            background-color: #FFFF99 !important;
+        }
+        
+        .data-table th.header-overall {
+            background-color: #90EE90 !important;
+        }
+        
+        .data-table td {
+            background-color: #fff;
+        }
+        
+        .data-table td.party-aitc {
+            background-color: #90EE90 !important;
+        }
+        
+        .data-table td.party-bjp {
+            background-color: #FFB366 !important;
+        }
+        
+        .data-table td.party-cpim {
+            background-color: #FF0000 !important;
+        }
+        
+        .data-table td.party-inc {
+            background-color: #87CEEB !important;
+        }
+        
+        .data-table td.party-others {
+            background-color: #F5F5F5 !important;
+        }
+        
+        .data-table .party-aitc {
+            background-color: #90EE90 !important;
+        }
+        
+        .data-table .party-bjp {
+            background-color: #FFB366 !important;
+        }
+        
+        .data-table .party-cpim {
+            background-color: #FF0000 !important;
+        }
+        
+        .data-table .party-inc {
+            background-color: #87CEEB !important;
+        }
+        
+        .data-table .party-others {
+            background-color: #F5F5F5 !important;
+        }
+        
+        .data-table .header-party {
+            background-color: #ADD8E6 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-raw {
+            background-color: #ADD8E6 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-normalized {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-15dma {
+            background-color: #FFFF99 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-30dma {
+            background-color: #FFFF99 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-overall {
+            background-color: #90EE90 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-ae2021 {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-ge2024 {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #808080;
+            font-weight: normal;
+        }
+        
+    </style>
+    <div class="page-container">
+        <div class="content-wrapper">
+    
+    <div class="content-area">
+        <div class="table-title">Party Vote Share: District Normalized</div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th class="header-party" rowspan="3" style="background-color: #ADD8E6 !important;">Party</th>
+                    <th class="header-raw" rowspan="3" style="background-color: #ADD8E6 !important;">Raw Vote Share</th>
+                    <th class="header-normalized" colspan="6" style="background-color: #D3D3D3 !important;">Normalized Vote Share</th>
+                    <th class="header-ae2021" rowspan="3" style="background-color: #D3D3D3 !important;">AE2021 Vote Share</th>
+                    <th class="header-ge2024" rowspan="3" style="background-color: #D3D3D3 !important;">GE2024 Vote Share</th>
+                </tr>
+                <tr>
+                    <th class="header-15dma" colspan="2" style="background-color: #FFFF99 !important;">
+                        <div>15DMA</div>
+                        <div style="color: red; font-size: 10px; margin-top: 2px;">Samples:</div>
+                    </th>
+                    <th class="header-30dma" colspan="2" style="background-color: #FFFF99 !important;">
+                        <div>30DMA</div>
+                        <div style="color: red; font-size: 10px; margin-top: 2px;">Samples:</div>
+                    </th>
+                    <th class="header-overall" colspan="2" style="background-color: #90EE90 !important;">
+                        <div>Overall</div>
+                        <div style="color: red; font-size: 10px; margin-top: 2px;">Samples:</div>
+                    </th>
+                </tr>
+                <tr>
+                    <th class="header-15dma" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-15dma" style="background-color: #ADD8E6 !important;">With Gender</th>
+                    <th class="header-30dma" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-30dma" style="background-color: #FFE4B5 !important;">With Gender</th>
+                    <th class="header-overall" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-overall" style="background-color: #ADD8E6 !important;">With Gender</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="party-aitc" style="background-color: #90EE90 !important;">AITC</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-bjp" style="background-color: #FFB366 !important;">BJP</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-cpim" style="background-color: #FF0000 !important;">CPI(M)</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-inc" style="background-color: #87CEEB !important;">INC</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-others" style="background-color: #F5F5F5 !important;">Others</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+            
+            
+    </div>
+    
+    <div class="footer">
+        <div class="page-number">5</div>
+    </div>
+    </div>
+</div><div class="page-wrapper"><style>
+        .page-wrapper {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        
+        .page-wrapper {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .page-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .title-banner {
+            width: 100%;
+            background-color: #ADD8E6;
+            padding: 30px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .title-banner h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        .table-header {
+            display: table;
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        
+        .table-header-row {
+            display: table-row;
+        }
+        
+        .table-header-cell {
+            display: table-cell;
+            border: 1px solid #000;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            background-color: #f0f0f0;
+        }
+        
+        .table-header-cell.empty {
+            background-color: #fff;
+        }
+        
+        .table-header-cell span {
+            display: block;
+            line-height: 1.4;
+        }
+        
+        
+        .toc-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        
+        .toc-column {
+            flex: 0 0 calc(50% - 5px);
+        }
+        
+        .toc-section {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #d0d0d0;
+            background-color: #E6F3FF;
+            margin-bottom: 5px;
+        }
+        
+        .toc-section-number {
+            font-weight: bold;
+            color: #000;
+        }
+        
+        .toc-section-title {
+            text-decoration: underline;
+            color: #000;
+            flex: 1;
+            margin-left: 10px;
+        }
+        
+        .content-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100% !important;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        
+        .section-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #000;
+            border-bottom: 2px solid #000;
+            padding-bottom: 5px;
+        }
+        
+        .content-area {
+            width: 100% !important;
+            height: 80vh !important;
+            min-height: 80vh !important;
+            padding: 40px 5px 20px 5px !important;
+            box-sizing: border-box;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .table-title {
+            font-size: 32px !important;
+            font-weight: normal;
+            margin-bottom: 15px !important;
+            text-align: left !important;
+            color: #000;
+            flex-shrink: 0;
+            width: 100%;
+            padding: 0 5px;
+        }
+        
+        .data-table {
+            width: 100% !important;
+            border-collapse: collapse;
+            margin: 40px 0 0 0 !important;
+            font-size: 14px;
+            table-layout: fixed;
+            height: 80vh !important;
+            min-height: 80vh !important;
+            max-height: 80vh !important;
+            flex: 1;
+            display: table;
+        }
+        
+        .data-table th,
+        .data-table td {
+            border: 1px solid #000;
+            padding: 18px 12px !important;
+            text-align: center;
+            font-size: 13px !important;
+            height: auto !important;
+            vertical-align: middle;
+        }
+        
+        .data-table tbody tr {
+            height: calc(80vh / 8) !important;
+            min-height: calc(80vh / 8) !important;
+        }
+        
+        .data-table thead tr {
+            height: calc(80vh / 8) !important;
+            min-height: calc(80vh / 8) !important;
         }
         
         .data-table th {
@@ -1453,6 +1789,21 @@
             font-weight: bold;
         }
         
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #808080;
+            font-weight: normal;
+        }
+        
     </style>
     <div class="page-container">
         <div class="content-wrapper">
@@ -1517,7 +1868,7 @@
                     <td></td>
                 </tr>
                 <tr>
-                    <td class="party-cpim" style="background-color: #FFB6C1 !important;">CPI(M)</td>
+                    <td class="party-cpim" style="background-color: #FF0000 !important;">CPI(M)</td>
                     <td></td>
                     <td></td>
                     <td></td>
@@ -1558,4 +1909,691 @@
             
             
     </div>
-</div></body></html>
+    
+    <div class="footer">
+        <div class="page-number">6</div>
+    </div>
+    </div>
+</div><div class="page-wrapper"><style>
+        .page-wrapper {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        
+        .page-wrapper {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .page-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .title {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            font-size: 48px;
+            font-weight: 400;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #808080;
+            font-weight: normal;
+        }
+    </style>
+    <div class="page-container">
+        <div class="title">Party Vote Share: 3DMA</div>
+        
+        <div class="footer">
+            <div class="page-number">7</div>
+        </div>
+    </div>
+</div><div class="page-wrapper"><style>
+        .page-wrapper {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        
+        .page-wrapper {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .page-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .title {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            font-size: 48px;
+            font-weight: 400;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #808080;
+            font-weight: normal;
+        }
+    </style>
+    <div class="page-container">
+        <div class="title">Party Vote Share: 3DMA (Since Beginning)</div>
+        
+        <div class="footer">
+            <div class="page-number">8</div>
+        </div>
+    </div>
+</div><div class="page-wrapper"><style>
+        .page-wrapper {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        
+        .page-wrapper {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .page-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .title {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            font-size: 48px;
+            font-weight: 400;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #808080;
+            font-weight: normal;
+        }
+    </style>
+    <div class="page-container">
+        <div class="title">Party Vote Share: 7DMA</div>
+        
+        <div class="footer">
+            <div class="page-number">9</div>
+        </div>
+    </div>
+</div><div class="page-wrapper"><style>
+        .page-wrapper {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        
+        .page-wrapper {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .page-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .title {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            font-size: 48px;
+            font-weight: 400;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #808080;
+            font-weight: normal;
+        }
+    </style>
+    <div class="page-container">
+        <div class="title">Party Vote Share: 7DMA (Since Beginning)</div>
+        
+        <div class="footer">
+            <div class="page-number">10</div>
+        </div>
+    </div>
+</div><div class="page-wrapper"><style>
+        .page-wrapper {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        
+        .page-wrapper {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .page-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .content-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100% !important;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        .section-banner {
+            width: 100%;
+            height: 100vh;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .section-text {
+            font-size: 48px;
+            font-weight: normal;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 30px 60px;
+            background-color: #dcf4fc;
+            display: inline-block;
+            width: fit-content;
+            min-width: 100%;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #000;
+            font-weight: normal;
+        }
+    </style>
+    <div class="page-container">
+        <div class="content-wrapper">
+            <div class="section-banner">
+                <div class="section-text">Section 2 : Profile-Wise Party Vote Share</div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <div class="page-number">11</div>
+        </div>
+    </div>
+</div><div class="page-wrapper"><style>
+    @page {
+        margin: 0;
+        size: A4 landscape;
+    }
+
+    .page-wrapper {
+        margin: 0;
+        padding: 30px 40px;
+        font-family: Arial, sans-serif;
+        background: #fff;
+        color: #000;
+        position: relative;
+    }
+
+    h1 {
+        font-size: 28px;
+        font-weight: bold;
+        margin-bottom: 20px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 30px;
+        font-size: 14px;
+        text-align: center;
+    }
+
+    th, td {
+        border: 1px solid #000;
+        padding: 6px;
+    }
+
+    th {
+        background-color: #f3f3f3;
+        font-weight: bold;
+    }
+
+    td {
+        background-color: #fff;
+    }
+
+    /* Party colors */
+    .aitc { background-color: #4CAF50; color: #fff; font-weight: bold; }
+    .bjp { background-color: #f57c00; color: #fff; font-weight: bold; }
+    .cpim { background-color: #d32f2f; color: #fff; font-weight: bold; }
+    .inc { background-color: #0288d1; color: #fff; font-weight: bold; }
+    .others { background-color: #e0e0e0; color: #000; font-weight: bold; }
+
+    /* Section headers */
+    .sub-header {
+        background-color: #f5f5dc;
+        font-weight: bold;
+    }
+
+    .sub-section {
+        background-color: #e8f0fe;
+        font-weight: bold;
+    }
+
+    .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+</style>
+
+    <h1>Party Vote Share: Profile-wise</h1>
+
+    <!-- Gender Table -->
+    <table>
+        <tr>
+            <th colspan="7" class="sub-section">7DMA</th>
+            <th colspan="7" class="sub-section">15DMA</th>
+        </tr>
+        <tr class="sub-header">
+            <th>Gender</th>
+            <th>Samples</th>
+            <th class="aitc">AITC</th>
+            <th class="bjp">BJP</th>
+            <th class="cpim">CPI(M)</th>
+            <th class="inc">INC</th>
+            <th class="others">Others</th>
+
+            <th>Samples</th>
+            <th class="aitc">AITC</th>
+            <th class="bjp">BJP</th>
+            <th class="cpim">CPI(M)</th>
+            <th class="inc">INC</th>
+            <th class="others">Others</th>
+        </tr>
+        <tr>
+            <td>Male</td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+        </tr>
+        <tr>
+            <td>Female</td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+        </tr>
+
+        <tr><th colspan="14" class="sub-section">30DMA</th></tr>
+        <tr class="sub-header">
+            <th>Gender</th>
+            <th>Samples</th>
+            <th class="aitc">AITC</th>
+            <th class="bjp">BJP</th>
+            <th class="cpim">CPI(M)</th>
+            <th class="inc">INC</th>
+            <th class="others">Others</th>
+
+            <th>Samples</th>
+            <th class="aitc">AITC</th>
+            <th class="bjp">BJP</th>
+            <th class="cpim">CPI(M)</th>
+            <th class="inc">INC</th>
+            <th class="others">Others</th>
+        </tr>
+        <tr>
+            <td>Male</td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+        </tr>
+        <tr>
+            <td>Female</td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+        </tr>
+    </table>
+
+    <!-- Location Table -->
+    <table>
+        <tr>
+            <th colspan="7" class="sub-section">7DMA</th>
+            <th colspan="7" class="sub-section">15DMA</th>
+        </tr>
+        <tr class="sub-header">
+            <th>Location</th>
+            <th>Samples</th>
+            <th class="aitc">AITC</th>
+            <th class="bjp">BJP</th>
+            <th class="cpim">CPI(M)</th>
+            <th class="inc">INC</th>
+            <th class="others">Others</th>
+
+            <th>Samples</th>
+            <th class="aitc">AITC</th>
+            <th class="bjp">BJP</th>
+            <th class="cpim">CPI(M)</th>
+            <th class="inc">INC</th>
+            <th class="others">Others</th>
+        </tr>
+        <tr>
+            <td>Rural</td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+        </tr>
+        <tr>
+            <td>Urban</td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+        </tr>
+
+        <tr><th colspan="14" class="sub-section">30DMA</th></tr>
+        <tr class="sub-header">
+            <th>Location</th>
+            <th>Samples</th>
+            <th class="aitc">AITC</th>
+            <th class="bjp">BJP</th>
+            <th class="cpim">CPI(M)</th>
+            <th class="inc">INC</th>
+            <th class="others">Others</th>
+
+            <th>Samples</th>
+            <th class="aitc">AITC</th>
+            <th class="bjp">BJP</th>
+            <th class="cpim">CPI(M)</th>
+            <th class="inc">INC</th>
+            <th class="others">Others</th>
+        </tr>
+        <tr>
+            <td>Rural</td>
+           <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+        </tr>
+        <tr>
+            <td>Urban</td>
+           <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+            <td colspan="1"></td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        <div class="page-number">12</div>
+    </div></div></body></html>

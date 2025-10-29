@@ -55,6 +55,7 @@
     "lodash": "^4.17.21",
     "multer": "^2.0.2",
     "mysql2": "^3.9.4",
+    "pdf-lib": "^1.17.1",
     "prisma": "^5.7.1",
     "puppeteer": "^24.22.3",
     "reflect-metadata": "^0.2.2",

@@ -48,7 +48,7 @@ async function regenerateCombinedHTML() {
 </head>
 <body>`;
 
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 12; i++) {
     const filePath = path.join(htmlDir, `page_${String(i).padStart(3, '0')}.html`);
     
     if (!fs.existsSync(filePath)) {
@@ -161,7 +161,7 @@ async function generatePDF() {
     
     console.log('✅ PDF generated successfully!');
     console.log(`📄 PDF location: ${pdfPath}`);
-    console.log(`📄 Pages: 6`);
+    console.log(`📄 Pages: 12`);
     console.log('\n✅ Your manual edits to HTML files have been included in the PDF!');
     
   } catch (error) {
