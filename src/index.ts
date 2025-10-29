@@ -47,6 +47,7 @@ import instanceRoutes from '@/routes/instance.routes';
 import qcUserWiseDataRoutes from '@/routes/qc-user-wise-data.routes';
 import catiQcAcListRoutes from '@/routes/cati-qc-ac-list.routes';
 import qcPendingInterviewsRoutes from '@/routes/qc-pending-interviews.routes';
+import qcDataEntryListRoutes from '@/routes/qc-data-entry-list.routes';
 import catiQcTeleformUserReportRoutes from '@/routes/cati-qc-teleform-user-report.routes';
 import qcUserAssignmentRoutes from '@/routes/qc-user-assignment.routes';
 import acQcStatisticsRoutes from '@/routes/ac-qc-statistics.routes';
@@ -166,6 +167,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/cati', unifiedUserStatisticsRoutes); // Unified User Statistics - Combined Telecaller and QC User Data
     app.use('/api/cati/qc', catiQcAcListRoutes); // CATI QC Management - AC List with QC Statistics
     app.use('/api/cati/qc', qcPendingInterviewsRoutes); // CATI QC Management - QC Pending Interviews List
+    app.use('/api/cati/qc', qcDataEntryListRoutes); // Data Entry Users - QC Data Entry List (status = 4)
     app.use('/api/cati/qc', catiQcTeleformUserReportRoutes); // CATI QC Management - Detailed QC Teleform User Reports
     app.use('/api/cati/qc', catiQcUnifiedUserStatisticsRoutes); // CATI QC Management - Unified User Statistics with Date Filtering
     app.use('/api/cati', catiAcQcStatisticsRoutes); // CATI AC QC Statistics - AC-wise QC Report with Checker IDs
