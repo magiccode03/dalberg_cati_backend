@@ -32,6 +32,7 @@ import telecallerSummaryRoutes from '@/routes/telecaller-summary.routes';
 import catiDashboardRoutes from '@/routes/cati-dashboard.routes';
 import catiAcProgressReportRoutes from '@/routes/cati-ac-progress-report.routes';
 import teleformUserRoutes from '@/routes/teleform-user.routes';
+import dataEntryUserRoutes from '@/routes/data-entry-user.routes';
 import webhookRoutes from '@/routes/webhook.routes';
 import clickToCallRoutes from '@/routes/click-to-call.routes';
 import findingsRoutes from '@/routes/fd/findings.routes';
@@ -149,6 +150,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/cati/dashboard', catiDashboardRoutes); // CATI Database - Today's Dashboard Metrics
     app.use('/api/cati/ac-progress-report', catiAcProgressReportRoutes); // CATI Database - AC Progress Report with Call Metrics
     app.use('/api/teleform-users', teleformUserRoutes); // CATI Database - Teleform User Management
+    app.use('/api/data-entry-users', dataEntryUserRoutes); // CATI Database - Data Entry User Management
     app.use('/api/webhooks', webhookRoutes); // Deepcall Webhook Integration - Call Reports and Verification
     app.use('/api/click-to-call', clickToCallRoutes); // Sarv Click-to-Call Integration - Phone Call Management
     app.use('/api/fd/internal-dashboard', internalDashboardRoutes); // Internal Dashboard - PMT vs Client Portal Data Comparison

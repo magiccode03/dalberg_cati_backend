@@ -341,6 +341,44 @@ export const MESSAGES = {
     },
   },
 
+  // DATA ENTRY USER MESSAGES
+  // =============================================================================
+  DATA_ENTRY_USER: {
+    // Success Messages
+    SUCCESS: {
+      CREATED: 'Data entry user created successfully',
+      RETRIEVED: 'Data entry user retrieved successfully',
+      UPDATED: 'Data entry user updated successfully',
+      DELETED: 'Data entry user deleted successfully',
+      VERIFIED: 'Data entry user verified successfully',
+    },
+    // Error Messages
+    ERROR: {
+      NOT_FOUND: 'Data entry user not found',
+      ALREADY_EXISTS: 'Data entry user already exists',
+      MOBILE_ALREADY_EXISTS: 'Mobile number already registered',
+      DATA_ENTRY_ID_ALREADY_EXISTS: 'Data entry user ID already exists',
+      INVALID_VERIFICATION: 'Invalid verification data',
+      DELETE_FAILED: 'Failed to delete data entry user',
+      UPDATE_FAILED: 'Failed to update data entry user',
+      CREATE_FAILED: 'Failed to create data entry user',
+      VERIFICATION_FAILED: 'Data entry user verification failed',
+      INACTIVE_USER: 'Data entry user is inactive',
+    },
+    // Validation Messages
+    VALIDATION: {
+      DATA_ENTRY_USER_ID_REQUIRED: 'Data entry user ID is required',
+      NAME_REQUIRED: 'Name is required',
+      MOBILE_NUMBER_REQUIRED: 'Mobile number is required',
+      FORM_ID_REQUIRED: 'Form ID is required',
+      INVALID_MOBILE_FORMAT: 'Mobile number must be exactly 10 digits',
+      INVALID_DATA_ENTRY_USER_ID: 'Data entry user ID must be a positive number',
+      INVALID_FORM_ID: 'Form ID must be a positive number',
+      NAME_TOO_LONG: 'Name must not exceed 60 characters',
+      VERIFICATION_DATA_REQUIRED: 'Either data_entry_user_id or mobile_number must be provided',
+    },
+  },
+
   // =============================================================================
   // PAGE MANAGEMENT MESSAGES
   // =============================================================================
