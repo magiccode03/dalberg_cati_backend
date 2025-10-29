@@ -906,7 +906,7 @@ export class CatiSurveyCallingInterviewRepository {
   private readonly VALID_COLUMNS = new Set([
     'supervisor_id', 'teleform_user_id', 'generate_date',
     'track', 'calling_group', 'priority', 'status', 'ac_code', 'part_no', 'phone',
-    'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'callid',
+    'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'call_date_time', 'callid',
     'starttime', 'endtime', 'survey_complete_date', 'q_call_status', 'q_consent',
     'q_age', 'q_locality', 'q_register_voter', 'q_gender',
     'q1_1', 'q1_2', 'q1_3', 'q1_4', 'q1_5', 'q1_44', 'q1_other',
