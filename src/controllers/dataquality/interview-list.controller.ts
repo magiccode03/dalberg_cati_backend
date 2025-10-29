@@ -130,6 +130,16 @@ import { ResponseHelper } from '@/utils/response';
  *           type: string
  *         description: Device identifier to filter by
  *         example: "DEV001"
+ *       - in: query
+ *         name: over_achievement
+ *         schema:
+ *           type: integer
+ *           enum: [0, 1]
+ *         description: |
+ *           Over achievement flag to filter by:
+ *           - 0: Normal achievement (default)
+ *           - 1: Over achievement
+ *         example: 0
  *     responses:
  *       200:
  *         description: Interview list retrieved successfully
