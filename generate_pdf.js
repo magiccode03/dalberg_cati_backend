@@ -22,7 +22,7 @@ async function regenerateCombinedHTML() {
     <title>${reportTitle}</title>
     <style>
         @page {
-            margin: 0.5in;
+            margin: 0;
             size: A4 landscape;
         }
         
@@ -34,172 +34,21 @@ async function regenerateCombinedHTML() {
             color: #000;
         }
         
-        .page-break {
+        .page-wrapper {
             page-break-after: always;
-            clear: both;
+            page-break-inside: avoid;
+            width: 100%;
             height: 100vh;
-            display: flex;
-            flex-direction: column;
-            position: relative;
             margin: 0;
             padding: 0;
-        }
-        
-        .page-container {
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-            position: relative;
-        }
-        
-        .content-wrapper {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-        
-        .title-banner {
-            width: 100%;
-            background-color: #ADD8E6;
-            padding: 30px 20px;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        
-        .title-banner h1 {
-            margin: 0;
-            font-size: 28px;
-            font-weight: bold;
-            color: #000;
-            font-family: 'Arial', sans-serif;
-        }
-        
-        .table-header {
-            display: table;
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 20px;
-        }
-        
-        .table-header-row {
-            display: table-row;
-        }
-        
-        .table-header-cell {
-            display: table-cell;
-            border: 1px solid #000;
-            padding: 10px;
-            text-align: center;
-            font-size: 12px;
-            background-color: #f0f0f0;
-        }
-        
-        .table-header-cell.empty {
-            background-color: #fff;
-        }
-        
-        .table-header-cell span {
             display: block;
-            line-height: 1.4;
-        }
-        
-        .content-area {
-            min-height: 400px;
-            border: 1px solid #e0e0e0;
-            padding: 20px;
-            background-color: #fff;
-            margin-bottom: 20px;
-        }
-        
-        .toc-container {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 10px;
-        }
-        
-        .toc-column {
-            flex: 0 0 calc(50% - 5px);
-        }
-        
-        .toc-section {
-            display: flex;
-            justify-content: space-between;
-            padding: 10px;
-            border-bottom: 1px solid #d0d0d0;
-            background-color: #E6F3FF;
-            margin-bottom: 5px;
-        }
-        
-        .toc-section-number {
-            font-weight: bold;
-            color: #000;
-        }
-        
-        .toc-section-title {
-            text-decoration: underline;
-            color: #000;
-            flex: 1;
-            margin-left: 10px;
-        }
-        
-        .footer {
-            margin-top: auto;
-            padding: 15px 0;
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-top: 1px solid #e0e0e0;
-        }
-        
-        .analysis-date {
-            font-size: 14px;
-            color: #000;
-        }
-        
-        .page-number {
-            font-size: 14px;
-            color: #000;
-            font-weight: bold;
-        }
-        
-        .section-header {
-            font-size: 18px;
-            font-weight: bold;
-            margin: 20px 0;
-            color: #000;
-            border-bottom: 2px solid #000;
-            padding-bottom: 5px;
-        }
-        
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-        }
-        
-        .data-table th,
-        .data-table td {
-            border: 1px solid #000;
-            padding: 10px;
-            text-align: left;
-        }
-        
-        .data-table th {
-            background-color: #f0f0f0;
-            font-weight: bold;
-        }
-        
-        .data-table td {
-            background-color: #fff;
+            position: relative;
         }
     </style>
 </head>
 <body>`;
 
-  for (let i = 1; i <= 149; i++) {
+  for (let i = 1; i <= 6; i++) {
     const filePath = path.join(htmlDir, `page_${String(i).padStart(3, '0')}.html`);
     
     if (!fs.existsSync(filePath)) {
@@ -207,15 +56,45 @@ async function regenerateCombinedHTML() {
       continue;
     }
     
-    const content = fs.readFileSync(filePath, 'utf8');
+    const pageContent = fs.readFileSync(filePath, 'utf8');
     
-    // Extract body content
-    const bodyMatch = content.match(/<body>([\s\S]*?)<\/body>/);
-    if (bodyMatch) {
-      const bodyContent = bodyMatch[1];
-      combinedHTML += `<div class="page-break">${bodyContent}</div>`;
+    // Extract head and body content
+    const headMatch = pageContent.match(/<head>([\s\S]*?)<\/head>/);
+    const bodyMatch = pageContent.match(/<body>([\s\S]*?)<\/body>/);
+    
+    if (headMatch && bodyMatch) {
+      // Extract style from head
+      const styleMatch = headMatch[1].match(/<style>([\s\S]*?)<\/style>/);
+      
+      // Wrap page content with its own styles
+      let pageHTML = `<div class="page-wrapper">`;
+      
+      if (styleMatch) {
+        // Add page-specific styles - scope html and body to page-wrapper
+        pageHTML += `<style>`;
+        let scopedStyles = styleMatch[1];
+        
+        // Replace html and body selectors with .page-wrapper
+        scopedStyles = scopedStyles.replace(/html\s*\{/g, '.page-wrapper {');
+        scopedStyles = scopedStyles.replace(/body\s*\{/g, '.page-wrapper {');
+        
+        // Keep @page rules as is (they apply globally for PDF)
+        pageHTML += scopedStyles;
+        pageHTML += `</style>`;
+      }
+      
+      // Add body content
+      pageHTML += bodyMatch[1];
+      pageHTML += `</div>`;
+      
+      combinedHTML += pageHTML;
     } else {
-      console.warn(`Warning: Could not extract body from page ${i}.`);
+      // Fallback: just use body content if head extraction fails
+      if (bodyMatch) {
+        combinedHTML += `<div class="page-wrapper">${bodyMatch[1]}</div>`;
+      } else {
+        console.warn(`Warning: Could not extract content from page ${i}.`);
+      }
     }
   }
 
@@ -282,7 +161,7 @@ async function generatePDF() {
     
     console.log('✅ PDF generated successfully!');
     console.log(`📄 PDF location: ${pdfPath}`);
-    console.log(`📄 Pages: 149`);
+    console.log(`📄 Pages: 6`);
     console.log('\n✅ Your manual edits to HTML files have been included in the PDF!');
     
   } catch (error) {

@@ -3,33 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>West Bengal Survey Report - Page 6</title>
     <style>
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
         @page {
             margin: 0;
             size: A4 landscape;
         }
         
         body {
-            margin: 0;
-            padding: 0;
+            margin: 0 !important;
+            padding: 0 !important;
             font-family: 'Arial', sans-serif;
             background: white;
             color: #000;
             page-break-after: always;
-            height: 100vh;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
             display: flex;
             flex-direction: column;
             position: relative;
+            box-sizing: border-box;
         }
         
         .page-container {
-            padding: 20px;
+            padding: 0 !important;
+            margin: 0 !important;
             display: flex;
             flex-direction: column;
-            min-height: 100vh;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
             position: relative;
-            padding-bottom: 60px; /* Add space for footer */
+            box-sizing: border-box;
         }
         
         .title-banner {
@@ -77,13 +89,6 @@
             line-height: 1.4;
         }
         
-        .content-area {
-            min-height: 400px;
-            border: 1px solid #e0e0e0;
-            padding: 20px;
-            background-color: #fff;
-            margin-bottom: 20px;
-        }
         
         .toc-container {
             display: flex;
@@ -121,28 +126,13 @@
             flex: 1;
             display: flex;
             flex-direction: column;
+            width: 100% !important;
+            height: 100% !important;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
         
-        .footer {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            right: 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .analysis-date {
-            font-size: 14px;
-            color: #000;
-        }
-        
-        .page-number {
-            font-size: 14px;
-            color: #000;
-            font-weight: bold;
-        }
         
         .section-header {
             font-size: 18px;
@@ -153,74 +143,281 @@
             padding-bottom: 5px;
         }
         
+        .content-area {
+            width: 100% !important;
+            height: auto !important;
+            min-height: auto !important;
+            padding: 20px 40px !important;
+            box-sizing: border-box;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .table-title {
+            font-size: 24px !important;
+            font-weight: bold;
+            margin-bottom: 5px !important;
+            text-align: right;
+            color: #000;
+            flex-shrink: 0;
+        }
+        
         .data-table {
-            width: 100%;
+            width: 80% !important;
             border-collapse: collapse;
-            margin: 20px 0;
+            margin: 20px auto;
+            font-size: 14px;
+            table-layout: fixed;
+            height: auto !important;
+            min-height: auto !important;
+            max-height: 70vh !important;
+            flex: 0 1 auto;
+            display: table;
         }
         
         .data-table th,
         .data-table td {
             border: 1px solid #000;
-            padding: 10px;
-            text-align: left;
+            padding: 12px 10px !important;
+            text-align: center;
+            font-size: 12px !important;
+            height: auto !important;
+            vertical-align: middle;
+        }
+        
+        .data-table tbody tr {
+            height: auto !important;
+            min-height: auto !important;
+        }
+        
+        .data-table thead tr {
+            height: auto !important;
+            min-height: auto !important;
         }
         
         .data-table th {
             background-color: #f0f0f0;
             font-weight: bold;
+            vertical-align: middle;
+        }
+        
+        .data-table th div {
+            line-height: 1.2;
+        }
+        
+        .data-table th.header-party,
+        .data-table th.header-raw {
+            background-color: #ADD8E6 !important;
+        }
+        
+        .data-table th.header-normalized,
+        .data-table th.header-ae2021,
+        .data-table th.header-ge2024 {
+            background-color: #D3D3D3 !important;
+        }
+        
+        .data-table th.header-45dma {
+            background-color: #FFFF99 !important;
+        }
+        
+        .data-table th.header-90dma,
+        .data-table th.header-overall {
+            background-color: #90EE90 !important;
         }
         
         .data-table td {
             background-color: #fff;
         }
+        
+        .data-table td.party-aitc {
+            background-color: #90EE90 !important;
+        }
+        
+        .data-table td.party-bjp {
+            background-color: #FFB366 !important;
+        }
+        
+        .data-table td.party-cpim {
+            background-color: #FFB6C1 !important;
+        }
+        
+        .data-table td.party-inc {
+            background-color: #87CEEB !important;
+        }
+        
+        .data-table td.party-others {
+            background-color: #F5F5F5 !important;
+        }
+        
+        .data-table .party-aitc {
+            background-color: #90EE90 !important;
+        }
+        
+        .data-table .party-bjp {
+            background-color: #FFB366 !important;
+        }
+        
+        .data-table .party-cpim {
+            background-color: #FFB6C1 !important;
+        }
+        
+        .data-table .party-inc {
+            background-color: #87CEEB !important;
+        }
+        
+        .data-table .party-others {
+            background-color: #F5F5F5 !important;
+        }
+        
+        .data-table .header-party {
+            background-color: #ADD8E6 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-raw {
+            background-color: #ADD8E6 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-normalized {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-45dma {
+            background-color: #FFFF99 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-90dma {
+            background-color: #90EE90 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-overall {
+            background-color: #90EE90 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-ae2021 {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-ge2024 {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
     </style>
 </head>
 <body>
     <div class="page-container">
         <div class="content-wrapper">
-            <div class="title-banner">
-                <h1>West Bengal Survey Report</h1>
-            </div>
-            
-            <div class="section-header">Section 4: CM Vote Share</div>
     
     <div class="content-area">
+        <div class="table-title">Party Vote Share: AC Normalized</div>
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Category</th>
-                    <th>Total</th>
-                    <th>Percentage</th>
+                    <th class="header-party" rowspan="3" style="background-color: #ADD8E6 !important;">Party</th>
+                    <th class="header-raw" rowspan="3" style="background-color: #ADD8E6 !important;">Raw Vote Share</th>
+                    <th class="header-normalized" colspan="6" style="background-color: #D3D3D3 !important;">Normalized Vote Share</th>
+                    <th class="header-ae2021" rowspan="3" style="background-color: #D3D3D3 !important;">AE2021 Vote Share</th>
+                    <th class="header-ge2024" rowspan="3" style="background-color: #D3D3D3 !important;">GE2024 Vote Share</th>
+                </tr>
+                <tr>
+                    <th class="header-45dma" colspan="2" style="background-color: #FFFF99 !important;">
+                        <div>45DMA</div>
+                        <div style="color: red; font-size: 10px; margin-top: 2px;">Samples:</div>
+                    </th>
+                    <th class="header-90dma" colspan="2" style="background-color: #FFFACD !important;">
+                        <div>90DMA</div>
+                        <div style="color: red; font-size: 10px; margin-top: 2px;">Samples:</div>
+                    </th>
+                    <th class="header-overall" colspan="2" style="background-color: #90EE90 !important;">
+                        <div>Overall</div>
+                        <div style="color: red; font-size: 10px; margin-top: 2px;">Samples:</div>
+                    </th>
+                </tr>
+                <tr>
+                    <th class="header-45dma" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-45dma" style="background-color: #FFE4B5 !important;">With Gender</th>
+                    <th class="header-90dma" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-90dma" style="background-color: #FFE4B5 !important;">With Gender</th>
+                    <th class="header-overall" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-overall" style="background-color: #FFE4B5 !important;">With Gender</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td>Sample Data 1</td>
-                    <td>--</td>
-                    <td>--</td>
+                    <td class="party-aitc" style="background-color: #90EE90 !important;">AITC</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
                 </tr>
                 <tr>
-                    <td>Sample Data 2</td>
-                    <td>--</td>
-                    <td>--</td>
+                    <td class="party-bjp" style="background-color: #FFB366 !important;">BJP</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
                 </tr>
                 <tr>
-                    <td>Sample Data 3</td>
-                    <td>--</td>
-                    <td>--</td>
+                    <td class="party-cpim" style="background-color: #FFB6C1 !important;">CPI(M)</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-inc" style="background-color: #87CEEB !important;">INC</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-others" style="background-color: #F5F5F5 !important;">Others</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
                 </tr>
             </tbody>
         </table>
-    </div>
+        </div>
             
             
-        </div>
-        
-        <div class="footer">
-            <div></div>
-            <div class="page-number">6</div>
-        </div>
     </div>
 </body>
 </html>

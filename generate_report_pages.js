@@ -312,9 +312,9 @@ function generateSectionContent(pageNumber) {
     </div>`;
 }
 
-// Generate 149 HTML pages
+// Generate 6 HTML pages
 function generateAllPages(forceRegenerate = false) {
-  console.log('Generating 149 HTML pages...');
+  console.log('Generating 6 HTML pages...');
   
   let generated = 0;
   let preserved = 0;
@@ -340,14 +340,9 @@ function generateAllPages(forceRegenerate = false) {
   // Page 2: Table of Contents
   writePageIfNeeded(2, true, false);
   
-  // Pages 3-123: Content pages
-  for (let i = 3; i <= 123; i++) {
+  // Pages 3-6: Content pages
+  for (let i = 3; i <= 6; i++) {
     writePageIfNeeded(i, false, true);
-  }
-  
-  // Pages 124-149: Empty pages with pagination
-  for (let i = 124; i <= 149; i++) {
-    writePageIfNeeded(i, false, false);
   }
   
   console.log(`Generated ${generated} new pages, preserved ${preserved} existing pages.`);
@@ -525,7 +520,7 @@ function generateCombinedHTML() {
 </head>
 <body>`;
 
-  for (let i = 1; i <= 149; i++) {
+  for (let i = 1; i <= 6; i++) {
     const filePath = path.join(htmlDir, `page_${String(i).padStart(3, '0')}.html`);
     const content = fs.readFileSync(filePath, 'utf8');
     
@@ -556,7 +551,7 @@ try {
   
   generateAllPages(forceRegenerate);
   generateCombinedHTML();
-  console.log('\n✅ All 149 HTML pages processed successfully!');
+  console.log('\n✅ All 6 HTML pages processed successfully!');
   console.log(`📁 HTML pages location: ${htmlDir}`);
 } catch (error) {
   console.error('Error generating pages:', error);
