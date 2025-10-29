@@ -229,6 +229,10 @@ import { ResponseHelper } from '@/utils/response';
  *                             type: integer
  *                             description: Polling Station code
  *                             example: 1
+ *                           ps_name:
+ *                             type: string
+ *                             description: Polling Station name
+ *                             example: "Sample Polling Station"
  *                           device_id:
  *                             type: string
  *                             description: Device identifier

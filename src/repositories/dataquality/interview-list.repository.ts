@@ -206,13 +206,15 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
           i.broadcast_status,
           i.over_achievement,
           i.ps_code,
+          mps.polling_station_name as ps_name,
           i.device_id,
           i.collect_device_id,
           i.tele_qc_complete_date,
           i.tele_qc_id,
-          i.qc_scenario,
+          i.qc_scenario
         FROM interview i
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
+        LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
         ${whereClause}
         ORDER BY i.server_id ASC
         LIMIT 50 OFFSET 0
@@ -239,6 +241,7 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         broadcast_status: row.broadcast_status,
         over_achievement: row.over_achievement,
         ps_code: row.ps_code,
+        ps_name: row.ps_name,
         device_id: row.device_id,
         collect_device_id: row.collect_device_id,
         tele_qc_complete_date: row.tele_qc_complete_date,

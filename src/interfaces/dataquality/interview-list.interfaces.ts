@@ -43,6 +43,7 @@ export interface IInterviewRecord {
   broadcast_status: number | null;
   over_achievement: number | null;
   ps_code: number | null;
+  ps_name: string | null;
   device_id: string | null;
   collect_device_id: string | null;
   tele_qc_complete_date: string | null;
