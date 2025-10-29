@@ -63,6 +63,7 @@ function generateHTMLTemplate(pageNumber, isTOC = false, isContentPage = false) 
             flex-direction: column;
             min-height: 100vh;
             position: relative;
+            padding-bottom: 60px; /* Add space for footer */
         }
         
         .title-banner {
@@ -157,13 +158,13 @@ function generateHTMLTemplate(pageNumber, isTOC = false, isContentPage = false) 
         }
         
         .footer {
-            margin-top: auto;
-            padding: 15px 0;
-            width: 100%;
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-top: 1px solid #e0e0e0;
         }
         
         .analysis-date {
@@ -470,9 +471,10 @@ function generateCombinedHTML() {
         }
         
         .footer {
-            margin-top: 50px;
-            padding-top: 20px;
-            border-top: 1px solid #e0e0e0;
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
