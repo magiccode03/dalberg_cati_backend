@@ -148,6 +148,7 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
       const mainQuery = `
         SELECT 
           i.server_id,
+          i.server_date,
           i.interview_date,
           i.ac_code,
           CONCAT(ma.ac_name, ' (', ma.ac_code, ')') as ac_name,
@@ -183,6 +184,7 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
       // Process results
       const interviews: IInterviewRecord[] = results.map((row: any) => ({
         server_id: row.server_id,
+        server_date: row.server_date,
         interview_date: row.interview_date,
         ac_code: row.ac_code,
         ac_name: row.ac_name || `AC ${row.ac_code}`,

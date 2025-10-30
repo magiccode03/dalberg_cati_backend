@@ -27,6 +27,7 @@ export interface IInterviewListFilters {
 // Interview Record
 export interface IInterviewRecord {
   server_id: string;
+  server_date: string;
   interview_date: string;
   ac_code: number;
   ac_name: string;
