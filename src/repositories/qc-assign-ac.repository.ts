@@ -557,6 +557,11 @@ export class QcAssignAcRepository {
         updateParams.push(updateData.qc_q8);
       }
 
+      if (updateData.qc_q9 !== undefined) {
+        updateFields.push('qc_q9 = ?');
+        updateParams.push(updateData.qc_q9);
+      }
+
       if (updateData.audio_qc_complete_date !== undefined) {
         updateFields.push('audio_qc_complete_date = ?');
         updateParams.push(updateData.audio_qc_complete_date);

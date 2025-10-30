@@ -115,6 +115,7 @@ export interface IUpdateInterviewQcStatus {
   qc_q6?: number;
   qc_q7?: number;
   qc_q8?: number;
+  qc_q9?: string;
   audio_qc_complete_date?: string;
   status_reason_reject?: number;
   status?: number;
