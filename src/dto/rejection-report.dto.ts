@@ -100,6 +100,25 @@ export class RejectionReportQueryDto {
   mobile_no?: string;
 
   /**
+   * Audio fail reason filter
+   */
+  @IsOptional()
+  @IsString({ message: 'Audio fail reason must be a string' })
+  @IsIn([
+    'survey_conversation_gender', 'survey_conversation_upcoming', 'survey_conversation_2021_ae', 
+    'survey_conversation_2024_election', 'no_conversation', 'irrelevant_conversation', 
+    'interviewer_more_than_respondent_gender', 'interviewer_more_than_respondent_upcoming', 
+    'interviewer_more_than_respondent_2021_ae', 'interviewer_more_than_respondent_2024_election', 
+    'cannot_hear_response_clearly_gender', 'cannot_hear_response_clearly_upcoming', 
+    'cannot_hear_response_clearly_2021_ae', 'cannot_hear_response_clearly_2024_election', 
+    'duplicate_audio', 'interviewer_acting_as_respondent', 'same_respondent_as_before'
+  ], {
+    message: 'Audio fail reason must be a valid audio failure type'
+  })
+  @Transform(({ value }) => value?.trim())
+  audio_fail_reason?: string;
+
+  /**
    * Page number for pagination (1-based)
    */
   @IsOptional()

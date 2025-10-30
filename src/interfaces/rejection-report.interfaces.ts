@@ -22,6 +22,7 @@ export interface RejectionReportQueryParams {
   server_id?: number;
   mobile_no?: string;
   status?: number; // Filter by status (20=rejected, 10=completed)
+  audio_fail_reason?: string; // Filter by audio fail reason
   
   // Pagination
   page?: number;
@@ -187,6 +188,27 @@ export const AUDIO_QC_RECHECKING_OPTIONS = {
   2: 'Complete Audio blank',
   3: 'Irrelevant conversation',
   4: 'Gender Mismatch',
+} as const;
+
+// Audio Fail Reason Options based on audio_qc_rejection_level and qc_audio_status combinations
+export const AUDIO_FAIL_REASONS = {
+  'survey_conversation_gender': 'Survey Conversation can be heard | Gender Rejection',
+  'survey_conversation_upcoming': 'Survey Conversation can be heard | Upcoming Election Rejection',
+  'survey_conversation_2021_ae': 'Survey Conversation can be heard | 2021 AE Rejection',
+  'survey_conversation_2024_election': 'Survey Conversation can be heard | 2024 Election Rejection',
+  'no_conversation': 'No Conversation',
+  'irrelevant_conversation': 'Irrelevant Conversation',
+  'interviewer_more_than_respondent_gender': 'Can hear the interviewer more than the respondent | Gender Rejection',
+  'interviewer_more_than_respondent_upcoming': 'Can hear the interviewer more than the respondent | Upcoming Election Rejection',
+  'interviewer_more_than_respondent_2021_ae': 'Can hear the interviewer more than the respondent | 2021 AE Rejection',
+  'interviewer_more_than_respondent_2024_election': 'Can hear the interviewer more than the respondent | 2024 Election Rejection',
+  'cannot_hear_response_clearly_gender': 'Cannot hear the response clearly | Gender Rejection',
+  'cannot_hear_response_clearly_upcoming': 'Cannot hear the response clearly | Upcoming Election Rejection',
+  'cannot_hear_response_clearly_2021_ae': 'Cannot hear the response clearly | 2021 AE Rejection',
+  'cannot_hear_response_clearly_2024_election': 'Cannot hear the response clearly | 2024 Election Rejection',
+  'duplicate_audio': 'Duplicate Audio',
+  'interviewer_acting_as_respondent': 'Interviewer acting as respondent',
+  'same_respondent_as_before': 'Same respondent as before'
 } as const;
 
 // Quality report status options

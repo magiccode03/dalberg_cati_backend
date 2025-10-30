@@ -12,7 +12,8 @@ import {
   REJECTION_REASONS,
   QUALITY_REPORT_STATUS,
   AUDIO_QC_OPTIONS,
-  AUDIO_QC_RECHECKING_OPTIONS
+  AUDIO_QC_RECHECKING_OPTIONS,
+  AUDIO_FAIL_REASONS
 } from '@/interfaces/rejection-report.interfaces';
 
 /**
@@ -109,6 +110,10 @@ export class RejectionReportRepository {
       queryParams.push(filters.mobile_no);
     }
 
+    // Apply audio fail reason filter
+    if (filters.audio_fail_reason !== undefined) {
+      this.applyAudioFailReasonFilter(filters.audio_fail_reason, whereConditions, queryParams);
+    }
 
     // Add agency filter if provided - same approach as other components
     if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
@@ -274,6 +279,37 @@ export class RejectionReportRepository {
   }
 
   /**
+   * Apply audio fail reason filter to the query
+   */
+  private applyAudioFailReasonFilter(audioFailReason: string, whereConditions: string[], queryParams: any[]): void {
+    // Map audio fail reason keys to their corresponding audio_qc_rejection_level and qc_audio_status combinations
+    const audioFailReasonConditions: { [key: string]: string } = {
+      'survey_conversation_gender': '(i.audio_qc_rejection_level = 2 AND i.qc_audio_status = 1)',
+      'survey_conversation_upcoming': '(i.audio_qc_rejection_level = 3 AND i.qc_audio_status = 1)',
+      'survey_conversation_2021_ae': '(i.audio_qc_rejection_level = 4 AND i.qc_audio_status = 1)',
+      'survey_conversation_2024_election': '(i.audio_qc_rejection_level = 5 AND i.qc_audio_status = 1)',
+      'no_conversation': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 2)',
+      'irrelevant_conversation': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 3)',
+      'interviewer_more_than_respondent_gender': '(i.audio_qc_rejection_level = 2 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_upcoming': '(i.audio_qc_rejection_level = 3 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_2021_ae': '(i.audio_qc_rejection_level = 4 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_2024_election': '(i.audio_qc_rejection_level = 5 AND i.qc_audio_status = 4)',
+      'cannot_hear_response_clearly_gender': '(i.audio_qc_rejection_level = 2 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_upcoming': '(i.audio_qc_rejection_level = 3 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_2021_ae': '(i.audio_qc_rejection_level = 4 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_2024_election': '(i.audio_qc_rejection_level = 5 AND i.qc_audio_status = 7)',
+      'duplicate_audio': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 8)',
+      'interviewer_acting_as_respondent': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 9)',
+      'same_respondent_as_before': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 10)'
+    };
+
+    const condition = audioFailReasonConditions[audioFailReason];
+    if (condition) {
+      whereConditions.push(condition);
+    }
+  }
+
+  /**
    * Apply quality status filters to the query
    */
   private applyQualityStatusFilter(qualityStatus: string, whereConditions: string[], queryParams: any[]): void {
@@ -337,9 +373,9 @@ export class RejectionReportRepository {
       interview_duration_human: this.formatDuration(row.total_duration),
       audio_duration: row.audio_duration,
       audio_qc_id: isAudioRejection ? row.audio_qc_id : null,
-      audio_fail_reason: isAudioRejection ? this.getAudioFailReason(row.audio1_status) : '',
+      audio_fail_reason: isAudioRejection ? this.getAudioFailReason(row.audio_qc_rejection_level, row.qc_audio_status) : '',
       audio1_status: row.audio1_status,
-      audio1_status_label: isAudioRejection ? this.getAudio1StatusLabel(row.audio1_status) : '',
+      audio1_status_label: isAudioRejection ? this.getAudio1StatusLabel(row.audio_qc_rejection_level, row.qc_audio_status) : '',
       qc_recheck_status_audio: row.qc_recheck_status_audio,
       qc_recheck_status_audio_label: this.getQCStatusLabel(row.qc_recheck_status_audio),
       audio_qc_rejection_level: row.audio_qc_rejection_level,
@@ -513,15 +549,37 @@ export class RejectionReportRepository {
     return 'Unknown Rejection';
   }
 
-  private getAudioFailReason(audio1Status?: number): string {
-    if (!audio1Status) return '';
+  private getAudioFailReason(audioQcRejectionLevel?: number, qcAudioStatus?: number): string {
+    if (!audioQcRejectionLevel || !qcAudioStatus) return '';
     
-    // Use the AUDIO_QC_OPTIONS constant
-    return AUDIO_QC_OPTIONS[audio1Status as keyof typeof AUDIO_QC_OPTIONS] || '';
+    // Use the combination of audio_qc_rejection_level and qc_audio_status to determine the fail reason
+    const combination = `${audioQcRejectionLevel}_${qcAudioStatus}`;
+    
+    const combinationMap: { [key: string]: string } = {
+      '2_1': AUDIO_FAIL_REASONS.survey_conversation_gender,
+      '3_1': AUDIO_FAIL_REASONS.survey_conversation_upcoming,
+      '4_1': AUDIO_FAIL_REASONS.survey_conversation_2021_ae,
+      '5_1': AUDIO_FAIL_REASONS.survey_conversation_2024_election,
+      '1_2': AUDIO_FAIL_REASONS.no_conversation,
+      '1_3': AUDIO_FAIL_REASONS.irrelevant_conversation,
+      '2_4': AUDIO_FAIL_REASONS.interviewer_more_than_respondent_gender,
+      '3_4': AUDIO_FAIL_REASONS.interviewer_more_than_respondent_upcoming,
+      '4_4': AUDIO_FAIL_REASONS.interviewer_more_than_respondent_2021_ae,
+      '5_4': AUDIO_FAIL_REASONS.interviewer_more_than_respondent_2024_election,
+      '2_7': AUDIO_FAIL_REASONS.cannot_hear_response_clearly_gender,
+      '3_7': AUDIO_FAIL_REASONS.cannot_hear_response_clearly_upcoming,
+      '4_7': AUDIO_FAIL_REASONS.cannot_hear_response_clearly_2021_ae,
+      '5_7': AUDIO_FAIL_REASONS.cannot_hear_response_clearly_2024_election,
+      '1_8': AUDIO_FAIL_REASONS.duplicate_audio,
+      '1_9': AUDIO_FAIL_REASONS.interviewer_acting_as_respondent,
+      '1_10': AUDIO_FAIL_REASONS.same_respondent_as_before
+    };
+    
+    return combinationMap[combination] || '';
   }
 
-  private getAudio1StatusLabel(status?: number): string {
-    return this.getAudioFailReason(status);
+  private getAudio1StatusLabel(audioQcRejectionLevel?: number, qcAudioStatus?: number): string {
+    return this.getAudioFailReason(audioQcRejectionLevel, qcAudioStatus);
   }
 
   private getQCStatusLabel(status?: number): string {
@@ -642,6 +700,11 @@ export class RejectionReportRepository {
     if (filters.mobile_no !== undefined) {
       whereConditions.push('i.mobile_no = ?');
       queryParams.push(filters.mobile_no);
+    }
+
+    // Apply audio fail reason filter
+    if (filters.audio_fail_reason !== undefined) {
+      this.applyAudioFailReasonFilter(filters.audio_fail_reason, whereConditions, queryParams);
     }
 
     // Add agency filter if provided - same approach as other components
