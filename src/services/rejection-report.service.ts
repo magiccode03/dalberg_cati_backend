@@ -161,7 +161,7 @@ export class RejectionReportService {
         'PS Name': interview.ps_name || interview.ps_code,
         'Interview Date': interview.interview_date,
         'Interviewer ID': interview.interviewer_id,
-        'Interview Duration': this.formatDuration(interview.total_duration),
+        'Interview Duration': this.formatDuration(interview.audio_duration),
         'Respondent Name': interview.respondent_name,
         'Respondent Mobile': interview.status_reason_reject === 22 ? interview.mobile_no : '', // Only show for duplicate mobile
         'Fail Reason': interview.fail_reason,
@@ -224,7 +224,7 @@ export class RejectionReportService {
         'PS Code': interview.ps_code,
         'Interview Date': new Date(interview.interview_date).toISOString().split('T')[0], // Format as YYYY-MM-DD
         'Interviewer ID': interview.interviewer_id,
-        'Interview Duration': this.formatDuration(interview.total_duration),
+        'Interview Duration': this.formatDuration(interview.audio_duration),
         'Respondent Name': interview.respondent_name,
         'Fail Reason': interview.fail_reason,
         'Audio QC ID': interview.qc_id?.toString() || '', // Use qc_id instead of audio_qc_id
