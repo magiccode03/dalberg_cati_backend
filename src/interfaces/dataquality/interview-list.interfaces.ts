@@ -22,6 +22,9 @@ export interface IInterviewListFilters {
   ps_code?: number;
   device_id?: string;
   collect_device_id?: string;
+  // Pagination parameters
+  page?: number; // Page number (default: 1)
+  limit?: number; // Records per page (default: 50)
 }
 
 // Interview Record
@@ -55,13 +58,6 @@ export interface IInterviewRecord {
 }
 
 // Pagination Information
-export interface IPagination {
-  page: number;
-  pageSize: number;
-  totalCount: number;
-  pageCount: number;
-}
-
 // Sort Information
 export interface ISort {
   defaultOrder: {
@@ -69,9 +65,18 @@ export interface ISort {
   };
 }
 
+// Pagination interface (same as interview-log)
+export interface IPagination {
+  current_page: number;
+  per_page: number;
+  total_count: number;
+  total_pages: number;
+}
+
 // Interview List Response
 export interface IInterviewListResponse {
   data: IInterviewRecord[];
+  pagination: IPagination;
   sort: ISort;
 }
 

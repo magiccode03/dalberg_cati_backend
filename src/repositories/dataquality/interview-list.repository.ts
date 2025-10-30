@@ -35,7 +35,9 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         over_achievement,
         ps_code,
         device_id,
-        collect_device_id
+        collect_device_id,
+        page = 1,
+        limit = 50
       } = filters;
 
       // Build main query with all filters
@@ -133,8 +135,23 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
 
       const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
 
+      // Get total count for pagination
+      const countQuery = `
+        SELECT COUNT(*) as total
+        FROM interview i
+        LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
+        LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
+        ${whereClause}
+      `;
+      
+      const countResult = await executeAnalyticsQueryOne<{ total: number }>(countQuery, queryParams);
+      const totalCount = countResult?.total || 0;
 
-      // Main query
+      // Calculate pagination
+      const offset = (page - 1) * limit;
+      const totalPages = Math.ceil(totalCount / limit);
+
+      // Main query with pagination
       const mainQuery = `
         SELECT 
           i.server_id,
@@ -171,6 +188,7 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
         ${whereClause}
         ORDER BY i.server_id ASC
+        LIMIT ${limit} OFFSET ${offset}
       `;
       
       const results = await executeAnalyticsQuery<any>(mainQuery, queryParams);
@@ -213,7 +231,12 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         // qc_scenario_color: row.qc_scenario_color // Column doesn't exist in MySQL
       }));
 
-      // No pagination - return all results
+      const pagination: IPagination = {
+        current_page: page,
+        per_page: limit,
+        total_count: totalCount,
+        total_pages: totalPages
+      };
 
       const sort: ISort = {
         defaultOrder: {
@@ -222,7 +245,13 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
       };
 
       logger.info('InterviewListRepository: Successfully retrieved interview list', {
+        totalCount,
         returnedCount: interviews.length,
+        pagination: {
+          current_page: page,
+          per_page: limit,
+          total_pages: totalPages
+        },
         filters: {
           server_id,
           interview_date,
@@ -235,6 +264,7 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
 
       return {
         data: interviews,
+        pagination,
         sort
       };
 

@@ -140,6 +140,23 @@ import { ResponseHelper } from '@/utils/response';
  *           - 0: Normal achievement (default)
  *           - 1: Over achievement
  *         example: 0
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination (1-based)
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 1000
+ *           default: 50
+ *         description: Number of records per page (max 1000)
+ *         example: 50
  *     responses:
  *       200:
  *         description: Interview list retrieved successfully
@@ -262,6 +279,25 @@ import { ResponseHelper } from '@/utils/response';
  *                             type: string
  *                             description: QC outcome color
  *                             example: "green"
+ *                     pagination:
+ *                       type: object
+ *                       properties:
+ *                         current_page:
+ *                           type: integer
+ *                           description: Current page number
+ *                           example: 1
+ *                         per_page:
+ *                           type: integer
+ *                           description: Number of records per page
+ *                           example: 50
+ *                         total_count:
+ *                           type: integer
+ *                           description: Total number of records
+ *                           example: 150
+ *                         total_pages:
+ *                           type: integer
+ *                           description: Total number of pages
+ *                           example: 3
  *                     sort:
  *                       type: object
  *                       properties:
@@ -330,6 +366,8 @@ export const getInterviewList = async (req: Request, res: Response): Promise<voi
       ps_code: req.query.ps_code ? parseInt(req.query.ps_code as string) : undefined,
       device_id: req.query.device_id as string,
       collect_device_id: req.query.collect_device_id as string,
+      page: req.query.page ? parseInt(req.query.page as string) : 1,
+      limit: req.query.limit ? parseInt(req.query.limit as string) : 50,
     };
 
     // Initialize service and get data
@@ -338,7 +376,9 @@ export const getInterviewList = async (req: Request, res: Response): Promise<voi
 
     logger.info('Successfully retrieved interview list data', {
       userId,
-      returnedCount: result.data.length
+      totalCount: result.pagination.total_count,
+      returnedCount: result.data.length,
+      pagination: result.pagination
     });
 
     ResponseHelper.success(res, result, 'Interview list retrieved successfully');

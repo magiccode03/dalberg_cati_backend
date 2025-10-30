@@ -35,7 +35,9 @@ export class InterviewListService implements IInterviewListService {
       const result = await this.interviewListRepository.getInterviewList(filters);
 
       logger.info('InterviewListService: Successfully retrieved interview list data', {
-        returnedCount: result.data.length
+        totalCount: result.pagination.total_count,
+        returnedCount: result.data.length,
+        pagination: result.pagination
       });
 
       return result;

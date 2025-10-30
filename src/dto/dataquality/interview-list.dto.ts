@@ -89,4 +89,14 @@ export class InterviewListDto {
   @IsOptional()
   @IsString()
   collect_device_id?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
+  @IsNumber()
+  page?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
+  @IsNumber()
+  limit?: number;
 }
