@@ -370,7 +370,7 @@ export class RejectionReportRepository {
       status_reason_reject: row.status_reason_reject,
       fail_reason: this.getFailReason(row.status_reason_reject, row.audio_duration),
       total_duration: row.total_duration,
-      interview_duration_human: this.formatDuration(row.total_duration),
+      interview_duration_human: this.formatDuration(row.audio_duration),
       audio_duration: row.audio_duration,
       audio_qc_id: isAudioRejection ? row.audio_qc_id : null,
       audio_fail_reason: isAudioRejection ? this.getAudioFailReason(row.audio_qc_rejection_level, row.qc_audio_status) : '',
