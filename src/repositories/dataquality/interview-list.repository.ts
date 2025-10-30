@@ -133,18 +133,8 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
 
       const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
 
-      // Get total count for pagination
-      const countQuery = `
-        SELECT COUNT(*) as total_count
-        FROM interview i
-        LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
-        ${whereClause}
-      `;
-      
-      const countResult = await executeAnalyticsQueryOne<any>(countQuery, queryParams);
-      const totalCount = countResult?.total_count || 0;
 
-      // Main query with pagination
+      // Main query
       const mainQuery = `
         SELECT 
           i.server_id,
@@ -170,15 +160,19 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
           i.collect_device_id,
           i.tele_qc_complete_date,
           i.tele_qc_id,
-          i.qc_scenario
+          i.qc_scenario,
+          i.status_reason_reject,
+          i.audio_duration,
+          i.qc_recheck_audio,
+          i.distance,
+          i.audio
         FROM interview i
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
         ${whereClause}
         ORDER BY i.server_id ASC
-        LIMIT 50 OFFSET 0
       `;
-
+      
       const results = await executeAnalyticsQuery<any>(mainQuery, queryParams);
 
       // Process results
@@ -196,6 +190,15 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         audio_qc_id: row.audio_qc_id,
         audio1_status: row.audio1_status,
         status: row.status,
+        statusvalue: this.getStatusValue(
+          row.status,
+          row.status_reason_reject,
+          row.audio_duration,
+          row.qc_recheck_audio,
+          row.interviewer_id,
+          row.distance,
+          row.audio
+        ),
         tele_qc_status: row.tele_qc_status,
         gps_qc_status: row.gps_qc_status,
         broadcast_status: row.broadcast_status,
@@ -210,16 +213,7 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         // qc_scenario_color: row.qc_scenario_color // Column doesn't exist in MySQL
       }));
 
-      // Calculate pagination
-      const pageSize = 50;
-      const pageCount = Math.ceil(totalCount / pageSize);
-
-      const pagination: IPagination = {
-        page: 1,
-        pageSize,
-        totalCount,
-        pageCount
-      };
+      // No pagination - return all results
 
       const sort: ISort = {
         defaultOrder: {
@@ -228,7 +222,6 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
       };
 
       logger.info('InterviewListRepository: Successfully retrieved interview list', {
-        totalCount,
         returnedCount: interviews.length,
         filters: {
           server_id,
@@ -242,7 +235,6 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
 
       return {
         data: interviews,
-        pagination,
         sort
       };
 
@@ -250,5 +242,67 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
       this.logError('getInterviewList', error);
       throw error;
     }
+  }
+
+  /**
+   * Get status value with detailed rejection reasons
+   * Based on PHP getStatusvalue() function
+   */
+  private getStatusValue(status: number, statusReasonReject?: number, audioDuration?: number, qcRecheckAudioValue?: number, interviewerId?: string, distanceFromPollingStation?: number, audio?: number): string {
+    const statusList: { [key: number]: string } = {
+      0: 'Terminated',      // STATUS_INVALID
+      10: 'Valid',          // STATUS_VALID
+      20: 'Rejected',       // STATUS_REJECT
+      30: 'Just Received',  // STATUS_RECIVIED
+      40: 'Under QC',       // STATUS_UNDERQC
+      50: 'GPS Pass/ Tele/Audio Pending', // STATUS_GPS_PASS
+      60: 'QC Completed',   // STATUS_QC_COMPLETED
+      70: 'Under Re-QC',    // STATUS_UNDERREQC
+      80: 'Re-QC Completed', // STATUS_REQC_COMPLETED
+      90: 'Remove From QC'  // STATUS_REMOVE_FROM_QC
+    };
+
+    let extra = '';
+
+    if (status === 20 || status === 60 || status === 80) {
+      // Check for Audio Re-QC Reject (for specific URL)
+      if (qcRecheckAudioValue && (statusReasonReject === 25 || statusReasonReject === 36)) {
+        extra = '(Audio Re-QC Reject)';
+      }
+
+      // Handle different rejection reasons
+      if (statusReasonReject === 21) {
+        extra = ` (Short Interview - ${audioDuration || 0} sec)`;
+      } else if (statusReasonReject === 22) {
+        extra = ' (Duplicate Mobile)';
+      } else if (statusReasonReject === 61) {
+        extra = ' (No response (ringing not attended/out of network, switched off etc))';
+      } else if (statusReasonReject === 26) {
+        extra = ' (GPS out of range)';
+      } else if (statusReasonReject === 27) {
+        extra = ' (GPS out of range- bulk)';
+      } else if (statusReasonReject === 31) {
+        extra = audio === 0 ? '(Wrong Number/No Audio)' : ' (Wrong Number)';
+      } else if (statusReasonReject === 32) {
+        extra = ' (Wrong Name)';
+      } else if ([33, 34, 35, 63].includes(statusReasonReject || 0)) {
+        extra = ' (NO_INTERVIEW)';
+      } else if (statusReasonReject === 62) {
+        extra = ' (Refused)';
+      } else if (statusReasonReject === 39) {
+        extra = ' (N+W+RTA)';
+      } else if (statusReasonReject === 24) {
+        extra = ' (No Audio)';
+      } else if (statusReasonReject === 25 || statusReasonReject === 36) {
+        extra = ' (Audio reject)';
+      } else if (statusReasonReject === 50) {
+        extra = ` (Out of Range from PS - ${distanceFromPollingStation || 0} M)`;
+      } else if (statusReasonReject === 51) {
+        extra = ' (Rejection due to more than 50% cancellation)';
+      }
+
+    }
+
+    return statusList[status] ? statusList[status] + extra : '';
   }
 }

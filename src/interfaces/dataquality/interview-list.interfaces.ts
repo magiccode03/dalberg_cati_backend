@@ -39,6 +39,7 @@ export interface IInterviewRecord {
   audio_qc_id: number | null;
   audio1_status: number | null;
   status: number;
+  statusvalue: string;
   tele_qc_status: number | null;
   gps_qc_status: number | null;
   broadcast_status: number | null;
@@ -71,7 +72,6 @@ export interface ISort {
 // Interview List Response
 export interface IInterviewListResponse {
   data: IInterviewRecord[];
-  pagination: IPagination;
   sort: ISort;
 }
 

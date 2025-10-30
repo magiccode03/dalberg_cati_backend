@@ -209,6 +209,10 @@ import { ResponseHelper } from '@/utils/response';
  *                             type: integer
  *                             description: Interview status
  *                             example: 10
+ *                           statusvalue:
+ *                             type: string
+ *                             description: Human-readable status with detailed rejection reasons
+ *                             example: "Rejected (Short Interview - 45 sec)"
  *                           tele_qc_status:
  *                             type: integer
  *                             description: Tele QC status
@@ -258,25 +262,6 @@ import { ResponseHelper } from '@/utils/response';
  *                             type: string
  *                             description: QC outcome color
  *                             example: "green"
- *                     pagination:
- *                       type: object
- *                       properties:
- *                         page:
- *                           type: integer
- *                           description: Current page number
- *                           example: 1
- *                         pageSize:
- *                           type: integer
- *                           description: Number of records per page
- *                           example: 50
- *                         totalCount:
- *                           type: integer
- *                           description: Total number of records
- *                           example: 150
- *                         pageCount:
- *                           type: integer
- *                           description: Total number of pages
- *                           example: 3
  *                     sort:
  *                       type: object
  *                       properties:
@@ -344,7 +329,7 @@ export const getInterviewList = async (req: Request, res: Response): Promise<voi
       over_achievement: req.query.over_achievement ? parseInt(req.query.over_achievement as string) : undefined,
       ps_code: req.query.ps_code ? parseInt(req.query.ps_code as string) : undefined,
       device_id: req.query.device_id as string,
-      collect_device_id: req.query.collect_device_id as string
+      collect_device_id: req.query.collect_device_id as string,
     };
 
     // Initialize service and get data
@@ -353,9 +338,7 @@ export const getInterviewList = async (req: Request, res: Response): Promise<voi
 
     logger.info('Successfully retrieved interview list data', {
       userId,
-      totalCount: result.pagination.totalCount,
-      returnedCount: result.data.length,
-      pagination: result.pagination
+      returnedCount: result.data.length
     });
 
     ResponseHelper.success(res, result, 'Interview list retrieved successfully');
