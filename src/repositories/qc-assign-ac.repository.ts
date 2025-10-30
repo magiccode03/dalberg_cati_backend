@@ -31,6 +31,7 @@ export class QcAssignAcRepository {
         WHERE status = 40
         AND ac_code = ?
         AND audio=1
+        AND audio_duration > 180
         AND (qc_id IS NULL OR qc_id = 0)
       `;
 
@@ -56,6 +57,8 @@ export class QcAssignAcRepository {
         FROM interview
         WHERE status = 40
         AND ac_code = ?
+        AND audio=1
+        AND audio_duration > 180
         AND (qc_id IS NULL OR qc_id = 0)
         ORDER BY RAND()
         LIMIT ?
@@ -552,6 +555,11 @@ export class QcAssignAcRepository {
       if (updateData.qc_q8 !== undefined) {
         updateFields.push('qc_q8 = ?');
         updateParams.push(updateData.qc_q8);
+      }
+
+      if (updateData.qc_q9 !== undefined) {
+        updateFields.push('qc_q9 = ?');
+        updateParams.push(updateData.qc_q9);
       }
 
       if (updateData.audio_qc_complete_date !== undefined) {

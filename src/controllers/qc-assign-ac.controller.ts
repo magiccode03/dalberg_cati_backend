@@ -318,6 +318,7 @@ export class QcAssignAcController {
         qc_q6: req.body.qc_q6,
         qc_q7: req.body.qc_q7,
         qc_q8: req.body.qc_q8,
+        qc_q9: req.body.qc_q9,
         audio_qc_complete_date: req.body.audio_qc_complete_date,
         status_reason_reject: req.body.status_reason_reject,
         status: req.body.status
