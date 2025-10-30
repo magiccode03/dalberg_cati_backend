@@ -194,6 +194,7 @@ export interface IInstanceResponse {
  */
 export interface IInstanceRepository {
   getInstanceByServerId(serverId: number): Promise<IInstanceData | null>;
+  updateInstanceByServerId(serverId: number, data: Partial<IInstanceData>): Promise<IInstanceData | null>;
 }
 
 /**
@@ -201,5 +202,6 @@ export interface IInstanceRepository {
  */
 export interface IInstanceService {
   getInstanceByServerId(serverId: number): Promise<IInstanceResponse>;
+  updateInstanceByServerId(serverId: number, data: Partial<IInstanceData>): Promise<IInstanceResponse>;
 }
 

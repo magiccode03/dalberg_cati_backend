@@ -147,5 +147,66 @@ router.get('/instance/:server_id',
   instanceController.getInstanceByServerId
 );
 
+/**
+ * @swagger
+ * /api/capi/instance/{server_id}:
+ *   put:
+ *     summary: Update instance by server ID
+ *     description: |
+ *       Updates fields in the instance table for the given server_id. Any subset of fields can be sent; only provided fields will be updated.
+ *       The request body supports the same field keys as the GET response for this endpoint.
+ *     tags: [Instance]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: server_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Instance server ID
+ *         example: 308781
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             additionalProperties: true
+ *             description: Any fields from the GET response can be provided to update
+ *     responses:
+ *       200:
+ *         description: Instance updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   description: Updated instance record (same shape as GET)
+ *                 message:
+ *                   type: string
+ *                   example: Instance updated successfully
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid server_id or empty body
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Instance not found
+ *       500:
+ *         description: Server error
+ */
+router.put('/instance/:server_id',
+  requireAuthMiddleware,
+  instanceController.updateInstanceByServerId
+);
+
 export default router;
 
