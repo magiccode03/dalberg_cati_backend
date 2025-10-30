@@ -48,8 +48,8 @@ export class InterviewListDto {
   @IsNumber()
   audio1_status?: number;
 
-  @IsOptional()
-  @IsString()
+  // @IsOptional()
+  // @IsString()
   // qc_scenario_color?: string; // Column doesn't exist in MySQL
 
   @IsOptional()

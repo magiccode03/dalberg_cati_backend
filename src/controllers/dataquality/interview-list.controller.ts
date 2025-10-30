@@ -122,8 +122,18 @@ import { ResponseHelper } from '@/utils/response';
  *         name: status
  *         schema:
  *           type: integer
- *         description: Interview status to filter by
- *         example: 10
+ *           enum: [40, 50, 60, 70, 80, 10, 20, 0]
+ *         description: |
+ *           Interview status to filter by:
+ *           - 40: Under QC
+ *           - 50: GPS Pass/ Tele/Audio Pending
+ *           - 60: QC Completed
+ *           - 70: Under Re-QC
+ *           - 80: Re-QC Completed
+ *           - 10: Valid
+ *           - 20: Rejected
+ *           - 0: Terminated
+ *         example: 40
  *       - in: query
  *         name: device_id
  *         schema:
@@ -347,28 +357,8 @@ export const getInterviewList = async (req: Request, res: Response): Promise<voi
       query: req.query
     });
 
-    // Extract query parameters
-    const filters: IInterviewListFilters = {
-      server_id: req.query.server_id as string,
-      interview_date: req.query.interview_date as string,
-      ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined,
-      interviewer_id: req.query.interviewer_id as string,
-      qc_date: req.query.qc_date as string,
-      qc_id: req.query.qc_id ? parseInt(req.query.qc_id as string) : undefined,
-      audio_qc_status: req.query.audio_qc_status ? parseInt(req.query.audio_qc_status as string) : undefined,
-      audio1_status: req.query.audio1_status ? parseInt(req.query.audio1_status as string) : undefined,
-      // qc_scenario_color: req.query.qc_scenario_color as string, // Column doesn't exist in MySQL
-      status: req.query.status ? parseInt(req.query.status as string) : undefined,
-      tele_qc_status: req.query.tele_qc_status ? parseInt(req.query.tele_qc_status as string) : undefined,
-      gps_qc_status: req.query.gps_qc_status ? parseInt(req.query.gps_qc_status as string) : undefined,
-      broadcast_status: req.query.broadcast_status ? parseInt(req.query.broadcast_status as string) : undefined,
-      over_achievement: req.query.over_achievement ? parseInt(req.query.over_achievement as string) : undefined,
-      ps_code: req.query.ps_code ? parseInt(req.query.ps_code as string) : undefined,
-      device_id: req.query.device_id as string,
-      collect_device_id: req.query.collect_device_id as string,
-      page: req.query.page ? parseInt(req.query.page as string) : 1,
-      limit: req.query.limit ? parseInt(req.query.limit as string) : 50,
-    };
+      // Use validated and transformed DTO from middleware
+    const filters: IInterviewListFilters = req.query as IInterviewListFilters;
 
     // Initialize service and get data
     const interviewListService = new InterviewListService();
