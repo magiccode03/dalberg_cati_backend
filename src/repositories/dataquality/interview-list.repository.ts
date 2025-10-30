@@ -182,10 +182,12 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
           i.audio_duration,
           i.qc_recheck_audio,
           i.distance,
-          i.audio
+          i.audio,
+          inst.audio1 as audio1
         FROM interview i
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         LEFT JOIN master_polling_station mps ON i.ps_code = mps.polling_station_no
+        LEFT JOIN instance inst ON i.server_id = inst.server_id
         ${whereClause}
         ORDER BY i.server_id ASC
         LIMIT ${limit} OFFSET ${offset}
@@ -207,6 +209,7 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         audio_qc_status: row.audio_qc_status,
         audio_qc_id: row.audio_qc_id,
         audio1_status: row.audio1_status,
+        audio1: row.audio1,
         status: row.status,
         statusvalue: this.getStatusValue(
           row.status,

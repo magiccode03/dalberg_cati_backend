@@ -41,6 +41,7 @@ export interface IInterviewRecord {
   audio_qc_status: number | null;
   audio_qc_id: number | null;
   audio1_status: number | null;
+  audio1?: string | null;
   status: number;
   statusvalue: string;
   tele_qc_status: number | null;
