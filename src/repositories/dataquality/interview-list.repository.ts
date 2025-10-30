@@ -38,124 +38,82 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         collect_device_id
       } = filters;
 
-      // Get all QC user IDs (no agency filtering)
-      const qcUsersQuery = `
-        SELECT qc_id 
-        FROM qc_user 
-        WHERE (tele = 1 OR audio = 1)
-      `;
-      
-      const qcUsers = await executeAnalyticsQuery<any>(qcUsersQuery, []);
-      const qcIds = qcUsers.map((user: any) => user.qc_id);
-      
-      if (qcIds.length === 0) {
-        // No QC users found, return empty result
-        return {
-          data: [],
-          pagination: {
-            page: 1,
-            pageSize: 50,
-            totalCount: 0,
-            pageCount: 0
-          },
-          sort: {
-            defaultOrder: {
-              server_id: 'ASC'
-            }
-          }
-        };
-      }
-
       // Build main query with all filters
       const whereConditions: string[] = [];
       const queryParams: any[] = [];
 
-      // Base QC filter - only interviews with QC status 1 or 2
-      whereConditions.push('(tele_qc IN (1,2) OR audio_qc IN (1,2))');
-
-      // QC user filter - include interviews QC'd by all QC users
-      const qcIdsPlaceholder = qcIds.map(() => '?').join(',');
-      whereConditions.push(`(tele_qc_id IN (${qcIdsPlaceholder}) OR audio_qc_id IN (${qcIdsPlaceholder}))`);
-      queryParams.push(...qcIds, ...qcIds);
+      // Default behavior: only regular interviews (not over-achievement)
+      whereConditions.push('i.over_achievement = ?');
+      queryParams.push(over_achievement || 0);
 
       // Apply other filters
       if (server_id) {
-        whereConditions.push('server_id = ?');
+        whereConditions.push('i.server_id = ?');
         queryParams.push(server_id);
       }
 
       if (interview_date) {
-        whereConditions.push('interview_date LIKE ?');
+        whereConditions.push('i.interview_date LIKE ?');
         queryParams.push(`%${interview_date}%`);
       }
 
       if (ac_code) {
-        whereConditions.push('ac_code = ?');
+        whereConditions.push('i.ac_code = ?');
         queryParams.push(ac_code);
       }
 
       if (interviewer_id) {
-        whereConditions.push('interviewer_id = ?');
+        whereConditions.push('i.interviewer_id = ?');
         queryParams.push(interviewer_id);
       }
 
       if (qc_id) {
-        whereConditions.push('(tele_qc_id = ? OR audio_qc_id = ?)');
+        whereConditions.push('(i.tele_qc_id = ? OR i.audio_qc_id = ?)');
         queryParams.push(qc_id, qc_id);
       }
 
       if (audio_qc_status) {
-        whereConditions.push('audio_qc_status = ?');
+        whereConditions.push('i.audio_qc_status = ?');
         queryParams.push(audio_qc_status);
       }
 
       if (audio1_status) {
-        whereConditions.push('audio1_status = ?');
+        whereConditions.push('i.audio1_status = ?');
         queryParams.push(audio1_status);
       }
 
-      // if (qc_scenario_color) { // Column doesn't exist in MySQL
-      //   whereConditions.push('qc_scenario_color = ?');
-      //   queryParams.push(qc_scenario_color);
-      // }
-
       if (status) {
-        whereConditions.push('status = ?');
+        whereConditions.push('i.status = ?');
         queryParams.push(status);
       }
 
       if (tele_qc_status) {
-        whereConditions.push('tele_qc_status = ?');
+        whereConditions.push('i.tele_qc_status = ?');
         queryParams.push(tele_qc_status);
       }
 
       if (gps_qc_status) {
-        whereConditions.push('gps_qc_status = ?');
+        whereConditions.push('i.gps_qc_status = ?');
         queryParams.push(gps_qc_status);
       }
 
       if (broadcast_status) {
-        whereConditions.push('broadcast_status = ?');
+        whereConditions.push('i.broadcast_status = ?');
         queryParams.push(broadcast_status);
       }
 
-      if (over_achievement) {
-        whereConditions.push('over_achievement = ?');
-        queryParams.push(over_achievement);
-      }
-
       if (ps_code) {
-        whereConditions.push('ps_code = ?');
+        whereConditions.push('i.ps_code = ?');
         queryParams.push(ps_code);
       }
 
       if (device_id) {
-        whereConditions.push('device_id = ?');
+        whereConditions.push('i.device_id = ?');
         queryParams.push(device_id);
       }
 
       if (collect_device_id) {
-        whereConditions.push('collect_device_id = ?');
+        whereConditions.push('i.collect_device_id = ?');
         queryParams.push(collect_device_id);
       }
 
@@ -164,11 +122,11 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         if (Array.isArray(qc_date)) {
           // Multiple dates: IN clause
           const qcDatePlaceholder = qc_date.map(() => '?').join(',');
-          whereConditions.push(`(tele_qc_complete_date IN (${qcDatePlaceholder}) OR audio_qc_complete_date IN (${qcDatePlaceholder}))`);
+          whereConditions.push(`(i.tele_qc_complete_date IN (${qcDatePlaceholder}) OR i.audio_qc_complete_date IN (${qcDatePlaceholder}))`);
           queryParams.push(...qc_date, ...qc_date);
         } else {
           // Single date: equality
-          whereConditions.push('(tele_qc_complete_date = ? OR audio_qc_complete_date = ?)');
+          whereConditions.push('(i.tele_qc_complete_date = ? OR i.audio_qc_complete_date = ?)');
           queryParams.push(qc_date, qc_date);
         }
       }
