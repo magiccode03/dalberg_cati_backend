@@ -104,9 +104,20 @@ export class InterviewListRepository extends BaseRepository implements IIntervie
         queryParams.push(broadcast_status);
       }
 
-      if (ps_code) {
-        whereConditions.push('i.ps_code = ?');
-        queryParams.push(ps_code);
+      if (ps_code !== undefined) {
+        // Handle compound format like "1_10" or simple integer string
+        if (typeof ps_code === 'string' && ps_code.includes('_')) {
+          // Use the full compound format to match database storage
+          whereConditions.push('i.ps_code = ?');
+          queryParams.push(ps_code);
+        } else {
+          // Simple integer string - convert to number for database comparison
+          const psCode = parseInt(ps_code.toString(), 10);
+          if (!isNaN(psCode)) {
+            whereConditions.push('i.ps_code = ?');
+            queryParams.push(psCode);
+          }
+        }
       }
 
       if (device_id) {
