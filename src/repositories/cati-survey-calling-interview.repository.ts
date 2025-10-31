@@ -954,10 +954,28 @@ export class CatiSurveyCallingInterviewRepository {
     logger.debug(`Updating CATI survey calling interview ID: ${id}`, { data });
 
     try {
+      // Check if interview exists and get current qc_audio_status
+      const existingInterview = await this.findById(id);
+      if (!existingInterview) {
+        return null;
+      }
+
       // Build SET clause dynamically based on provided fields
       const updateFields: string[] = [];
       const values: any[] = [];
       const skippedFields: string[] = [];
+
+      // Determine the effective qc_audio_status (use new value if updating, otherwise use existing)
+      const effectiveQcAudioStatus = data.qc_audio_status !== undefined 
+        ? data.qc_audio_status 
+        : existingInterview.qc_audio_status;
+
+      const allowedAudioStatuses = [1, 4, 7];
+      const isQcAudioStatusAllowed = effectiveQcAudioStatus !== null && effectiveQcAudioStatus !== undefined && allowedAudioStatuses.includes(effectiveQcAudioStatus);
+
+      // Track if qc_audio_status is being updated
+      let qcAudioStatusUpdated = false;
+      let newQcAudioStatus: number | undefined;
 
       Object.entries(data).forEach(([key, value]) => {
         // Skip id field
@@ -965,6 +983,21 @@ export class CatiSurveyCallingInterviewRepository {
         
         // Skip undefined values (only update fields that are explicitly provided)
         if (value === undefined) return;
+        
+        // Track qc_audio_status update
+        if (key === 'qc_audio_status') {
+          qcAudioStatusUpdated = true;
+          newQcAudioStatus = value as number;
+        }
+
+        // Skip qc_q2-qc_q8 fields if qc_audio_status is not 1, 4, or 7
+        if (['qc_q2', 'qc_q3', 'qc_q4', 'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8'].includes(key)) {
+          if (!isQcAudioStatusAllowed) {
+            skippedFields.push(key);
+            logger.warn(`Skipping ${key} update - qc_audio_status must be 1, 4, or 7`);
+            return;
+          }
+        }
         
         // Skip fields that don't exist in the database schema
         if (!this.VALID_COLUMNS.has(key)) {
@@ -990,6 +1023,27 @@ export class CatiSurveyCallingInterviewRepository {
           values.push(value);
         }
       });
+
+      // If qc_audio_status is being updated to a value NOT in [1, 4, 7], clear all qc_q fields (except qc_q9)
+      if (qcAudioStatusUpdated && newQcAudioStatus !== undefined && !allowedAudioStatuses.includes(newQcAudioStatus)) {
+        // Clear all qc_q fields (qc_q2-qc_q8) to 0 when qc_audio_status is not 1, 4, or 7
+        // qc_q9 is not cleared as it's used for remarks
+        updateFields.push('qc_q2 = ?');
+        values.push(0);
+        updateFields.push('qc_q3 = ?');
+        values.push(0);
+        updateFields.push('qc_q4 = ?');
+        values.push(0);
+        updateFields.push('qc_q5 = ?');
+        values.push(0);
+        updateFields.push('qc_q6 = ?');
+        values.push(0);
+        updateFields.push('qc_q7 = ?');
+        values.push(0);
+        updateFields.push('qc_q8 = ?');
+        values.push(0);
+        // qc_q9 is not cleared - it's a remark column and should remain unchanged
+      }
 
       if (skippedFields.length > 0) {
         logger.warn(`Skipped ${skippedFields.length} unknown columns in update:`, { 
