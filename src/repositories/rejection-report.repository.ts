@@ -298,6 +298,7 @@ export class RejectionReportRepository {
       'cannot_hear_response_clearly_upcoming': '(i.audio_qc_rejection_level = 3 AND i.qc_audio_status = 7)',
       'cannot_hear_response_clearly_2021_ae': '(i.audio_qc_rejection_level = 4 AND i.qc_audio_status = 7)',
       'cannot_hear_response_clearly_2024_election': '(i.audio_qc_rejection_level = 5 AND i.qc_audio_status = 7)',
+      'survey_conversation_cannot_hear_previous': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 7)',
       'duplicate_audio': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 8)',
       'interviewer_acting_as_respondent': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 9)',
       'same_respondent_as_before': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 10)'
@@ -570,6 +571,7 @@ export class RejectionReportRepository {
       '3_7': AUDIO_FAIL_REASONS.cannot_hear_response_clearly_upcoming,
       '4_7': AUDIO_FAIL_REASONS.cannot_hear_response_clearly_2021_ae,
       '5_7': AUDIO_FAIL_REASONS.cannot_hear_response_clearly_2024_election,
+      '1_7': AUDIO_FAIL_REASONS.survey_conversation_cannot_hear_previous,
       '1_8': AUDIO_FAIL_REASONS.duplicate_audio,
       '1_9': AUDIO_FAIL_REASONS.interviewer_acting_as_respondent,
       '1_10': AUDIO_FAIL_REASONS.same_respondent_as_before

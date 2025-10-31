@@ -206,6 +206,7 @@ export const AUDIO_FAIL_REASONS = {
   'cannot_hear_response_clearly_upcoming': 'Cannot hear the response clearly | Upcoming Election Rejection',
   'cannot_hear_response_clearly_2021_ae': 'Cannot hear the response clearly | 2021 AE Rejection',
   'cannot_hear_response_clearly_2024_election': 'Cannot hear the response clearly | 2024 Election Rejection',
+  'survey_conversation_cannot_hear_previous': 'Survey Conversation can be heard | Cannot hear the response clearly (Previous)',
   'duplicate_audio': 'Duplicate Audio',
   'interviewer_acting_as_respondent': 'Interviewer acting as respondent',
   'same_respondent_as_before': 'Same respondent as before'

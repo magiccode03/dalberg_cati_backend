@@ -94,7 +94,7 @@ export class QcInterviewProgressDetailSearchDto {
     'interviewer_more_than_respondent_2021_ae', 'interviewer_more_than_respondent_2024_election', 
     'cannot_hear_response_clearly_gender', 'cannot_hear_response_clearly_upcoming', 
     'cannot_hear_response_clearly_2021_ae', 'cannot_hear_response_clearly_2024_election', 
-    'duplicate_audio', 'interviewer_acting_as_respondent', 'same_respondent_as_before'
+    'survey_conversation_cannot_hear_previous', 'duplicate_audio', 'interviewer_acting_as_respondent', 'same_respondent_as_before'
   ], {
     message: 'Audio fail reason must be a valid audio failure type'
   })
