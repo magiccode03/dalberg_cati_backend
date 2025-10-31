@@ -88,7 +88,7 @@ export class AcDetailsRepository {
           SUM(CASE WHEN i.${qcStatusColumn} = 3 THEN 1 ELSE 0 END) as total_pending
         FROM master_ac ma
         LEFT JOIN interview i ON ma.ac_code = i.ac_code
-        WHERE ma.ac_code = ?
+        WHERE i.audio = 1 AND ma.ac_code = ?
         GROUP BY ma.ac_code, ma.ac_name
       `;
 
