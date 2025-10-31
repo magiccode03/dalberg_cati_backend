@@ -579,7 +579,7 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
       gender: row.gender,
       audio_qc_complete_date: row.audio_qc_complete_date,
       audio_qc_status: row.audio_qc_status,
-      audio_qc_id: row.qc_id,
+      qc_id: row.qc_id,
       audio1_status: row.audio1_status,
       qc_outcome: this.getQcOutcomeLabel(row),
       edit_available: this.isEditAvailable(row),
