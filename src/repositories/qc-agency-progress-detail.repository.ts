@@ -233,7 +233,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
           WHERE tu.agency_id = ?
-          AND i.qc_status IN (1,2,3)
+          AND i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.call_date IS NOT NULL
           ORDER BY i.call_date DESC
         `;
@@ -243,7 +245,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           SELECT DISTINCT i.call_date as interview_date
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
-          WHERE i.qc_status IN (1,2,3)
+          WHERE i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.call_date IS NOT NULL
           ORDER BY i.call_date DESC
         `;
@@ -269,7 +273,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           INNER JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
           WHERE tu.agency_id = ?
-          AND i.qc_status IN (1,2,3)
+          AND i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           ORDER BY i.ac_code ASC
         `;
         params = [agencyId];
@@ -279,7 +285,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           FROM cati_survey_calling_interview i
           INNER JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
-          WHERE i.qc_status IN (1,2,3)
+          WHERE i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           ORDER BY i.ac_code ASC
         `;
       }
@@ -307,7 +315,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
           WHERE tu.agency_id = ?
-          AND i.qc_status IN (1,2,3)
+          AND i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.teleform_user_id IS NOT NULL
         `;
         params = [agencyId];
@@ -317,7 +327,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
                  CONCAT('Interviewer ', i.teleform_user_id) as interviewer_name
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
-          WHERE i.qc_status IN (1,2,3)
+          WHERE i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.teleform_user_id IS NOT NULL
         `;
       }
@@ -351,7 +363,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
           WHERE tu.agency_id = ?
-          AND i.qc_status IN (1,2,3)
+          AND i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.qc_complete_date IS NOT NULL
           ORDER BY i.qc_complete_date DESC
         `;
@@ -361,7 +375,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           SELECT DISTINCT i.qc_complete_date as qc_date
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
-          WHERE i.qc_status IN (1,2,3)
+          WHERE i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.qc_complete_date IS NOT NULL
           ORDER BY i.qc_complete_date DESC
         `;
@@ -484,7 +500,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       LEFT JOIN survey_master_poling_station mps ON i.part_no = mps.poling_station_no
       LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
       LEFT JOIN call_reports cr ON i.callid = cr.call_id
-      WHERE i.qc_status IN (1,2,3)
+      WHERE i.status = 2
+      AND i.qc_status IN (1, 2)
+      AND i.qc_status IS NOT NULL
       AND i.qc_teleform_user_id IN (${qcUserIdsStr})
     `;
 
@@ -507,7 +525,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       LEFT JOIN survey_master_poling_station mps ON i.part_no = mps.poling_station_no
       LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
       LEFT JOIN call_reports cr ON i.callid = cr.call_id
-      WHERE i.qc_status IN (1,2,3)
+      WHERE i.status = 2
+      AND i.qc_status IN (1, 2)
+      AND i.qc_status IS NOT NULL
       AND i.qc_teleform_user_id IN (${qcUserIdsStr})
     `;
 
