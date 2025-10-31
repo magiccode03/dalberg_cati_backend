@@ -615,6 +615,11 @@ export class CatiSurveyCallingInterviewComprehensiveUpdateDto {
   resp_occupation?: number;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  resp_name?: string;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   thanks_future?: number;
