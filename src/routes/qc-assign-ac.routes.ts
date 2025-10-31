@@ -630,6 +630,10 @@ router.get('/interviews/qc-user/:qc_id',
  *                 type: integer
  *                 description: Interview status
  *                 example: 40
+ *               qc_q9:
+ *                 type: string
+ *                 description: QC Q9 field
+ *                 example: "Some text value"
  *     responses:
  *       200:
  *         description: Interview QC status updated successfully
