@@ -480,8 +480,40 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
       conditions += ` AND i.server_id = ${filters.server_id}`;
     }
 
-    if (filters.interview_date) {
-      conditions += ` AND i.interview_date = '${filters.interview_date}'`;
+    // Date filtering based on interview_date (same as interview-log)
+    if (filters.interview_date && filters.interview_date !== 'all') {
+      switch (filters.interview_date) {
+        case 'today':
+          conditions += ` AND i.interview_date = '${this.getDateString(0)}'`;
+          break;
+        case 'yesterday':
+          conditions += ` AND i.interview_date = '${this.getDateString(-1)}'`;
+          break;
+        case 'dby': // day before yesterday
+          conditions += ` AND i.interview_date = '${this.getDateString(-2)}'`;
+          break;
+        case 'custom':
+          if (filters.custom_date && filters.custom_date_end) {
+            conditions += ` AND i.interview_date >= '${filters.custom_date}' AND i.interview_date <= '${filters.custom_date_end}'`;
+          }
+          break;
+        case 'l3': // last 3 days
+          conditions += ` AND i.interview_date >= '${this.getDateString(-3)}' AND i.interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'l7': // last 7 days
+          conditions += ` AND i.interview_date >= '${this.getDateString(-7)}' AND i.interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'l15': // last 15 days
+          conditions += ` AND i.interview_date >= '${this.getDateString(-15)}' AND i.interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'currentmonth':
+          const firstDayOfMonth = new Date().toISOString().slice(0, 7) + '-01';
+          conditions += ` AND i.interview_date >= '${firstDayOfMonth}' AND i.interview_date < '${this.getDateString(0)}'`;
+          break;
+        default: // Treat as exact date match for backward compatibility
+          conditions += ` AND i.interview_date = '${filters.interview_date}'`;
+          break;
+      }
     }
 
     if (filters.ac_code) {
@@ -678,5 +710,14 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
   private isEditAvailable(row: any): boolean {
     // Edit is available if the interview status is not valid (can be edited)
     return row.status !== QcInterviewProgressDetailRepository.STATUS_VALID;
+  }
+
+  /**
+   * Get date string with offset (same as interview-log repository)
+   */
+  private getDateString(daysOffset: number): string {
+    const date = new Date();
+    date.setDate(date.getDate() + daysOffset);
+    return date.toISOString().slice(0, 10);
   }
 }

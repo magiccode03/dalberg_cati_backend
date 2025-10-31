@@ -55,6 +55,8 @@ export class QcInterviewProgressDetailController {
       const filters: QcInterviewProgressDetailFiltersDto = {
         server_id: req.query.server_id ? parseInt(req.query.server_id as string, 10) : undefined,
         interview_date: req.query.interview_date as string,
+        custom_date: req.query.custom_date as string | undefined,
+        custom_date_end: req.query.custom_date_end as string | undefined,
         ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string, 10) : undefined,
         interviewer_id: req.query.interviewer_id as string,
         qc_date: req.query.qc_date ? (Array.isArray(req.query.qc_date) ? req.query.qc_date as string[] : [req.query.qc_date as string]) : undefined,

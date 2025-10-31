@@ -465,9 +465,34 @@ const controller = new QcInterviewProgressDetailController();
  *         name: interview_date
  *         schema:
  *           type: string
+ *           enum: [all, today, yesterday, dby, custom, l3, l7, l15, currentmonth]
+ *         description: |
+ *           Interview date filter:
+ *           - all: No date filtering
+ *           - today: Today's date
+ *           - yesterday: Yesterday's date
+ *           - dby: Day before yesterday
+ *           - custom: Custom date range (requires custom_date and custom_date_end)
+ *           - l3: Last 3 days
+ *           - l7: Last 7 days
+ *           - l15: Last 15 days
+ *           - currentmonth: Current month (up to today)
+ *           Can also accept exact date (YYYY-MM-DD) for backward compatibility
+ *         example: "today"
+ *       - in: query
+ *         name: custom_date
+ *         schema:
+ *           type: string
  *           format: date
- *         description: Interview date filter
- *         example: "2025-06-14"
+ *         description: "Start date for custom date range. Required when interview_date is 'custom'. Format: YYYY-MM-DD"
+ *         example: "2025-01-01"
+ *       - in: query
+ *         name: custom_date_end
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: "End date for custom date range. Required when interview_date is 'custom'. Format: YYYY-MM-DD"
+ *         example: "2025-01-31"
  *       - in: query
  *         name: ac_code
  *         schema:

@@ -6,7 +6,9 @@
 // Define DTOs locally to avoid import issues
 export interface QcInterviewProgressDetailSearchDto {
   server_id?: number;
-  interview_date?: string;
+  interview_date?: string; // 'all', 'today', 'yesterday', 'dby', 'custom', 'l3', 'l7', 'l15', 'currentmonth'
+  custom_date?: string; // Required when interview_date = 'custom'
+  custom_date_end?: string; // Required when interview_date = 'custom'
   ac_code?: number;
   interviewer_id?: string;
   qc_date?: string | string[];

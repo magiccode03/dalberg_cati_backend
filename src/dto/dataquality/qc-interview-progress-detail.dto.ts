@@ -15,7 +15,17 @@ export class QcInterviewProgressDetailSearchDto {
 
   @IsOptional()
   @IsString()
-  interview_date?: string;
+  interview_date?: string; // 'all', 'today', 'yesterday', 'dby', 'custom', 'l3', 'l7', 'l15', 'currentmonth'
+
+  @IsOptional()
+  @IsString()
+  @IsDateString()
+  custom_date?: string; // Required when interview_date = 'custom' (YYYY-MM-DD)
+
+  @IsOptional()
+  @IsString()
+  @IsDateString()
+  custom_date_end?: string; // Required when interview_date = 'custom' (YYYY-MM-DD)
 
   @IsOptional()
   @Type(() => Number)
