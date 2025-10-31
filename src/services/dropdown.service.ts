@@ -5,7 +5,8 @@ import {
   PollingStationDropdownResponse,
   UserDropdownResponse,
   InterviewerDropdownResponse,
-  QCAgencyDropdownResponse
+  QCAgencyDropdownResponse,
+  QCUserDropdownResponse
 } from '@/interfaces/dropdown.interfaces';
 import { logger } from '@/utils/logger';
 
@@ -121,6 +122,21 @@ export class DropdownService {
       return result;
     } catch (error) {
       logger.error('DropdownService: Error getting QC agencies', { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get all QC users for QC user filter dropdown
+   */
+  async getQCUsers(): Promise<QCUserDropdownResponse> {
+    try {
+      logger.info('DropdownService: Getting QC users');
+      const result = await this.repository.getQCUsers();
+      logger.info('DropdownService: Successfully retrieved QC users', { count: Object.keys(result.data).length });
+      return result;
+    } catch (error) {
+      logger.error('DropdownService: Error getting QC users', { error });
       throw error;
     }
   }
