@@ -194,10 +194,9 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
           FROM interview i
           INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
           WHERE qu.agency_id = ?
-          AND i.audio_qc_status IS NOT NULL
+          AND i.audio_qc_status IN (1, 2)
           AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
-                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
+               OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
           AND i.interview_date IS NOT NULL
           ORDER BY i.interview_date DESC
         `;
@@ -207,10 +206,9 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
           SELECT DISTINCT i.interview_date
           FROM interview i
           INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
-          WHERE i.audio_qc_status IS NOT NULL
+          WHERE i.audio_qc_status IN (1, 2)
           AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
-                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
+               OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
           AND i.interview_date IS NOT NULL
           ORDER BY i.interview_date DESC
         `;
@@ -236,10 +234,9 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
           INNER JOIN master_ac ma ON i.ac_code = ma.ac_code
           INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
           WHERE qu.agency_id = ?
-          AND i.audio_qc_status IS NOT NULL
+          AND i.audio_qc_status IN (1, 2)
           AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
-                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
+               OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
           ORDER BY i.ac_code ASC
         `;
         params = [agencyId];
@@ -249,10 +246,9 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
           FROM interview i
           INNER JOIN master_ac ma ON i.ac_code = ma.ac_code
           INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
-          WHERE i.audio_qc_status IS NOT NULL
+          WHERE i.audio_qc_status IN (1, 2)
           AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
-                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
+               OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
           ORDER BY i.ac_code ASC
         `;
       }
@@ -280,10 +276,9 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
           FROM interview i
           INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
           WHERE qu.agency_id = ?
-          AND i.audio_qc_status IS NOT NULL
+          AND i.audio_qc_status IN (1, 2)
           AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
-                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
+               OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
           AND i.interviewer_id IS NOT NULL
         `;
         params = [agencyId];
@@ -293,10 +288,9 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
                  CONCAT('Interviewer ', i.interviewer_id) as interviewer_name
           FROM interview i
           INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
-          WHERE i.audio_qc_status IS NOT NULL
+          WHERE i.audio_qc_status IN (1, 2)
           AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
-                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
+               OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
           AND i.interviewer_id IS NOT NULL
         `;
       }
@@ -330,10 +324,9 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
           FROM interview i
           INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
           WHERE qu.agency_id = ?
-          AND i.audio_qc_status IS NOT NULL
+          AND i.audio_qc_status IN (1, 2)
           AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
-                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
+               OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
           AND i.audio_qc_complete_date IS NOT NULL
           ORDER BY qc_date DESC
         `;
@@ -343,10 +336,9 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
           SELECT DISTINCT i.audio_qc_complete_date as qc_date
           FROM interview i
           INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
-          WHERE i.audio_qc_status IS NOT NULL
+          WHERE i.audio_qc_status IN (1, 2)
           AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
-                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
+               OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
           AND i.audio_qc_complete_date IS NOT NULL
           ORDER BY qc_date DESC
         `;
@@ -436,11 +428,10 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
       LEFT JOIN master_polling_station mps ON i.ac_code = mps.ac_code AND i.ps_code = mps.polling_station_no
       LEFT JOIN agency a ON i.agency_id = a.id
       LEFT JOIN instance inst ON i.server_id = inst.server_id
-      WHERE i.audio_qc_status IS NOT NULL
+      WHERE i.audio_qc_status IN (1, 2)
       AND i.qc_id IN (${qcUserIdsStr})
       AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-           OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
-               AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
+           OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
     `;
 
     // Add filters
@@ -462,11 +453,10 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
       LEFT JOIN master_polling_station mps ON i.ac_code = mps.ac_code AND i.ps_code = mps.polling_station_no
       LEFT JOIN agency a ON i.agency_id = a.id
       LEFT JOIN instance inst ON i.server_id = inst.server_id
-      WHERE i.audio_qc_status IS NOT NULL
+      WHERE i.audio_qc_status IN (1, 2)
       AND i.qc_id IN (${qcUserIdsStr})
       AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-           OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
-               AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
+           OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
     `;
 
     // Add filters
