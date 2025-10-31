@@ -417,27 +417,25 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     let query = `
       SELECT 
         i.id as server_id,
-        i.call_date as interview_date,
+        i.call_date,
         i.ac_code,
         ma.ac_name,
         ma.district_name,
         ma.pc_name,
-        i.part_no as ps_code,
-        COALESCE(mps.poling_station_name, 'N/A') as ps_name,
-        i.teleform_user_id as interviewer_id,
+        i.part_no,
+        mps.poling_station_name,
+        i.teleform_user_id,
         tu.supervisor_id,
-        i.teleform_user_id as user_id,
-        COALESCE(i.resp_gender, 0) as gender,
-        COALESCE(i.resp_age, 0) as age,
-        i.phone as mobile_no,
-        COALESCE(i.resp_social_cat, 0) as social_category,
-        COALESCE(i.resp_religion, 0) as religion,
-        i.qc_assign_date as audio_qc_complete_date,
-        i.qc_teleform_user_id as audio_qc_id,
-        COALESCE(i.qc_rejection_level, 0) as qc_rejection_level,
-        i.qc_complete_date as tele_qc_complete_date,
-        i.qc_status as tele_qc_status,
-        i.qc_teleform_user_id as tele_qc_id,
+        i.resp_gender,
+        i.resp_age,
+        i.phone,
+        i.resp_social_cat,
+        i.resp_religion,
+        i.qc_assign_date,
+        i.qc_teleform_user_id,
+        i.qc_rejection_level,
+        i.qc_complete_date,
+        i.qc_status,
         CASE 
           WHEN i.qc_status = 1 THEN 'green'
           WHEN i.qc_status = 2 THEN 'red'
@@ -450,15 +448,12 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           WHEN i.qc_status = 3 THEN 'blue'
           ELSE 'gray'
         END as outcome_color,
-        COALESCE(i.q_call_status, 0) as gps_qc_status,
-        COALESCE(i.q_consent, 0) as broadcast_status,
-        COALESCE(tu.agency_id, 1) as agency_id,
-        i.qc as tele_qc,
-        i.qc as audio_qc,
-        COALESCE(i.status, 0) as status,
-        COALESCE(i.qc_rejection_level, 0) as status_reason_reject,
-        COALESCE(i.callid, '') as submission_token,
-        COALESCE(i.q_call_status, 0) as audio,
+        i.q_call_status,
+        i.q_consent,
+        tu.agency_id,
+        i.qc,
+        i.status,
+        i.callid,
         CASE 
           WHEN i.endtime IS NOT NULL AND i.starttime IS NOT NULL 
           THEN i.endtime - i.starttime 
@@ -474,17 +469,15 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           THEN FROM_UNIXTIME(i.endtime) 
           ELSE NULL 
         END as end_time,
-        COALESCE(mps.gps_lat, 0) as gps_lat,
-        COALESCE(mps.gps_lng, 0) as gps_lng,
+        mps.gps_lat,
+        mps.gps_lng,
         CASE 
           WHEN mps.gps_lat IS NOT NULL AND mps.gps_lng IS NOT NULL 
           THEN CONCAT(mps.gps_lat, ',', mps.gps_lng) 
           ELSE '0,0' 
         END as gps,
-        i.qc_status as qc_scenario,
-        i.qc as manual_qc,
-        COALESCE(i.qc_audio_status, 0) as qc_audio_status,
-        cr.recordings as call_recordings,
+        i.qc_audio_status,
+        cr.recordings,
         JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
       FROM cati_survey_calling_interview i
       LEFT JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
@@ -611,51 +604,51 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     return `${query} LIMIT ${pageSize} OFFSET ${offset}`;
   }
 
-  private mapInterviewResult(row: IQcAgencyProgressDetailInterviewResult): any {
+  private mapInterviewResult(row: any): any {
     return {
       server_id: row.server_id,
-      interview_date: row.interview_date,
+      interview_date: row.call_date,
       ac_code: row.ac_code,
       ac_name: row.ac_name,
       district_name: row.district_name,
       pc_name: row.pc_name,
-      ps_code: row.ps_code,
-      ps_name: row.ps_name,
-      interviewer_id: row.interviewer_id,
+      ps_code: row.part_no,
+      ps_name: row.poling_station_name || 'N/A',
+      interviewer_id: row.teleform_user_id,
       supervisor_id: row.supervisor_id,
-      user_id: row.user_id,
-      gender: this.mapGender(row.gender),
-      age: row.age,
-      mobile_no: row.mobile_no,
-      social_category: row.social_category,
-      religion: row.religion,
-      audio_qc_complete_date: row.audio_qc_complete_date,
-      audio_qc_id: row.audio_qc_id,
+      user_id: row.teleform_user_id,
+      gender: this.mapGender(row.resp_gender || 0),
+      age: row.resp_age || 0,
+      mobile_no: row.phone,
+      social_category: row.resp_social_cat || 0,
+      religion: row.resp_religion || 0,
+      audio_qc_complete_date: row.qc_assign_date,
+      audio_qc_id: row.qc_teleform_user_id,
       audio_label: this.getAudioLabel(row),
-      qc_rejection_level: row.qc_rejection_level,
-      qc_audio_status: row.qc_audio_status,
-      tele_qc_complete_date: row.tele_qc_complete_date,
-      tele_qc_status: this.mapQcStatus(row.tele_qc_status),
-      tele_qc_id: row.tele_qc_id,
+      qc_rejection_level: row.qc_rejection_level || 0,
+      qc_audio_status: row.qc_audio_status || 0,
+      tele_qc_complete_date: row.qc_complete_date,
+      tele_qc_status: this.mapQcStatus(row.qc_status || 0),
+      tele_qc_id: row.qc_teleform_user_id,
       qc_outcome: this.getQcOutcomeLabel(row),
       qc_scenario_color: row.qc_scenario_color,
       outcome_color: row.outcome_color,
       edit_available: this.isEditAvailable(row),
-      gps_qc_status: this.mapQcStatus(row.gps_qc_status),
-      broadcast_status: this.mapQcStatus(row.broadcast_status),
-      audio_1_quality: this.mapQcStatus(row.qc_audio_status),
-      submission_token: row.submission_token,
-      audio: row.audio,
-      audio_duration: row.audio_duration,
+      gps_qc_status: this.mapQcStatus(row.q_call_status || 0),
+      broadcast_status: this.mapQcStatus(row.q_consent || 0),
+      audio_1_quality: this.mapQcStatus(row.qc_audio_status || 0),
+      submission_token: row.callid || '',
+      audio: row.q_call_status || 0,
+      audio_duration: row.audio_duration || 0,
       start_time: row.start_time,
       end_time: row.end_time,
-      status: row.status,
-      gps_lat: row.gps_lat,
-      gps_lng: row.gps_lng,
-      gps: row.gps,
-      qc_scenario: row.qc_scenario,
-      manual_qc: row.manual_qc,
-      call_recordings: row.call_recordings,
+      status: row.status || 0,
+      gps_lat: row.gps_lat || 0,
+      gps_lng: row.gps_lng || 0,
+      gps: row.gps || '0,0',
+      qc_scenario: row.qc_status || 0,
+      manual_qc: row.qc || 0,
+      call_recordings: row.recordings,
       audio_file: this.generateAudioUrl(row.audio_file)
     };
   }
@@ -724,14 +717,15 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
    * Get QC Outcome Label based on complex business logic
    * Implements the same logic as the PHP getQcoutcomelabel method
    */
-  private getQcOutcomeLabel(row: IQcAgencyProgressDetailInterviewResult): string {
+  private getQcOutcomeLabel(row: any): string {
     // For the new database structure, we'll use the qc_status directly
     // qc_status: 1 = Pass, 2 = Fail, 3 = Pending
-    if (row.qc_scenario === 1) {
+    const qc_status = row.qc_scenario || row.qc_status || 0;
+    if (qc_status === 1) {
       return 'Pass';
-    } else if (row.qc_scenario === 2) {
+    } else if (qc_status === 2) {
       return 'Fail';
-    } else if (row.qc_scenario === 3) {
+    } else if (qc_status === 3) {
       return 'Pending';
     } else {
       return 'Unknown';
@@ -822,25 +816,31 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
   /**
    * Get Audio Label
    */
-  private getAudioLabel(row: IQcAgencyProgressDetailInterviewResult): string {
-    if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
+  private getAudioLabel(row: any): string {
+    const qc_audio_status = row.qc_audio_status || 0;
+    if (qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
       return 'Pass';
-    } else if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_FAIL) {
+    } else if (qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_FAIL) {
       return 'Fail';
-    } else if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING) {
+    } else if (qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING) {
       return 'Pending';
-    } else if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED) {
+    } else if (qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED) {
       return 'NA';
     } else {
       return '-';
     }
   }
 
-  private isEditAvailable(row: IQcAgencyProgressDetailInterviewResult): boolean {
+  private isEditAvailable(row: any): boolean {
     // Edit is available if the interview is not completed or has pending QC
-    return (row.tele_qc === 1 || row.audio_qc === 1) && 
-           (row.tele_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING || 
-            row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING);
+    const tele_qc = row.tele_qc || row.qc || 0;
+    const audio_qc = row.audio_qc || row.qc || 0;
+    const tele_qc_status = row.tele_qc_status || row.qc_status || 0;
+    const qc_audio_status = row.qc_audio_status || 0;
+    
+    return (tele_qc === 1 || audio_qc === 1) && 
+           (tele_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING || 
+            qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING);
   }
 
   /**
