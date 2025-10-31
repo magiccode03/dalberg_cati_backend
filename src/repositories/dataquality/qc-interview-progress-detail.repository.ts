@@ -192,9 +192,12 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
         query = `
           SELECT DISTINCT i.interview_date
           FROM interview i
-          INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
+          INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
           WHERE qu.agency_id = ?
-          AND (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
+          AND i.audio_qc_status IS NOT NULL
+          AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
+                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
           AND i.interview_date IS NOT NULL
           ORDER BY i.interview_date DESC
         `;
@@ -203,8 +206,11 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
         query = `
           SELECT DISTINCT i.interview_date
           FROM interview i
-          INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
-          WHERE (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
+          INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
+          WHERE i.audio_qc_status IS NOT NULL
+          AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
+                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
           AND i.interview_date IS NOT NULL
           ORDER BY i.interview_date DESC
         `;
@@ -228,9 +234,12 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
           SELECT DISTINCT i.ac_code, ma.ac_name
           FROM interview i
           INNER JOIN master_ac ma ON i.ac_code = ma.ac_code
-          INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
+          INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
           WHERE qu.agency_id = ?
-          AND (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
+          AND i.audio_qc_status IS NOT NULL
+          AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
+                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
           ORDER BY i.ac_code ASC
         `;
         params = [agencyId];
@@ -239,8 +248,11 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
           SELECT DISTINCT i.ac_code, ma.ac_name
           FROM interview i
           INNER JOIN master_ac ma ON i.ac_code = ma.ac_code
-          INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
-          WHERE (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
+          INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
+          WHERE i.audio_qc_status IS NOT NULL
+          AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
+                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
           ORDER BY i.ac_code ASC
         `;
       }
@@ -266,9 +278,12 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
           SELECT DISTINCT i.interviewer_id, 
                  CONCAT('Interviewer ', i.interviewer_id) as interviewer_name
           FROM interview i
-          INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
+          INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
           WHERE qu.agency_id = ?
-          AND (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
+          AND i.audio_qc_status IS NOT NULL
+          AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
+                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
           AND i.interviewer_id IS NOT NULL
         `;
         params = [agencyId];
@@ -277,8 +292,11 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
           SELECT DISTINCT i.interviewer_id, 
                  CONCAT('Interviewer ', i.interviewer_id) as interviewer_name
           FROM interview i
-          INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
-          WHERE (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
+          INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
+          WHERE i.audio_qc_status IS NOT NULL
+          AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
+                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
           AND i.interviewer_id IS NOT NULL
         `;
       }
@@ -308,34 +326,27 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
       
       if (agencyId) {
         query = `
-          SELECT DISTINCT i.tele_qc_complete_date as qc_date
-          FROM interview i
-          INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
-          WHERE qu.agency_id = ?
-          AND (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
-          AND i.tele_qc_complete_date IS NOT NULL
-          UNION
           SELECT DISTINCT i.audio_qc_complete_date as qc_date
           FROM interview i
-          INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
+          INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
           WHERE qu.agency_id = ?
-          AND (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
+          AND i.audio_qc_status IS NOT NULL
+          AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
+                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
           AND i.audio_qc_complete_date IS NOT NULL
           ORDER BY qc_date DESC
         `;
-        params = [agencyId, agencyId];
+        params = [agencyId];
       } else {
         query = `
-          SELECT DISTINCT i.tele_qc_complete_date as qc_date
-          FROM interview i
-          INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
-          WHERE (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
-          AND i.tele_qc_complete_date IS NOT NULL
-          UNION
           SELECT DISTINCT i.audio_qc_complete_date as qc_date
           FROM interview i
-          INNER JOIN qc_user qu ON (i.tele_qc_id = qu.qc_id OR i.audio_qc_id = qu.qc_id)
-          WHERE (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
+          INNER JOIN qc_user qu ON i.qc_id = qu.qc_id
+          WHERE i.audio_qc_status IS NOT NULL
+          AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+               OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
+                   AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
           AND i.audio_qc_complete_date IS NOT NULL
           ORDER BY qc_date DESC
         `;
@@ -393,44 +404,43 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
         i.server_id,
         i.interview_date,
         i.ac_code,
-        COALESCE(ma.ac_name, 'N/A') as ac_name,
-        COALESCE(ma.district_name, 'N/A') as district_name,
-        COALESCE(ma.pc_name, 'N/A') as pc_name,
+        ma.ac_name,
+        ma.district_name,
+        ma.pc_name,
         i.ps_code,
-        COALESCE(mps.polling_station_name, 'N/A') as ps_name,
+        mps.polling_station_name,
         i.interviewer_id,
         i.supervisor_id,
         i.user_id,
         i.respondent_name,
-        CASE 
-          WHEN i.gender = 1 THEN 'Male'
-          WHEN i.gender = 2 THEN 'Female'
-          WHEN i.gender = 3 THEN 'Other'
-          ELSE 'Not Specified'
-        END as gender,
+        i.gender,
         i.audio_qc_complete_date,
-        CASE 
-          WHEN i.audio_qc_status = 1 THEN 'Pass'
-          WHEN i.audio_qc_status = 2 THEN 'Fail'
-          WHEN i.audio_qc_status = 3 THEN 'Pending'
-          WHEN i.audio_qc_status = 0 THEN 'NA'
-          ELSE 'Not Specified'
-        END as audio_qc_status,
-        i.audio_qc_id,
-        CASE 
-          WHEN i.audio1_status = 1 THEN 'Pass'
-          WHEN i.audio1_status = 2 THEN 'Fail'
-          WHEN i.audio1_status = 3 THEN 'Pending'
-          WHEN i.audio1_status = 0 THEN 'NA'
-          ELSE 'Not Specified'
-        END as audio1_status
+        i.audio_qc_status,
+        i.qc_id,
+        i.audio1_status,
+        i.status,
+        i.audio_qc_rejection_level,
+        i.qc_audio_status,
+        i.qc_recheck_status_audio,
+        i.qc_q2,
+        i.qc_q3,
+        i.qc_q4,
+        i.qc_q5,
+        i.qc_q6,
+        i.qc_q7,
+        i.qc_q8,
+        i.qc_q9,
+        inst.audio1
       FROM interview i
       LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
       LEFT JOIN master_polling_station mps ON i.ac_code = mps.ac_code AND i.ps_code = mps.polling_station_no
       LEFT JOIN agency a ON i.agency_id = a.id
       LEFT JOIN instance inst ON i.server_id = inst.server_id
-      WHERE (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
-      AND (i.tele_qc_id IN (${qcUserIdsStr}) OR i.audio_qc_id IN (${qcUserIdsStr}))
+      WHERE i.audio_qc_status IS NOT NULL
+      AND i.qc_id IN (${qcUserIdsStr})
+      AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+           OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
+               AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
     `;
 
     // Add filters
@@ -452,8 +462,11 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
       LEFT JOIN master_polling_station mps ON i.ac_code = mps.ac_code AND i.ps_code = mps.polling_station_no
       LEFT JOIN agency a ON i.agency_id = a.id
       LEFT JOIN instance inst ON i.server_id = inst.server_id
-      WHERE (i.tele_qc IN (1,2) OR i.audio_qc IN (1,2))
-      AND (i.tele_qc_id IN (${qcUserIdsStr}) OR i.audio_qc_id IN (${qcUserIdsStr}))
+      WHERE i.audio_qc_status IS NOT NULL
+      AND i.qc_id IN (${qcUserIdsStr})
+      AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+           OR (i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT} 
+               AND i.status_reason_reject = ${QcInterviewProgressDetailRepository.STATUS_REJECT_REASON_AUDIO}))
     `;
 
     // Add filters
@@ -484,14 +497,14 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
     if (filters.qc_date) {
       if (Array.isArray(filters.qc_date)) {
         const qcDatesStr = filters.qc_date.map(date => `'${date}'`).join(',');
-        conditions += ` AND (i.tele_qc_complete_date IN (${qcDatesStr}) OR i.audio_qc_complete_date IN (${qcDatesStr}))`;
+        conditions += ` AND i.audio_qc_complete_date IN (${qcDatesStr})`;
       } else {
-        conditions += ` AND (i.tele_qc_complete_date = '${filters.qc_date}' OR i.audio_qc_complete_date = '${filters.qc_date}')`;
+        conditions += ` AND i.audio_qc_complete_date = '${filters.qc_date}'`;
       }
     }
 
     if (filters.qc_id) {
-      conditions += ` AND (i.tele_qc_id = ${filters.qc_id} OR i.audio_qc_id = ${filters.qc_id})`;
+      conditions += ` AND i.qc_id = ${filters.qc_id}`;
     }
 
     if (filters.audio_qc_status && filters.audio_qc_status.length > 0) {
@@ -549,7 +562,7 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
     return `${query} LIMIT ${pageSize} OFFSET ${offset}`;
   }
 
-  private mapInterviewResult(row: any): IQcInterviewProgressDetailInterviewResult {
+  private mapInterviewResult(row: any): any {
     return {
       server_id: row.server_id,
       interview_date: row.interview_date,
@@ -558,7 +571,7 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
       district_name: row.district_name,
       pc_name: row.pc_name,
       ps_code: row.ps_code,
-      ps_name: row.ps_name,
+      ps_name: row.polling_station_name,
       interviewer_id: row.interviewer_id,
       supervisor_id: row.supervisor_id,
       user_id: row.user_id,
@@ -566,10 +579,23 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
       gender: row.gender,
       audio_qc_complete_date: row.audio_qc_complete_date,
       audio_qc_status: row.audio_qc_status,
-      audio_qc_id: row.audio_qc_id,
+      audio_qc_id: row.qc_id,
       audio1_status: row.audio1_status,
       qc_outcome: this.getQcOutcomeLabel(row),
-      edit_available: this.isEditAvailable(row)
+      edit_available: this.isEditAvailable(row),
+      audio1: row.audio1,
+      audio_qc_rejection_level: row.audio_qc_rejection_level,
+      qc_audio_status: row.qc_audio_status,
+      qc_recheck_status_audio: row.qc_recheck_status_audio,
+      qc_q2: row.qc_q2,
+      qc_q3: row.qc_q3,
+      qc_q4: row.qc_q4,
+      qc_q5: row.qc_q5,
+      qc_q6: row.qc_q6,
+      qc_q7: row.qc_q7,
+      qc_q8: row.qc_q8,
+      qc_q9: row.qc_q9,
+      status: row.status
     };
   }
 
@@ -585,25 +611,23 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
   }
 
   /**
-   * Get QC Outcome Label based on qc_scenario
+   * Get QC Outcome Label based on status column
    */
   private getQcOutcomeLabel(row: any): string {
-    // Determine QC outcome based on audio QC status (simplified for MD documentation)
-    const audioQcStatus = row.audio_qc_status;
+    // Determine QC outcome based on status column
+    const status = row.status;
     
-    if (audioQcStatus === 'Pass') {
+    if (status === QcInterviewProgressDetailRepository.STATUS_VALID) {
       return 'Pass';
-    } else if (audioQcStatus === 'Fail') {
+    } else if (status === QcInterviewProgressDetailRepository.STATUS_REJECT) {
       return 'Fail';
-    } else if (audioQcStatus === 'Pending') {
-      return 'Pending';
     } else {
       return 'Pending';
     }
   }
 
   private isEditAvailable(row: any): boolean {
-    // Edit is available if the interview has pending QC
-    return row.audio_qc_status === 'Pending';
+    // Edit is available if the interview status is not valid (can be edited)
+    return row.status !== QcInterviewProgressDetailRepository.STATUS_VALID;
   }
 }
