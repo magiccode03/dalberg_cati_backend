@@ -302,6 +302,10 @@ export class RejectionReportService {
     }
     
     // qc_audio_status = 7 mappings
+    if (audioQcRejectionLevel === 1 && qcAudioStatus === 7) {
+      return 'Survey Conversation can be heard | Cannot hear the response clearly (Previous)';
+    }
+    
     if (audioQcRejectionLevel === 2 && qcAudioStatus === 7) {
       return 'Cannot hear the response clearly | Gender Rejection';
     }
