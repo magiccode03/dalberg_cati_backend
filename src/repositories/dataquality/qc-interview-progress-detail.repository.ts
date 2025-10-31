@@ -430,9 +430,13 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
       LEFT JOIN instance inst ON i.server_id = inst.server_id
       WHERE i.audio_qc_status IN (1, 2)
       AND i.qc_id IN (${qcUserIdsStr})
-      AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-           OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
     `;
+
+    // Add base status filter only if qc_outcome is not specified (to avoid conflicts)
+    if (!filters.qc_outcome) {
+      query += ` AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+           OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})`;
+    }
 
     // Add filters
     query += this.buildFilterConditions(filters);
@@ -455,9 +459,13 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
       LEFT JOIN instance inst ON i.server_id = inst.server_id
       WHERE i.audio_qc_status IN (1, 2)
       AND i.qc_id IN (${qcUserIdsStr})
-      AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
-           OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})
     `;
+
+    // Add base status filter only if qc_outcome is not specified (to avoid conflicts)
+    if (!filters.qc_outcome) {
+      query += ` AND (i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID} 
+           OR i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT})`;
+    }
 
     // Add filters
     query += this.buildFilterConditions(filters);
@@ -512,7 +520,58 @@ export class QcInterviewProgressDetailRepository extends BaseRepository implemen
       conditions += ` AND i.qc_scenario IN (${this.mapColorToStatus(colorsStr)})`;
     }
 
+    // Apply audio fail reason filter
+    if (filters.audio_fail_reason !== undefined) {
+      const audioFailReasonConditions: string[] = [];
+      this.applyAudioFailReasonFilter(filters.audio_fail_reason, audioFailReasonConditions);
+      if (audioFailReasonConditions.length > 0) {
+        conditions += ` AND ${audioFailReasonConditions[0]}`;
+      }
+    }
+
+    // Apply QC outcome filter based on status
+    if (filters.qc_outcome !== undefined) {
+      if (filters.qc_outcome === 'Pass') {
+        conditions += ` AND i.status = ${QcInterviewProgressDetailRepository.STATUS_VALID}`;
+      } else if (filters.qc_outcome === 'Fail') {
+        conditions += ` AND i.status = ${QcInterviewProgressDetailRepository.STATUS_REJECT}`;
+      } else if (filters.qc_outcome === 'Pending') {
+        conditions += ` AND i.status NOT IN (${QcInterviewProgressDetailRepository.STATUS_VALID}, ${QcInterviewProgressDetailRepository.STATUS_REJECT})`;
+      }
+    }
+
     return conditions;
+  }
+
+  /**
+   * Apply audio fail reason filter to the query
+   */
+  private applyAudioFailReasonFilter(audioFailReason: string, whereConditions: string[]): void {
+    // Map audio fail reason keys to their corresponding audio_qc_rejection_level and qc_audio_status combinations
+    const audioFailReasonConditions: { [key: string]: string } = {
+      'survey_conversation_gender': '(i.audio_qc_rejection_level = 2 AND i.qc_audio_status = 1)',
+      'survey_conversation_upcoming': '(i.audio_qc_rejection_level = 3 AND i.qc_audio_status = 1)',
+      'survey_conversation_2021_ae': '(i.audio_qc_rejection_level = 4 AND i.qc_audio_status = 1)',
+      'survey_conversation_2024_election': '(i.audio_qc_rejection_level = 5 AND i.qc_audio_status = 1)',
+      'no_conversation': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 2)',
+      'irrelevant_conversation': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 3)',
+      'interviewer_more_than_respondent_gender': '(i.audio_qc_rejection_level = 2 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_upcoming': '(i.audio_qc_rejection_level = 3 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_2021_ae': '(i.audio_qc_rejection_level = 4 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_2024_election': '(i.audio_qc_rejection_level = 5 AND i.qc_audio_status = 4)',
+      'cannot_hear_response_clearly_gender': '(i.audio_qc_rejection_level = 2 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_upcoming': '(i.audio_qc_rejection_level = 3 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_2021_ae': '(i.audio_qc_rejection_level = 4 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_2024_election': '(i.audio_qc_rejection_level = 5 AND i.qc_audio_status = 7)',
+      'duplicate_audio': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 8)',
+      'interviewer_acting_as_respondent': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 9)',
+      'same_respondent_as_before': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 10)'
+    };
+
+    const condition = audioFailReasonConditions[audioFailReason];
+    if (condition) {
+      whereConditions.push(condition);
+    }
   }
 
   private mapColorToStatus(colorsStr: string): string {

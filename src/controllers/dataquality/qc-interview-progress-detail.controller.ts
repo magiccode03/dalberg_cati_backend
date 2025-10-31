@@ -62,6 +62,8 @@ export class QcInterviewProgressDetailController {
         audio_qc_status: req.query.audio_qc_status ? (Array.isArray(req.query.audio_qc_status) ? req.query.audio_qc_status.map(s => parseInt(s as string, 10)) : [parseInt(req.query.audio_qc_status as string, 10)]) : undefined,
         audio1_status: req.query.audio1_status ? (Array.isArray(req.query.audio1_status) ? req.query.audio1_status.map(s => parseInt(s as string, 10)) : [parseInt(req.query.audio1_status as string, 10)]) : undefined,
         qc_scenario_color: req.query.qc_scenario_color ? (Array.isArray(req.query.qc_scenario_color) ? req.query.qc_scenario_color as string[] : [req.query.qc_scenario_color as string]) : undefined,
+        audio_fail_reason: req.query.audio_fail_reason as string | undefined,
+        qc_outcome: req.query.qc_outcome as string | undefined,
         page: req.query.page ? parseInt(req.query.page as string, 10) : 1,
         pageSize: req.query.pageSize ? parseInt(req.query.pageSize as string, 10) : 50,
         sortBy: req.query.sortBy as string || 'server_id',

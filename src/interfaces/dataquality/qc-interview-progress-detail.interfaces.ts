@@ -14,6 +14,8 @@ export interface QcInterviewProgressDetailSearchDto {
   audio_qc_status?: number[];
   audio1_status?: number[];
   qc_scenario_color?: string[];
+  audio_fail_reason?: string;
+  qc_outcome?: string;
   page?: number;
   pageSize?: number;
   sortBy?: string;
