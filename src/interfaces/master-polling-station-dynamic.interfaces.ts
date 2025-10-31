@@ -5,7 +5,7 @@
  * which provides polling station data with interview limits and search functionality.
  */
 
-// Master Polling Station Dynamic entity with 10 required keys (including id)
+// Master Polling Station Dynamic entity with 9 required keys (including id)
 export interface IMasterPollingStationDynamic {
   id: number;
   ac_code: number;
@@ -14,7 +14,6 @@ export interface IMasterPollingStationDynamic {
   polling_station_no: string;
   polling_station_name: string;
   polling_station_name_l2: string | null;
-  polling_station_location: string | null;
   valid_interview: number;
   valid_interview_limit: number;
 }
@@ -52,7 +51,6 @@ export interface IMasterPollingStationDynamicRepository {
   updateMasterPollingStationDynamic(id: number, updateData: {
     polling_station_name?: string;
     polling_station_name_l2?: string;
-    polling_station_location?: string;
     valid_interview_limit?: number;
   }): Promise<boolean>;
   getAllMasterPollingStationDynamicRecords(): Promise<IMasterPollingStationDynamic[]>;
@@ -67,7 +65,6 @@ export interface IMasterPollingStationDynamicService {
   updateMasterPollingStationDynamic(id: number, updateData: {
     polling_station_name?: string;
     polling_station_name_l2?: string;
-    polling_station_location?: string;
     valid_interview_limit?: number;
   }): Promise<boolean>;
   getAllMasterPollingStationDynamicRecords(): Promise<IMasterPollingStationDynamic[]>;

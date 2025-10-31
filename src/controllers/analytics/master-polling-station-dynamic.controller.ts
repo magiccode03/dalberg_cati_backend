@@ -231,7 +231,7 @@ export class MasterPollingStationDynamicController {
       // Check if at least one field is provided for update
       const updateData = req.body;
       const hasUpdateFields = Object.keys(updateData).some(key => 
-        ['polling_station_name', 'polling_station_name_l2', 'polling_station_location', 'valid_interview_limit'].includes(key)
+        ['polling_station_name', 'polling_station_name_l2', 'valid_interview_limit'].includes(key)
       );
 
       if (!hasUpdateFields) {
@@ -300,7 +300,6 @@ export class MasterPollingStationDynamicController {
         'Polling Station No',
         'Polling Station Name',
         'Polling Station Name L2',
-        'Polling Station Location',
         'Valid Interview',
         'Valid Interview Limit'
       ];
@@ -313,7 +312,6 @@ export class MasterPollingStationDynamicController {
         record.polling_station_no,
         record.polling_station_name,
         record.polling_station_name_l2 || '',
-        record.polling_station_location || '',
         record.valid_interview,
         record.valid_interview_limit
       ]);
