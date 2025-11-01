@@ -9,16 +9,16 @@ const router = Router();
  * /api/cati/qc/data-entry-list:
  *   get:
  *     summary: Get QC data entry list for CATI interviews
- *     description: Retrieves a paginated list of CATI interviews with status = 4 (data entry status), grouped by QC teleform user ID
+ *     description: Retrieves a paginated list of CATI interviews with data_entry_status = 0 and data_entry_user matching teleform_user.teleform_user_id, grouped by data entry user
  *     tags: [Data Entry Users]
  *     security:
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
- *         name: qc_teleform_user_id
+ *         name: data_entry_user
  *         schema:
  *           type: integer
- *         description: Filter by specific QC teleform user ID
+ *         description: Filter by specific data entry user ID
  *         example: 998
  *       - in: query
  *         name: ac_code
@@ -82,7 +82,7 @@ const router = Router();
  *                           id:
  *                             type: integer
  *                             example: 421
- *                           qc_teleform_user_id:
+ *                           data_entry_user:
  *                             type: integer
  *                             example: 998
  *                           ac_code:
@@ -94,9 +94,9 @@ const router = Router();
  *                           phone:
  *                             type: string
  *                             example: "9810715477"
- *                           status:
+ *                           data_entry_status:
  *                             type: integer
- *                             example: 4
+ *                             example: 0
  *                           qc_status:
  *                             type: integer
  *                             example: 3
@@ -134,12 +134,12 @@ const router = Router();
  *                         total_pending:
  *                           type: integer
  *                           example: 150
- *                         by_qc_user:
+ *                         by_data_entry_user:
  *                           type: array
  *                           items:
  *                             type: object
  *                             properties:
- *                               qc_teleform_user_id:
+ *                               data_entry_user:
  *                                 type: integer
  *                                 example: 998
  *                               count:

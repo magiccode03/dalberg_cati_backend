@@ -44,7 +44,7 @@ export class QcDataEntryListController {
 
       // Extract filters from DTO
       const filters: IQcDataEntryListFilters = {
-        qc_teleform_user_id: dto.qc_teleform_user_id,
+        data_entry_user: dto.data_entry_user,
         ac_code: dto.ac_code,
         date_from: dto.date_from,
         date_to: dto.date_to,

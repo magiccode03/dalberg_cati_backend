@@ -14,9 +14,9 @@ import { Transform } from 'class-transformer';
 export class QcDataEntryListQueryDto {
   @IsOptional()
   @Transform(({ value }) => parseInt(value))
-  @IsInt({ message: 'QC teleform user ID must be an integer' })
-  @Min(1, { message: 'QC teleform user ID must be a positive number' })
-  qc_teleform_user_id?: number;
+  @IsInt({ message: 'Data entry user ID must be an integer' })
+  @Min(1, { message: 'Data entry user ID must be a positive number' })
+  data_entry_user?: number;
 
   @IsOptional()
   @Transform(({ value }) => parseInt(value))
