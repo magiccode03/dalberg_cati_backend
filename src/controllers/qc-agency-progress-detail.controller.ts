@@ -98,14 +98,14 @@ const agencyFilterService = new AgencyFilterService();
  *         description: QC user identifier
  *         example: 123
  *       - in: query
- *         name: audio_qc_status
+ *         name: qc_status
  *         required: false
  *         schema:
  *           type: array
  *           items:
  *             type: integer
- *             enum: [0, 1, 2, 3]
- *         description: Audio QC status filter (0=NA, 1=Pass, 2=Fail, 3=Pending)
+ *             enum: [1, 2]
+ *         description: QC status filter (1=Pass, 2=Fail)
  *         example: [1, 2]
  *       - in: query
  *         name: audio1_status
@@ -237,7 +237,7 @@ const agencyFilterService = new AgencyFilterService();
  *                         qc_id:
  *                           type: integer
  *                           nullable: true
- *                         audio_qc_status:
+ *                         qc_status:
  *                           type: array
  *                           items:
  *                             type: integer
@@ -429,7 +429,7 @@ export const getQcAgencyProgressDetail = async (req: AuthenticatedRequest, res: 
       interviewer_id: req.query.interviewer_id as string,
       qc_date: req.query.qc_date ? (Array.isArray(req.query.qc_date) ? req.query.qc_date as string[] : [req.query.qc_date as string]) : undefined,
       qc_id: req.query.qc_id ? parseInt(req.query.qc_id as string) : undefined,
-      audio_qc_status: req.query.audio_qc_status ? (Array.isArray(req.query.audio_qc_status) ? req.query.audio_qc_status.map(Number) : [parseInt(req.query.audio_qc_status as string)]) : undefined,
+      qc_status: req.query.qc_status ? (Array.isArray(req.query.qc_status) ? req.query.qc_status.map(Number) : [parseInt(req.query.qc_status as string)]) : undefined,
       audio1_status: req.query.audio1_status ? (Array.isArray(req.query.audio1_status) ? req.query.audio1_status.map(Number) : [parseInt(req.query.audio1_status as string)]) : undefined,
       qc_scenario_color: req.query.qc_scenario_color ? (Array.isArray(req.query.qc_scenario_color) ? req.query.qc_scenario_color as string[] : [req.query.qc_scenario_color as string]) : undefined,
       audio_fail_reason: req.query.audio_fail_reason as string,

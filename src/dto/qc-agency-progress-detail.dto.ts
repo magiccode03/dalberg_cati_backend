@@ -48,7 +48,7 @@ export class QcAgencyProgressDetailFiltersDto {
   @IsArray()
   @IsNumber({}, { each: true })
   @Type(() => Number)
-  audio_qc_status?: number[];
+  qc_status?: number[];
 
   @IsOptional()
   @IsArray()
@@ -146,7 +146,7 @@ export class QcAgencyProgressDetailFiltersAppliedDto {
   interviewer_id?: string;
   qc_date?: string[];
   qc_id?: number;
-  audio_qc_status?: number[];
+  qc_status?: number[];
   audio1_status?: number[];
   qc_scenario_color?: string[];
   audio_fail_reason?: string;
@@ -171,7 +171,7 @@ export class QcAgencyProgressDetailFilterOptionsDto {
   interviewer_ids: Array<{ interviewer_id: string; interviewer_name: string }>;
   qc_dates: string[];
   qc_users: Array<{ qc_id: number; qc_name: string }>;
-  audio_qc_status_options: Array<{ value: number; label: string }>;
+  qc_status_options: Array<{ value: number; label: string }>;
   audio1_status_options: Array<{ value: number; label: string }>;
   qc_scenario_color_options: Array<{ value: string; label: string }>;
 }
@@ -207,7 +207,7 @@ export class QcAgencyProgressDetailSearchDto {
   interviewer_id?: string;
   qc_date?: string | string[];
   qc_id?: number;
-  audio_qc_status?: number[];
+  qc_status?: number[];
   audio1_status?: number[];
   qc_scenario_color?: string[];
   outcome_color?: string[];

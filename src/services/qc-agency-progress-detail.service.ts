@@ -44,7 +44,7 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
         interviewer_id: filters.interviewer_id,
         qc_date: filters.qc_date,
         qc_id: filters.qc_id,
-        audio_qc_status: filters.audio_qc_status,
+        qc_status: filters.qc_status,
         audio1_status: filters.audio1_status,
         qc_scenario_color: filters.qc_scenario_color,
         audio_fail_reason: filters.audio_fail_reason,
@@ -79,7 +79,7 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
         interviewer_id: filters.interviewer_id,
         qc_date: filters.qc_date,
         qc_id: filters.qc_id,
-        audio_qc_status: filters.audio_qc_status,
+        qc_status: filters.qc_status,
         audio1_status: filters.audio1_status,
         qc_scenario_color: filters.qc_scenario_color,
         audio_fail_reason: filters.audio_fail_reason
@@ -176,8 +176,8 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
     }
 
     // Validate status arrays
-    if (filters.audio_qc_status && !Array.isArray(filters.audio_qc_status)) {
-      throw new Error('audio_qc_status must be an array');
+    if (filters.qc_status && !Array.isArray(filters.qc_status)) {
+      throw new Error('qc_status must be an array');
     }
 
     if (filters.audio1_status && !Array.isArray(filters.audio1_status)) {
@@ -213,7 +213,7 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
       interviewer_id: filters.interviewer_id,
       qc_date: filters.qc_date,
       qc_id: filters.qc_id,
-      audio_qc_status: filters.audio_qc_status,
+        qc_status: filters.qc_status,
       audio1_status: filters.audio1_status,
       qc_scenario_color: filters.qc_scenario_color,
       page: filters.page || 1,
@@ -250,7 +250,7 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
       interviewer_id: filters.interviewer_id,
       qc_date: filters.qc_date,
       qc_id: filters.qc_id,
-      audio_qc_status: filters.audio_qc_status,
+        qc_status: filters.qc_status,
       audio1_status: filters.audio1_status,
       qc_scenario_color: filters.qc_scenario_color
     };

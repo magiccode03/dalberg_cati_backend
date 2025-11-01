@@ -163,11 +163,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
         interviewer_ids: interviewerIds,
         qc_dates: qcDates,
         qc_users: qcUsers,
-        audio_qc_status_options: [
+        qc_status_options: [
           { value: 1, label: 'Pass' },
-          { value: 2, label: 'Fail' },
-          { value: 3, label: 'Pending' },
-          { value: 0, label: 'NA' }
+          { value: 2, label: 'Fail' }
         ],
         audio1_status_options: [
           { value: 1, label: 'Pass' },
@@ -570,9 +568,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       conditions += ` AND i.qc_teleform_user_id = ${filters.qc_id}`;
     }
 
-    if (filters.audio_qc_status && filters.audio_qc_status.length > 0) {
-      const statusStr = filters.audio_qc_status.join(',');
-      conditions += ` AND i.qc_audio_status IN (${statusStr})`;
+    if (filters.qc_status && filters.qc_status.length > 0) {
+      const statusStr = filters.qc_status.join(',');
+      conditions += ` AND i.qc_status IN (${statusStr})`;
     }
 
     if (filters.audio1_status && filters.audio1_status.length > 0) {
