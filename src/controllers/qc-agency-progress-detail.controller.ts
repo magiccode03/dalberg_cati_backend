@@ -101,6 +101,14 @@ const agencyFilterService = new AgencyFilterService();
  *         description: QC scenario color filter
  *         example: ["blue", "red"]
  *       - in: query
+ *         name: audio_fail_reason
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [survey_conversation_gender, survey_conversation_upcoming, survey_conversation_2021_ae, survey_conversation_2024_election, no_conversation, irrelevant_conversation, interviewer_more_than_respondent_gender, interviewer_more_than_respondent_upcoming, interviewer_more_than_respondent_2021_ae, interviewer_more_than_respondent_2024_election, cannot_hear_response_clearly_gender, cannot_hear_response_clearly_upcoming, cannot_hear_response_clearly_2021_ae, cannot_hear_response_clearly_2024_election, survey_conversation_cannot_hear_previous, duplicate_audio, interviewer_acting_as_respondent, same_respondent_as_before]
+ *         description: "Audio fail reason filter based on qc_rejection_level and qc_audio_status combinations"
+ *         example: "survey_conversation_gender"
+ *       - in: query
  *         name: page
  *         required: false
  *         schema:
@@ -216,6 +224,9 @@ const agencyFilterService = new AgencyFilterService();
  *                           type: array
  *                           items:
  *                             type: string
+ *                           nullable: true
+ *                         audio_fail_reason:
+ *                           type: string
  *                           nullable: true
  *                     sorting:
  *                       type: object
@@ -394,6 +405,7 @@ export const getQcAgencyProgressDetail = async (req: AuthenticatedRequest, res: 
       audio_qc_status: req.query.audio_qc_status ? (Array.isArray(req.query.audio_qc_status) ? req.query.audio_qc_status.map(Number) : [parseInt(req.query.audio_qc_status as string)]) : undefined,
       audio1_status: req.query.audio1_status ? (Array.isArray(req.query.audio1_status) ? req.query.audio1_status.map(Number) : [parseInt(req.query.audio1_status as string)]) : undefined,
       qc_scenario_color: req.query.qc_scenario_color ? (Array.isArray(req.query.qc_scenario_color) ? req.query.qc_scenario_color as string[] : [req.query.qc_scenario_color as string]) : undefined,
+      audio_fail_reason: req.query.audio_fail_reason as string,
       page: req.query.page ? parseInt(req.query.page as string) : 1,
       pageSize: req.query.pageSize ? parseInt(req.query.pageSize as string) : 50,
       sortBy: req.query.sortBy as string || 'server_id',

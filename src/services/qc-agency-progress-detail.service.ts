@@ -47,6 +47,7 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
         audio_qc_status: filters.audio_qc_status,
         audio1_status: filters.audio1_status,
         qc_scenario_color: filters.qc_scenario_color,
+        audio_fail_reason: filters.audio_fail_reason,
         page: filters.page,
         pageSize: filters.pageSize,
         sortBy: filters.sortBy,
@@ -80,7 +81,8 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
         qc_id: filters.qc_id,
         audio_qc_status: filters.audio_qc_status,
         audio1_status: filters.audio1_status,
-        qc_scenario_color: filters.qc_scenario_color
+        qc_scenario_color: filters.qc_scenario_color,
+        audio_fail_reason: filters.audio_fail_reason
       };
 
       // Build sorting info
