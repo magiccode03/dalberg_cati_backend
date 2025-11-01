@@ -18,8 +18,11 @@ export class CatiQcUnifiedUserStatisticsRepository {
 
     try {
       const page = filters.page || 1;
-      const pageSize = filters.limit || filters.page_size || 20;
-      const offset = (page - 1) * pageSize;
+      // Ensure limit is a number and enforce maximum limit of 1000
+      let pageSize = filters.limit || filters.page_size || 20;
+      pageSize = Math.min(Number(pageSize), 1000); // Maximum 1000 records
+      pageSize = Math.max(1, Math.floor(pageSize)); // Ensure it's at least 1 and an integer
+      const offset = Math.max(0, Math.floor((page - 1) * pageSize)); // Ensure offset is non-negative integer
 
       // Get total count first
       const totalCount = await this.getTotalUserCount(filters);
@@ -41,11 +44,14 @@ export class CatiQcUnifiedUserStatisticsRepository {
         };
       }
 
+      // Get user details for all paginated users
+      const userDetails = await this.getUserDetails(userIds);
+
       // Get QC user statistics only (no telecaller statistics needed)
       const qcUserStats = await this.getQcUserStatistics(filters, userIds);
 
-      // Format results (QC users only)
-      const combinedResults = this.formatQcUserStatistics(qcUserStats, userIds);
+      // Format results (QC users only) - includes users with zero statistics
+      const combinedResults = this.formatQcUserStatistics(qcUserStats, userIds, userDetails);
 
       logger.info('CatiQcUnifiedUserStatisticsRepository: Data retrieved successfully', {
         totalCount,
@@ -105,18 +111,58 @@ export class CatiQcUnifiedUserStatisticsRepository {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
+    // Ensure limit and offset are integers (MySQL LIMIT/OFFSET must be integers)
+    const limitInt = Math.floor(Math.max(1, limit));
+    const offsetInt = Math.floor(Math.max(0, offset));
+
     const query = `
       SELECT DISTINCT tu.teleform_user_id
       FROM teleform_user tu
       ${whereClause}
       ORDER BY tu.teleform_user_id ASC
-      LIMIT ? OFFSET ?
+      LIMIT ${limitInt} OFFSET ${offsetInt}
     `;
 
-    const result = await executeCatiQuery<{ teleform_user_id: number }>(query, [...params, limit, offset]);
+    // Use limit/offset directly in query string since MySQL requires them as literals
+    // Parameters are already sanitized as integers above
+    const result = await executeCatiQuery<{ teleform_user_id: number }>(query, params);
     return result.map(row => row.teleform_user_id);
   }
 
+
+  /**
+   * Get user details for paginated user IDs
+   */
+  private async getUserDetails(userIds: number[]): Promise<Map<number, any>> {
+    if (userIds.length === 0) return new Map();
+
+    const userIdPlaceholders = userIds.map(() => '?').join(',');
+    const query = `
+      SELECT 
+        tu.teleform_user_id as user_id,
+        tu.name as user_name,
+        tu.mobile_number,
+        tu.agency_id,
+        tu.status
+      FROM teleform_user tu
+      WHERE tu.teleform_user_id IN (${userIdPlaceholders})
+    `;
+
+    const results = await executeCatiQuery<any>(query, userIds);
+    const userMap = new Map<number, any>();
+    
+    results.forEach((row: any) => {
+      userMap.set(row.user_id, {
+        user_id: row.user_id,
+        user_name: row.user_name || '',
+        mobile_number: row.mobile_number || '',
+        agency_id: row.agency_id,
+        status: row.status
+      });
+    });
+
+    return userMap;
+  }
 
   /**
    * Get QC user statistics
@@ -219,28 +265,38 @@ export class CatiQcUnifiedUserStatisticsRepository {
 
   /**
    * Format QC user statistics (QC users only, no telecaller data)
+   * Includes all paginated users, even if they have zero statistics
    */
-  private formatQcUserStatistics(qcUserStats: any[], userIds: number[]): ICatiQcUnifiedUserItem[] {
+  private formatQcUserStatistics(qcUserStats: any[], userIds: number[], userDetails: Map<number, any>): ICatiQcUnifiedUserItem[] {
     const userMap = new Map<number, ICatiQcUnifiedUserItem>();
 
-    // Process QC user statistics only
-    qcUserStats.forEach(stat => {
-      const userId = stat.user_id;
-      if (!userMap.has(userId)) {
+    // Initialize all users with zero statistics (ensures all paginated users are included)
+    userIds.forEach(userId => {
+      const userDetail = userDetails.get(userId);
+      if (userDetail) {
         userMap.set(userId, {
           user_id: userId,
-          user_name: stat.user_name || '',
-          mobile_number: stat.mobile_number || '',
+          user_name: userDetail.user_name || '',
+          mobile_number: userDetail.mobile_number || '',
           user_type: 'qc_user',
-          agency_id: stat.agency_id,
+          agency_id: userDetail.agency_id,
           agency_name: null, // Agency name not available
-          status: stat.status,
+          status: userDetail.status,
           total_qc_assigned: 0,
           total_qc_pass: 0,
           total_qc_fail: 0,
           total_qc_pending: 0,
           ac_wise_statistics: []
         });
+      }
+    });
+
+    // Process QC user statistics and update the map
+    qcUserStats.forEach(stat => {
+      const userId = stat.user_id;
+      if (!userMap.has(userId)) {
+        // User not in paginated list, skip (shouldn't happen, but safety check)
+        return;
       }
 
       const user = userMap.get(userId)!;
@@ -260,7 +316,7 @@ export class CatiQcUnifiedUserStatisticsRepository {
       });
     });
 
-    // Return results in the order of userIds
+    // Return results in the order of userIds (all users, including those with zero statistics)
     return userIds.map(userId => userMap.get(userId)).filter(Boolean) as ICatiQcUnifiedUserItem[];
   }
 }
