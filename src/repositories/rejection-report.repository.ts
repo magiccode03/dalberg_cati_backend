@@ -375,6 +375,7 @@ export class RejectionReportRepository {
       audio_duration: row.audio_duration,
       audio_qc_id: isAudioRejection ? row.audio_qc_id : null,
       audio_fail_reason: isAudioRejection ? this.getAudioFailReason(row.audio_qc_rejection_level, row.qc_audio_status) : '',
+      qc_remark: row.qc_q9 ? String(row.qc_q9) : '',
       audio1_status: row.audio1_status,
       audio1_status_label: isAudioRejection ? this.getAudio1StatusLabel(row.audio_qc_rejection_level, row.qc_audio_status) : '',
       qc_recheck_status_audio: row.qc_recheck_status_audio,

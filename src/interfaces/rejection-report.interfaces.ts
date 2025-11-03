@@ -52,6 +52,7 @@ export interface RejectionInterviewRecord {
   audio_duration?: number;
   audio_qc_id?: string;
   audio_fail_reason?: string;
+  qc_remark?: string;
   audio1_status?: number;
   audio1_status_label?: string;
   qc_recheck_status_audio?: number;

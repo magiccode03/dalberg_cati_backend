@@ -228,7 +228,8 @@ export class RejectionReportService {
         'Respondent Name': interview.respondent_name,
         'Fail Reason': interview.fail_reason,
         'Audio QC ID': interview.qc_id?.toString() || '', // Use qc_id instead of audio_qc_id
-        'Audio Fail Reason': this.getAudioFailReasonDisplayText(interview) // Use complex logic from frontend
+        'Audio Fail Reason': this.getAudioFailReasonDisplayText(interview), // Use complex logic from frontend
+        'QC Remark': interview.qc_remark || ''
       }));
       
       logger.info('RejectionReportService: Successfully retrieved all rejection report records for download', { 
