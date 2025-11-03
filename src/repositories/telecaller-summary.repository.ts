@@ -79,11 +79,14 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
         SELECT DISTINCT 
           tu.teleform_user_id, 
           tu.name, 
-          tu.mobile_number
+          tu.mobile_number,
+          tu.telecalling_group_id,
+          tg.telecalling_group_name
         FROM cati_survey_calling_interview csci
         INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id
+        LEFT JOIN telecalling_group tg ON tu.telecalling_group_id = tg.id
         ${clause}
-        GROUP BY tu.teleform_user_id, tu.name, tu.mobile_number
+        GROUP BY tu.teleform_user_id, tu.name, tu.mobile_number, tu.telecalling_group_id, tg.telecalling_group_name
         ORDER BY tu.teleform_user_id
         LIMIT ? OFFSET ?
       `;
@@ -197,6 +200,8 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           caller_id: tc.teleform_user_id,
           caller_name: tc.name || '',
           caller_mobile_no: tc.mobile_number || '',
+          telecalling_group_id: tc.telecalling_group_id || null,
+          telecalling_group_name: tc.telecalling_group_name || '',
           number_of_dials: parseInt(metrics.number_of_dials) || 0,
           number_of_calls_connected: parseInt(metrics.number_of_calls_connected) || 0,
           talk_duration: this.formatDuration(parseInt(metrics.talk_duration_seconds) || 0),
