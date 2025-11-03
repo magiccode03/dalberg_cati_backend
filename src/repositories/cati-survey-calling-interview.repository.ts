@@ -1017,8 +1017,8 @@ export class CatiSurveyCallingInterviewRepository {
    * @param data - Partial interview data to update
    * @returns Updated interview or null if not found
    */
-  async update(id: number, data: Partial<ICatiSurveyCallingInterview>): Promise<ICatiSurveyCallingInterview | null> {
-    logger.debug(`Updating CATI survey calling interview ID: ${id}`, { data });
+  async update(id: number, data: Partial<ICatiSurveyCallingInterview>, allowNull: boolean = false): Promise<ICatiSurveyCallingInterview | null> {
+    logger.debug(`Updating CATI survey calling interview ID: ${id}`, { data, allowNull });
 
     try {
       // Check if interview exists and get current qc_audio_status
@@ -1051,6 +1051,12 @@ export class CatiSurveyCallingInterviewRepository {
         // Skip undefined values (only update fields that are explicitly provided)
         if (value === undefined) return;
         
+        // When allowNull is true and value is null, explicitly set column to NULL
+        // When allowNull is false, skip null values (default behavior)
+        if (value === null && !allowNull) {
+          return;
+        }
+        
         // Track qc_audio_status update
         if (key === 'qc_audio_status') {
           qcAudioStatusUpdated = true;
@@ -1073,21 +1079,27 @@ export class CatiSurveyCallingInterviewRepository {
           return;
         }
         
-        updateFields.push(`${key} = ?`);
-        
-        // Convert ISO date string to MySQL format
-        if (key === 'call_date' && typeof value === 'string') {
-          // call_date is now DATE type, so extract only date part
-          const date = new Date(value);
-          const mysqlDate = date.toISOString().slice(0, 10); // YYYY-MM-DD format
-          values.push(mysqlDate);
-        } else if (key === 'call_date_time' && typeof value === 'string') {
-          // call_date_time is DATETIME type, so convert to MySQL DATETIME format
-          const date = new Date(value);
-          const mysqlDateTime = date.toISOString().slice(0, 19).replace('T', ' ');
-          values.push(mysqlDateTime);
+        // When allowNull is true and value is null, explicitly set to NULL
+        if (value === null && allowNull) {
+          updateFields.push(`${key} = NULL`);
+          // Don't push to values array for NULL
         } else {
-          values.push(value);
+          updateFields.push(`${key} = ?`);
+          
+          // Convert ISO date string to MySQL format
+          if (key === 'call_date' && typeof value === 'string') {
+            // call_date is now DATE type, so extract only date part
+            const date = new Date(value);
+            const mysqlDate = date.toISOString().slice(0, 10); // YYYY-MM-DD format
+            values.push(mysqlDate);
+          } else if (key === 'call_date_time' && typeof value === 'string') {
+            // call_date_time is DATETIME type, so convert to MySQL DATETIME format
+            const date = new Date(value);
+            const mysqlDateTime = date.toISOString().slice(0, 19).replace('T', ' ');
+            values.push(mysqlDateTime);
+          } else {
+            values.push(value);
+          }
         }
       });
 
@@ -1364,7 +1376,7 @@ export class CatiSurveyCallingInterviewRepository {
           i.ac_code,
           ac.ac_name,
           JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS file,
-          i.call_date) AS interview_date
+          i.call_date AS interview_date
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
         INNER JOIN ${this.TABLE_NAME} i ON (
           cr.call_id = i.callid

@@ -506,16 +506,22 @@ export class CatiSurveyCallingInterviewController {
         return ResponseHelper.badRequest(res, 'Invalid interview ID');
       }
 
+      // Extract exact parameter from query (defaults to 0)
+      const exact = req.query.exact ? parseInt(req.query.exact as string, 10) : 0;
+      const allowNull = exact === 1;
+
       logger.info('Updating CATI survey calling interview', {
         interviewId,
         userId: req.user?.id,
-        updates: Object.keys(req.body)
+        updates: Object.keys(req.body),
+        allowNull
       });
 
       const updatedInterview = await this.service.updateInterview(
         interviewId,
         req.body,
-        req.user?.id
+        req.user?.id,
+        allowNull
       );
 
       if (!updatedInterview) {
