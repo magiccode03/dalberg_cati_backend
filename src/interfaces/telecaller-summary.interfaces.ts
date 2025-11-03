@@ -23,6 +23,8 @@ export interface ITelecallerSummaryItem {
   caller_id: number;                          // teleform_user_id
   caller_name: string;                        // name from teleform_user
   caller_mobile_no: string;                   // mobile_number from teleform_user
+  telecalling_group_id: number | null;        // telecalling_group_id from teleform_user
+  telecalling_group_name: string;             // telecalling_group_name from telecalling_group table
   number_of_dials: number;                    // COUNT(status > 0)
   number_of_calls_connected: number;          // COUNT(call_ring_status = 1)
   talk_duration: string;                      // SUM(form_duration_seconds) as HH:MM:SS

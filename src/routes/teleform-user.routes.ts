@@ -318,6 +318,60 @@ router.post('/verify', requireAuthMiddleware, validateBody(TeleformUserVerificat
 
 /**
  * @swagger
+ * /api/teleform-users/telecalling-groups:
+ *   get:
+ *     summary: Get all telecalling groups
+ *     description: Retrieve all distinct telecalling groups with user counts. Returns all unique telecalling_group_id values from active teleform users.
+ *     tags: [Teleform Users]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Telecalling groups retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Telecalling groups retrieved successfully"
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         description: Group primary key ID
+ *                         example: 1
+ *                       telecalling_group_id:
+ *                         type: integer
+ *                         description: Telecalling group ID (same as id)
+ *                         example: 1
+ *                       telecalling_group_name:
+ *                         type: string
+ *                         description: Name of the telecalling group
+ *                         example: "Group 1"
+ *                       user_count:
+ *                         type: integer
+ *                         description: Number of active users in this group
+ *                         example: 45
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/telecalling-groups', requireAuthMiddleware, teleformUserController.getAllTelecallingGroups);
+
+/**
+ * @swagger
  * /api/teleform-users/{id}:
  *   get:
  *     summary: Get teleform user by ID

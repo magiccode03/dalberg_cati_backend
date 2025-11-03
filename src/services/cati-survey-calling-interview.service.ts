@@ -536,6 +536,8 @@ export class CatiSurveyCallingInterviewService {
       audio: string | null;
       status: number;
       form_duration: number | null;
+      telecalling_group_id: number | null;
+      telecalling_group_name: string | null;
     }>;
     pagination: {
       page: number;
@@ -580,7 +582,9 @@ export class CatiSurveyCallingInterviewService {
           talk_duration: record.talk_duration,
           audio,
           status: record.status,
-          form_duration: record.form_duration
+          form_duration: record.form_duration,
+          telecalling_group_id: record.telecalling_group_id,
+          telecalling_group_name: record.telecalling_group_name
         };
       });
 

@@ -740,6 +740,8 @@ router.get('/ac-audio',
  *                           caller_name: { type: string, nullable: true, description: "Caller Name", example: "John Doe" }
  *                           phone: { type: string, description: "Phone Number", example: "9876543210" }
  *                           ac_code: { type: integer, nullable: true, description: "AC Code", example: 121 }
+ *                           telecalling_group_id: { type: integer, nullable: true, description: "Telecalling Group ID from teleform_user", example: 1 }
+ *                           telecalling_group_name: { type: string, nullable: true, description: "Telecalling Group Name from telecalling_group table", example: "Group 1" }
  *                           call_time: { type: string, format: date-time, nullable: true, description: "Call Time (IVR start time)", example: "2025-10-08T14:30:00.000Z" }
  *                           call_received: { type: integer, description: "Call Received (1=Yes, 0=No)", example: 1 }
  *                           ivr_duration: { type: integer, nullable: true, description: "IVR Duration (seconds)", example: 120 }

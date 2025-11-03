@@ -318,4 +318,27 @@ export class TeleformUserController {
       next(error);
     }
   };
+
+  /**
+   * Get all telecalling groups
+   * GET /api/teleform-users/telecalling-groups
+   */
+  getAllTelecallingGroups = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      logger.info('Get all telecalling groups request received', {
+        userId: req.user?.id
+      });
+
+      const groups = await this.service.getAllTelecallingGroups();
+
+      logger.info('Telecalling groups retrieved successfully', {
+        count: groups.length,
+        userId: req.user?.id
+      });
+
+      ResponseHelper.success(res, groups, 'Telecalling groups retrieved successfully');
+    } catch (error) {
+      next(error);
+    }
+  };
 }

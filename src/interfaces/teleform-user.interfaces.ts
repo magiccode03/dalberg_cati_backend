@@ -123,6 +123,7 @@ export interface ITeleformUserService {
   deleteTeleformUser(id: number, deletedBy?: number): Promise<void>;
   verifyTeleformUser(verification: ITeleformUserVerification): Promise<ITeleformUser>;
   countTeleformUsers(filters?: ITeleformUserFilters): Promise<number>;
+  getAllTelecallingGroups(): Promise<Array<{ id: number; telecalling_group_id: number; telecalling_group_name: string; user_count: number }>>;
 }
 
 /**
@@ -134,6 +135,7 @@ export interface ITeleformUserRepository {
   findByTeleformId(teleformUserId: number): Promise<ITeleformUser | null>;
   findByMobileNumber(mobileNumber: string): Promise<ITeleformUser | null>;
   findAll(filters?: ITeleformUserFilters): Promise<ITeleformUser[]>;
+  getAllTelecallingGroups(): Promise<Array<{ id: number; telecalling_group_id: number; telecalling_group_name: string; user_count: number }>>;
   update(id: number, data: IUpdateTeleformUserData): Promise<ITeleformUser>;
   delete(id: number): Promise<void>;
   count(filters?: ITeleformUserFilters): Promise<number>;

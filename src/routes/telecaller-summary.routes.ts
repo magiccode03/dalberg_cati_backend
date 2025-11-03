@@ -118,6 +118,15 @@ const telecallerSummaryController = new TelecallerSummaryController();
  *                         type: string
  *                         description: Telecaller mobile number
  *                         example: "9876543210"
+ *                       telecalling_group_id:
+ *                         type: integer
+ *                         nullable: true
+ *                         description: Telecalling group ID from teleform_user
+ *                         example: 1
+ *                       telecalling_group_name:
+ *                         type: string
+ *                         description: Telecalling group name from telecalling_group table
+ *                         example: "Group 1"
  *                       number_of_dials:
  *                         type: integer
  *                         description: Total dials (status > 0)

@@ -267,4 +267,22 @@ export class TeleformUserService extends BaseService implements ITeleformUserSer
       throw error;
     }
   }
+
+  /**
+   * Get all telecalling groups
+   * Returns all groups from telecalling_group table with user counts
+   */
+  async getAllTelecallingGroups(): Promise<Array<{ id: number; telecalling_group_id: number; telecalling_group_name: string; user_count: number }>> {
+    try {
+      this.logInfo('Getting all telecalling groups');
+      
+      const groups = await this.teleformUserRepository.getAllTelecallingGroups();
+      
+      this.logInfo('Telecalling groups retrieved successfully', { count: groups.length });
+      return groups;
+    } catch (error) {
+      this.logError('Error getting telecalling groups', { error });
+      throw error;
+    }
+  }
 }
