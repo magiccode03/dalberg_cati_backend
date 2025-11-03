@@ -1087,16 +1087,54 @@ export class CatiSurveyCallingInterviewRepository {
           updateFields.push(`${key} = ?`);
           
           // Convert ISO date string to MySQL format
-          if (key === 'call_date' && typeof value === 'string') {
-            // call_date is now DATE type, so extract only date part
-            const date = new Date(value);
-            const mysqlDate = date.toISOString().slice(0, 10); // YYYY-MM-DD format
-            values.push(mysqlDate);
-          } else if (key === 'call_date_time' && typeof value === 'string') {
-            // call_date_time is DATETIME type, so convert to MySQL DATETIME format
-            const date = new Date(value);
-            const mysqlDateTime = date.toISOString().slice(0, 19).replace('T', ' ');
-            values.push(mysqlDateTime);
+          // DATE fields (YYYY-MM-DD)
+          const dateFields = [
+            'call_date',
+            'generate_date',
+            'survey_complete_date',
+            'recomplete_date',
+            'qc_assign_date',
+            're_qc_assign_date',
+            'invalid_phone_verify_date',
+            'reject_date',
+            'qc_complete_date',
+            're_qc_complete_date'
+          ];
+          
+          // DATETIME fields (YYYY-MM-DD HH:MM:SS)
+          const datetimeFields = [
+            'call_date_time',
+            'starttime',
+            'endtime',
+            'call_reschedule_datetime'
+          ];
+          
+          if (dateFields.includes(key) && typeof value === 'string') {
+            // DATE type: extract only date part (YYYY-MM-DD)
+            try {
+              const date = new Date(value);
+              if (!isNaN(date.getTime())) {
+                const mysqlDate = date.toISOString().slice(0, 10); // YYYY-MM-DD format
+                values.push(mysqlDate);
+              } else {
+                values.push(value); // Push as-is if not a valid date
+              }
+            } catch {
+              values.push(value); // Push as-is if parsing fails
+            }
+          } else if (datetimeFields.includes(key) && typeof value === 'string') {
+            // DATETIME type: convert to MySQL DATETIME format (YYYY-MM-DD HH:MM:SS)
+            try {
+              const date = new Date(value);
+              if (!isNaN(date.getTime())) {
+                const mysqlDateTime = date.toISOString().slice(0, 19).replace('T', ' ');
+                values.push(mysqlDateTime);
+              } else {
+                values.push(value); // Push as-is if not a valid date
+              }
+            } catch {
+              values.push(value); // Push as-is if parsing fails
+            }
           } else {
             values.push(value);
           }
