@@ -50,6 +50,7 @@ export class CatiSurveyCallingInterviewRepository {
       resp_age: row.resp_age,
       resp_registered_voter: row.resp_registered_voter,
       resp_gender: row.resp_gender,
+      resp_name: row.resp_name,
       q_age: row.q_age,
       q_locality: row.q_locality,
       q_register_voter: row.q_register_voter,
@@ -350,6 +351,73 @@ export class CatiSurveyCallingInterviewRepository {
       audio_file: row.audio_file,
       ivr_duration: row.ivr_duration,
       talk_duration: row.talk_duration,
+      
+      // Spread all remaining database columns that weren't explicitly mapped
+      // This ensures we don't miss any columns from the database
+      ...Object.keys(row).reduce((acc, key) => {
+        // Skip keys that were already mapped explicitly
+        const explicitlyMappedKeys = new Set([
+          'id', 'survey_data_id', 'agency_id', 'supervisor_id', 'teleform_user_id',
+          'generate_date', 'track', 'calling_group', 'priority', 'status', 'ac_code', 'part_no',
+          'phone', 'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'call_date_time',
+          'callid', 'q_call_drop', 'starttime', 'endtime', 'survey_complete_date', 'q_call_status',
+          'q_consent', 'consent', 'resp_age', 'resp_registered_voter', 'resp_gender', 'resp_name',
+          'q_age', 'q_locality', 'q_register_voter', 'q_gender',
+          // All q1-q30a fields
+          'q1_1', 'q1_2', 'q1_3', 'q1_4', 'q1_5', 'q1_44', 'q1_other',
+          'q2', 'q2_other', 'q3', 'q3_other', 'q4', 'q5', 'q5_ind', 'q5_oth',
+          'q6', 'q6_ind', 'q6_oth', 'q7', 'q7_3', 'q7_4', 'q7_5', 'q7_6', 'q7_7', 'q7_8',
+          'q7_10', 'q7_11', 'q7_12', 'q7_13', 'q7_44', 'q7_55', 'q7_99', 'q7_other',
+          'q7_ind', 'q8', 'q8_2', 'q8_3', 'q8_4', 'q8_5', 'q8_7', 'q8_9', 'q8_10', 'q8_11',
+          'q8_12', 'q8_13', 'q8_14', 'q8_44', 'q8_99', 'q8_other', 'q8_ind', 'q8a', 'q8b', 'q8c',
+          'q9', 'q9_1', 'q9_2', 'q9_3', 'q9_4', 'q9_5', 'q9_6', 'q9_7', 'q9_8', 'q9_9',
+          'q9_10', 'q9_11', 'q9_12', 'q9_13', 'q9_44', 'q9_99', 'q9_ind', 'q9_oth', 'q9_other',
+          'q10', 'q10_1', 'q10_2', 'q10_3', 'q10_4', 'q10_5', 'q10_6', 'q10_7', 'q10_8',
+          'q10_9', 'q10_10', 'q10_11', 'q10_12', 'q10_13', 'q10_14', 'q10_44', 'q10_99', 'q10_oth',
+          'q11', 'q11_other', 'q12', 'q12_other', 'q13', 'q13_other', 'q13_a', 'q13_a_other',
+          'q14', 'q14_other', 'q15', 'q15_other', 'q16', 'q16_a', 'q16_b', 'q17', 'q17_oth',
+          'q18', 'q19', 'q19_oth',
+          'q_religion', 'q_religion_other', 'q_social_category', 'q_caste_jati', 'q_caste_jati_other',
+          'q_female_education', 'resp_education', 'q_occupation', 'q_future_contact', 'q_interview_status',
+          'cloud_api_id', 'calling_request_id',
+          'invalid_phone', 'invalid_phone_verify_by', 'invalid_phone_verify_date',
+          'reject_reason', 'reject_date',
+          'recomplete', 'recomplete_date', 'recomplete_by', 'pre_survey_calling_id', 're_sent_for_calling',
+          'qc_teleform_user_id', 'qc', 'qc_assign_date', 'qc_q_intro', 'qc_q2', 'qc_q3', 'qc_q4',
+          'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8', 'qc_q11', 'qc_q12', 'qc_q14', 'qc_q16', 'qc_q28',
+          'qc_audio_status', 'qc_remark', 'qc_complete_date', 'qc_status', 'qc_q9', 'qc_rejection_level',
+          'resp_caste_jati', 'resp_caste_jati_oth',
+          're_qc_teleform_user_id', 're_qc', 're_qc_assign_date', 're_qc_q_intro', 're_qc_q12',
+          're_qc_q11', 're_qc_q16', 're_qc_q14', 're_qc_q28', 're_qc_remark', 're_qc_complete_date',
+          're_qc_status',
+          'weight', 'non_weight',
+          'created_at', 'created_by', 'updated_at', 'updated_by',
+          'q30a_1_1', 'q30a_1_2', 'q30a_1_3', 'q30a_1_4', 'q30a_1_5', 'q30a_1_other',
+          'q30a_2_1', 'q30a_2_2', 'q30a_2_3', 'q30a_2_4', 'q30a_2_5', 'q30a_2_other',
+          'q30a_3_1', 'q30a_3_2', 'q30a_3_3', 'q30a_3_4', 'q30a_3_5', 'q30a_3_other',
+          'q30a_4_1', 'q30a_4_2', 'q30a_4_3', 'q30a_4_4', 'q30a_4_5', 'q30a_4_other',
+          // AC table fields
+          'zone_code_custom', 'zone_name_custom', 'zone_code', 'zone_name',
+          'district_code', 'district_name', 'pc_code', 'pc_name', 'ac_name', 'mla_name',
+          'electorate', 'winner_2014', 'tdp_2014', 'bjp_2014', 'ysrcp_2014', 'inc_2014',
+          'jsp_2014', 'others_2014', 'nota_2014', 'total_count', 'winner_2019_ae',
+          'tdp_margin_2019_ae', 'tdp_2019_ae', 'ysrcp_2019_ae', 'inc_2019_ae', 'jsp_2019_ae',
+          'bjp_2019_ae', 'others_2019_ae', 'nota_2019_ae', 'calling_data', 'total_data',
+          'assigned_data', 'pending_data', 'complete_data', 'call_status1', 'call_status2',
+          'call_status3', 'call_status4', 'data_maharastra1', 'data_maharastra2',
+          'reject_call', 'incomplete_call', 'success_interview', 'success_interview_below_18',
+          'data_in_file', 'data_available', 'date_of_election', 'last_date_of_cati',
+          'tdp_margin_weight', 'tdp_margin_nonweight', 'tdp_margin_weight_2019',
+          'tdp_margin_nonweight_2019',
+          // Call reports fields
+          'audio_file', 'ivr_duration', 'talk_duration'
+        ]);
+        
+        if (!explicitlyMappedKeys.has(key)) {
+          acc[key] = row[key];
+        }
+        return acc;
+      }, {} as Record<string, any>)
     };
   }
 
@@ -928,7 +996,7 @@ export class CatiSurveyCallingInterviewRepository {
     'consent', 'resp_age', 'resp_registered_voter', 'resp_gender', 'q_call_drop',
     'q_religion', 'q_religion_other', 'q_social_category', 'q_caste_jati', 'q_caste_jati_other',
     'q_female_education', 'resp_education', 'q_occupation', 'q_future_contact', 'q_interview_status',
-    'resp_religion', 'resp_religion_oth', 'resp_social_cat', 'resp_caste_jati', 'resp_caste_jati_oth', 'resp_female_edu', 'resp_male_edu', 'resp_occupation', 'thanks_future',
+    'resp_religion', 'resp_religion_oth', 'resp_social_cat', 'resp_caste_jati', 'resp_caste_jati_oth', 'resp_female_edu', 'resp_male_edu', 'resp_occupation', 'resp_name', 'thanks_future',
     'cloud_api_id', 'calling_request_id', 'invalid_phone', 'invalid_phone_verify_by',
     'invalid_phone_verify_date', 'reject_reason', 'reject_date', 'recomplete', 'recomplete_date',
     'recomplete_by', 'pre_survey_calling_id', 're_sent_for_calling',
@@ -949,14 +1017,32 @@ export class CatiSurveyCallingInterviewRepository {
    * @param data - Partial interview data to update
    * @returns Updated interview or null if not found
    */
-  async update(id: number, data: Partial<ICatiSurveyCallingInterview>): Promise<ICatiSurveyCallingInterview | null> {
-    logger.debug(`Updating CATI survey calling interview ID: ${id}`, { data });
+  async update(id: number, data: Partial<ICatiSurveyCallingInterview>, allowNull: boolean = false): Promise<ICatiSurveyCallingInterview | null> {
+    logger.debug(`Updating CATI survey calling interview ID: ${id}`, { data, allowNull });
 
     try {
+      // Check if interview exists and get current qc_audio_status
+      const existingInterview = await this.findById(id);
+      if (!existingInterview) {
+        return null;
+      }
+
       // Build SET clause dynamically based on provided fields
       const updateFields: string[] = [];
       const values: any[] = [];
       const skippedFields: string[] = [];
+
+      // Determine the effective qc_audio_status (use new value if updating, otherwise use existing)
+      const effectiveQcAudioStatus = data.qc_audio_status !== undefined 
+        ? data.qc_audio_status 
+        : existingInterview.qc_audio_status;
+
+      const allowedAudioStatuses = [1, 4, 7];
+      const isQcAudioStatusAllowed = effectiveQcAudioStatus !== null && effectiveQcAudioStatus !== undefined && allowedAudioStatuses.includes(effectiveQcAudioStatus);
+
+      // Track if qc_audio_status is being updated
+      let qcAudioStatusUpdated = false;
+      let newQcAudioStatus: number | undefined;
 
       Object.entries(data).forEach(([key, value]) => {
         // Skip id field
@@ -965,6 +1051,27 @@ export class CatiSurveyCallingInterviewRepository {
         // Skip undefined values (only update fields that are explicitly provided)
         if (value === undefined) return;
         
+        // When allowNull is true and value is null, explicitly set column to NULL
+        // When allowNull is false, skip null values (default behavior)
+        if (value === null && !allowNull) {
+          return;
+        }
+        
+        // Track qc_audio_status update
+        if (key === 'qc_audio_status') {
+          qcAudioStatusUpdated = true;
+          newQcAudioStatus = value as number;
+        }
+
+        // Skip qc_q2-qc_q8 fields if qc_audio_status is not 1, 4, or 7
+        if (['qc_q2', 'qc_q3', 'qc_q4', 'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8'].includes(key)) {
+          if (!isQcAudioStatusAllowed) {
+            skippedFields.push(key);
+            logger.warn(`Skipping ${key} update - qc_audio_status must be 1, 4, or 7`);
+            return;
+          }
+        }
+        
         // Skip fields that don't exist in the database schema
         if (!this.VALID_COLUMNS.has(key)) {
           skippedFields.push(key);
@@ -972,23 +1079,88 @@ export class CatiSurveyCallingInterviewRepository {
           return;
         }
         
-        updateFields.push(`${key} = ?`);
-        
-        // Convert ISO date string to MySQL format
-        if (key === 'call_date' && typeof value === 'string') {
-          // call_date is now DATE type, so extract only date part
-          const date = new Date(value);
-          const mysqlDate = date.toISOString().slice(0, 10); // YYYY-MM-DD format
-          values.push(mysqlDate);
-        } else if (key === 'call_date_time' && typeof value === 'string') {
-          // call_date_time is DATETIME type, so convert to MySQL DATETIME format
-          const date = new Date(value);
-          const mysqlDateTime = date.toISOString().slice(0, 19).replace('T', ' ');
-          values.push(mysqlDateTime);
+        // When allowNull is true and value is null, explicitly set to NULL
+        if (value === null && allowNull) {
+          updateFields.push(`${key} = NULL`);
+          // Don't push to values array for NULL
         } else {
-          values.push(value);
+          updateFields.push(`${key} = ?`);
+          
+          // Convert ISO date string to MySQL format
+          // DATE fields (YYYY-MM-DD)
+          const dateFields = [
+            'call_date',
+            'generate_date',
+            'survey_complete_date',
+            'recomplete_date',
+            'qc_assign_date',
+            're_qc_assign_date',
+            'invalid_phone_verify_date',
+            'reject_date',
+            'qc_complete_date',
+            're_qc_complete_date'
+          ];
+          
+          // DATETIME fields (YYYY-MM-DD HH:MM:SS)
+          const datetimeFields = [
+            'call_date_time',
+            'starttime',
+            'endtime',
+            'call_reschedule_datetime'
+          ];
+          
+          if (dateFields.includes(key) && typeof value === 'string') {
+            // DATE type: extract only date part (YYYY-MM-DD)
+            try {
+              const date = new Date(value);
+              if (!isNaN(date.getTime())) {
+                const mysqlDate = date.toISOString().slice(0, 10); // YYYY-MM-DD format
+                values.push(mysqlDate);
+              } else {
+                values.push(value); // Push as-is if not a valid date
+              }
+            } catch {
+              values.push(value); // Push as-is if parsing fails
+            }
+          } else if (datetimeFields.includes(key) && typeof value === 'string') {
+            // DATETIME type: convert to MySQL DATETIME format (YYYY-MM-DD HH:MM:SS)
+            try {
+              const date = new Date(value);
+              if (!isNaN(date.getTime())) {
+                const mysqlDateTime = date.toISOString().slice(0, 19).replace('T', ' ');
+                values.push(mysqlDateTime);
+              } else {
+                values.push(value); // Push as-is if not a valid date
+              }
+            } catch {
+              values.push(value); // Push as-is if parsing fails
+            }
+          } else {
+            values.push(value);
+          }
         }
       });
+
+      // If qc_audio_status is being updated to a value NOT in [1, 4, 7], clear all qc_q fields (except qc_q9)
+      if (qcAudioStatusUpdated && newQcAudioStatus !== undefined && !allowedAudioStatuses.includes(newQcAudioStatus)) {
+        // Clear all qc_q fields (qc_q2-qc_q8) to 0 when qc_audio_status is not 1, 4, or 7
+        // qc_q9 is not cleared as it's used for remarks
+        updateFields.push('qc_q2 = ?');
+        values.push(0);
+        updateFields.push('qc_q3 = ?');
+        values.push(0);
+        updateFields.push('qc_q4 = ?');
+        values.push(0);
+        updateFields.push('qc_q5 = ?');
+        values.push(0);
+        updateFields.push('qc_q6 = ?');
+        values.push(0);
+        updateFields.push('qc_q7 = ?');
+        values.push(0);
+        updateFields.push('qc_q8 = ?');
+        values.push(0);
+        // qc_q9 is not cleared - it's a remark column and should remain unchanged
+      }
 
       if (skippedFields.length > 0) {
         logger.warn(`Skipped ${skippedFields.length} unknown columns in update:`, { 
@@ -1055,7 +1227,7 @@ export class CatiSurveyCallingInterviewRepository {
         'q13_12', 'q13_13', 'q13_44', 'q13_oth',
         'q14', 'q15', 'q16', 'q16_a', 'q16_b', 'q17', 'q17_oth', 'q19', 'q19_oth',
         'resp_religion', 'resp_religion_oth', 'resp_caste_jati', 'resp_caste_jati_oth', 'resp_social_cat',
-        'resp_female_edu', 'resp_male_edu', 'resp_occupation', 'thanks_future',
+        'resp_female_edu', 'resp_male_edu', 'resp_occupation', 'resp_name', 'thanks_future',
         'cloud_api_id', 'calling_request_id', 'invalid_phone', 'invalid_phone_verify_by', 'invalid_phone_verify_date',
         'form_duration_seconds', 'language_used', 'user_timezone', 'user_localdatetime', 'final_submit',
         'call_reschedule_datetime', 'q_call_drop', 'qc_teleform_user_id', 'qc', 'qc_assign_date', 'qc_audio_status',
@@ -1242,7 +1414,7 @@ export class CatiSurveyCallingInterviewRepository {
           i.ac_code,
           ac.ac_name,
           JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS file,
-          i.call_date) AS interview_date
+          i.call_date AS interview_date
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
         INNER JOIN ${this.TABLE_NAME} i ON (
           cr.call_id = i.callid

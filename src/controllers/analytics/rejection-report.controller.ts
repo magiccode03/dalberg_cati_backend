@@ -658,9 +658,9 @@ export class RejectionReportController {
    *               type: string
    *               format: binary
    *             example: |
-   *               Sr. No,Server ID,AC Name,PS Code,Interview Date,Interviewer ID,Interview Duration,Respondent Name,Fail Reason,Audio QC ID,Audio Fail Reason
-   *               "1","323051","Kumargram(10)","90","2025-10-22","513","00:05:35","Kalyan Biswa sharma","Rejected (Short Interview - 0 sec)","",""
-   *               "2","321968","Harischandrapur(46)","138","2025-10-21","103","02:40:11","Anjali bhuiya","Rejected (Audio reject)","130","Survey Conversation can be heard | Gender Rejection"
+   *               Sr. No,Server ID,AC Name,PS Code,Interview Date,Interviewer ID,Interview Duration,Respondent Name,Fail Reason,Audio QC ID,Audio Fail Reason,QC Remark
+   *               "1","323051","Kumargram(10)","90","2025-10-22","513","00:05:35","Kalyan Biswa sharma","Rejected (Short Interview - 0 sec)","","",""
+   *               "2","321968","Harischandrapur(46)","138","2025-10-21","103","02:40:11","Anjali bhuiya","Rejected (Audio reject)","130","Survey Conversation can be heard | Gender Rejection","Some remark text"
    *       400:
    *         description: "Bad request - Invalid parameters"
    *       401:

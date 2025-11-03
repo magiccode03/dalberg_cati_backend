@@ -853,6 +853,17 @@ router.get('/:id',
  *           type: integer
  *         description: Interview ID
  *         example: 1
+ *       - in: query
+ *         name: exact
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           enum: [0, 1]
+ *           default: 0
+ *         description: |
+ *           When set to 1, allows updating columns to NULL if the key in the request body has a null value.
+ *           Default is 0 (null values are ignored).
+ *         example: 1
  *     requestBody:
  *       required: true
  *       content:

@@ -141,6 +141,13 @@ import { ResponseHelper } from '@/utils/response';
  *         description: Device identifier to filter by
  *         example: "DEV001"
  *       - in: query
+ *         name: ps_code
+ *         schema:
+ *           type: string
+ *           pattern: '^[0-9]+(_[0-9]+)?$'
+ *         description: "Polling Station code - can be integer string or compound format (AC_CODE_PS_CODE like '1_10')"
+ *         example: "1_10"
+ *       - in: query
  *         name: over_achievement
  *         schema:
  *           type: integer

@@ -60,7 +60,6 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
           polling_station_no,
           polling_station_name,
           polling_station_name_l2,
-          polling_station_location,
           valid_interview,
           valid_interview_limit
         FROM master_polling_station_dynamic
@@ -159,7 +158,6 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
           polling_station_no,
           polling_station_name,
           polling_station_name_l2,
-          polling_station_location,
           valid_interview,
           valid_interview_limit
         FROM master_polling_station_dynamic
@@ -206,7 +204,6 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
           polling_station_no,
           polling_station_name,
           polling_station_name_l2,
-          polling_station_location,
           valid_interview,
           valid_interview_limit
         FROM master_polling_station_dynamic
@@ -229,7 +226,6 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
   async updateMasterPollingStationDynamic(id: number, updateData: {
     polling_station_name?: string;
     polling_station_name_l2?: string;
-    polling_station_location?: string;
     valid_interview_limit?: number;
   }): Promise<boolean> {
     try {
@@ -251,11 +247,6 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       if (updateData.polling_station_name_l2 !== undefined) {
         updateFields.push('polling_station_name_l2 = ?');
         updateValues.push(updateData.polling_station_name_l2);
-      }
-
-      if (updateData.polling_station_location !== undefined) {
-        updateFields.push('polling_station_location = ?');
-        updateValues.push(updateData.polling_station_location);
       }
 
       if (updateData.valid_interview_limit !== undefined) {
@@ -307,7 +298,6 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
           polling_station_no,
           polling_station_name,
           polling_station_name_l2,
-          polling_station_location,
           valid_interview,
           valid_interview_limit
         FROM master_polling_station_dynamic
@@ -324,7 +314,6 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
         polling_station_no: row.polling_station_no,
         polling_station_name: row.polling_station_name,
         polling_station_name_l2: row.polling_station_name_l2,
-        polling_station_location: row.polling_station_location,
         valid_interview: row.valid_interview,
         valid_interview_limit: row.valid_interview_limit
       }));

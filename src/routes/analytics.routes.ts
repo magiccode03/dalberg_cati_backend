@@ -6751,6 +6751,16 @@ router.get('/dropdown/qc-agency',
   asyncHandler(dropdownController.getQCAgencies)
 );
 
+/**
+ * GET /api/dropdown/qc-users
+ * Get all QC users for QC user filter dropdown
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/qc-users', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getQCUsers)
+);
+
 // ==================== INTERVIEW MASTERS ROUTES ====================
 
 /**

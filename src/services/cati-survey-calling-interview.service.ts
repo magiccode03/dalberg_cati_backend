@@ -336,10 +336,11 @@ export class CatiSurveyCallingInterviewService {
   async updateInterview(
     id: number,
     updateData: Partial<ICatiSurveyCallingInterview>,
-    updatedBy?: number
+    updatedBy?: number,
+    allowNull: boolean = false
   ): Promise<ICatiSurveyCallingInterview | null> {
     try {
-      logger.info('Updating CATI survey calling interview', { id, updatedBy });
+      logger.info('Updating CATI survey calling interview', { id, updatedBy, allowNull });
 
       // Check if interview exists
       const existingInterview = await this.repository.findById(id);
@@ -354,7 +355,7 @@ export class CatiSurveyCallingInterviewService {
         ...(updatedBy && { updated_by: updatedBy })
       };
 
-      const updatedInterview = await this.repository.update(id, dataToUpdate);
+      const updatedInterview = await this.repository.update(id, dataToUpdate, allowNull);
 
       logger.info('Interview updated successfully', { id });
 

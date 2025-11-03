@@ -1,10 +1,11 @@
 /**
  * QC Data Entry List Interfaces
- * Based on the cati_survey_calling_interview table with status = 4 filter
+ * Based on the cati_survey_calling_interview table with data_entry_status = 0 filter
+ * and data_entry_user matching teleform_user.teleform_user_id
  */
 
 export interface IQcDataEntryListFilters {
-  qc_teleform_user_id?: number;
+  data_entry_user?: number;
   ac_code?: number;
   date_from?: string;
   date_to?: string;
@@ -14,7 +15,7 @@ export interface IQcDataEntryListFilters {
 
 export interface IQcDataEntryListItem {
   id: number;
-  qc_teleform_user_id: number;
+  data_entry_user: number;
   ac_code: number;
   ac_name: string;
   phone: string;
@@ -36,7 +37,7 @@ export interface IQcDataEntryListPagination {
 
 export interface IQcDataEntryListSummary {
   total_pending: number;
-  by_qc_user: Array<{ qc_teleform_user_id: number; count: number }>;
+  by_data_entry_user: Array<{ data_entry_user: number; count: number }>;
   by_ac: Array<{ ac_code: number; ac_name: string; count: number }>;
 }
 

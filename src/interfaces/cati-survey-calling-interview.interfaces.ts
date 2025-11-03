@@ -88,6 +88,7 @@ export interface ICatiSurveyCallingInterview {
   resp_age: number | null;
   resp_registered_voter: number | null;
   resp_gender: number | null;
+  resp_name: string | null;
 
   /** Q Age */
   q_age: number | null;

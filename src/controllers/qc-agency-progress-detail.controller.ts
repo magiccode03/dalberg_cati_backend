@@ -36,9 +36,36 @@ const agencyFilterService = new AgencyFilterService();
  *         required: false
  *         schema:
  *           type: string
+ *           enum: [all, today, yesterday, dby, custom, l3, l7, l15, currentmonth]
+ *         description: |
+ *           Interview date filter:
+ *           - all: No date filtering
+ *           - today: Today's date
+ *           - yesterday: Yesterday's date
+ *           - dby: Day before yesterday
+ *           - custom: Custom date range (requires custom_date and custom_date_end)
+ *           - l3: Last 3 days
+ *           - l7: Last 7 days
+ *           - l15: Last 15 days
+ *           - currentmonth: Current month (up to today)
+ *           Can also accept exact date (YYYY-MM-DD) for backward compatibility
+ *         example: "today"
+ *       - in: query
+ *         name: custom_date
+ *         required: false
+ *         schema:
+ *           type: string
  *           format: date
- *         description: Interview date filter (YYYY-MM-DD)
- *         example: "2025-06-14"
+ *         description: "Start date for custom date range. Required when interview_date is 'custom'. Format: YYYY-MM-DD"
+ *         example: "2025-01-01"
+ *       - in: query
+ *         name: custom_date_end
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: "End date for custom date range. Required when interview_date is 'custom'. Format: YYYY-MM-DD"
+ *         example: "2025-01-31"
  *       - in: query
  *         name: ac_code
  *         required: false
@@ -71,14 +98,14 @@ const agencyFilterService = new AgencyFilterService();
  *         description: QC user identifier
  *         example: 123
  *       - in: query
- *         name: audio_qc_status
+ *         name: qc_status
  *         required: false
  *         schema:
  *           type: array
  *           items:
  *             type: integer
- *             enum: [0, 1, 2, 3]
- *         description: Audio QC status filter (0=NA, 1=Pass, 2=Fail, 3=Pending)
+ *             enum: [1, 2]
+ *         description: QC status filter (1=Pass, 2=Fail)
  *         example: [1, 2]
  *       - in: query
  *         name: audio1_status
@@ -100,6 +127,14 @@ const agencyFilterService = new AgencyFilterService();
  *             enum: [blue, red, green, amber]
  *         description: QC scenario color filter
  *         example: ["blue", "red"]
+ *       - in: query
+ *         name: audio_fail_reason
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [survey_conversation_gender, survey_conversation_upcoming, survey_conversation_2021_ae, survey_conversation_2024_election, no_conversation, irrelevant_conversation, interviewer_more_than_respondent_gender, interviewer_more_than_respondent_upcoming, interviewer_more_than_respondent_2021_ae, interviewer_more_than_respondent_2024_election, cannot_hear_response_clearly_gender, cannot_hear_response_clearly_upcoming, cannot_hear_response_clearly_2021_ae, cannot_hear_response_clearly_2024_election, survey_conversation_cannot_hear_previous, duplicate_audio, interviewer_acting_as_respondent, same_respondent_as_before]
+ *         description: "Audio fail reason filter based on qc_rejection_level and qc_audio_status combinations"
+ *         example: "survey_conversation_gender"
  *       - in: query
  *         name: page
  *         required: false
@@ -202,7 +237,7 @@ const agencyFilterService = new AgencyFilterService();
  *                         qc_id:
  *                           type: integer
  *                           nullable: true
- *                         audio_qc_status:
+ *                         qc_status:
  *                           type: array
  *                           items:
  *                             type: integer
@@ -216,6 +251,9 @@ const agencyFilterService = new AgencyFilterService();
  *                           type: array
  *                           items:
  *                             type: string
+ *                           nullable: true
+ *                         audio_fail_reason:
+ *                           type: string
  *                           nullable: true
  *                     sorting:
  *                       type: object
@@ -391,9 +429,10 @@ export const getQcAgencyProgressDetail = async (req: AuthenticatedRequest, res: 
       interviewer_id: req.query.interviewer_id as string,
       qc_date: req.query.qc_date ? (Array.isArray(req.query.qc_date) ? req.query.qc_date as string[] : [req.query.qc_date as string]) : undefined,
       qc_id: req.query.qc_id ? parseInt(req.query.qc_id as string) : undefined,
-      audio_qc_status: req.query.audio_qc_status ? (Array.isArray(req.query.audio_qc_status) ? req.query.audio_qc_status.map(Number) : [parseInt(req.query.audio_qc_status as string)]) : undefined,
+      qc_status: req.query.qc_status ? (Array.isArray(req.query.qc_status) ? req.query.qc_status.map(Number) : [parseInt(req.query.qc_status as string)]) : undefined,
       audio1_status: req.query.audio1_status ? (Array.isArray(req.query.audio1_status) ? req.query.audio1_status.map(Number) : [parseInt(req.query.audio1_status as string)]) : undefined,
       qc_scenario_color: req.query.qc_scenario_color ? (Array.isArray(req.query.qc_scenario_color) ? req.query.qc_scenario_color as string[] : [req.query.qc_scenario_color as string]) : undefined,
+      audio_fail_reason: req.query.audio_fail_reason as string,
       page: req.query.page ? parseInt(req.query.page as string) : 1,
       pageSize: req.query.pageSize ? parseInt(req.query.pageSize as string) : 50,
       sortBy: req.query.sortBy as string || 'server_id',

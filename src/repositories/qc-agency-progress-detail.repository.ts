@@ -120,6 +120,7 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       const countQuery = this.buildCountQuery(filters, qcUserIds);
       console.log('Count Query:', countQuery);
       console.log('QC User IDs:', qcUserIds);
+      console.log('Filters received:', JSON.stringify(filters));
       const countResult = await executeCatiQuery(countQuery);
       const totalCount = (countResult[0] as any)?.total_count || 0;
       console.log('Total Count:', totalCount);
@@ -162,11 +163,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
         interviewer_ids: interviewerIds,
         qc_dates: qcDates,
         qc_users: qcUsers,
-        audio_qc_status_options: [
+        qc_status_options: [
           { value: 1, label: 'Pass' },
-          { value: 2, label: 'Fail' },
-          { value: 3, label: 'Pending' },
-          { value: 0, label: 'NA' }
+          { value: 2, label: 'Fail' }
         ],
         audio1_status_options: [
           { value: 1, label: 'Pass' },
@@ -233,7 +232,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
           WHERE tu.agency_id = ?
-          AND i.qc_status IN (1,2,3)
+          AND i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.call_date IS NOT NULL
           ORDER BY i.call_date DESC
         `;
@@ -243,7 +244,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           SELECT DISTINCT i.call_date as interview_date
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
-          WHERE i.qc_status IN (1,2,3)
+          WHERE i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.call_date IS NOT NULL
           ORDER BY i.call_date DESC
         `;
@@ -269,7 +272,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           INNER JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
           WHERE tu.agency_id = ?
-          AND i.qc_status IN (1,2,3)
+          AND i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           ORDER BY i.ac_code ASC
         `;
         params = [agencyId];
@@ -279,7 +284,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           FROM cati_survey_calling_interview i
           INNER JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
-          WHERE i.qc_status IN (1,2,3)
+          WHERE i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           ORDER BY i.ac_code ASC
         `;
       }
@@ -307,7 +314,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
           WHERE tu.agency_id = ?
-          AND i.qc_status IN (1,2,3)
+          AND i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.teleform_user_id IS NOT NULL
         `;
         params = [agencyId];
@@ -317,7 +326,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
                  CONCAT('Interviewer ', i.teleform_user_id) as interviewer_name
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
-          WHERE i.qc_status IN (1,2,3)
+          WHERE i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.teleform_user_id IS NOT NULL
         `;
       }
@@ -351,7 +362,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
           WHERE tu.agency_id = ?
-          AND i.qc_status IN (1,2,3)
+          AND i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.qc_complete_date IS NOT NULL
           ORDER BY i.qc_complete_date DESC
         `;
@@ -361,7 +374,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           SELECT DISTINCT i.qc_complete_date as qc_date
           FROM cati_survey_calling_interview i
           INNER JOIN teleform_user tu ON i.qc_teleform_user_id = tu.teleform_user_id
-          WHERE i.qc_status IN (1,2,3)
+          WHERE i.status = 2
+          AND i.qc_status IN (1, 2)
+          AND i.qc_status IS NOT NULL
           AND i.qc_complete_date IS NOT NULL
           ORDER BY i.qc_complete_date DESC
         `;
@@ -417,27 +432,25 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     let query = `
       SELECT 
         i.id as server_id,
-        i.call_date as interview_date,
+        i.call_date,
         i.ac_code,
         ma.ac_name,
         ma.district_name,
         ma.pc_name,
-        i.part_no as ps_code,
-        COALESCE(mps.poling_station_name, 'N/A') as ps_name,
-        i.teleform_user_id as interviewer_id,
+        i.part_no,
+        mps.poling_station_name,
+        i.teleform_user_id,
         tu.supervisor_id,
-        i.teleform_user_id as user_id,
-        COALESCE(i.resp_gender, 0) as gender,
-        COALESCE(i.resp_age, 0) as age,
-        i.phone as mobile_no,
-        COALESCE(i.resp_social_cat, 0) as social_category,
-        COALESCE(i.resp_religion, 0) as religion,
-        i.qc_assign_date as audio_qc_complete_date,
-        i.qc_teleform_user_id as audio_qc_id,
-        COALESCE(i.qc_rejection_level, 0) as qc_rejection_level,
-        i.qc_complete_date as tele_qc_complete_date,
-        i.qc_status as tele_qc_status,
-        i.qc_teleform_user_id as tele_qc_id,
+        i.resp_gender,
+        i.resp_age,
+        i.phone,
+        i.resp_social_cat,
+        i.resp_religion,
+        i.qc_assign_date,
+        i.qc_teleform_user_id,
+        i.qc_rejection_level,
+        i.qc_complete_date,
+        i.qc_status,
         CASE 
           WHEN i.qc_status = 1 THEN 'green'
           WHEN i.qc_status = 2 THEN 'red'
@@ -450,15 +463,12 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           WHEN i.qc_status = 3 THEN 'blue'
           ELSE 'gray'
         END as outcome_color,
-        COALESCE(i.q_call_status, 0) as gps_qc_status,
-        COALESCE(i.q_consent, 0) as broadcast_status,
-        COALESCE(tu.agency_id, 1) as agency_id,
-        i.qc as tele_qc,
-        i.qc as audio_qc,
-        COALESCE(i.status, 0) as status,
-        COALESCE(i.qc_rejection_level, 0) as status_reason_reject,
-        COALESCE(i.callid, '') as submission_token,
-        COALESCE(i.q_call_status, 0) as audio,
+        i.q_call_status,
+        i.q_consent,
+        tu.agency_id,
+        i.qc,
+        i.status,
+        i.callid,
         CASE 
           WHEN i.endtime IS NOT NULL AND i.starttime IS NOT NULL 
           THEN i.endtime - i.starttime 
@@ -474,24 +484,24 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           THEN FROM_UNIXTIME(i.endtime) 
           ELSE NULL 
         END as end_time,
-        COALESCE(mps.gps_lat, 0) as gps_lat,
-        COALESCE(mps.gps_lng, 0) as gps_lng,
+        mps.gps_lat,
+        mps.gps_lng,
         CASE 
           WHEN mps.gps_lat IS NOT NULL AND mps.gps_lng IS NOT NULL 
           THEN CONCAT(mps.gps_lat, ',', mps.gps_lng) 
           ELSE '0,0' 
         END as gps,
-        i.qc_status as qc_scenario,
-        i.qc as manual_qc,
-        COALESCE(i.qc_audio_status, 0) as qc_audio_status,
-        cr.recordings as call_recordings,
+        i.qc_audio_status,
+        cr.recordings,
         JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
       FROM cati_survey_calling_interview i
       LEFT JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
       LEFT JOIN survey_master_poling_station mps ON i.part_no = mps.poling_station_no
       LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
       LEFT JOIN call_reports cr ON i.callid = cr.call_id
-      WHERE i.qc_status IN (1,2,3)
+      WHERE i.status = 2
+      AND i.qc_status IN (1, 2)
+      AND i.qc_status IS NOT NULL
       AND i.qc_teleform_user_id IN (${qcUserIdsStr})
     `;
 
@@ -514,7 +524,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       LEFT JOIN survey_master_poling_station mps ON i.part_no = mps.poling_station_no
       LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
       LEFT JOIN call_reports cr ON i.callid = cr.call_id
-      WHERE i.qc_status IN (1,2,3)
+      WHERE i.status = 2
+      AND i.qc_status IN (1, 2)
+      AND i.qc_status IS NOT NULL
       AND i.qc_teleform_user_id IN (${qcUserIdsStr})
     `;
 
@@ -556,9 +568,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       conditions += ` AND i.qc_teleform_user_id = ${filters.qc_id}`;
     }
 
-    if (filters.audio_qc_status && filters.audio_qc_status.length > 0) {
-      const statusStr = filters.audio_qc_status.join(',');
-      conditions += ` AND i.qc_audio_status IN (${statusStr})`;
+    if (filters.qc_status && filters.qc_status.length > 0) {
+      const statusStr = filters.qc_status.join(',');
+      conditions += ` AND i.qc_status IN (${statusStr})`;
     }
 
     if (filters.audio1_status && filters.audio1_status.length > 0) {
@@ -571,7 +583,53 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       conditions += ` AND i.qc_status IN (${this.mapColorToStatus(colorsStr)})`;
     }
 
+    // Apply audio fail reason filter
+    if (filters.audio_fail_reason !== undefined && filters.audio_fail_reason !== null && filters.audio_fail_reason !== '') {
+      const audioFailReasonConditions: string[] = [];
+      this.applyAudioFailReasonFilter(filters.audio_fail_reason, audioFailReasonConditions);
+      if (audioFailReasonConditions.length > 0) {
+        conditions += ` AND ${audioFailReasonConditions[0]}`;
+        console.log('Audio fail reason filter applied:', filters.audio_fail_reason, 'Condition:', audioFailReasonConditions[0]);
+      } else {
+        console.log('Audio fail reason filter not found in mapping:', filters.audio_fail_reason);
+      }
+    } else {
+      console.log('Audio fail reason filter not provided or empty');
+    }
+
     return conditions;
+  }
+
+  /**
+   * Apply audio fail reason filter to the query
+   */
+  private applyAudioFailReasonFilter(audioFailReason: string, whereConditions: string[]): void {
+    // Map audio fail reason keys to their corresponding qc_rejection_level and qc_audio_status combinations
+    const audioFailReasonConditions: { [key: string]: string } = {
+      'survey_conversation_gender': '(i.qc_rejection_level = 2 AND i.qc_audio_status = 1)',
+      'survey_conversation_upcoming': '(i.qc_rejection_level = 3 AND i.qc_audio_status = 1)',
+      'survey_conversation_2021_ae': '(i.qc_rejection_level = 4 AND i.qc_audio_status = 1)',
+      'survey_conversation_2024_election': '(i.qc_rejection_level = 5 AND i.qc_audio_status = 1)',
+      'no_conversation': '(i.qc_rejection_level = 1 AND i.qc_audio_status = 2)',
+      'irrelevant_conversation': '(i.qc_rejection_level = 1 AND i.qc_audio_status = 3)',
+      'interviewer_more_than_respondent_gender': '(i.qc_rejection_level = 2 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_upcoming': '(i.qc_rejection_level = 3 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_2021_ae': '(i.qc_rejection_level = 4 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_2024_election': '(i.qc_rejection_level = 5 AND i.qc_audio_status = 4)',
+      'cannot_hear_response_clearly_gender': '(i.qc_rejection_level = 2 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_upcoming': '(i.qc_rejection_level = 3 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_2021_ae': '(i.qc_rejection_level = 4 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_2024_election': '(i.qc_rejection_level = 5 AND i.qc_audio_status = 7)',
+      'survey_conversation_cannot_hear_previous': '(i.qc_rejection_level = 1 AND i.qc_audio_status = 7)',
+      'duplicate_audio': '(i.qc_rejection_level = 1 AND i.qc_audio_status = 8)',
+      'interviewer_acting_as_respondent': '(i.qc_rejection_level = 1 AND i.qc_audio_status = 9)',
+      'same_respondent_as_before': '(i.qc_rejection_level = 1 AND i.qc_audio_status = 10)'
+    };
+
+    const condition = audioFailReasonConditions[audioFailReason];
+    if (condition) {
+      whereConditions.push(condition);
+    }
   }
 
   private mapColorToStatus(colorsStr: string): string {
@@ -611,51 +669,44 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     return `${query} LIMIT ${pageSize} OFFSET ${offset}`;
   }
 
-  private mapInterviewResult(row: IQcAgencyProgressDetailInterviewResult): any {
+  private mapInterviewResult(row: any): any {
     return {
       server_id: row.server_id,
-      interview_date: row.interview_date,
+      call_date: row.call_date,
       ac_code: row.ac_code,
       ac_name: row.ac_name,
       district_name: row.district_name,
       pc_name: row.pc_name,
-      ps_code: row.ps_code,
-      ps_name: row.ps_name,
-      interviewer_id: row.interviewer_id,
+      part_no: row.part_no,
+      poling_station_name: row.poling_station_name,
+      teleform_user_id: row.teleform_user_id,
       supervisor_id: row.supervisor_id,
-      user_id: row.user_id,
-      gender: this.mapGender(row.gender),
-      age: row.age,
-      mobile_no: row.mobile_no,
-      social_category: row.social_category,
-      religion: row.religion,
-      audio_qc_complete_date: row.audio_qc_complete_date,
-      audio_qc_id: row.audio_qc_id,
-      audio_label: this.getAudioLabel(row),
+      resp_gender: row.resp_gender,
+      resp_age: row.resp_age,
+      phone: row.phone,
+      resp_social_cat: row.resp_social_cat,
+      resp_religion: row.resp_religion,
+      qc_assign_date: row.qc_assign_date,
+      qc_teleform_user_id: row.qc_teleform_user_id,
       qc_rejection_level: row.qc_rejection_level,
-      qc_audio_status: row.qc_audio_status,
-      tele_qc_complete_date: row.tele_qc_complete_date,
-      tele_qc_status: this.mapQcStatus(row.tele_qc_status),
-      tele_qc_id: row.tele_qc_id,
-      qc_outcome: this.getQcOutcomeLabel(row),
+      qc_complete_date: row.qc_complete_date,
+      qc_status: row.qc_status,
       qc_scenario_color: row.qc_scenario_color,
       outcome_color: row.outcome_color,
-      edit_available: this.isEditAvailable(row),
-      gps_qc_status: this.mapQcStatus(row.gps_qc_status),
-      broadcast_status: this.mapQcStatus(row.broadcast_status),
-      audio_1_quality: this.mapQcStatus(row.qc_audio_status),
-      submission_token: row.submission_token,
-      audio: row.audio,
+      q_call_status: row.q_call_status,
+      q_consent: row.q_consent,
+      agency_id: row.agency_id,
+      qc: row.qc,
+      status: row.status,
+      callid: row.callid,
       audio_duration: row.audio_duration,
       start_time: row.start_time,
       end_time: row.end_time,
-      status: row.status,
       gps_lat: row.gps_lat,
       gps_lng: row.gps_lng,
       gps: row.gps,
-      qc_scenario: row.qc_scenario,
-      manual_qc: row.manual_qc,
-      call_recordings: row.call_recordings,
+      qc_audio_status: row.qc_audio_status,
+      recordings: row.recordings,
       audio_file: this.generateAudioUrl(row.audio_file)
     };
   }
@@ -724,14 +775,15 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
    * Get QC Outcome Label based on complex business logic
    * Implements the same logic as the PHP getQcoutcomelabel method
    */
-  private getQcOutcomeLabel(row: IQcAgencyProgressDetailInterviewResult): string {
+  private getQcOutcomeLabel(row: any): string {
     // For the new database structure, we'll use the qc_status directly
     // qc_status: 1 = Pass, 2 = Fail, 3 = Pending
-    if (row.qc_scenario === 1) {
+    const qc_status = row.qc_scenario || row.qc_status || 0;
+    if (qc_status === 1) {
       return 'Pass';
-    } else if (row.qc_scenario === 2) {
+    } else if (qc_status === 2) {
       return 'Fail';
-    } else if (row.qc_scenario === 3) {
+    } else if (qc_status === 3) {
       return 'Pending';
     } else {
       return 'Unknown';
@@ -822,25 +874,31 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
   /**
    * Get Audio Label
    */
-  private getAudioLabel(row: IQcAgencyProgressDetailInterviewResult): string {
-    if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
+  private getAudioLabel(row: any): string {
+    const qc_audio_status = row.qc_audio_status || 0;
+    if (qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PASS) {
       return 'Pass';
-    } else if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_FAIL) {
+    } else if (qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_FAIL) {
       return 'Fail';
-    } else if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING) {
+    } else if (qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING) {
       return 'Pending';
-    } else if (row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED) {
+    } else if (qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_NOT_REQUIRED) {
       return 'NA';
     } else {
       return '-';
     }
   }
 
-  private isEditAvailable(row: IQcAgencyProgressDetailInterviewResult): boolean {
+  private isEditAvailable(row: any): boolean {
     // Edit is available if the interview is not completed or has pending QC
-    return (row.tele_qc === 1 || row.audio_qc === 1) && 
-           (row.tele_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING || 
-            row.qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING);
+    const tele_qc = row.tele_qc || row.qc || 0;
+    const audio_qc = row.audio_qc || row.qc || 0;
+    const tele_qc_status = row.tele_qc_status || row.qc_status || 0;
+    const qc_audio_status = row.qc_audio_status || 0;
+    
+    return (tele_qc === 1 || audio_qc === 1) && 
+           (tele_qc_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING || 
+            qc_audio_status === QcAgencyProgressDetailRepository.STATUS_QC_PENDING);
   }
 
   /**

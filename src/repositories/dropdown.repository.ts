@@ -7,12 +7,14 @@ import {
   UserDBResult,
   InterviewerDBResult,
   QCAgencyDBResult,
+  QCUserDBResult,
   AgencyDropdownResponse,
   ACListDropdownResponse,
   PollingStationDropdownResponse,
   UserDropdownResponse,
   InterviewerDropdownResponse,
-  QCAgencyDropdownResponse
+  QCAgencyDropdownResponse,
+  QCUserDropdownResponse
 } from '@/interfaces/dropdown.interfaces';
 
 /**
@@ -238,6 +240,36 @@ export class DropdownRepository {
     } catch (error) {
       console.error('Error getting QC agencies:', error);
       throw new Error('Failed to retrieve QC agencies');
+    }
+  }
+
+  /**
+   * Get all QC users for QC user filter dropdown
+   */
+  async getQCUsers(): Promise<QCUserDropdownResponse> {
+    try {
+      const query = `
+        SELECT qc_id, name 
+        FROM qc_user 
+        WHERE status = 1
+        ORDER BY qc_id ASC
+      `;
+      
+      const results = await executeAnalyticsQuery<QCUserDBResult>(query, []);
+      
+      // Transform to key-value object (qc_id as key, name as value)
+      const data: Record<string, string> = {};
+      results.forEach(row => {
+        data[row.qc_id.toString()] = row.name;
+      });
+
+      return {
+        status: 'success',
+        data
+      };
+    } catch (error) {
+      console.error('Error getting QC users:', error);
+      throw new Error('Failed to retrieve QC users');
     }
   }
 }

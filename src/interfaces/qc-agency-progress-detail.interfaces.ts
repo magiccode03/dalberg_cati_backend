@@ -171,7 +171,7 @@ export interface IQcAgencyProgressDetailFilterOptions {
   interviewer_ids: Array<{ interviewer_id: string; interviewer_name: string }>;
   qc_dates: string[];
   qc_users: Array<{ qc_id: number; qc_name: string }>;
-  audio_qc_status_options: Array<{ value: number; label: string }>;
+  qc_status_options: Array<{ value: number; label: string }>;
   audio1_status_options: Array<{ value: number; label: string }>;
   qc_scenario_color_options: Array<{ value: string; label: string }>;
 }

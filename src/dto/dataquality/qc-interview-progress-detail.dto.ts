@@ -3,7 +3,7 @@
  * Based on comprehensive API documentation from qc_interview_progress_report.md
  */
 
-import { IsOptional, IsString, IsNumber, IsArray, IsEnum, IsBoolean, IsDateString, Min, Max } from 'class-validator';
+import { IsOptional, IsString, IsNumber, IsArray, IsEnum, IsBoolean, IsDateString, Min, Max, IsIn } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 // Search DTO
@@ -15,7 +15,17 @@ export class QcInterviewProgressDetailSearchDto {
 
   @IsOptional()
   @IsString()
-  interview_date?: string;
+  interview_date?: string; // 'all', 'today', 'yesterday', 'dby', 'custom', 'l3', 'l7', 'l15', 'currentmonth'
+
+  @IsOptional()
+  @IsString()
+  @IsDateString()
+  custom_date?: string; // Required when interview_date = 'custom' (YYYY-MM-DD)
+
+  @IsOptional()
+  @IsString()
+  @IsDateString()
+  custom_date_end?: string; // Required when interview_date = 'custom' (YYYY-MM-DD)
 
   @IsOptional()
   @Type(() => Number)
@@ -74,6 +84,30 @@ export class QcInterviewProgressDetailSearchDto {
   @IsArray()
   @IsString({ each: true })
   qc_scenario_color?: string[];
+
+  @IsOptional()
+  @IsString()
+  @IsIn([
+    'survey_conversation_gender', 'survey_conversation_upcoming', 'survey_conversation_2021_ae', 
+    'survey_conversation_2024_election', 'no_conversation', 'irrelevant_conversation', 
+    'interviewer_more_than_respondent_gender', 'interviewer_more_than_respondent_upcoming', 
+    'interviewer_more_than_respondent_2021_ae', 'interviewer_more_than_respondent_2024_election', 
+    'cannot_hear_response_clearly_gender', 'cannot_hear_response_clearly_upcoming', 
+    'cannot_hear_response_clearly_2021_ae', 'cannot_hear_response_clearly_2024_election', 
+    'survey_conversation_cannot_hear_previous', 'duplicate_audio', 'interviewer_acting_as_respondent', 'same_respondent_as_before'
+  ], {
+    message: 'Audio fail reason must be a valid audio failure type'
+  })
+  @Transform(({ value }) => value?.trim())
+  audio_fail_reason?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['Pass', 'Fail', 'Pending'], {
+    message: 'QC Outcome must be one of: Pass, Fail, Pending'
+  })
+  @Transform(({ value }) => value?.trim())
+  qc_outcome?: string;
 
   @IsOptional()
   @Type(() => Number)

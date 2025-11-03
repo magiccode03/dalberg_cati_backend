@@ -78,9 +78,8 @@ export class InterviewListDto {
   over_achievement?: number;
 
   @IsOptional()
-  @Transform(({ value }) => value ? parseInt(value) : undefined)
-  @IsNumber()
-  ps_code?: number;
+  @IsString()
+  ps_code?: string;
 
   @IsOptional()
   @IsString()

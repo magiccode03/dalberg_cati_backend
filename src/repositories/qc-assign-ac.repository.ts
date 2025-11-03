@@ -30,8 +30,7 @@ export class QcAssignAcRepository {
         FROM interview
         WHERE status = 40
         AND ac_code = ?
-        AND audio=1
-        AND audio_duration > 180
+        AND ((audio = 1 AND audio_duration > 180) or audio > 1)
         AND (qc_id IS NULL OR qc_id = 0)
       `;
 
@@ -57,8 +56,7 @@ export class QcAssignAcRepository {
         FROM interview
         WHERE status = 40
         AND ac_code = ?
-        AND audio=1
-        AND audio_duration > 180
+        AND ((audio = 1 AND audio_duration > 180) or audio > 1)
         AND (qc_id IS NULL OR qc_id = 0)
         ORDER BY RAND()
         LIMIT ?
@@ -479,7 +477,7 @@ export class QcAssignAcRepository {
 
       // Check if interview exists
       const checkQuery = `
-        SELECT server_id, audio_qc_status, gps_qc_status
+        SELECT server_id, audio_qc_status, gps_qc_status, qc_audio_status
         FROM interview
         WHERE server_id = ?
       `;
@@ -517,46 +515,81 @@ export class QcAssignAcRepository {
         updateParams.push(updateData.audio_qc_assigned_date);
       }
 
+      // Determine the effective qc_audio_status (use new value if updating, otherwise use existing)
+      const effectiveQcAudioStatus = updateData.qc_audio_status !== undefined 
+        ? updateData.qc_audio_status 
+        : existingInterview.qc_audio_status;
+
+      const allowedAudioStatuses = [1, 4, 7];
+      const isQcAudioStatusAllowed = effectiveQcAudioStatus !== null && effectiveQcAudioStatus !== undefined && allowedAudioStatuses.includes(effectiveQcAudioStatus);
+
       if (updateData.qc_audio_status !== undefined) {
         updateFields.push('qc_audio_status = ?');
         updateParams.push(updateData.qc_audio_status);
+        
+        // If qc_audio_status is being updated to a value NOT in [1, 4, 7], clear all qc_q fields (except qc_q9 which is a remark column)
+        if (!allowedAudioStatuses.includes(updateData.qc_audio_status)) {
+          // Clear all qc_q fields (qc_q2-qc_q8) to 0 when qc_audio_status is not 1, 4, or 7
+          // qc_q9 is not cleared as it's used for remarks
+          updateFields.push('qc_q2 = ?');
+          updateParams.push(0);
+          updateFields.push('qc_q3 = ?');
+          updateParams.push(0);
+          updateFields.push('qc_q4 = ?');
+          updateParams.push(0);
+          updateFields.push('qc_q5 = ?');
+          updateParams.push(0);
+          updateFields.push('qc_q6 = ?');
+          updateParams.push(0);
+          updateFields.push('qc_q7 = ?');
+          updateParams.push(0);
+          updateFields.push('qc_q8 = ?');
+          updateParams.push(0);
+          // qc_q9 is not cleared - it's a remark column and should remain unchanged
+        }
       }
 
-      if (updateData.qc_q2 !== undefined) {
-        updateFields.push('qc_q2 = ?');
-        updateParams.push(updateData.qc_q2);
+      // Only update qc_q fields if qc_audio_status is 1, 4, or 7 (either existing or newly set)
+      const shouldUpdateQcFields = isQcAudioStatusAllowed;
+      
+      if (shouldUpdateQcFields) {
+        if (updateData.qc_q2 !== undefined) {
+          updateFields.push('qc_q2 = ?');
+          updateParams.push(updateData.qc_q2);
+        }
+
+        if (updateData.qc_q3 !== undefined) {
+          updateFields.push('qc_q3 = ?');
+          updateParams.push(updateData.qc_q3);
+        }
+
+        if (updateData.qc_q4 !== undefined) {
+          updateFields.push('qc_q4 = ?');
+          updateParams.push(updateData.qc_q4);
+        }
+
+        if (updateData.qc_q5 !== undefined) {
+          updateFields.push('qc_q5 = ?');
+          updateParams.push(updateData.qc_q5);
+        }
+
+        if (updateData.qc_q6 !== undefined) {
+          updateFields.push('qc_q6 = ?');
+          updateParams.push(updateData.qc_q6);
+        }
+
+        if (updateData.qc_q7 !== undefined) {
+          updateFields.push('qc_q7 = ?');
+          updateParams.push(updateData.qc_q7);
+        }
+
+        if (updateData.qc_q8 !== undefined) {
+          updateFields.push('qc_q8 = ?');
+          updateParams.push(updateData.qc_q8);
+        }
       }
 
-      if (updateData.qc_q3 !== undefined) {
-        updateFields.push('qc_q3 = ?');
-        updateParams.push(updateData.qc_q3);
-      }
-
-      if (updateData.qc_q4 !== undefined) {
-        updateFields.push('qc_q4 = ?');
-        updateParams.push(updateData.qc_q4);
-      }
-
-      if (updateData.qc_q5 !== undefined) {
-        updateFields.push('qc_q5 = ?');
-        updateParams.push(updateData.qc_q5);
-      }
-
-      if (updateData.qc_q6 !== undefined) {
-        updateFields.push('qc_q6 = ?');
-        updateParams.push(updateData.qc_q6);
-      }
-
-      if (updateData.qc_q7 !== undefined) {
-        updateFields.push('qc_q7 = ?');
-        updateParams.push(updateData.qc_q7);
-      }
-
-      if (updateData.qc_q8 !== undefined) {
-        updateFields.push('qc_q8 = ?');
-        updateParams.push(updateData.qc_q8);
-      }
-
+      // qc_q9 is always updatable as it's a remark column, regardless of qc_audio_status
       if (updateData.qc_q9 !== undefined) {
         updateFields.push('qc_q9 = ?');
         updateParams.push(updateData.qc_q9);

@@ -6,6 +6,7 @@ import { logger } from '@/utils/logger';
 export class QcDataEntryListRepository extends BaseRepository {
   private readonly tableName = 'cati_survey_calling_interview';
   private readonly acMasterTable = 'survey_master_ac';
+  private readonly teleformUserTable = 'teleform_user';
 
   constructor() {
     super();
@@ -16,7 +17,7 @@ export class QcDataEntryListRepository extends BaseRepository {
     totalCount: number;
     summary: {
       total_pending: number;
-      by_qc_user: Array<{ qc_teleform_user_id: number; count: number }>;
+      by_data_entry_user: Array<{ data_entry_user: number; count: number }>;
       by_ac: Array<{ ac_code: number; ac_name: string; count: number }>;
     };
   }> {
@@ -27,12 +28,14 @@ export class QcDataEntryListRepository extends BaseRepository {
       const offset = ((filters.page || 1) - 1) * (filters.limit || 20);
 
       // Main query to get data entry interviews with pagination
+      // Join with teleform_user table and filter by data_entry_user = teleform_user.teleform_user_id
       const mainQuery = `
         SELECT 
           csci.*,
           sma.ac_name
         FROM ${this.tableName} csci
         LEFT JOIN ${this.acMasterTable} sma ON csci.ac_code = sma.ac_code
+        INNER JOIN ${this.teleformUserTable} tu ON csci.data_entry_user = tu.teleform_user_id
         ${whereClause}
         ORDER BY csci.qc_assign_date DESC, csci.id DESC
         LIMIT ? OFFSET ?
@@ -42,28 +45,31 @@ export class QcDataEntryListRepository extends BaseRepository {
       const countQuery = `
         SELECT COUNT(*) as total_count
         FROM ${this.tableName} csci
+        INNER JOIN ${this.teleformUserTable} tu ON csci.data_entry_user = tu.teleform_user_id
         ${whereClause}
       `;
 
-      // Summary query - total pending count (status = 4)
+      // Summary query - total pending count (data_entry_status = 0)
       const summaryQuery = `
         SELECT COUNT(*) as total_pending
         FROM ${this.tableName} csci
-        WHERE csci.status = 4
+        INNER JOIN ${this.teleformUserTable} tu ON csci.data_entry_user = tu.teleform_user_id
+        WHERE csci.data_entry_status = 0
       `;
 
-      // Summary by QC user (status = 4)
-      const qcUserSummaryQuery = `
+      // Summary by data entry user (data_entry_status = 0)
+      const dataEntryUserSummaryQuery = `
         SELECT 
-          qc_teleform_user_id,
+          csci.data_entry_user,
           COUNT(*) as count
-        FROM ${this.tableName}
-        WHERE status = 4 AND qc_teleform_user_id IS NOT NULL
-        GROUP BY qc_teleform_user_id
+        FROM ${this.tableName} csci
+        INNER JOIN ${this.teleformUserTable} tu ON csci.data_entry_user = tu.teleform_user_id
+        WHERE csci.data_entry_status = 0 AND csci.data_entry_user IS NOT NULL
+        GROUP BY csci.data_entry_user
         ORDER BY count DESC
       `;
 
-      // Summary by AC (status = 4)
+      // Summary by AC (data_entry_status = 0)
       const acSummaryQuery = `
         SELECT 
           csci.ac_code,
@@ -71,17 +77,18 @@ export class QcDataEntryListRepository extends BaseRepository {
           COUNT(*) as count
         FROM ${this.tableName} csci
         LEFT JOIN ${this.acMasterTable} sma ON csci.ac_code = sma.ac_code
-        WHERE csci.status = 4
+        INNER JOIN ${this.teleformUserTable} tu ON csci.data_entry_user = tu.teleform_user_id
+        WHERE csci.data_entry_status = 0
         GROUP BY csci.ac_code, sma.ac_name
         ORDER BY count DESC
       `;
 
       // Execute queries in parallel
-      const [interviews, countResult, summaryResult, qcUserSummary, acSummary] = await Promise.all([
+      const [interviews, countResult, summaryResult, dataEntryUserSummary, acSummary] = await Promise.all([
         executeCatiQuery<IQcDataEntryListItem>(mainQuery, [...queryParams, filters.limit || 20, offset]),
         executeCatiQuery<{ total_count: number }>(countQuery, queryParams),
         executeCatiQuery<{ total_pending: number }>(summaryQuery, []),
-        executeCatiQuery<{ qc_teleform_user_id: number; count: number }>(qcUserSummaryQuery, []),
+        executeCatiQuery<{ data_entry_user: number; count: number }>(dataEntryUserSummaryQuery, []),
         executeCatiQuery<{ ac_code: number; ac_name: string; count: number }>(acSummaryQuery, [])
       ]);
 
@@ -99,7 +106,7 @@ export class QcDataEntryListRepository extends BaseRepository {
         totalCount,
         summary: {
           total_pending: totalPending,
-          by_qc_user: qcUserSummary,
+          by_data_entry_user: dataEntryUserSummary,
           by_ac: acSummary
         }
       };
@@ -117,14 +124,15 @@ export class QcDataEntryListRepository extends BaseRepository {
     const conditions: string[] = [];
     const params: any[] = [];
 
-    // Base condition: status = 4 (data entry status)
-    conditions.push('csci.status = ?');
-    params.push(4);
+    // Base condition: data_entry_status = 0 and data_entry_user = teleform_user.teleform_user_id
+    conditions.push('csci.data_entry_status = ?');
+    params.push(0);
+    // Note: The join with teleform_user table ensures data_entry_user = teleform_user.teleform_user_id
 
-    // Filter by QC teleform user ID
-    if (filters.qc_teleform_user_id) {
-      conditions.push('csci.qc_teleform_user_id = ?');
-      params.push(filters.qc_teleform_user_id);
+    // Filter by data entry user
+    if (filters.data_entry_user) {
+      conditions.push('csci.data_entry_user = ?');
+      params.push(filters.data_entry_user);
     }
 
     // Filter by AC code

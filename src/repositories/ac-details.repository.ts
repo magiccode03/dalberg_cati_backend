@@ -23,9 +23,9 @@ export class AcDetailsRepository {
         SELECT 
           ma.ac_code,
           ma.ac_name,
-          COUNT(i.server_id AND i.status = 40 AND i.audio=1) as total_interviews,
+          COUNT(i.server_id AND i.status = 40 AND ((i.audio = 1 AND i.audio_duration > 180) or i.audio > 1)) as total_interviews,
           SUM(CASE WHEN i.${qcIdColumn} IS NOT NULL AND i.${qcIdColumn} != 0 THEN 1 ELSE 0 END) as total_assigned,
-          SUM(CASE WHEN i.status = 40 AND (i.${qcIdColumn} = 0 OR i.${qcIdColumn} IS NULL) THEN 1 ELSE 0 END) as total_not_assigned,
+          SUM(CASE WHEN i.status = 40 AND ((i.audio = 1 AND i.audio_duration > 180) or i.audio > 1) AND (i.${qcIdColumn} = 0 OR i.${qcIdColumn} IS NULL) THEN 1 ELSE 0 END) as total_not_assigned,
           SUM(CASE WHEN i.${qcStatusColumn} = 1 THEN 1 ELSE 0 END) as total_pass,
           SUM(CASE WHEN i.${qcStatusColumn} = 2 THEN 1 ELSE 0 END) as total_fail,
           SUM(CASE WHEN i.${qcStatusColumn} = 3 THEN 1 ELSE 0 END) as total_pending
@@ -80,9 +80,9 @@ export class AcDetailsRepository {
         SELECT 
           ma.ac_code,
           ma.ac_name,
-          COUNT(i.server_id AND i.status = 40 AND i.audio=1) as total_interviews,
+          COUNT(i.server_id AND i.status = 40 AND ((i.audio = 1 AND i.audio_duration > 180) or i.audio > 1)) as total_interviews,
           SUM(CASE WHEN i.${qcIdColumn} IS NOT NULL AND i.${qcIdColumn} != 0 THEN 1 ELSE 0 END) as total_assigned,
-          SUM(CASE WHEN i.status = 40 AND (i.${qcIdColumn} = 0 OR i.${qcIdColumn} IS NULL) THEN 1 ELSE 0 END) as total_not_assigned,
+          SUM(CASE WHEN i.status = 40 AND ((i.audio = 1 AND i.audio_duration > 180) or i.audio > 1) AND (i.${qcIdColumn} = 0 OR i.${qcIdColumn} IS NULL) THEN 1 ELSE 0 END) as total_not_assigned,
           SUM(CASE WHEN i.${qcStatusColumn} = 1 THEN 1 ELSE 0 END) as total_pass,
           SUM(CASE WHEN i.${qcStatusColumn} = 2 THEN 1 ELSE 0 END) as total_fail,
           SUM(CASE WHEN i.${qcStatusColumn} = 3 THEN 1 ELSE 0 END) as total_pending

@@ -354,6 +354,57 @@ export class DropdownController {
       ResponseHelper.internalError(res, 'Failed to retrieve QC agencies');
     }
   });
+
+  /**
+   * @swagger
+   * /api/dropdown/qc-users:
+   *   get:
+   *     summary: Get all QC users for QC user filter dropdown
+   *     description: Retrieve all active QC users for the QC user filter dropdown
+   *     tags:
+   *       - Dropdown APIs
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: QC users retrieved successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 status:
+   *                   type: string
+   *                   example: "success"
+   *                 data:
+   *                   type: object
+   *                   additionalProperties:
+   *                     type: string
+   *                   example:
+   *                     "100": "John Doe"
+   *                     "101": "Jane Smith"
+   *                     "102": "Bob Johnson"
+   *       500:
+   *         description: Internal server error
+   */
+  getQCUsers = asyncHandler(async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id || 'unknown';
+    
+    try {
+      logger.info('DropdownController: Getting QC users', { userId });
+      const result = await this.service.getQCUsers();
+      
+      logger.info('DropdownController: Successfully retrieved QC users', { 
+        userId, 
+        count: Object.keys(result.data).length 
+      });
+      
+      res.json(result);
+    } catch (error) {
+      logger.error('DropdownController: Error getting QC users', { error, userId });
+      ResponseHelper.internalError(res, 'Failed to retrieve QC users');
+    }
+  });
 }
 
 // Export controller instance

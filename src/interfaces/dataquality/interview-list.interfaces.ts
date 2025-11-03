@@ -19,7 +19,7 @@ export interface IInterviewListFilters {
   gps_qc_status?: number;
   broadcast_status?: number;
   over_achievement?: number;
-  ps_code?: number;
+  ps_code?: string; // Can be integer string or compound format (AC_CODE_PS_CODE like "1_10")
   device_id?: string;
   collect_device_id?: string;
   // Pagination parameters
