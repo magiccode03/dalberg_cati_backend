@@ -1515,6 +1515,8 @@ export class CatiSurveyCallingInterviewRepository {
     audio_file: string | null;
     status: number;
     form_duration: number | null;
+    telecalling_group_id: number | null;
+    telecalling_group_name: string | null;
   }>> {
     try {
       const conditions: string[] = [];
@@ -1573,9 +1575,12 @@ export class CatiSurveyCallingInterviewRepository {
           cr.talk_duration,
           i.status,
           i.form_duration_seconds AS form_duration,
-          JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
+          JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file,
+          tu.telecalling_group_id,
+          tg.telecalling_group_name
         FROM ${this.TABLE_NAME} i
         LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
+        LEFT JOIN telecalling_group tg ON tu.telecalling_group_id = tg.id
         LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
           cr.call_id = i.callid
         )
@@ -1598,7 +1603,9 @@ export class CatiSurveyCallingInterviewRepository {
         talk_duration: r.talk_duration,
         audio_file: r.audio_file,
         status: r.status,
-        form_duration: r.form_duration
+        form_duration: r.form_duration,
+        telecalling_group_id: r.telecalling_group_id || null,
+        telecalling_group_name: r.telecalling_group_name || null
       }));
     } catch (error) {
       logger.error('Error fetching call details', { error, teleformUserId, acCode, callReceived });
