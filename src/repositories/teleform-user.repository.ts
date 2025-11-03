@@ -390,4 +390,38 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
       throw error;
     }
   }
+
+  /**
+   * Get all distinct telecalling groups
+   * Returns all groups from telecalling_group table with user counts
+   */
+  async getAllTelecallingGroups(): Promise<Array<{ id: number; telecalling_group_id: number; telecalling_group_name: string; user_count: number }>> {
+    try {
+      const query = `
+        SELECT 
+          tg.id,
+          tg.id as telecalling_group_id,
+          tg.telecalling_group_name,
+          COUNT(tu.id) as user_count
+        FROM telecalling_group tg
+        LEFT JOIN ${this.TABLE_NAME} tu ON tg.id = tu.telecalling_group_id AND tu.status = 1
+        WHERE tg.status = 1
+        GROUP BY tg.id, tg.telecalling_group_name
+        ORDER BY tg.id ASC
+      `;
+
+      const results = await executeCatiQuery<any>(query, []);
+      
+      this.logInfo('getAllTelecallingGroups', 'Telecalling groups retrieved', { count: results.length });
+      return results.map((row: any) => ({
+        id: row.id,
+        telecalling_group_id: row.telecalling_group_id,
+        telecalling_group_name: row.telecalling_group_name || '',
+        user_count: row.user_count || 0
+      }));
+    } catch (error) {
+      this.logError('getAllTelecallingGroups', 'Error retrieving telecalling groups', { error });
+      throw error;
+    }
+  }
 }
