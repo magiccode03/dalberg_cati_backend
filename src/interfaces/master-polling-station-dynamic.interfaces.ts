@@ -58,6 +58,7 @@ export interface IMasterPollingStationDynamicRepository {
     valid_interview_limit?: number;
   }): Promise<boolean>;
   getAllMasterPollingStationDynamicRecords(): Promise<IMasterPollingStationDynamic[]>;
+  calculateValidInterview(): Promise<{ affectedRows: number }>;
 }
 
 // Service interface
@@ -72,4 +73,5 @@ export interface IMasterPollingStationDynamicService {
     valid_interview_limit?: number;
   }): Promise<boolean>;
   getAllMasterPollingStationDynamicRecords(): Promise<IMasterPollingStationDynamic[]>;
+  calculateValidInterview(): Promise<{ affectedRows: number; message: string }>;
 }
