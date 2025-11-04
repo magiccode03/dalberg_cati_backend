@@ -79,6 +79,12 @@ const unifiedUserStatisticsController = new UnifiedUserStatisticsController();
  *         description: Filter by specific teleform user ID
  *         example: 1003
  *       - in: query
+ *         name: telecalling_group_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by telecalling group ID
+ *         example: 1
+ *       - in: query
  *         name: status
  *         schema:
  *           type: integer

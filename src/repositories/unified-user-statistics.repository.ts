@@ -221,10 +221,14 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
     const conditions: string[] = [];
     const params: any[] = [];
 
-    // Filter by fill_form if provided
+    // Filter by fill_form - default to 1 if not provided (only show active telecallers)
     if (filters.fill_form !== undefined) {
       conditions.push('tu.fill_form = ?');
       params.push(filters.fill_form);
+    } else {
+      // Default to fill_form = 1 when fetching telecallers without explicit filter
+      conditions.push('tu.fill_form = ?');
+      params.push(1);
     }
 
     // Filter by teleform_user_id if provided
@@ -237,6 +241,12 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
     if (filters.agency_id) {
       conditions.push('tu.agency_id = ?');
       params.push(filters.agency_id);
+    }
+
+    // Filter by telecalling_group_id
+    if (filters.telecalling_group_id) {
+      conditions.push('tu.telecalling_group_id = ?');
+      params.push(filters.telecalling_group_id);
     }
 
     // Filter by status
@@ -345,10 +355,14 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
     const conditions: string[] = [];
     const params: any[] = [];
 
-    // Filter by qc if provided
+    // Filter by qc - default to 1 if not provided (only show active QC users)
     if (filters.qc !== undefined) {
       conditions.push('tu.qc = ?');
       params.push(filters.qc);
+    } else {
+      // Default to qc = 1 when fetching QC users without explicit filter
+      conditions.push('tu.qc = ?');
+      params.push(1);
     }
 
     // Filter by teleform_user_id if provided
@@ -361,6 +375,12 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
     if (filters.agency_id) {
       conditions.push('tu.agency_id = ?');
       params.push(filters.agency_id);
+    }
+
+    // Filter by telecalling_group_id
+    if (filters.telecalling_group_id) {
+      conditions.push('tu.telecalling_group_id = ?');
+      params.push(filters.telecalling_group_id);
     }
 
     // Filter by status
@@ -485,6 +505,10 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
         telecallerConditions.push('agency_id = ?');
         telecallerParams.push(filters.agency_id);
       }
+      if (filters.telecalling_group_id) {
+        telecallerConditions.push('telecalling_group_id = ?');
+        telecallerParams.push(filters.telecalling_group_id);
+      }
       if (filters.status !== undefined) {
         telecallerConditions.push('status = ?');
         telecallerParams.push(filters.status);
@@ -510,6 +534,10 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
       if (filters.agency_id) {
         qcConditions.push('agency_id = ?');
         qcParams.push(filters.agency_id);
+      }
+      if (filters.telecalling_group_id) {
+        qcConditions.push('telecalling_group_id = ?');
+        qcParams.push(filters.telecalling_group_id);
       }
       if (filters.status !== undefined) {
         qcConditions.push('status = ?');

@@ -8,6 +8,7 @@ import {
 } from '@/interfaces/cati-survey-calling-interview.interfaces';
 import { ICatiSurveySaveFormLogRequest, ICatiSurveySaveFormLog } from '@/interfaces/cati-survey-save-form-log.interfaces';
 import { logger } from '@/utils/logger';
+import { FormConfigService } from '@/utils/form-config.service';
 
 export class CatiSurveyCallingInterviewRepository {
   private readonly TABLE_NAME = 'cati_survey_calling_interview';
@@ -372,7 +373,7 @@ export class CatiSurveyCallingInterviewRepository {
           'q8_12', 'q8_13', 'q8_14', 'q8_44', 'q8_99', 'q8_other', 'q8_ind', 'q8a', 'q8b', 'q8c',
           'q9', 'q9_1', 'q9_2', 'q9_3', 'q9_4', 'q9_5', 'q9_6', 'q9_7', 'q9_8', 'q9_9',
           'q9_10', 'q9_11', 'q9_12', 'q9_13', 'q9_44', 'q9_99', 'q9_ind', 'q9_oth', 'q9_other',
-          'q10', 'q10_1', 'q10_2', 'q10_3', 'q10_4', 'q10_5', 'q10_6', 'q10_7', 'q10_8',
+          'q10_1', 'q10_2', 'q10_3', 'q10_4', 'q10_5', 'q10_6', 'q10_7', 'q10_8',
           'q10_9', 'q10_10', 'q10_11', 'q10_12', 'q10_13', 'q10_14', 'q10_44', 'q10_99', 'q10_oth',
           'q11', 'q11_other', 'q12', 'q12_other', 'q13', 'q13_other', 'q13_a', 'q13_a_other',
           'q14', 'q14_other', 'q15', 'q15_other', 'q16', 'q16_a', 'q16_b', 'q17', 'q17_oth',
@@ -971,7 +972,7 @@ export class CatiSurveyCallingInterviewRepository {
    * Valid columns in cati_survey_calling_interview table
    * Used to filter out invalid column names from updates
    */
-  private readonly VALID_COLUMNS = new Set([
+  public readonly VALID_COLUMNS = new Set([
     'supervisor_id', 'teleform_user_id', 'generate_date',
     'track', 'calling_group', 'priority', 'status', 'ac_code', 'part_no', 'phone',
     'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'call_date_time', 'callid',
@@ -981,7 +982,7 @@ export class CatiSurveyCallingInterviewRepository {
     'q2', 'q2_other', 'q3', 'q3_other', 'q4', 'q5', 'q6',
     'q7_3', 'q7_4', 'q7_5', 'q7_6', 'q7_7', 'q7_8', 'q7_10', 'q7_11', 'q7_12', 'q7_13', 'q7_44', 'q7_55', 'q7_99', 'q7_other',
     'q8_2', 'q8_3', 'q8_4', 'q8_5', 'q8_7', 'q8_9', 'q8_10', 'q8_11', 'q8_12', 'q8_13', 'q8_14', 'q8_44', 'q8_99', 'q8_other',
-    'q8a', 'q8b', 'q8c', 'q10',
+    'q8a', 'q8b', 'q8c',
     'q9_1', 'q9_2', 'q9_3', 'q9_4', 'q9_5', 'q9_6', 'q9_7', 'q9_8', 'q9_9', 'q9_10', 'q9_11', 'q9_12', 'q9_13', 'q9_44', 'q9_99',
     'q10_1', 'q10_2', 'q10_3', 'q10_4', 'q10_5', 'q10_6', 'q10_7', 'q10_8', 'q10_9', 'q10_10', 'q10_11', 'q10_12', 'q10_13', 'q10_14', 'q10_44', 'q10_99',
     'q30a_1_1', 'q30a_1_2', 'q30a_1_3', 'q30a_1_4', 'q30a_1_5', 'q30a_1_other',
@@ -1191,6 +1192,158 @@ export class CatiSurveyCallingInterviewRepository {
       return this.findById(id);
     } catch (error) {
       logger.error(`Error updating interview ID: ${id}`, { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Update data entry teleform fields for interview by ID
+   * Simplified version without date extraction logic
+   * @param id - Interview ID
+   * @param data - Partial interview data to update
+   * @returns Updated interview or null if not found
+   */
+  async updatedataentryteleform(id: number, data: Partial<ICatiSurveyCallingInterview>): Promise<ICatiSurveyCallingInterview | null> {
+    logger.debug(`Updating data entry teleform for CATI survey calling interview ID: ${id}`, { data });
+
+    try {
+      // Check if interview exists and get current qc_audio_status
+      const existingInterview = await this.findById(id);
+      if (!existingInterview) {
+        return null;
+      }
+
+      // Apply conditional form clearing rules based on form configuration
+      const language = (data as any).language_used || (existingInterview as any).language_used || 'english';
+      const dataWithConditionalClearing = FormConfigService.applyConditionalClearing(
+        data as any,
+        existingInterview as any,
+        language,
+        this.VALID_COLUMNS // Pass valid columns for validation
+      );
+
+      logger.debug('Applied conditional form clearing rules', {
+        originalFields: Object.keys(data),
+        clearedFields: Object.keys(dataWithConditionalClearing).filter(
+          key => dataWithConditionalClearing[key] === null && !(key in data)
+        ),
+        language
+      });
+
+      // Build SET clause dynamically based on provided fields (including conditionally cleared fields)
+      const updateFields: string[] = [];
+      const values: any[] = [];
+      const skippedFields: string[] = [];
+
+      // Determine the effective qc_audio_status (use new value if updating, otherwise use existing)
+      const effectiveQcAudioStatus = data.qc_audio_status !== undefined 
+        ? data.qc_audio_status 
+        : existingInterview.qc_audio_status;
+
+      const allowedAudioStatuses = [1, 4, 7];
+      const isQcAudioStatusAllowed = effectiveQcAudioStatus !== null && effectiveQcAudioStatus !== undefined && allowedAudioStatuses.includes(effectiveQcAudioStatus);
+
+      // Track if qc_audio_status is being updated
+      let qcAudioStatusUpdated = false;
+      let newQcAudioStatus: number | undefined;
+
+      Object.entries(dataWithConditionalClearing).forEach(([key, value]) => {
+        // Skip id field
+        if (key === 'id') return;
+        
+        // Skip undefined values, but allow null (for conditional clearing)
+        if (value === undefined) return;
+        
+        // For null values from conditional clearing, set to NULL in database
+        if (value === null) {
+          // Check if this is a valid column before setting to NULL
+          if (!this.VALID_COLUMNS.has(key)) {
+            skippedFields.push(key);
+            logger.warn(`Skipping unknown column for NULL clear: ${key}`);
+            return;
+          }
+          updateFields.push(`${key} = NULL`);
+          // Don't push to values array for NULL
+          return;
+        }
+        
+        // Track qc_audio_status update
+        if (key === 'qc_audio_status') {
+          qcAudioStatusUpdated = true;
+          newQcAudioStatus = value as number;
+        }
+
+        // Skip qc_q2-qc_q8 fields if qc_audio_status is not 1, 4, or 7
+        if (['qc_q2', 'qc_q3', 'qc_q4', 'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8'].includes(key)) {
+          if (!isQcAudioStatusAllowed) {
+            skippedFields.push(key);
+            logger.warn(`Skipping ${key} update - qc_audio_status must be 1, 4, or 7`);
+            return;
+          }
+        }
+        
+        // Skip fields that don't exist in the database schema
+        if (!this.VALID_COLUMNS.has(key)) {
+          skippedFields.push(key);
+          logger.warn(`Skipping unknown column: ${key}`);
+          return;
+        }
+        
+        // Add field to update (no date extraction - direct value assignment)
+        updateFields.push(`${key} = ?`);
+        values.push(value);
+      });
+
+      // If qc_audio_status is being updated to a value NOT in [1, 4, 7], clear all qc_q fields (except qc_q9)
+      if (qcAudioStatusUpdated && newQcAudioStatus !== undefined && !allowedAudioStatuses.includes(newQcAudioStatus)) {
+        // Clear all qc_q fields (qc_q2-qc_q8) to 0 when qc_audio_status is not 1, 4, or 7
+        // qc_q9 is not cleared as it's used for remarks
+        updateFields.push('qc_q2 = ?');
+        values.push(0);
+        updateFields.push('qc_q3 = ?');
+        values.push(0);
+        updateFields.push('qc_q4 = ?');
+        values.push(0);
+        updateFields.push('qc_q5 = ?');
+        values.push(0);
+        updateFields.push('qc_q6 = ?');
+        values.push(0);
+        updateFields.push('qc_q7 = ?');
+        values.push(0);
+        updateFields.push('qc_q8 = ?');
+        values.push(0);
+        // qc_q9 is not cleared - it's a remark column and should remain unchanged
+      }
+
+      if (skippedFields.length > 0) {
+        logger.warn(`Skipped ${skippedFields.length} unknown columns in data entry teleform update:`, { 
+          interviewId: id, 
+          skippedFields 
+        });
+      }
+
+      if (updateFields.length === 0) {
+        logger.warn(`No fields to update for interview ID: ${id}`);
+        return this.findById(id);
+      }
+
+      // Add ID to values for WHERE clause
+      values.push(id);
+
+      const updateQuery = `
+        UPDATE ${this.TABLE_NAME}
+        SET ${updateFields.join(', ')}
+        WHERE id = ?
+      `;
+
+      await executeCatiQuery(updateQuery, values);
+
+      logger.debug(`Successfully updated data entry teleform for interview ID: ${id}`);
+
+      // Fetch and return updated record
+      return this.findById(id);
+    } catch (error) {
+      logger.error(`Error updating data entry teleform for interview ID: ${id}`, { error });
       throw error;
     }
   }

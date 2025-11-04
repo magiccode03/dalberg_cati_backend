@@ -1752,6 +1752,86 @@ router.put('/:id/comprehensive',
 
 /**
  * @swagger
+ * /api/cati/interviews/{id}/data-entry-teleform:
+ *   put:
+ *     summary: Update data entry teleform fields for interview
+ *     description: |
+ *       Update data entry teleform fields for a specific interview.
+ *       This is a simplified version without date extraction logic.
+ *       All fields are optional - only provide the fields you want to update.
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Interview ID
+ *         example: 1
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/UpdateCatiSurveyCallingInterviewDto'
+ *           example:
+ *             status: 4
+ *             form_duration_seconds: 133
+ *             language_used: "english"
+ *     responses:
+ *       200:
+ *         description: Data entry teleform updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Data entry teleform updated successfully"
+ *                 data:
+ *                   $ref: '#/components/schemas/CatiSurveyCallingInterview'
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid interview ID or validation error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Interview not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.put('/:id/data-entry-teleform',
+  requireAuthMiddleware,
+  validateBody(UpdateCatiSurveyCallingInterviewDto),
+  catiSurveyCallingInterviewController.updateDataEntryTeleform
+);
+
+/**
+ * @swagger
  * /api/cati/interviews/summary:
  *   get:
  *     summary: Get interview summary statistics

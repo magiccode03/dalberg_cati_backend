@@ -34,6 +34,11 @@ export class UnifiedUserStatisticsQueryDto {
 
   @IsOptional()
   @IsInt()
+  @Type(() => Number)
+  telecalling_group_id?: number;
+
+  @IsOptional()
+  @IsInt()
   @IsIn([0, 1])
   @Type(() => Number)
   status?: number;

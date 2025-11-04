@@ -66,6 +66,7 @@ export interface IUnifiedUserStatisticsFilters {
   agency_id?: number;
   ac_code?: number;
   teleform_user_id?: number;
+  telecalling_group_id?: number;
   status?: number;
   search?: string;
   page?: number;
