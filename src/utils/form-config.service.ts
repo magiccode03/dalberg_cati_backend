@@ -44,8 +44,7 @@ export class FormConfigService {
     try {
       const configPath = path.join(
         process.cwd(),
-        'api_for_demographic',
-        'jsons',
+        'tele-form-jsons',
         `form-${language}-config.json`
       );
 
