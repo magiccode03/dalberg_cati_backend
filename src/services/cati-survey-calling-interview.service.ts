@@ -367,6 +367,46 @@ export class CatiSurveyCallingInterviewService {
   }
 
   /**
+   * Update data entry teleform fields for interview by ID
+   * Simplified version without date extraction logic
+   * @param id - Interview ID
+   * @param updateData - Partial interview data to update
+   * @param updatedBy - ID of user making the update
+   * @returns Updated interview
+   */
+  async updateDataEntryTeleform(
+    id: number,
+    updateData: Partial<ICatiSurveyCallingInterview>,
+    updatedBy?: number
+  ): Promise<ICatiSurveyCallingInterview | null> {
+    try {
+      logger.info('Updating data entry teleform for CATI survey calling interview', { id, updatedBy });
+
+      // Check if interview exists
+      const existingInterview = await this.repository.findById(id);
+      if (!existingInterview) {
+        logger.warn(`Interview with ID ${id} not found`);
+        return null;
+      }
+
+      // Add updated_by if provided
+      const dataToUpdate = {
+        ...updateData,
+        ...(updatedBy && { updated_by: updatedBy })
+      };
+
+      const updatedInterview = await this.repository.updatedataentryteleform(id, dataToUpdate);
+
+      logger.info('Data entry teleform updated successfully', { id });
+
+      return updatedInterview;
+    } catch (error) {
+      logger.error('Error updating data entry teleform:', { id, error });
+      throw error;
+    }
+  }
+
+  /**
    * Comprehensive update method for CATI survey calling interview
    * Supports updating ALL fields from the table schema
    * @param id - Interview ID

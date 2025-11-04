@@ -540,6 +540,46 @@ export class CatiSurveyCallingInterviewController {
   };
 
   /**
+   * PUT /api/cati/interviews/:id/data-entry-teleform
+   * Update data entry teleform fields for interview by ID
+   */
+  public updateDataEntryTeleform = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+      const interviewId = parseInt(id, 10);
+
+      if (isNaN(interviewId) || interviewId <= 0) {
+        return ResponseHelper.badRequest(res, 'Invalid interview ID');
+      }
+
+      logger.info('Updating data entry teleform for CATI survey calling interview', {
+        interviewId,
+        userId: req.user?.id,
+        updates: Object.keys(req.body)
+      });
+
+      const updatedInterview = await this.service.updateDataEntryTeleform(
+        interviewId,
+        req.body,
+        req.user?.id
+      );
+
+      if (!updatedInterview) {
+        return ResponseHelper.notFound(res, `Interview with ID ${interviewId} not found`);
+      }
+
+      ResponseHelper.success(res, updatedInterview, 'Data entry teleform updated successfully');
+    } catch (error) {
+      logger.error('Error in updateDataEntryTeleform:', {
+        error,
+        interviewId: req.params.id,
+        userId: req.user?.id
+      });
+      ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
+    }
+  };
+
+  /**
    * PUT /api/cati/interviews/:id/comprehensive
    * Comprehensive update interview by ID - supports ALL fields from schema
    */
