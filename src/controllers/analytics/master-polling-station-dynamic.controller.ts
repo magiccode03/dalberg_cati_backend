@@ -291,7 +291,7 @@ export class MasterPollingStationDynamicController {
     try {
       const records = await this.masterPollingStationDynamicService.getAllMasterPollingStationDynamicRecords();
 
-      // Convert to CSV format (including ID field)
+      // Convert to CSV format with new column sequence
       const csvHeaders = [
         'ID',
         'AC Code',
@@ -299,8 +299,10 @@ export class MasterPollingStationDynamicController {
         'AC Lot',
         'Polling Station No',
         'Polling Station Name',
-        'Polling Station Name L2',
-        'Valid Interview',
+        'GPS',
+        'GPS Lat',
+        'GPS Lng',
+        'Booster',
         'Valid Interview Limit'
       ];
 
@@ -311,8 +313,10 @@ export class MasterPollingStationDynamicController {
         record.ac_lot,
         record.polling_station_no,
         record.polling_station_name,
-        record.polling_station_name_l2 || '',
-        record.valid_interview,
+        record.gps || '',
+        record.gps_lat || '',
+        record.gps_lng || '',
+        record.booster || 0,
         record.valid_interview_limit
       ]);
 

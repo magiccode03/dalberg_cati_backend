@@ -6020,8 +6020,8 @@ router.get('/dashboard/master-polling-station-dynamic/filters',
  *               type: string
  *               format: binary
  *             example: |
- *               ID,AC Code,Lot No,AC Lot,Polling Station No,Polling Station Name,Polling Station Name L2,Polling Station Location,Valid Interview,Valid Interview Limit
- *               "1","999","1","999_1","999_1","1. dummy ps name1","","","0","20"
+ *               ID,AC Code,Lot No,AC Lot,Polling Station No,Polling Station Name,GPS,GPS Lat,GPS Lng,Booster,Valid Interview Limit
+ *               "1","999","1","999_1","999_1","1. dummy ps name1","","","","0","20"
  *       401:
  *         description: Unauthorized
  *       500:
