@@ -265,6 +265,26 @@ export class FormConfigService {
       }
     }
 
+    // Add dependent field clearing: if q9 or q10 are cleared (either by rules or explicitly null), also clear q8
+    // q8 is the parent field that q9 and q10 depend on
+    const q9ShouldBeCleared = fieldsToClear.has('q9') || (data['q9'] === null);
+    const q10ShouldBeCleared = fieldsToClear.has('q10') || (data['q10'] === null);
+    
+    if (q9ShouldBeCleared || q10ShouldBeCleared) {
+      // Remove q8 from fieldsToClear if it was added by config rules (we handle it as a dependency)
+      fieldsToClear.delete('q8');
+      // Now add it back as a dependency (this ensures it's cleared even if explicitly provided)
+      fieldsToClear.add('q8');
+      logger.debug('Adding q8 to clear list because q9 or q10 are being cleared', {
+        q9ShouldBeCleared,
+        q10ShouldBeCleared,
+        q9InPayload: 'q9' in data,
+        q10InPayload: 'q10' in data,
+        q9InClearList: fieldsToClear.has('q9'),
+        q10InClearList: fieldsToClear.has('q10')
+      });
+    }
+
     // Set all cleared fields to null - but only if they're not explicitly provided with non-null values
     // Filter out invalid columns if validColumns is provided
     fieldsToClear.forEach(field => {
@@ -279,10 +299,11 @@ export class FormConfigService {
 
       // IMPORTANT: If the field is explicitly provided in the payload with a non-null value,
       // DO NOT clear it - respect the user's input
-      // Only clear if:
-      // 1. Field is not in the payload at all
-      // 2. Field is in the payload but is null or undefined
-      if (field in data && data[field] !== null && data[field] !== undefined) {
+      // EXCEPTION: For q8, if it's being cleared because q9 or q10 are cleared, we should clear it
+      // even if it has a value (since q9/q10 depend on q8)
+      const isQ8Dependency = field === 'q8' && (q9ShouldBeCleared || q10ShouldBeCleared);
+      
+      if (!isQ8Dependency && field in data && data[field] !== null && data[field] !== undefined) {
         // Field is explicitly provided with a non-null value - do not clear
         logger.debug(`Skipping clear for field with explicit value: ${field}`, {
           value: data[field]
