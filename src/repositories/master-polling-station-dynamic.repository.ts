@@ -297,8 +297,10 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
           ac_lot,
           polling_station_no,
           polling_station_name,
-          polling_station_name_l2,
-          valid_interview,
+          gps,
+          gps_lat,
+          gps_lng,
+          booster,
           valid_interview_limit
         FROM master_polling_station_dynamic
         ORDER BY id ASC
@@ -313,8 +315,10 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
         ac_lot: row.ac_lot,
         polling_station_no: row.polling_station_no,
         polling_station_name: row.polling_station_name,
-        polling_station_name_l2: row.polling_station_name_l2,
-        valid_interview: row.valid_interview,
+        gps: row.gps || '',
+        gps_lat: row.gps_lat || '',
+        gps_lng: row.gps_lng || '',
+        booster: row.booster || 0,
         valid_interview_limit: row.valid_interview_limit
       }));
     } catch (error) {
