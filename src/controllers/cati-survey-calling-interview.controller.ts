@@ -580,12 +580,20 @@ export class CatiSurveyCallingInterviewController {
       }
 
       ResponseHelper.success(res, updatedInterview, 'Data entry teleform updated successfully');
-    } catch (error) {
-      logger.error('Error in updateDataEntryTeleform:', {
-        error,
+    } catch (error: any) {
+      const errorDetails = {
+        message: error?.message || 'Unknown error',
+        code: error?.code,
+        errno: error?.errno,
+        sqlState: error?.sqlState,
+        sqlMessage: error?.sqlMessage,
+        stack: error?.stack,
         interviewId: req.params.id,
-        userId: req.user?.id
-      });
+        userId: req.user?.id,
+        bodyKeys: Object.keys(req.body || {})
+      };
+      
+      logger.error('Error in updateDataEntryTeleform:', errorDetails);
       ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
     }
   };

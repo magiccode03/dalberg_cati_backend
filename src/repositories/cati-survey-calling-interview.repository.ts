@@ -1206,6 +1206,10 @@ export class CatiSurveyCallingInterviewRepository {
   async updatedataentryteleform(id: number, data: Partial<ICatiSurveyCallingInterview>): Promise<ICatiSurveyCallingInterview | null> {
     logger.debug(`Updating data entry teleform for CATI survey calling interview ID: ${id}`, { data });
 
+    // Declare variables outside try block so they're accessible in catch block for error logging
+    let updateFields: string[] = [];
+    let values: any[] = [];
+
     try {
       // Check if interview exists and get current qc_audio_status
       const existingInterview = await this.findById(id);
@@ -1215,12 +1219,25 @@ export class CatiSurveyCallingInterviewRepository {
 
       // Apply conditional form clearing rules based on form configuration
       const language = (data as any).language_used || (existingInterview as any).language_used || 'english';
-      const dataWithConditionalClearing = FormConfigService.applyConditionalClearing(
-        data as any,
-        existingInterview as any,
-        language,
-        this.VALID_COLUMNS // Pass valid columns for validation
-      );
+      let dataWithConditionalClearing: any;
+      
+      try {
+        dataWithConditionalClearing = FormConfigService.applyConditionalClearing(
+          data as any,
+          existingInterview as any,
+          language,
+          this.VALID_COLUMNS // Pass valid columns for validation
+        );
+      } catch (configError: any) {
+        logger.error(`Error applying conditional clearing rules for interview ID: ${id}`, {
+          message: configError?.message || 'Unknown error',
+          stack: configError?.stack,
+          language,
+          dataKeys: Object.keys(data)
+        });
+        // If form config processing fails, continue with original data
+        dataWithConditionalClearing = { ...data };
+      }
 
       logger.debug('Applied conditional form clearing rules', {
         originalFields: Object.keys(data),
@@ -1231,8 +1248,8 @@ export class CatiSurveyCallingInterviewRepository {
       });
 
       // Build SET clause dynamically based on provided fields (including conditionally cleared fields)
-      const updateFields: string[] = [];
-      const values: any[] = [];
+      updateFields = [];
+      values = [];
       const skippedFields: string[] = [];
 
       // Determine the effective qc_audio_status (use new value if updating, otherwise use existing)
@@ -1342,8 +1359,20 @@ export class CatiSurveyCallingInterviewRepository {
 
       // Fetch and return updated record
       return this.findById(id);
-    } catch (error) {
-      logger.error(`Error updating data entry teleform for interview ID: ${id}`, { error });
+    } catch (error: any) {
+      const errorDetails = {
+        message: error?.message || 'Unknown error',
+        code: error?.code,
+        errno: error?.errno,
+        sqlState: error?.sqlState,
+        sqlMessage: error?.sqlMessage,
+        stack: error?.stack,
+        interviewId: id,
+        dataKeys: Object.keys(data),
+        updateFieldsCount: updateFields.length
+      };
+      
+      logger.error(`Error updating data entry teleform for interview ID: ${id}`, errorDetails);
       throw error;
     }
   }
