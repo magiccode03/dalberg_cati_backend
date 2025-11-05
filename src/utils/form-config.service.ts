@@ -178,7 +178,9 @@ export class FormConfigService {
       const clearFields = fieldConfig.rules.clearFields;
 
       // Handle option tag-based clearing (e.g., "opt_ringing")
-      if (fieldConfig.options) {
+      // Note: options can be an array or a string reference (e.g., "party_2021_q5.[ac_code]")
+      // Only process if options is actually an array
+      if (fieldConfig.options && Array.isArray(fieldConfig.options)) {
         // Handle array values (checkbox fields) - check all selected options
         if (Array.isArray(fieldValue)) {
           for (const val of fieldValue) {

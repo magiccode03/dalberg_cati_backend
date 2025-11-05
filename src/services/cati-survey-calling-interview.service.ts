@@ -400,8 +400,20 @@ export class CatiSurveyCallingInterviewService {
       logger.info('Data entry teleform updated successfully', { id });
 
       return updatedInterview;
-    } catch (error) {
-      logger.error('Error updating data entry teleform:', { id, error });
+    } catch (error: any) {
+      const errorDetails = {
+        message: error?.message || 'Unknown error',
+        code: error?.code,
+        errno: error?.errno,
+        sqlState: error?.sqlState,
+        sqlMessage: error?.sqlMessage,
+        stack: error?.stack,
+        id,
+        updatedBy,
+        updateDataKeys: Object.keys(updateData || {})
+      };
+      
+      logger.error('Error updating data entry teleform:', errorDetails);
       throw error;
     }
   }
