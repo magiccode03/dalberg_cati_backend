@@ -552,15 +552,26 @@ export class CatiSurveyCallingInterviewController {
         return ResponseHelper.badRequest(res, 'Invalid interview ID');
       }
 
+      // Restore null values from rawBody that were converted to undefined by DTO transformer
+      const rawBody = (req as any).rawBody || {};
+      const updateData = { ...req.body };
+      
+      // For each key in rawBody that has null value, restore it in updateData
+      Object.keys(rawBody).forEach(key => {
+        if (rawBody[key] === null && updateData[key] === undefined) {
+          updateData[key] = null;
+        }
+      });
+
       logger.info('Updating data entry teleform for CATI survey calling interview', {
         interviewId,
         userId: req.user?.id,
-        updates: Object.keys(req.body)
+        updates: Object.keys(updateData)
       });
 
       const updatedInterview = await this.service.updateDataEntryTeleform(
         interviewId,
-        req.body,
+        updateData,
         req.user?.id
       );
 

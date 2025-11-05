@@ -99,6 +99,8 @@ export function validateQuery<T extends object>(dtoClass: ClassConstructor<T>) {
 export function validateBody<T extends object>(dtoClass: ClassConstructor<T>) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
+      // Save raw body before transformation to preserve null values
+      const rawBody = JSON.parse(JSON.stringify(req.body));
       const dto = plainToClass(dtoClass, req.body);
       const errors = await validate(dto as object);
       
@@ -115,6 +117,8 @@ export function validateBody<T extends object>(dtoClass: ClassConstructor<T>) {
         return ResponseHelper.validationError(res, 'Body validation failed', validationErrors);
       }
       
+      // Store raw body for potential null value restoration
+      (req as any).rawBody = rawBody;
       req.body = dto as any;
       next();
     } catch (error) {
