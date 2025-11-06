@@ -1,8 +1,7 @@
-import { executeCatiQuery, executeCatiQueryOne } from '@/database/cati';
+import { executeCatiQuery } from '@/database/cati';
 import {
   ICatiAcProgressReport,
-  ICatiAcProgressReportFilters,
-  ICatiAcProgressReportPagination
+  ICatiAcProgressReportFilters
 } from '@/interfaces/cati-ac-progress-report.interfaces';
 import { logger } from '@/utils/logger';
 
@@ -67,45 +66,17 @@ export class CatiAcProgressReportRepository {
   }
 
   /**
-   * Get total count of ACs for pagination
-   */
-  private async getTotalCount(filters: ICatiAcProgressReportFilters): Promise<number> {
-    try {
-      const { clause, params } = this.buildWhereClause(filters);
-      
-      const countQuery = `
-        SELECT COUNT(DISTINCT sma.ac_code) as total
-        FROM ${this.SURVEY_MASTER_AC_TABLE} sma
-        LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
-        ${clause}
-      `;
-
-      const result = await executeCatiQueryOne<{ total: number }>(countQuery, params);
-      return result?.total || 0;
-    } catch (error) {
-      logger.error('Error getting total count for CATI AC progress report', { filters, error });
-      // Return 0 as fallback to prevent pagination errors
-      return 0;
-    }
-  }
-
-  /**
-   * Get CATI AC progress report with pagination
+   * Get CATI AC progress report (no pagination)
    */
   async getCatiAcProgressReport(
-    filters: ICatiAcProgressReportFilters = {},
-    pagination?: ICatiAcProgressReportPagination
-  ): Promise<{ data: ICatiAcProgressReport[]; total: number }> {
-    logger.debug('Fetching CATI AC progress report', { filters, pagination });
+    filters: ICatiAcProgressReportFilters = {}
+  ): Promise<ICatiAcProgressReport[]> {
+    logger.debug('Fetching CATI AC progress report', { filters });
 
     try {
       const { clause, params } = this.buildWhereClause(filters);
 
-      // Get total count
-      const total = await this.getTotalCount(filters);
-
-      // Build main query
-      let query = `
+      const query = `
         SELECT 
           sma.ac_code,
           sma.ac_name,
@@ -130,12 +101,6 @@ export class CatiAcProgressReportRepository {
         ORDER BY sma.ac_code
       `;
 
-      // Add pagination if provided
-      if (pagination) {
-        query += ` LIMIT ? OFFSET ?`;
-        params.push(pagination.limit, pagination.offset);
-      }
-
       const results = await executeCatiQuery<any>(query, params);
 
       const progressReports: ICatiAcProgressReport[] = results.map((row: any) => ({
@@ -155,14 +120,12 @@ export class CatiAcProgressReportRepository {
       }));
 
       logger.debug('CATI AC progress report calculated successfully', {
-        total_ac: progressReports.length,
-        total,
-        pagination
+        total_ac: progressReports.length
       });
 
-      return { data: progressReports, total };
+      return progressReports;
     } catch (error) {
-      logger.error('Error fetching CATI AC progress report', { filters, pagination, error });
+      logger.error('Error fetching CATI AC progress report', { filters, error });
       throw error;
     }
   }

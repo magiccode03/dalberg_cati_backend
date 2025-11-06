@@ -68,5 +68,23 @@ export interface ICatiDashboardMetrics {
 
   /** Form duration in seconds */
   total_form_duration: string;
+
+  /** Pass - Count where qc_status = 1 and status = 2 */
+  pass: number;
+
+  /** Under QC - Count where (qc_status = 3 or qc_status IS NULL) and status = 2 */
+  under_qc: number;
+
+  /** QC Rejected - Count where qc_status = 2 and status = 2 */
+  qc_rejected: number;
+
+  /** Short Interview - Count where call_reports.talk_duration <= 180 and status = 2 */
+  short_interview: number;
+
+  /** Total caller data - Count from caller_master_data where status IN (0, 1) */
+  total_caller_data: number;
+
+  /** Total caller available - Count from caller_master_data where status = 1 */
+  total_caller_available: number;
 }
 

@@ -57,23 +57,6 @@ const catiAcProgressReportController = new CatiAcProgressReportController();
  *           format: date
  *         description: Filter to date (YYYY-MM-DD)
  *         example: "2025-01-15"
- *       - in: query
- *         name: page
- *         schema:
- *           type: integer
- *           default: 1
- *           minimum: 1
- *         description: Page number for pagination
- *         example: 1
- *       - in: query
- *         name: limit
- *         schema:
- *           type: integer
- *           default: 50
- *           minimum: 1
- *           maximum: 500
- *         description: Number of records per page
- *         example: 50
  *     responses:
  *       200:
  *         description: CATI AC progress report retrieved successfully
@@ -148,25 +131,6 @@ const catiAcProgressReportController = new CatiAcProgressReportController();
  *                 timestamp:
  *                   type: string
  *                   format: date-time
- *                 pagination:
- *                   type: object
- *                   properties:
- *                     page:
- *                       type: integer
- *                       description: Current page number
- *                       example: 1
- *                     limit:
- *                       type: integer
- *                       description: Number of records per page
- *                       example: 50
- *                     total:
- *                       type: integer
- *                       description: Total number of records
- *                       example: 243
- *                     totalPages:
- *                       type: integer
- *                       description: Total number of pages
- *                       example: 5
  *       400:
  *         description: Bad request - Invalid parameters
  *         content:
