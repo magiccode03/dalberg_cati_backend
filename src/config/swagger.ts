@@ -2630,6 +2630,10 @@ const swaggerOptions: swaggerJsdoc.Options = {
         name: 'PS Covered Reports',
         description: 'PS Covered reporting system for tracking polling station coverage statistics (PRIMARY USED IN PMT DASHBOARD)',
       },
+      {
+        name: 'GPS QC',
+        description: 'GPS Quality Control API for reviewing and validating GPS coordinates of survey interviews',
+      },
     ],
   },
   apis: [

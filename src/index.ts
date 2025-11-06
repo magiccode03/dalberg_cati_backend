@@ -56,6 +56,7 @@ import catiQcUnifiedUserStatisticsRoutes from '@/routes/cati-qc-unified-user-sta
 import catiAcQcStatisticsRoutes from '@/routes/cati-ac-qc-statistics.routes';
 import interviewRoutes from '@/routes/interview.routes';
 import qcAgencyProgressDetailRoutes from '@/routes/qc-agency-progress-detail.routes';
+import gpsQcRoutes from '@/routes/qc/gps-qc.routes';
 
 /**
  * Create Express app
@@ -173,6 +174,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/cati', catiAcQcStatisticsRoutes); // CATI AC QC Statistics - AC-wise QC Report with Checker IDs
     app.use('/api/interview', interviewRoutes); // Interview Table - Advanced filtering and pagination with dynamic joins
     app.use('/api/cati/ppm/qc/agency/progress', qcAgencyProgressDetailRoutes); // QC Agency Progress Detail - Comprehensive QC agency progress management
+    app.use('/api/qc/qcchecking/gps-qc', gpsQcRoutes); // GPS QC Management - GPS Quality Control for interviews
     app.use('/api/debug', debugRoutes); // Debug routes for testing
     app.use('/', systemRoutes);
 
