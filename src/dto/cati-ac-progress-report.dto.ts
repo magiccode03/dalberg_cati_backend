@@ -26,4 +26,16 @@ export class CatiAcProgressReportQueryDto {
   @IsOptional()
   @IsDateString({}, { message: 'End date must be in YYYY-MM-DD format' })
   end_date?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Page must be an integer' })
+  @Min(1, { message: 'Page must be at least 1' })
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Limit must be an integer' })
+  @Min(1, { message: 'Limit must be at least 1' })
+  limit?: number;
 }

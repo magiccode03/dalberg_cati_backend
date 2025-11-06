@@ -57,6 +57,23 @@ const catiAcProgressReportController = new CatiAcProgressReportController();
  *           format: date
  *         description: Filter to date (YYYY-MM-DD)
  *         example: "2025-01-15"
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *           minimum: 1
+ *         description: Page number for pagination
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *           minimum: 1
+ *           maximum: 500
+ *         description: Number of records per page
+ *         example: 50
  *     responses:
  *       200:
  *         description: CATI AC progress report retrieved successfully
@@ -101,12 +118,55 @@ const catiAcProgressReportController = new CatiAcProgressReportController();
  *                         type: integer
  *                         description: Total count of call_reports records
  *                         example: 2847
+ *                       pass:
+ *                         type: integer
+ *                         description: Count where qc_status = 1 and status = 2
+ *                         example: 350
+ *                       under_qc:
+ *                         type: integer
+ *                         description: Count where (qc_status = 3 or qc_status IS NULL) and status = 2
+ *                         example: 50
+ *                       qc_rejected:
+ *                         type: integer
+ *                         description: Count where qc_status = 2 and status = 2
+ *                         example: 20
+ *                       short_interview:
+ *                         type: integer
+ *                         description: Count where call_reports.talk_duration <= 180 and status = 2
+ *                         example: 30
+ *                       total_caller_data:
+ *                         type: integer
+ *                         description: Count from caller_master_data where status IN (0, 1)
+ *                         example: 5000
+ *                       total_caller_available:
+ *                         type: integer
+ *                         description: Count from caller_master_data where status = 1
+ *                         example: 3000
  *                 message:
  *                   type: string
  *                   example: "CATI AC progress report retrieved successfully"
  *                 timestamp:
  *                   type: string
  *                   format: date-time
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       description: Current page number
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       description: Number of records per page
+ *                       example: 50
+ *                     total:
+ *                       type: integer
+ *                       description: Total number of records
+ *                       example: 243
+ *                     totalPages:
+ *                       type: integer
+ *                       description: Total number of pages
+ *                       example: 5
  *       400:
  *         description: Bad request - Invalid parameters
  *         content:
@@ -185,6 +245,30 @@ router.get('/',
  *                         type: integer
  *                         description: Total count of call_reports records
  *                         example: 2847
+ *                       pass:
+ *                         type: integer
+ *                         description: Count where qc_status = 1 and status = 2
+ *                         example: 350
+ *                       under_qc:
+ *                         type: integer
+ *                         description: Count where (qc_status = 3 or qc_status IS NULL) and status = 2
+ *                         example: 50
+ *                       qc_rejected:
+ *                         type: integer
+ *                         description: Count where qc_status = 2 and status = 2
+ *                         example: 20
+ *                       short_interview:
+ *                         type: integer
+ *                         description: Count where call_reports.talk_duration <= 180 and status = 2
+ *                         example: 30
+ *                       total_caller_data:
+ *                         type: integer
+ *                         description: Count from caller_master_data where status IN (0, 1)
+ *                         example: 5000
+ *                       total_caller_available:
+ *                         type: integer
+ *                         description: Count from caller_master_data where status = 1
+ *                         example: 3000
  *                 message:
  *                   type: string
  *                   example: "All CATI AC progress report retrieved successfully"

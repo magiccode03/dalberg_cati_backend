@@ -4,7 +4,10 @@ import { AuthenticatedRequest } from '@/types';
 import { ResponseHelper } from '@/utils/response';
 import { MessageHelper } from '@/constants/messages';
 import { logger } from '@/utils/logger';
-import { ICatiAcProgressReportFilters } from '@/interfaces/cati-ac-progress-report.interfaces';
+import { 
+  ICatiAcProgressReportFilters,
+  ICatiAcProgressReportPagination 
+} from '@/interfaces/cati-ac-progress-report.interfaces';
 
 export class CatiAcProgressReportController {
   private service: CatiAcProgressReportService;
@@ -15,7 +18,7 @@ export class CatiAcProgressReportController {
 
   /**
    * GET /api/cati/ac-progress-report
-   * Get CATI AC progress report with optional filters
+   * Get CATI AC progress report with optional filters and pagination
    */
   public getCatiAcProgressReport = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
@@ -27,14 +30,39 @@ export class CatiAcProgressReportController {
         end_date: req.query.end_date as string | undefined
       };
 
+      // Extract and validate pagination parameters
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 50;
+      
+      // Validate pagination
+      const validPage = page < 1 ? 1 : page;
+      const validLimit = limit < 1 || limit > 500 ? 50 : limit;
+      const offset = (validPage - 1) * validLimit;
+
+      const pagination: ICatiAcProgressReportPagination = {
+        page: validPage,
+        limit: validLimit,
+        offset
+      };
+
       logger.info('Getting CATI AC progress report', {
         userId: req.user?.id,
-        filters
+        filters,
+        pagination
       });
 
-      const progressReports = await this.service.getCatiAcProgressReport(filters);
+      const result = await this.service.getCatiAcProgressReport(filters, pagination);
 
-      ResponseHelper.success(res, progressReports, 'CATI AC progress report retrieved successfully');
+      ResponseHelper.successWithPagination(
+        res,
+        result.data,
+        {
+          page: pagination.page,
+          limit: pagination.limit,
+          total: result.total
+        },
+        'CATI AC progress report retrieved successfully'
+      );
     } catch (error) {
       logger.error('Error in getCatiAcProgressReport:', {
         error,

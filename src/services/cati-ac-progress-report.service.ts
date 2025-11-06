@@ -1,7 +1,8 @@
 import { CatiAcProgressReportRepository } from '@/repositories/cati-ac-progress-report.repository';
 import {
   ICatiAcProgressReport,
-  ICatiAcProgressReportFilters
+  ICatiAcProgressReportFilters,
+  ICatiAcProgressReportPagination
 } from '@/interfaces/cati-ac-progress-report.interfaces';
 import { logger } from '@/utils/logger';
 
@@ -13,25 +14,30 @@ export class CatiAcProgressReportService {
   }
 
   /**
-   * Get CATI AC progress report with filters
+   * Get CATI AC progress report with filters and pagination
    * @param filters - Optional filters for ac_code, ac_name, date range
-   * @returns Array of AC progress reports
+   * @param pagination - Optional pagination parameters
+   * @returns Object with data array and total count
    */
-  async getCatiAcProgressReport(filters: ICatiAcProgressReportFilters = {}): Promise<ICatiAcProgressReport[]> {
+  async getCatiAcProgressReport(
+    filters: ICatiAcProgressReportFilters = {},
+    pagination?: ICatiAcProgressReportPagination
+  ): Promise<{ data: ICatiAcProgressReport[]; total: number }> {
     try {
-      logger.info('Getting CATI AC progress report', { filters });
+      logger.info('Getting CATI AC progress report', { filters, pagination });
 
-      const progressReports = await this.repository.getCatiAcProgressReport(filters);
+      const result = await this.repository.getCatiAcProgressReport(filters, pagination);
 
       logger.info('CATI AC progress report retrieved successfully', {
-        total_ac: progressReports.length,
-        total_call_attempts: progressReports.reduce((sum, report) => sum + report.call_attempt, 0),
-        total_call_connected: progressReports.reduce((sum, report) => sum + report.call_connected, 0)
+        total_ac: result.data.length,
+        total: result.total,
+        total_call_attempts: result.data.reduce((sum, report) => sum + report.call_attempt, 0),
+        total_call_connected: result.data.reduce((sum, report) => sum + report.call_connected, 0)
       });
 
-      return progressReports;
+      return result;
     } catch (error) {
-      logger.error('Error getting CATI AC progress report', { filters, error });
+      logger.error('Error getting CATI AC progress report', { filters, pagination, error });
       throw error;
     }
   }

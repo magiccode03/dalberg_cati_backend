@@ -10,6 +10,12 @@ export interface ICatiAcProgressReport {
   call_connected: number; // Count of connected calls (talk_duration >= 30)
   success: number; // Count of successful calls (talk_duration >= 180)
   total_records: number; // Total count of call_reports records
+  pass: number; // Count where qc_status = 1 and status = 2
+  under_qc: number; // Count where (qc_status = 3 or qc_status IS NULL) and status = 2
+  qc_rejected: number; // Count where qc_status = 2 and status = 2
+  short_interview: number; // Count where call_reports.talk_duration <= 180 and status = 2
+  total_caller_data: number; // Count from caller_master_data where status IN (0, 1)
+  total_caller_available: number; // Count from caller_master_data where status = 1
 }
 
 /**
@@ -21,4 +27,13 @@ export interface ICatiAcProgressReportFilters {
   date?: string;
   start_date?: string;
   end_date?: string;
+}
+
+/**
+ * CATI AC Progress Report Pagination Interface
+ */
+export interface ICatiAcProgressReportPagination {
+  page: number;
+  limit: number;
+  offset: number;
 }
