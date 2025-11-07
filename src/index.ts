@@ -57,6 +57,7 @@ import catiAcQcStatisticsRoutes from '@/routes/cati-ac-qc-statistics.routes';
 import interviewRoutes from '@/routes/interview.routes';
 import qcAgencyProgressDetailRoutes from '@/routes/qc-agency-progress-detail.routes';
 import gpsQcRoutes from '@/routes/qc/gps-qc.routes';
+import enumeratorsRoutes from '@/routes/capi/enumerators.routes';
 
 /**
  * Create Express app
@@ -165,6 +166,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/capi', qcUserWiseDataRoutes); // QC User Wise Data - QC Performance Metrics
     app.use('/api/capi', qcUserAssignmentRoutes); // QC User Assignments - QC User to AC and Interviewer Mapping
     app.use('/api/capi', acQcStatisticsRoutes); // AC QC Statistics - AC-wise QC Report with Checker IDs
+    app.use('/api/capi', enumeratorsRoutes); // CAPI Enumerators - Enumerator list management
     app.use('/api/cati', unifiedUserStatisticsRoutes); // Unified User Statistics - Combined Telecaller and QC User Data
     app.use('/api/cati/qc', catiQcAcListRoutes); // CATI QC Management - AC List with QC Statistics
     app.use('/api/cati/qc', qcPendingInterviewsRoutes); // CATI QC Management - QC Pending Interviews List

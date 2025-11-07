@@ -76,6 +76,8 @@ export class CatiAcProgressReportRepository {
     try {
       const { clause, params } = this.buildWhereClause(filters);
 
+      // Optimized query: Use LEFT JOIN with subqueries instead of correlated subqueries
+      // This is much faster as it executes the aggregations once per AC instead of per row
       const query = `
         SELECT 
           sma.ac_code,
@@ -89,15 +91,21 @@ export class CatiAcProgressReportRepository {
           COALESCE(SUM(CASE WHEN (csi.qc_status = 3 OR csi.qc_status IS NULL) AND csi.status = 2 THEN 1 END), 0) as under_qc,
           COALESCE(SUM(CASE WHEN csi.qc_status = 2 AND csi.status = 2 THEN 1 END), 0) as qc_rejected,
           COALESCE(SUM(CASE WHEN cr.talk_duration <= 180 AND csi.status = 2 THEN 1 END), 0) as short_interview,
-          COALESCE((SELECT COUNT(DISTINCT phone) FROM ${this.CALLER_MASTER_DATA_TABLE} WHERE ac_code = sma.ac_code AND status IN (0, 1)), 0) as total_caller_data,
-          COALESCE((SELECT COUNT(DISTINCT phone) FROM ${this.CALLER_MASTER_DATA_TABLE} WHERE ac_code = sma.ac_code AND status = 1), 0) as total_caller_available
+          COALESCE(cmd_stats.total_caller_data, 0) as total_caller_data,
+          COALESCE(cmd_stats.total_caller_available, 0) as total_caller_available
         FROM ${this.SURVEY_MASTER_AC_TABLE} sma
         LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
-        LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON (
-          cr.call_id = csi.callid
-        )
+        LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON cr.call_id = csi.callid
+        LEFT JOIN (
+          SELECT 
+            ac_code,
+            COUNT(DISTINCT CASE WHEN status IN (0, 1) THEN phone END) as total_caller_data,
+            COUNT(DISTINCT CASE WHEN status = 1 THEN phone END) as total_caller_available
+          FROM ${this.CALLER_MASTER_DATA_TABLE}
+          GROUP BY ac_code
+        ) cmd_stats ON cmd_stats.ac_code = sma.ac_code
         ${clause}
-        GROUP BY sma.ac_code, sma.ac_name, sma.district_name
+        GROUP BY sma.ac_code, sma.ac_name, sma.district_name, cmd_stats.total_caller_data, cmd_stats.total_caller_available
         ORDER BY sma.ac_code
       `;
 
@@ -137,6 +145,7 @@ export class CatiAcProgressReportRepository {
     logger.debug('Fetching all CATI AC progress report');
 
     try {
+      // Optimized query: Use LEFT JOIN with subqueries instead of correlated subqueries
       const query = `
         SELECT 
           sma.ac_code,
@@ -150,14 +159,20 @@ export class CatiAcProgressReportRepository {
           COALESCE(SUM(CASE WHEN (csi.qc_status = 3 OR csi.qc_status IS NULL) AND csi.status = 2 THEN 1 END), 0) as under_qc,
           COALESCE(SUM(CASE WHEN csi.qc_status = 2 AND csi.status = 2 THEN 1 END), 0) as qc_rejected,
           COALESCE(SUM(CASE WHEN cr.talk_duration <= 180 AND csi.status = 2 THEN 1 END), 0) as short_interview,
-          COALESCE((SELECT COUNT(DISTINCT phone) FROM ${this.CALLER_MASTER_DATA_TABLE} WHERE ac_code = sma.ac_code AND status IN (0, 1)), 0) as total_caller_data,
-          COALESCE((SELECT COUNT(DISTINCT phone) FROM ${this.CALLER_MASTER_DATA_TABLE} WHERE ac_code = sma.ac_code AND status = 1), 0) as total_caller_available
+          COALESCE(cmd_stats.total_caller_data, 0) as total_caller_data,
+          COALESCE(cmd_stats.total_caller_available, 0) as total_caller_available
         FROM ${this.SURVEY_MASTER_AC_TABLE} sma
         LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
-        LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON (
-          cr.call_id = csi.callid
-        )
-        GROUP BY sma.ac_code, sma.ac_name, sma.district_name
+        LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON cr.call_id = csi.callid
+        LEFT JOIN (
+          SELECT 
+            ac_code,
+            COUNT(DISTINCT CASE WHEN status IN (0, 1) THEN phone END) as total_caller_data,
+            COUNT(DISTINCT CASE WHEN status = 1 THEN phone END) as total_caller_available
+          FROM ${this.CALLER_MASTER_DATA_TABLE}
+          GROUP BY ac_code
+        ) cmd_stats ON cmd_stats.ac_code = sma.ac_code
+        GROUP BY sma.ac_code, sma.ac_name, sma.district_name, cmd_stats.total_caller_data, cmd_stats.total_caller_available
         ORDER BY sma.ac_code
       `;
 
