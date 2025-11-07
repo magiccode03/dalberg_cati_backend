@@ -2634,6 +2634,10 @@ const swaggerOptions: swaggerJsdoc.Options = {
         name: 'GPS QC',
         description: 'GPS Quality Control API for reviewing and validating GPS coordinates of survey interviews',
       },
+      {
+        name: 'CAPI - Enumerators',
+        description: 'CAPI Enumerators Management API',
+      },
     ],
   },
   apis: [
