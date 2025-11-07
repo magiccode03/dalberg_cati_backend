@@ -161,7 +161,12 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
       }
       
       // Add specific conditions for short interview
-      shortInterviewConditions.push('cr.talk_duration <= 180');
+      // Dynamic talk_duration based on call_date
+      // If call_date < '2025-10-07': talk_duration <= 180, else talk_duration <= 60
+      shortInterviewConditions.push(`(
+        (csci.call_date < '2025-10-07' AND cr.talk_duration <= 180)
+        OR (csci.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+      )`);
       shortInterviewConditions.push('csci.status = 2');
       
       const shortInterviewWhere = shortInterviewConditions.length > 0 

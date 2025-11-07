@@ -211,7 +211,10 @@ const telecallerMetricsController = new TelecallerMetricsController();
  *                           example: 25
  *                         short_interview:
  *                           type: integer
- *                           description: Count where call_reports.talk_duration <= 180 and status = 2
+ *                           description: |
+ *                             Count where status = 2 and:
+ *                             - If call_date < '2025-10-07': call_reports.talk_duration <= 180
+ *                             - If call_date >= '2025-10-07': call_reports.talk_duration <= 60
  *                           example: 30
  *                 message:
  *                   type: string
