@@ -1,4 +1,4 @@
-import { executeCatiQuery, executeCatiQueryOne } from '@/database/cati';
+import { executeCatiQuery } from '@/database/cati';
 import {
   ICatiAcProgressReport,
   ICatiAcProgressReportFilters
@@ -10,6 +10,7 @@ export class CatiAcProgressReportRepository {
   private readonly CALL_REPORTS_TABLE = 'call_reports';
   private readonly SURVEY_MASTER_AC_TABLE = 'survey_master_ac';
   private readonly TELEFORM_USER_TABLE = 'teleform_user';
+  private readonly CALLER_MASTER_DATA_TABLE = 'caller_master_data';
 
   /**
    * Build WHERE clause from filters
@@ -65,14 +66,18 @@ export class CatiAcProgressReportRepository {
   }
 
   /**
-   * Get CATI AC progress report
+   * Get CATI AC progress report (no pagination)
    */
-  async getCatiAcProgressReport(filters: ICatiAcProgressReportFilters = {}): Promise<ICatiAcProgressReport[]> {
+  async getCatiAcProgressReport(
+    filters: ICatiAcProgressReportFilters = {}
+  ): Promise<ICatiAcProgressReport[]> {
     logger.debug('Fetching CATI AC progress report', { filters });
 
     try {
       const { clause, params } = this.buildWhereClause(filters);
 
+      // Optimized query: Use LEFT JOIN with subqueries instead of correlated subqueries
+      // This is much faster as it executes the aggregations once per AC instead of per row
       const query = `
         SELECT 
           sma.ac_code,
@@ -81,14 +86,26 @@ export class CatiAcProgressReportRepository {
           COALESCE(SUM(CASE WHEN csi.status > 0 THEN 1 END), 0) as call_attempt,
           COALESCE(SUM(CASE WHEN csi.call_ring_status = 1 THEN 1 END), 0) as call_connected,
           COALESCE(SUM(CASE WHEN csi.status = 2 THEN 1 END), 0) as completed,
-          COALESCE(COUNT(cr.id), 0) as total_records
+          COALESCE(COUNT(cr.id), 0) as total_records,
+          COALESCE(SUM(CASE WHEN csi.qc_status = 1 AND csi.status = 2 THEN 1 END), 0) as pass,
+          COALESCE(SUM(CASE WHEN (csi.qc_status = 3 OR csi.qc_status IS NULL) AND csi.status = 2 THEN 1 END), 0) as under_qc,
+          COALESCE(SUM(CASE WHEN csi.qc_status = 2 AND csi.status = 2 THEN 1 END), 0) as qc_rejected,
+          COALESCE(SUM(CASE WHEN cr.talk_duration <= 180 AND csi.status = 2 THEN 1 END), 0) as short_interview,
+          COALESCE(cmd_stats.total_caller_data, 0) as total_caller_data,
+          COALESCE(cmd_stats.total_caller_available, 0) as total_caller_available
         FROM ${this.SURVEY_MASTER_AC_TABLE} sma
         LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
-        LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON (
-          cr.call_id = csi.callid
-        )
+        LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON cr.call_id = csi.callid
+        LEFT JOIN (
+          SELECT 
+            ac_code,
+            COUNT(DISTINCT CASE WHEN status IN (0, 1) THEN phone END) as total_caller_data,
+            COUNT(DISTINCT CASE WHEN status = 1 THEN phone END) as total_caller_available
+          FROM ${this.CALLER_MASTER_DATA_TABLE}
+          GROUP BY ac_code
+        ) cmd_stats ON cmd_stats.ac_code = sma.ac_code
         ${clause}
-        GROUP BY sma.ac_code, sma.ac_name, sma.district_name
+        GROUP BY sma.ac_code, sma.ac_name, sma.district_name, cmd_stats.total_caller_data, cmd_stats.total_caller_available
         ORDER BY sma.ac_code
       `;
 
@@ -102,6 +119,12 @@ export class CatiAcProgressReportRepository {
         call_connected: parseInt(row.call_connected) || 0,
         success: parseInt(row.completed) || 0,
         total_records: parseInt(row.total_records) || 0,
+        pass: parseInt(row.pass) || 0,
+        under_qc: parseInt(row.under_qc) || 0,
+        qc_rejected: parseInt(row.qc_rejected) || 0,
+        short_interview: parseInt(row.short_interview) || 0,
+        total_caller_data: parseInt(row.total_caller_data) || 0,
+        total_caller_available: parseInt(row.total_caller_available) || 0,
       }));
 
       logger.debug('CATI AC progress report calculated successfully', {
@@ -122,6 +145,7 @@ export class CatiAcProgressReportRepository {
     logger.debug('Fetching all CATI AC progress report');
 
     try {
+      // Optimized query: Use LEFT JOIN with subqueries instead of correlated subqueries
       const query = `
         SELECT 
           sma.ac_code,
@@ -130,13 +154,25 @@ export class CatiAcProgressReportRepository {
           COALESCE(SUM(CASE WHEN csi.status > 0 THEN 1 END), 0) as call_attempt,
           COALESCE(SUM(CASE WHEN csi.call_ring_status = 1 THEN 1 END), 0) as call_connected,
           COALESCE(SUM(CASE WHEN csi.status = 2 AND csi.q_call_status=1 THEN 1 END), 0) as completed,
-          COALESCE(COUNT(cr.id), 0) as total_records
+          COALESCE(COUNT(cr.id), 0) as total_records,
+          COALESCE(SUM(CASE WHEN csi.qc_status = 1 AND csi.status = 2 THEN 1 END), 0) as pass,
+          COALESCE(SUM(CASE WHEN (csi.qc_status = 3 OR csi.qc_status IS NULL) AND csi.status = 2 THEN 1 END), 0) as under_qc,
+          COALESCE(SUM(CASE WHEN csi.qc_status = 2 AND csi.status = 2 THEN 1 END), 0) as qc_rejected,
+          COALESCE(SUM(CASE WHEN cr.talk_duration <= 180 AND csi.status = 2 THEN 1 END), 0) as short_interview,
+          COALESCE(cmd_stats.total_caller_data, 0) as total_caller_data,
+          COALESCE(cmd_stats.total_caller_available, 0) as total_caller_available
         FROM ${this.SURVEY_MASTER_AC_TABLE} sma
         LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
-        LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON (
-          cr.call_id = csi.callid
-        )
-        GROUP BY sma.ac_code, sma.ac_name, sma.district_name
+        LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON cr.call_id = csi.callid
+        LEFT JOIN (
+          SELECT 
+            ac_code,
+            COUNT(DISTINCT CASE WHEN status IN (0, 1) THEN phone END) as total_caller_data,
+            COUNT(DISTINCT CASE WHEN status = 1 THEN phone END) as total_caller_available
+          FROM ${this.CALLER_MASTER_DATA_TABLE}
+          GROUP BY ac_code
+        ) cmd_stats ON cmd_stats.ac_code = sma.ac_code
+        GROUP BY sma.ac_code, sma.ac_name, sma.district_name, cmd_stats.total_caller_data, cmd_stats.total_caller_available
         ORDER BY sma.ac_code
       `;
 
@@ -150,6 +186,12 @@ export class CatiAcProgressReportRepository {
         call_connected: parseInt(row.call_connected) || 0,
         success: parseInt(row.completed) || 0,
         total_records: parseInt(row.total_records) || 0,
+        pass: parseInt(row.pass) || 0,
+        under_qc: parseInt(row.under_qc) || 0,
+        qc_rejected: parseInt(row.qc_rejected) || 0,
+        short_interview: parseInt(row.short_interview) || 0,
+        total_caller_data: parseInt(row.total_caller_data) || 0,
+        total_caller_available: parseInt(row.total_caller_available) || 0,
       }));
 
       logger.debug('All CATI AC progress report calculated successfully', {

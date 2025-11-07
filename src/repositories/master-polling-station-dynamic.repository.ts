@@ -326,4 +326,37 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       throw error;
     }
   }
+
+  /**
+   * Calculate and update valid_interview count for all polling stations
+   * Updates valid_interview based on count of interviews with status IN (10,30,40,50,60,70)
+   * where interview.ps_code matches polling_station_no and interview.ac_code matches ac_code
+   */
+  async calculateValidInterview(): Promise<{ affectedRows: number }> {
+    try {
+      logger.info('Starting calculation of valid interviews for all polling stations');
+      
+      const updateQuery = `
+        UPDATE master_polling_station_dynamic 
+        SET valid_interview = (
+          SELECT COUNT(1) 
+          FROM interview 
+          WHERE interview.ps_code = master_polling_station_dynamic.polling_station_no 
+            AND interview.ac_code = master_polling_station_dynamic.ac_code 
+            AND interview.status IN (10, 30, 40, 50, 60, 70)
+        )
+      `;
+
+      const result = await executeAnalyticsUpdate(updateQuery, []);
+      
+      logger.info('Valid interview calculation completed successfully', { 
+        affectedRows: result.affectedRows 
+      });
+
+      return { affectedRows: result.affectedRows };
+    } catch (error) {
+      logger.error('Error calculating valid interviews:', error);
+      throw error;
+    }
+  }
 }

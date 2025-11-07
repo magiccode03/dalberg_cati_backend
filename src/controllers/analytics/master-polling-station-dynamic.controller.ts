@@ -346,4 +346,35 @@ export class MasterPollingStationDynamicController {
       });
     }
   });
+
+  /**
+   * Calculate valid interviews for all polling stations
+   * Updates valid_interview count based on interview table
+   * POST /api/dashboard/master-polling-station-dynamic/Calculatevalidinterview
+   */
+  calculateValidInterview = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const result = await this.masterPollingStationDynamicService.calculateValidInterview();
+
+      res.json({
+        success: true,
+        data: {
+          affected_rows: result.affectedRows,
+          message: result.message
+        },
+        message: result.message,
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    } catch (error) {
+      console.error('Error in calculateValidInterview controller:', { error });
+      res.status(500).json({
+        success: false,
+        error: 'Failed to calculate valid interviews',
+        message: error instanceof Error ? error.message : 'Unknown error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
 }

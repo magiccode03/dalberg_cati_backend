@@ -13,11 +13,13 @@ export class CatiAcProgressReportService {
   }
 
   /**
-   * Get CATI AC progress report with filters
+   * Get CATI AC progress report with filters (no pagination)
    * @param filters - Optional filters for ac_code, ac_name, date range
    * @returns Array of AC progress reports
    */
-  async getCatiAcProgressReport(filters: ICatiAcProgressReportFilters = {}): Promise<ICatiAcProgressReport[]> {
+  async getCatiAcProgressReport(
+    filters: ICatiAcProgressReportFilters = {}
+  ): Promise<ICatiAcProgressReport[]> {
     try {
       logger.info('Getting CATI AC progress report', { filters });
 
