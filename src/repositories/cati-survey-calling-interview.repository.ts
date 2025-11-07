@@ -1564,7 +1564,8 @@ export class CatiSurveyCallingInterviewRepository {
         `JSON_TYPE(JSON_EXTRACT(cr.recordings, '$')) = 'ARRAY'`,
         `JSON_LENGTH(JSON_EXTRACT(cr.recordings, '$')) > 0`,
         `JSON_EXTRACT(cr.recordings, '$[0].file') IS NOT NULL`,
-        `cr.talk_duration > 180` // Filter for calls with talk duration > 180 seconds
+        // Dynamic talk_duration: >= '2025-10-07' use > 180, else use > 60
+        `((i.call_date < '2025-10-07' AND cr.talk_duration > 180) OR (i.call_date >= '2025-10-07' AND cr.talk_duration > 60))`
       ];
       const params: any[] = [];
 
@@ -1626,7 +1627,8 @@ export class CatiSurveyCallingInterviewRepository {
         `JSON_TYPE(JSON_EXTRACT(cr.recordings, '$')) = 'ARRAY'`,
         `JSON_LENGTH(JSON_EXTRACT(cr.recordings, '$')) > 0`,
         `JSON_EXTRACT(cr.recordings, '$[0].file') IS NOT NULL`,
-        `cr.talk_duration > 180` // Filter for calls with talk duration > 180 seconds
+        // Dynamic talk_duration: >= '2025-10-07' use > 180, else use > 60
+        `((i.call_date < '2025-10-07' AND cr.talk_duration > 180) OR (i.call_date >= '2025-10-07' AND cr.talk_duration > 60))`
       ];
       const params: any[] = [];
 

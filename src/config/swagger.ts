@@ -2638,6 +2638,10 @@ const swaggerOptions: swaggerJsdoc.Options = {
         name: 'CAPI - Enumerators',
         description: 'CAPI Enumerators Management API',
       },
+      {
+        name: 'CATI QC Management',
+        description: 'CATI Quality Control management endpoints',
+      },
     ],
   },
   apis: [
