@@ -24,110 +24,134 @@ export class CatiDashboardRepository {
 
       // Filter by teleform_user_id
       if (teleformUserId !== undefined) {
-        conditions.push('teleform_user_id = ?');
+        conditions.push('csci.teleform_user_id = ?');
         params.push(teleformUserId);
       }
 
       // Filter by ac_code
       if (acCode !== undefined) {
-        conditions.push('ac_code = ?');
+        conditions.push('csci.ac_code = ?');
         params.push(acCode);
       }
 
       // Date filtering - only apply if date filters are provided
       if (date) {
-        conditions.push('DATE(FROM_UNIXTIME(updated_at)) = ?');
+        conditions.push('DATE(csci.call_date_time) = ?');
         params.push(date);
       } else if (startDate && endDate) {
-        conditions.push('DATE(FROM_UNIXTIME(updated_at)) BETWEEN ? AND ?');
+        conditions.push('DATE(csci.call_date_time) BETWEEN ? AND ?');
         params.push(startDate, endDate);
       } else if (startDate) {
-        conditions.push('DATE(FROM_UNIXTIME(updated_at)) >= ?');
+        conditions.push('DATE(csci.call_date_time) >= ?');
         params.push(startDate);
       } else if (endDate) {
-        conditions.push('DATE(FROM_UNIXTIME(updated_at)) <= ?');
+        conditions.push('DATE(csci.call_date_time) <= ?');
         params.push(endDate);
       }
       // No default date filter - show all data if no date filter provided
 
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
-      // Main query for cati_survey_calling_interview metrics
+      // Main query for cati_survey_calling_interview metrics (filters via whereClause)
       const mainQuery = `
         SELECT 
-          COUNT(DISTINCT teleform_user_id) as total_callers,
-          DATEDIFF(CURDATE(), MIN(DATE(FROM_UNIXTIME(updated_at)))) + 1 as days_till_now,
-          SUM(CASE WHEN status > 1 THEN 1 ELSE 0 END) as number_of_dials,
-          SUM(CASE WHEN call_ring_status = 2 THEN 1 ELSE 0 END) as caller_did_not_pick,
-          SUM(CASE WHEN call_not_ring = 3 THEN 1 ELSE 0 END) as number_does_not_exist,
-          SUM(CASE WHEN call_ring_status = 2 THEN 1 ELSE 0 END) as respondent_did_not_pick,
-          SUM(CASE WHEN call_ring_status = 1 THEN 1 ELSE 0 END) as respondent_picked_call,
-          SUM(CASE WHEN q_call_status = 5 THEN 1 ELSE 0 END) as picked_and_refused,
-          SUM(CASE WHEN status > 1 THEN 1 ELSE 0 END) as total_number_exhausted,
-          SUM(CASE WHEN call_not_ring = 1 THEN 1 ELSE 0 END) as switched_off,
-          SUM(CASE WHEN call_ring_status = 1 THEN 1 ELSE 0 END) as picked_up,
-          SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) as completed_interview,
-          SUM(CASE WHEN call_received = 1 AND final_submit = 0 THEN 1 ELSE 0 END) as incomplete_interview,
-          SUM(CASE WHEN status = 2 AND q_call_status = 1 AND consent = 1 AND resp_registered_voter = 1 THEN 1 ELSE 0 END) as successful_interview,
-          SUM(CASE WHEN call_ring_status = 1 AND q_call_status = 0 THEN 1 ELSE 0 END) as ringing_no_response,
-          SUM(CASE WHEN call_not_ring = 2 THEN 1 ELSE 0 END) as number_not_reachable
-        FROM ${this.TABLE_NAME}
+          COUNT(DISTINCT csci.teleform_user_id) as total_callers,
+          DATEDIFF(CURDATE(), MIN(DATE(csci.call_date_time))) + 1 as days_till_now,
+          SUM(CASE WHEN csci.status > 0 THEN 1 ELSE 0 END) as number_of_dials,
+          SUM(CASE WHEN csci.call_ring_status = 2 THEN 1 ELSE 0 END) as caller_did_not_pick,
+          SUM(CASE WHEN csci.call_not_ring = 3 THEN 1 ELSE 0 END) as number_does_not_exist,
+          SUM(CASE WHEN csci.call_ring_status = 2 THEN 1 ELSE 0 END) as respondent_did_not_pick,
+          SUM(CASE WHEN csci.call_ring_status = 1 THEN 1 ELSE 0 END) as respondent_picked_call,
+          SUM(CASE WHEN csci.q_call_status = 5 THEN 1 ELSE 0 END) as picked_and_refused,
+          SUM(CASE WHEN csci.status > 0 THEN 1 ELSE 0 END) as total_number_exhausted,
+          SUM(CASE WHEN csci.call_not_ring = 1 THEN 1 ELSE 0 END) as switched_off,
+          SUM(CASE WHEN csci.call_ring_status = 1 THEN 1 ELSE 0 END) as picked_up,
+          SUM(CASE WHEN csci.q_call_status = 1 THEN 1 ELSE 0 END) as picked_up_continue,
+          COUNT(CASE WHEN csci.status = 2 and csci.q_call_status=1 THEN 1 END) as completed_interview,
+          COUNT(CASE WHEN (csci.status = 6 OR csci.status = 7) and csci.q_call_status=1 THEN 1 END) as terminated_intervierw,
+          COUNT(CASE WHEN csci.status = 4 AND csci.q_call_status=1 THEN 1 END) as incomplete_interview,
+          COUNT(CASE WHEN csci.status = 5 AND csci.q_call_status=1 THEN 1 END) as ineligible_interview,
+          SEC_TO_TIME(COALESCE(SUM(csci.form_duration_seconds), 0)) as form_duration,
+          SUM(CASE WHEN csci.status = 2 AND csci.q_call_status = 1 AND csci.consent = 1 AND csci.resp_registered_voter = 1 THEN 1 ELSE 0 END) as successful_interview,
+          SUM(CASE WHEN csci.call_ring_status = 1 AND csci.q_call_status = 0 THEN 1 ELSE 0 END) as ringing_no_response,
+          SUM(CASE WHEN csci.call_not_ring = 2 THEN 1 ELSE 0 END) as number_not_reachable
+        FROM ${this.TABLE_NAME} csci
         ${whereClause}
       `;
 
       const mainResult = await executeCatiQueryOne<any>(mainQuery, params);
 
-      // Build date condition for call_reports queries
-      let callReportsDateCondition = '1=1'; // Show all data by default
+      // Build WHERE + JOIN for call_reports queries so teleform_user_id/ac_code also apply
+      let callReportsWhere = '1=1';
       const callReportsParams: any[] = [];
 
       if (date) {
-        callReportsDateCondition = 'DATE(created_at) = ?';
+        callReportsWhere = 'DATE(cr.ivr_start_time) = ?';
         callReportsParams.push(date);
       } else if (startDate && endDate) {
-        callReportsDateCondition = 'DATE(created_at) BETWEEN ? AND ?';
+        callReportsWhere = 'DATE(cr.ivr_start_time) BETWEEN ? AND ?';
         callReportsParams.push(startDate, endDate);
       } else if (startDate) {
-        callReportsDateCondition = 'DATE(created_at) >= ?';
+        callReportsWhere = 'DATE(cr.ivr_start_time) >= ?';
         callReportsParams.push(startDate);
       } else if (endDate) {
-        callReportsDateCondition = 'DATE(created_at) <= ?';
+        callReportsWhere = 'DATE(cr.ivr_start_time) <= ?';
         callReportsParams.push(endDate);
       }
+
+      // Apply teleform_user_id and ac_code filters via join with csci
+      let callReportsJoin = '';
+      const callReportsExtraConds: string[] = [];
+      if (teleformUserId !== undefined) {
+        callReportsJoin = `LEFT JOIN ${this.TABLE_NAME} csci ON csci.callid = cr.call_id`;
+        callReportsExtraConds.push('csci.teleform_user_id = ?');
+        callReportsParams.push(teleformUserId);
+      }
+      if (acCode !== undefined) {
+        if (!callReportsJoin) callReportsJoin = `LEFT JOIN ${this.TABLE_NAME} csci ON csci.callid = cr.call_id`;
+        callReportsExtraConds.push('csci.ac_code = ?');
+        callReportsParams.push(acCode);
+      }
+      const callReportsFilter = [callReportsWhere, ...callReportsExtraConds].filter(Boolean).join(' AND ');
 
       // Get IVR duration from call_reports
       const ivrDurationQuery = `
         SELECT 
-          SEC_TO_TIME(COALESCE(SUM(ivr_duration), 0)) as total_ivr_duration
-        FROM ${this.CALL_REPORTS_TABLE}
-        WHERE ${callReportsDateCondition}
+          SEC_TO_TIME(COALESCE(SUM(cr.ivr_duration), 0)) as total_ivr_duration
+        FROM ${this.CALL_REPORTS_TABLE} cr
+        ${callReportsJoin}
+        WHERE ${callReportsFilter}
       `;
+
       const ivrResult = await executeCatiQueryOne<{ total_ivr_duration: string }>(ivrDurationQuery, callReportsParams);
 
       // Get talk duration from call_reports
       const talkDurationQuery = `
         SELECT 
-          SEC_TO_TIME(COALESCE(SUM(talk_duration), 0)) as total_talk_duration
-        FROM ${this.CALL_REPORTS_TABLE}
-        WHERE ${callReportsDateCondition}
+          SEC_TO_TIME(COALESCE(SUM(cr.talk_duration), 0)) as total_talk_duration
+        FROM ${this.CALL_REPORTS_TABLE} cr
+        ${callReportsJoin}
+        WHERE ${callReportsFilter}
       `;
       const talkResult = await executeCatiQueryOne<{ total_talk_duration: string }>(talkDurationQuery, callReportsParams);
 
       // Get picked and call continue (talk_duration > 180 from call_reports)
       const pickedContinueQuery = `
-        SELECT COUNT(id) as picked_and_call_continue
-        FROM ${this.CALL_REPORTS_TABLE}
-        WHERE talk_duration > 180 
-          AND ${callReportsDateCondition}
+        SELECT COUNT(cr.id) as picked_and_call_continue
+        FROM ${this.CALL_REPORTS_TABLE} cr
+        ${callReportsJoin}
+        WHERE cr.talk_duration > 180 
+          AND ${callReportsFilter}
       `;
       const pickedContinueResult = await executeCatiQueryOne<{ picked_and_call_continue: number }>(pickedContinueQuery, callReportsParams);
 
       // Get rejected (talk_duration < 180 from call_reports)
       const rejectedQuery = `
-        SELECT COUNT(id) as rejected
-        FROM ${this.CALL_REPORTS_TABLE}
-        WHERE talk_duration < 180 
-          AND ${callReportsDateCondition}
+        SELECT COUNT(cr.id) as rejected
+        FROM ${this.CALL_REPORTS_TABLE} cr
+        ${callReportsJoin}
+        WHERE cr.talk_duration < 180 
+          AND ${callReportsFilter}
       `;
       const rejectedResult = await executeCatiQueryOne<{ rejected: number }>(rejectedQuery, callReportsParams);
 
@@ -143,15 +167,17 @@ export class CatiDashboardRepository {
         respondent_picked_call: parseInt(mainResult?.respondent_picked_call) || 0,
         picked_and_refused: parseInt(mainResult?.picked_and_refused) || 0,
         total_number_exhausted: parseInt(mainResult?.total_number_exhausted) || 0,
-        picked_and_call_continue: pickedContinueResult?.picked_and_call_continue || 0,
+        picked_and_call_continue: mainResult?.picked_up_continue || 0,
         switched_off: parseInt(mainResult?.switched_off) || 0,
         picked_up: parseInt(mainResult?.picked_up) || 0,
         completed_interview: parseInt(mainResult?.completed_interview) || 0,
+        terminated_interview: parseInt(mainResult?.terminated_intervierw) || 0,
         incomplete_interview: parseInt(mainResult?.incomplete_interview) || 0,
-        successful_interview: parseInt(mainResult?.successful_interview) || 0,
+        ineligible_interview: parseInt(mainResult?.ineligible_interview) || 0,
         ringing_no_response: parseInt(mainResult?.ringing_no_response) || 0,
         rejected: rejectedResult?.rejected || 0,
-        number_not_reachable: parseInt(mainResult?.number_not_reachable) || 0
+        number_not_reachable: parseInt(mainResult?.number_not_reachable) || 0,
+        total_form_duration: mainResult?.form_duration || '00:00:00',
       };
 
       logger.debug('Today\'s dashboard metrics calculated successfully', {

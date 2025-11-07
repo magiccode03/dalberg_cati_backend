@@ -32,6 +32,7 @@ import telecallerSummaryRoutes from '@/routes/telecaller-summary.routes';
 import catiDashboardRoutes from '@/routes/cati-dashboard.routes';
 import catiAcProgressReportRoutes from '@/routes/cati-ac-progress-report.routes';
 import teleformUserRoutes from '@/routes/teleform-user.routes';
+import dataEntryUserRoutes from '@/routes/data-entry-user.routes';
 import webhookRoutes from '@/routes/webhook.routes';
 import clickToCallRoutes from '@/routes/click-to-call.routes';
 import findingsRoutes from '@/routes/fd/findings.routes';
@@ -44,6 +45,17 @@ import qcAssignAcRoutes from '@/routes/qc-assign-ac.routes';
 import acDetailsRoutes from '@/routes/ac-details.routes';
 import instanceRoutes from '@/routes/instance.routes';
 import qcUserWiseDataRoutes from '@/routes/qc-user-wise-data.routes';
+import catiQcAcListRoutes from '@/routes/cati-qc-ac-list.routes';
+import qcPendingInterviewsRoutes from '@/routes/qc-pending-interviews.routes';
+import qcDataEntryListRoutes from '@/routes/qc-data-entry-list.routes';
+import catiQcTeleformUserReportRoutes from '@/routes/cati-qc-teleform-user-report.routes';
+import qcUserAssignmentRoutes from '@/routes/qc-user-assignment.routes';
+import acQcStatisticsRoutes from '@/routes/ac-qc-statistics.routes';
+import unifiedUserStatisticsRoutes from '@/routes/unified-user-statistics.routes';
+import catiQcUnifiedUserStatisticsRoutes from '@/routes/cati-qc-unified-user-statistics.routes';
+import catiAcQcStatisticsRoutes from '@/routes/cati-ac-qc-statistics.routes';
+import interviewRoutes from '@/routes/interview.routes';
+import qcAgencyProgressDetailRoutes from '@/routes/qc-agency-progress-detail.routes';
 
 /**
  * Create Express app
@@ -139,6 +151,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/cati/dashboard', catiDashboardRoutes); // CATI Database - Today's Dashboard Metrics
     app.use('/api/cati/ac-progress-report', catiAcProgressReportRoutes); // CATI Database - AC Progress Report with Call Metrics
     app.use('/api/teleform-users', teleformUserRoutes); // CATI Database - Teleform User Management
+    app.use('/api/data-entry-users', dataEntryUserRoutes); // CATI Database - Data Entry User Management
     app.use('/api/webhooks', webhookRoutes); // Deepcall Webhook Integration - Call Reports and Verification
     app.use('/api/click-to-call', clickToCallRoutes); // Sarv Click-to-Call Integration - Phone Call Management
     app.use('/api/fd/internal-dashboard', internalDashboardRoutes); // Internal Dashboard - PMT vs Client Portal Data Comparison
@@ -149,6 +162,17 @@ const startServer = async (): Promise<void> => {
     app.use('/api/capi', acDetailsRoutes); // AC Details - AC list with QC statistics
     app.use('/api/capi', instanceRoutes); // Instance - Survey Instance Data Management
     app.use('/api/capi', qcUserWiseDataRoutes); // QC User Wise Data - QC Performance Metrics
+    app.use('/api/capi', qcUserAssignmentRoutes); // QC User Assignments - QC User to AC and Interviewer Mapping
+    app.use('/api/capi', acQcStatisticsRoutes); // AC QC Statistics - AC-wise QC Report with Checker IDs
+    app.use('/api/cati', unifiedUserStatisticsRoutes); // Unified User Statistics - Combined Telecaller and QC User Data
+    app.use('/api/cati/qc', catiQcAcListRoutes); // CATI QC Management - AC List with QC Statistics
+    app.use('/api/cati/qc', qcPendingInterviewsRoutes); // CATI QC Management - QC Pending Interviews List
+    app.use('/api/cati/qc', qcDataEntryListRoutes); // Data Entry Users - QC Data Entry List (status = 4)
+    app.use('/api/cati/qc', catiQcTeleformUserReportRoutes); // CATI QC Management - Detailed QC Teleform User Reports
+    app.use('/api/cati/qc', catiQcUnifiedUserStatisticsRoutes); // CATI QC Management - Unified User Statistics with Date Filtering
+    app.use('/api/cati', catiAcQcStatisticsRoutes); // CATI AC QC Statistics - AC-wise QC Report with Checker IDs
+    app.use('/api/interview', interviewRoutes); // Interview Table - Advanced filtering and pagination with dynamic joins
+    app.use('/api/cati/ppm/qc/agency/progress', qcAgencyProgressDetailRoutes); // QC Agency Progress Detail - Comprehensive QC agency progress management
     app.use('/api/debug', debugRoutes); // Debug routes for testing
     app.use('/', systemRoutes);
 

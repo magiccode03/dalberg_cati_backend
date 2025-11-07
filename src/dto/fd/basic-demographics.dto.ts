@@ -19,7 +19,7 @@ export class BasicDemographicsDto {
 
   @IsOptional()
   @IsString()
-  psu_code?: string; // Search by specific code
+  psu_code?: string; // Search by specific code or name (AC/PC/District/Zone)
 
   @IsOptional()
   @IsString()

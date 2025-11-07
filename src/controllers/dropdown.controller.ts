@@ -226,19 +226,23 @@ export class DropdownController {
    */
   getUsers = asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as any).user?.id || 'unknown';
+    const userAgencyId = (req as any).user?.agency;
+    const isPpmUser = (req as any).user?.role_id === 3 && (req as any).user?.role_name === 'ppm';
     
     try {
-      logger.info('DropdownController: Getting all users', { userId });
-      const result = await this.service.getUsers();
+      logger.info('DropdownController: Getting all users', { userId, userAgencyId, isPpmUser });
+      const result = await this.service.getUsers(userAgencyId, isPpmUser);
       
       logger.info('DropdownController: Successfully retrieved all users', { 
         userId, 
+        userAgencyId,
+        isPpmUser,
         count: Object.keys(result.data).length 
       });
       
       res.json(result);
     } catch (error) {
-      logger.error('DropdownController: Error getting users', { error, userId });
+      logger.error('DropdownController: Error getting users', { error, userId, userAgencyId });
       ResponseHelper.internalError(res, 'Failed to retrieve users');
     }
   });
@@ -278,19 +282,23 @@ export class DropdownController {
    */
   getInterviewers = asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as any).user?.id || 'unknown';
+    const userAgencyId = (req as any).user?.agency;
+    const isPpmUser = (req as any).user?.role_id === 3 && (req as any).user?.role_name === 'ppm';
     
     try {
-      logger.info('DropdownController: Getting all interviewers', { userId });
-      const result = await this.service.getInterviewers();
+      logger.info('DropdownController: Getting all interviewers', { userId, userAgencyId, isPpmUser });
+      const result = await this.service.getInterviewers(userAgencyId, isPpmUser);
       
       logger.info('DropdownController: Successfully retrieved all interviewers', { 
         userId, 
+        userAgencyId,
+        isPpmUser,
         count: Object.keys(result.data).length 
       });
       
       res.json(result);
     } catch (error) {
-      logger.error('DropdownController: Error getting interviewers', { error, userId });
+      logger.error('DropdownController: Error getting interviewers', { error, userId, userAgencyId });
       ResponseHelper.internalError(res, 'Failed to retrieve interviewers');
     }
   });
@@ -344,6 +352,57 @@ export class DropdownController {
     } catch (error) {
       logger.error('DropdownController: Error getting QC agencies', { error, userId });
       ResponseHelper.internalError(res, 'Failed to retrieve QC agencies');
+    }
+  });
+
+  /**
+   * @swagger
+   * /api/dropdown/qc-users:
+   *   get:
+   *     summary: Get all QC users for QC user filter dropdown
+   *     description: Retrieve all active QC users for the QC user filter dropdown
+   *     tags:
+   *       - Dropdown APIs
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: QC users retrieved successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 status:
+   *                   type: string
+   *                   example: "success"
+   *                 data:
+   *                   type: object
+   *                   additionalProperties:
+   *                     type: string
+   *                   example:
+   *                     "100": "John Doe"
+   *                     "101": "Jane Smith"
+   *                     "102": "Bob Johnson"
+   *       500:
+   *         description: Internal server error
+   */
+  getQCUsers = asyncHandler(async (req: Request, res: Response) => {
+    const userId = (req as any).user?.id || 'unknown';
+    
+    try {
+      logger.info('DropdownController: Getting QC users', { userId });
+      const result = await this.service.getQCUsers();
+      
+      logger.info('DropdownController: Successfully retrieved QC users', { 
+        userId, 
+        count: Object.keys(result.data).length 
+      });
+      
+      res.json(result);
+    } catch (error) {
+      logger.error('DropdownController: Error getting QC users', { error, userId });
+      ResponseHelper.internalError(res, 'Failed to retrieve QC users');
     }
   });
 }

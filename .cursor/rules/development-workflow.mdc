@@ -1,72 +1,60 @@
 ---
-description: Development workflow and best practices
+alwaysApply: true
 ---
 
 # Development Workflow
 
-## Getting Started
-1. **Environment Setup**: Copy [.env.example](mdc:.env.example) to `.env` and configure
-2. **Database Setup**: Run table creation and seeding scripts
-3. **Install Dependencies**: `npm install`
-4. **Start Development**: `npm run dev`
+## Project Structure
+This is a Node.js/TypeScript GraphQL API with REST endpoints for data analytics and user management.
 
-## Available Scripts
-- `npm run dev` - Start development server with hot reload
-- `npm run build` - Build TypeScript to JavaScript
-- `npm start` - Start production server
-- `npm run clean` - Clean build directory
-- `npm run lint` - Run ESLint
+### Main Entry Points
+- [src/index.ts](mdc:src/index.ts) - Main application entry point with Apollo Server and Express
+- [package.json](mdc:package.json) - Dependencies and scripts configuration
+- [tsconfig.json](mdc:tsconfig.json) - TypeScript configuration with path aliases
 
-## Database Management
-### Table Creation
-```bash
-node create-tables.js
-```
+### Database Configuration
+- [src/database/mysql.ts](mdc:src/database/mysql.ts) - MySQL connection pool and query utilities
+- [src/database/analytics.ts](mdc:src/database/analytics.ts) - Analytics MySQL database connection
+- [src/database/cati.ts](mdc:src/database/cati.ts) - CATI database connection
+- [src/database/index.ts](mdc:src/database/index.ts) - Database initialization and health checks
 
-### Data Seeding
-```bash
-node seed-data.js
-```
+### Authentication System
+- [src/controllers/auth.controller.ts](mdc:src/controllers/auth.controller.ts) - REST API authentication endpoints
+- [src/routes/auth.routes.ts](mdc:src/routes/auth.routes.ts) - Authentication route definitions
+- [src/middleware/auth.ts](mdc:src/middleware/auth.ts) - JWT authentication middleware
+- [src/utils/jwt.ts](mdc:src/utils/jwt.ts) - JWT token generation and validation
 
-### User Creation
-```bash
-node create-user.js
-```
+### GraphQL Implementation
+- [src/schemas/graphql.ts](mdc:src/schemas/graphql.ts) - GraphQL type definitions and schema
+- [src/resolvers/auth.ts](mdc:src/resolvers/auth.ts) - GraphQL authentication resolvers
+- [src/resolvers/index.ts](mdc:src/resolvers/index.ts) - Resolver exports
 
-## Environment Configuration
-Configure in [src/config/environment.ts](mdc:src/config/environment.ts):
-- MySQL connection settings
-- Analytics database settings
-- JWT configuration
-- Server port and environment
+### Configuration & Environment
+- [src/config/environment.ts](mdc:src/config/environment.ts) - Environment variables with Zod validation
+- [src/config/swagger.ts](mdc:src/config/swagger.ts) - Swagger/OpenAPI documentation configuration
+- [.env.example](mdc:.env.example) - Environment variables template
 
-## API Documentation
-- **Swagger UI**: http://localhost:4001/api-docs
-- **OpenAPI JSON**: http://localhost:4001/api-docs.json
-- **GraphQL Playground**: http://localhost:4001/graphql
+### Database Schema
+- [database/init/01_create_tables.sql](mdc:database/init/01_create_tables.sql) - MySQL table creation scripts
+- [database/init/02_seed_data.sql](mdc:database/init/02_seed_data.sql) - Initial data seeding
+- [database/init/03_create_super_admin.sql](mdc:database/init/03_create_super_admin.sql) - Super Admin user creation
 
-## Default Credentials
-- **Super Admin**: `SUPER001` / `SuperAdmin123!`
-- **Test User**: `USER001` / `SecurePassword123!`
+### Utilities & Helpers
+- [src/utils/response.ts](mdc:src/utils/response.ts) - Standardized API response helpers
+- [src/utils/errors.ts](mdc:src/utils/errors.ts) - Custom error classes
+- [src/utils/logger.ts](mdc:src/utils/logger.ts) - Application logging utility
+- [src/constants/messages.ts](mdc:src/constants/messages.ts) - Centralized message constants
 
-## Code Organization
-- **Controllers**: REST API endpoints in `src/controllers/`
-- **Routes**: Route definitions in `src/routes/`
-- **Resolvers**: GraphQL resolvers in `src/resolvers/`
-- **Schemas**: GraphQL schemas and Zod validation in `src/schemas/`
-- **Middleware**: Authentication and other middleware in `src/middleware/`
-- **Utils**: Helper functions in `src/utils/`
-- **Types**: TypeScript type definitions in `src/types/`
+### Type Definitions
+- [src/types/index.ts](mdc:src/types/index.ts) - General type definitions and interfaces
+- [src/types/database.ts](mdc:src/types/database.ts) - Database result type definitions
 
-## Testing
-- Use provided curl examples in documentation
-- Test authentication flow with Super Admin credentials
-- Verify database connections and health checks
-- Test both GraphQL and REST endpoints
-
-## Security Considerations
-- Change default Super Admin password
-- Use HTTPS in production
-- Implement proper token storage
-- Validate all inputs
-- Use parameterized database queries
+## Key Patterns
+- Use path aliases (@/ for src directory)
+- JWT-based authentication with refresh tokens
+- MySQL for relational data, separate analytics and CATI databases
+- GraphQL + REST API hybrid approach
+- Centralized error handling and response formatting
+- Environment-based configuration with validation
+- Pagination for list endpoints with consistent metadata
+- LEFT JOINs for master data with optional related statistics

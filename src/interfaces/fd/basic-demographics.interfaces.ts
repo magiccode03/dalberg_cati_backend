@@ -7,7 +7,7 @@
 export interface IBasicDemographicsFilters {
   progress_type?: number; // 1=PC, 2=District, 3=Zone, 4=AC (default: 4)
   progress_sub_type?: string; // For drill-down navigation
-  psu_code?: string; // Search by specific code
+  psu_code?: string; // Search by specific code or name (AC/PC/District/Zone)
   psu_name?: string; // Search by name
   progress_sub_type_label?: string; // Auto-generated label
   progress_page?: string; // Auto-generated page identifier
@@ -84,6 +84,7 @@ export interface IDemographicData {
   obc_difference: number;
   sc_difference: number;
   st_difference: number;
+  general_obc_achievement: number; // Combined G+O+E achievement
   general_obc_difference: number; // Combined G+O+E
 }
 
@@ -188,6 +189,7 @@ export interface IDemographicCharts {
     obc_achievement: number;
     sc_achievement: number;
     st_achievement: number;
+    general_obc_achievement: number;
   };
   age_coverage: {
     age_18_24: number;
@@ -198,6 +200,10 @@ export interface IDemographicCharts {
     age_25_34_achievement: number;
     age_35_50_achievement: number;
     age_50_above_achievement: number;
+    age_18_24_difference: number;
+    age_25_34_difference: number;
+    age_35_50_difference: number;
+    age_50_above_difference: number;
   };
   religion_coverage: {
     hindu: number;

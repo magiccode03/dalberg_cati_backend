@@ -12,7 +12,8 @@ import {
   REJECTION_REASONS,
   QUALITY_REPORT_STATUS,
   AUDIO_QC_OPTIONS,
-  AUDIO_QC_RECHECKING_OPTIONS
+  AUDIO_QC_RECHECKING_OPTIONS,
+  AUDIO_FAIL_REASONS
 } from '@/interfaces/rejection-report.interfaces';
 
 /**
@@ -25,7 +26,7 @@ export class RejectionReportRepository {
   /**
    * Get rejection report with filtering and pagination
    */
-  async getRejectionReport(params: RejectionReportQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<RejectionReportResponse> {
+  async getRejectionReport(params: RejectionReportQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<RejectionReportResponse> {
     const filters = params;
 
     // Build the main query
@@ -47,6 +48,19 @@ export class RejectionReportRepository {
         i.audio_qc_id,
         i.audio1_status,
         i.qc_recheck_status_audio,
+        i.audio_qc_rejection_level,
+        i.qc_id,
+        i.audio_qc_complete_date,
+        i.audio_qc_status,
+        i.qc_audio_status,
+        i.qc_q2,
+        i.qc_q3,
+        i.qc_q4,
+        i.qc_q5,
+        i.qc_q6,
+        i.qc_q7,
+        i.qc_q8,
+        i.qc_q9,
         i.agency_id,
         i.device_id,
         i.start_time,
@@ -69,7 +83,9 @@ export class RejectionReportRepository {
       WHERE i.status = ?
     `;
 
-    const queryParams: any[] = [REJECTION_STATUS.REJECT];
+    // Use provided status or default to rejected status (20)
+    const statusFilter = filters.status || REJECTION_STATUS.REJECT;
+    const queryParams: any[] = [statusFilter];
     const whereConditions: string[] = [];
 
     // Apply date range filters
@@ -94,11 +110,15 @@ export class RejectionReportRepository {
       queryParams.push(filters.mobile_no);
     }
 
+    // Apply audio fail reason filter
+    if (filters.audio_fail_reason !== undefined) {
+      this.applyAudioFailReasonFilter(filters.audio_fail_reason, whereConditions, queryParams);
+    }
 
-    // Add agency filter if provided
-    if (agencyFilter?.condition) {
-      whereConditions.push(agencyFilter.condition);
-      queryParams.push(...agencyFilter.params);
+    // Add agency filter if provided - same approach as other components
+    if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+      whereConditions.push('i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ?)');
+      queryParams.push(agencyId);
     }
 
     // Add WHERE conditions to query
@@ -161,7 +181,7 @@ export class RejectionReportRepository {
 
     // Add summary for custom date ranges
     if (filters.report_days === 'custom') {
-      response.summary = await this.getRejectionSummary(filters, agencyFilter);
+      response.summary = await this.getRejectionSummary(filters, agencyId, isPpmUser);
     }
 
     return response;
@@ -259,6 +279,38 @@ export class RejectionReportRepository {
   }
 
   /**
+   * Apply audio fail reason filter to the query
+   */
+  private applyAudioFailReasonFilter(audioFailReason: string, whereConditions: string[], queryParams: any[]): void {
+    // Map audio fail reason keys to their corresponding audio_qc_rejection_level and qc_audio_status combinations
+    const audioFailReasonConditions: { [key: string]: string } = {
+      'survey_conversation_gender': '(i.audio_qc_rejection_level = 2 AND i.qc_audio_status = 1)',
+      'survey_conversation_upcoming': '(i.audio_qc_rejection_level = 3 AND i.qc_audio_status = 1)',
+      'survey_conversation_2021_ae': '(i.audio_qc_rejection_level = 4 AND i.qc_audio_status = 1)',
+      'survey_conversation_2024_election': '(i.audio_qc_rejection_level = 5 AND i.qc_audio_status = 1)',
+      'no_conversation': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 2)',
+      'irrelevant_conversation': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 3)',
+      'interviewer_more_than_respondent_gender': '(i.audio_qc_rejection_level = 2 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_upcoming': '(i.audio_qc_rejection_level = 3 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_2021_ae': '(i.audio_qc_rejection_level = 4 AND i.qc_audio_status = 4)',
+      'interviewer_more_than_respondent_2024_election': '(i.audio_qc_rejection_level = 5 AND i.qc_audio_status = 4)',
+      'cannot_hear_response_clearly_gender': '(i.audio_qc_rejection_level = 2 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_upcoming': '(i.audio_qc_rejection_level = 3 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_2021_ae': '(i.audio_qc_rejection_level = 4 AND i.qc_audio_status = 7)',
+      'cannot_hear_response_clearly_2024_election': '(i.audio_qc_rejection_level = 5 AND i.qc_audio_status = 7)',
+      'survey_conversation_cannot_hear_previous': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 7)',
+      'duplicate_audio': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 8)',
+      'interviewer_acting_as_respondent': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 9)',
+      'same_respondent_as_before': '(i.audio_qc_rejection_level = 1 AND i.qc_audio_status = 10)'
+    };
+
+    const condition = audioFailReasonConditions[audioFailReason];
+    if (condition) {
+      whereConditions.push(condition);
+    }
+  }
+
+  /**
    * Apply quality status filters to the query
    */
   private applyQualityStatusFilter(qualityStatus: string, whereConditions: string[], queryParams: any[]): void {
@@ -319,14 +371,28 @@ export class RejectionReportRepository {
       status_reason_reject: row.status_reason_reject,
       fail_reason: this.getFailReason(row.status_reason_reject, row.audio_duration),
       total_duration: row.total_duration,
-      interview_duration_human: this.formatDuration(row.total_duration),
+      interview_duration_human: this.formatDuration(row.audio_duration),
       audio_duration: row.audio_duration,
       audio_qc_id: isAudioRejection ? row.audio_qc_id : null,
-      audio_fail_reason: isAudioRejection ? this.getAudioFailReason(row.audio1_status) : '',
+      audio_fail_reason: isAudioRejection ? this.getAudioFailReason(row.audio_qc_rejection_level, row.qc_audio_status) : '',
+      qc_remark: row.qc_q9 ? String(row.qc_q9) : '',
       audio1_status: row.audio1_status,
-      audio1_status_label: isAudioRejection ? this.getAudio1StatusLabel(row.audio1_status) : '',
+      audio1_status_label: isAudioRejection ? this.getAudio1StatusLabel(row.audio_qc_rejection_level, row.qc_audio_status) : '',
       qc_recheck_status_audio: row.qc_recheck_status_audio,
       qc_recheck_status_audio_label: this.getQCStatusLabel(row.qc_recheck_status_audio),
+      audio_qc_rejection_level: row.audio_qc_rejection_level,
+      qc_id: row.qc_id,
+      audio_qc_complete_date: row.audio_qc_complete_date,
+      audio_qc_status: row.audio_qc_status,
+      qc_audio_status: row.qc_audio_status,
+      qc_q2: row.qc_q2,
+      qc_q3: row.qc_q3,
+      qc_q4: row.qc_q4,
+      qc_q5: row.qc_q5,
+      qc_q6: row.qc_q6,
+      qc_q7: row.qc_q7,
+      qc_q8: row.qc_q8,
+      qc_q9: row.qc_q9,
       // outcome_color: row.outcome_color, // Column doesn't exist in MySQL
       // qc_scenario_color: row.qc_scenario_color, // Column doesn't exist in MySQL
       qc_outcome: 'unknown', // this.getQCOutcome(row.outcome_color), // Column doesn't exist in MySQL
@@ -439,7 +505,7 @@ export class RejectionReportRepository {
   /**
    * Get rejection summary statistics
    */
-  private async getRejectionSummary(filters: RejectionReportQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<RejectionSummary> {
+  private async getRejectionSummary(filters: RejectionReportQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<RejectionSummary> {
     // This would involve multiple queries to get different rejection categories
     // For now, returning a placeholder structure
     return {
@@ -485,15 +551,38 @@ export class RejectionReportRepository {
     return 'Unknown Rejection';
   }
 
-  private getAudioFailReason(audio1Status?: number): string {
-    if (!audio1Status) return '';
+  private getAudioFailReason(audioQcRejectionLevel?: number, qcAudioStatus?: number): string {
+    if (!audioQcRejectionLevel || !qcAudioStatus) return '';
     
-    // Use the AUDIO_QC_OPTIONS constant
-    return AUDIO_QC_OPTIONS[audio1Status as keyof typeof AUDIO_QC_OPTIONS] || '';
+    // Use the combination of audio_qc_rejection_level and qc_audio_status to determine the fail reason
+    const combination = `${audioQcRejectionLevel}_${qcAudioStatus}`;
+    
+    const combinationMap: { [key: string]: string } = {
+      '2_1': AUDIO_FAIL_REASONS.survey_conversation_gender,
+      '3_1': AUDIO_FAIL_REASONS.survey_conversation_upcoming,
+      '4_1': AUDIO_FAIL_REASONS.survey_conversation_2021_ae,
+      '5_1': AUDIO_FAIL_REASONS.survey_conversation_2024_election,
+      '1_2': AUDIO_FAIL_REASONS.no_conversation,
+      '1_3': AUDIO_FAIL_REASONS.irrelevant_conversation,
+      '2_4': AUDIO_FAIL_REASONS.interviewer_more_than_respondent_gender,
+      '3_4': AUDIO_FAIL_REASONS.interviewer_more_than_respondent_upcoming,
+      '4_4': AUDIO_FAIL_REASONS.interviewer_more_than_respondent_2021_ae,
+      '5_4': AUDIO_FAIL_REASONS.interviewer_more_than_respondent_2024_election,
+      '2_7': AUDIO_FAIL_REASONS.cannot_hear_response_clearly_gender,
+      '3_7': AUDIO_FAIL_REASONS.cannot_hear_response_clearly_upcoming,
+      '4_7': AUDIO_FAIL_REASONS.cannot_hear_response_clearly_2021_ae,
+      '5_7': AUDIO_FAIL_REASONS.cannot_hear_response_clearly_2024_election,
+      '1_7': AUDIO_FAIL_REASONS.survey_conversation_cannot_hear_previous,
+      '1_8': AUDIO_FAIL_REASONS.duplicate_audio,
+      '1_9': AUDIO_FAIL_REASONS.interviewer_acting_as_respondent,
+      '1_10': AUDIO_FAIL_REASONS.same_respondent_as_before
+    };
+    
+    return combinationMap[combination] || '';
   }
 
-  private getAudio1StatusLabel(status?: number): string {
-    return this.getAudioFailReason(status);
+  private getAudio1StatusLabel(audioQcRejectionLevel?: number, qcAudioStatus?: number): string {
+    return this.getAudioFailReason(audioQcRejectionLevel, qcAudioStatus);
   }
 
   private getQCStatusLabel(status?: number): string {
@@ -527,6 +616,121 @@ export class RejectionReportRepository {
       default:
         return 'Unknown';
     }
+  }
+
+  /**
+   * Get all rejection report records without pagination for download
+   */
+  async getAllRejectionReportRecords(params: RejectionReportQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<RejectionInterviewRecord[]> {
+    const filters = params;
+
+    // Build the main query (same as getRejectionReport but without pagination)
+    let query = `
+      SELECT 
+        i.server_id,
+        i.interview_date,
+        i.ac_code,
+        i.ps_code,
+        i.interviewer_id,
+        i.supervisor_id,
+        i.user_id,
+        i.respondent_name,
+        i.mobile_no,
+        i.status,
+        i.status_reason_reject,
+        i.total_duration,
+        i.audio_duration,
+        i.audio_qc_id,
+        i.audio1_status,
+        i.qc_recheck_status_audio,
+        i.audio_qc_rejection_level,
+        i.qc_id,
+        i.audio_qc_complete_date,
+        i.audio_qc_status,
+        i.qc_audio_status,
+        i.qc_q2,
+        i.qc_q3,
+        i.qc_q4,
+        i.qc_q5,
+        i.qc_q6,
+        i.qc_q7,
+        i.qc_q8,
+        i.qc_q9,
+        i.agency_id,
+        i.device_id,
+        i.start_time,
+        i.end_time,
+        i.created_at,
+        i.updated_at,
+        -- Related data from joins
+        ac.ac_name,
+        ac.district_name,
+        ac.pc_name,
+        ps.polling_station_name as ps_name,
+        a.agency_name,
+        -- Audio data from instance table
+        inst.audio1
+      FROM interview i
+      LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
+      LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
+      LEFT JOIN agency a ON i.agency_id = a.id
+      LEFT JOIN instance inst ON i.server_id = inst.server_id
+      WHERE i.status = ?
+    `;
+
+    // Use provided status or default to rejected status (20)
+    const statusFilter = filters.status || REJECTION_STATUS.REJECT;
+    const queryParams: any[] = [statusFilter];
+    const whereConditions: string[] = [];
+
+    // Apply date range filters
+    this.applyDateRangeFilter(filters, whereConditions, queryParams);
+
+    // Apply level-based filters
+    this.applyLevelFilters(filters, whereConditions, queryParams);
+
+    // Apply quality status filters
+    if (filters.qualityreportstatus) {
+      this.applyQualityStatusFilter(filters.qualityreportstatus, whereConditions, queryParams);
+    }
+
+    // Apply search filters
+    if (filters.server_id !== undefined) {
+      whereConditions.push('i.server_id = ?');
+      queryParams.push(filters.server_id);
+    }
+
+    if (filters.mobile_no !== undefined) {
+      whereConditions.push('i.mobile_no = ?');
+      queryParams.push(filters.mobile_no);
+    }
+
+    // Apply audio fail reason filter
+    if (filters.audio_fail_reason !== undefined) {
+      this.applyAudioFailReasonFilter(filters.audio_fail_reason, whereConditions, queryParams);
+    }
+
+    // Add agency filter if provided - same approach as other components
+    if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+      whereConditions.push('i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ?)');
+      queryParams.push(agencyId);
+    }
+
+    // Add WHERE conditions to query
+    if (whereConditions.length > 0) {
+      query += ' AND ' + whereConditions.join(' AND ');
+    }
+
+    // Add sorting
+    query += ' ORDER BY i.interview_date DESC, i.server_id ASC';
+
+    // Execute query without pagination
+    const results = await executeAnalyticsQuery(query, queryParams) as RejectionDBResult[];
+
+    // Transform results
+    const interviews = results.map(row => this.transformRejectionRecord(row));
+
+    return interviews;
   }
 
   /**

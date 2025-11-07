@@ -1,4 +1,4 @@
-import { IsNumber, IsString, IsOptional, IsIn, MinLength, MaxLength, IsArray } from 'class-validator';
+import { IsNumber, IsString, IsOptional, IsIn, MinLength, MaxLength, IsArray, Min, Max } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class QCUserRegistrationQueryDto {
@@ -38,6 +38,19 @@ export class QCUserRegistrationQueryDto {
   @IsIn([0, 1], { message: 'Client audio check permission must be 0 (Disabled) or 1 (Enabled)' })
   @Transform(({ value }) => value ? Number(value) : undefined)
   clientaudiocheck?: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'Page must be a number' })
+  @Min(1, { message: 'Page must be at least 1' })
+  @Transform(({ value }) => value ? Number(value) : 1)
+  page?: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'Limit must be a number' })
+  @Min(1, { message: 'Limit must be at least 1' })
+  @Max(1000, { message: 'Limit cannot exceed 1000' })
+  @Transform(({ value }) => value ? Number(value) : 20)
+  limit?: number;
 }
 
 export class QCUserUpdateDto {

@@ -19,14 +19,18 @@ export interface IInterviewListFilters {
   gps_qc_status?: number;
   broadcast_status?: number;
   over_achievement?: number;
-  ps_code?: number;
+  ps_code?: string; // Can be integer string or compound format (AC_CODE_PS_CODE like "1_10")
   device_id?: string;
   collect_device_id?: string;
+  // Pagination parameters
+  page?: number; // Page number (default: 1)
+  limit?: number; // Records per page (default: 50)
 }
 
 // Interview Record
 export interface IInterviewRecord {
   server_id: string;
+  server_date: string;
   interview_date: string;
   ac_code: number;
   ac_name: string;
@@ -37,12 +41,15 @@ export interface IInterviewRecord {
   audio_qc_status: number | null;
   audio_qc_id: number | null;
   audio1_status: number | null;
+  audio1?: string | null;
   status: number;
+  statusvalue: string;
   tele_qc_status: number | null;
   gps_qc_status: number | null;
   broadcast_status: number | null;
   over_achievement: number | null;
   ps_code: number | null;
+  ps_name: string | null;
   device_id: string | null;
   collect_device_id: string | null;
   tele_qc_complete_date: string | null;
@@ -52,18 +59,19 @@ export interface IInterviewRecord {
 }
 
 // Pagination Information
-export interface IPagination {
-  page: number;
-  pageSize: number;
-  totalCount: number;
-  pageCount: number;
-}
-
 // Sort Information
 export interface ISort {
   defaultOrder: {
     server_id: string;
   };
+}
+
+// Pagination interface (same as interview-log)
+export interface IPagination {
+  current_page: number;
+  per_page: number;
+  total_count: number;
+  total_pages: number;
 }
 
 // Interview List Response

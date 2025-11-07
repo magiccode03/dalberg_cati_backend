@@ -48,8 +48,8 @@ export class InterviewListDto {
   @IsNumber()
   audio1_status?: number;
 
-  @IsOptional()
-  @IsString()
+  // @IsOptional()
+  // @IsString()
   // qc_scenario_color?: string; // Column doesn't exist in MySQL
 
   @IsOptional()
@@ -78,9 +78,8 @@ export class InterviewListDto {
   over_achievement?: number;
 
   @IsOptional()
-  @Transform(({ value }) => value ? parseInt(value) : undefined)
-  @IsNumber()
-  ps_code?: number;
+  @IsString()
+  ps_code?: string;
 
   @IsOptional()
   @IsString()
@@ -89,4 +88,14 @@ export class InterviewListDto {
   @IsOptional()
   @IsString()
   collect_device_id?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
+  @IsNumber()
+  page?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
+  @IsNumber()
+  limit?: number;
 }

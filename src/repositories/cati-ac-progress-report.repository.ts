@@ -29,16 +29,16 @@ export class CatiAcProgressReportRepository {
     }
 
     if (filters.date) {
-      conditions.push('DATE(csi.generate_date) = ?');
+      conditions.push('DATE(csi.call_date_time) = ?');
       params.push(filters.date);
     } else if (filters.start_date && filters.end_date) {
-      conditions.push('DATE(csi.generate_date) BETWEEN ? AND ?');
+      conditions.push('DATE(csi.call_date_time) BETWEEN ? AND ?');
       params.push(filters.start_date, filters.end_date);
     } else if (filters.start_date) {
-      conditions.push('DATE(csi.generate_date) >= ?');
+      conditions.push('DATE(csi.call_date_time) >= ?');
       params.push(filters.start_date);
     } else if (filters.end_date) {
-      conditions.push('DATE(csi.generate_date) <= ?');
+      conditions.push('DATE(csi.call_date_time) <= ?');
       params.push(filters.end_date);
     }
 
@@ -78,18 +78,14 @@ export class CatiAcProgressReportRepository {
           sma.ac_code,
           sma.ac_name,
           sma.district_name,
-          COALESCE(SUM(csi.call_attempt), 0) as call_attempt,
-          COALESCE(COUNT(CASE WHEN cr.talk_duration >= 30 THEN 1 END), 0) as call_connected,
-          COALESCE(COUNT(CASE WHEN cr.talk_duration >= 180 THEN 1 END), 0) as success,
+          COALESCE(SUM(CASE WHEN csi.status > 0 THEN 1 END), 0) as call_attempt,
+          COALESCE(SUM(CASE WHEN csi.call_ring_status = 1 THEN 1 END), 0) as call_connected,
+          COALESCE(SUM(CASE WHEN csi.status = 2 THEN 1 END), 0) as completed,
           COALESCE(COUNT(cr.id), 0) as total_records
         FROM ${this.SURVEY_MASTER_AC_TABLE} sma
         LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
         LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON (
-          CASE 
-            WHEN LENGTH(cr.customer_number) = 12 THEN SUBSTRING(cr.customer_number, 3)
-            ELSE cr.customer_number
-          END = csi.phone
-          AND DATE(cr.created_at) = DATE(csi.generate_date)
+          cr.call_id = csi.callid
         )
         ${clause}
         GROUP BY sma.ac_code, sma.ac_name, sma.district_name
@@ -104,7 +100,7 @@ export class CatiAcProgressReportRepository {
         district_name: row.district_name || '',
         call_attempt: parseInt(row.call_attempt) || 0,
         call_connected: parseInt(row.call_connected) || 0,
-        success: parseInt(row.success) || 0,
+        success: parseInt(row.completed) || 0,
         total_records: parseInt(row.total_records) || 0,
       }));
 
@@ -131,18 +127,14 @@ export class CatiAcProgressReportRepository {
           sma.ac_code,
           sma.ac_name,
           sma.district_name,
-          COALESCE(SUM(csi.call_attempt), 0) as call_attempt,
-          COALESCE(COUNT(CASE WHEN cr.talk_duration >= 30 THEN 1 END), 0) as call_connected,
-          COALESCE(COUNT(CASE WHEN cr.talk_duration >= 180 THEN 1 END), 0) as success,
+          COALESCE(SUM(CASE WHEN csi.status > 0 THEN 1 END), 0) as call_attempt,
+          COALESCE(SUM(CASE WHEN csi.call_ring_status = 1 THEN 1 END), 0) as call_connected,
+          COALESCE(SUM(CASE WHEN csi.status = 2 AND csi.q_call_status=1 THEN 1 END), 0) as completed,
           COALESCE(COUNT(cr.id), 0) as total_records
         FROM ${this.SURVEY_MASTER_AC_TABLE} sma
         LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
         LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON (
-          CASE 
-            WHEN LENGTH(cr.customer_number) = 12 THEN SUBSTRING(cr.customer_number, 3)
-            ELSE cr.customer_number
-          END = csi.phone
-          AND DATE(cr.created_at) = DATE(csi.generate_date)
+          cr.call_id = csi.callid
         )
         GROUP BY sma.ac_code, sma.ac_name, sma.district_name
         ORDER BY sma.ac_code
@@ -156,7 +148,7 @@ export class CatiAcProgressReportRepository {
         district_name: row.district_name || '',
         call_attempt: parseInt(row.call_attempt) || 0,
         call_connected: parseInt(row.call_connected) || 0,
-        success: parseInt(row.success) || 0,
+        success: parseInt(row.completed) || 0,
         total_records: parseInt(row.total_records) || 0,
       }));
 

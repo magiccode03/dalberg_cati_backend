@@ -101,3 +101,20 @@ export class CatiSurveyUnassignmentDto {
   @Type(() => Number)
   ac_code!: number;
 }
+
+/**
+ * DTO for CATI QC User Unassignment Request
+ */
+export class CatiQcUserUnassignmentDto {
+  @IsNumber()
+  @IsInt()
+  @IsPositive()
+  @Type(() => Number)
+  qc_teleform_user_id!: number;
+
+  @IsNumber()
+  @IsInt()
+  @IsPositive()
+  @Type(() => Number)
+  ac_code!: number;
+}

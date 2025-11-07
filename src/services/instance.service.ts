@@ -1,5 +1,5 @@
 import { InstanceRepository } from '@/repositories/instance.repository';
-import { IInstanceResponse, IInstanceService } from '@/interfaces/instance.interfaces';
+import { IInstanceResponse, IInstanceService, IInstanceData } from '@/interfaces/instance.interfaces';
 import { ValidationError, NotFoundError } from '@/utils/errors';
 import { logger } from '@/utils/logger';
 
@@ -41,6 +41,38 @@ export class InstanceService implements IInstanceService {
       };
     } catch (error) {
       logger.error('Instance Service: Error getting instance', { serverId, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Update instance by server_id
+   */
+  async updateInstanceByServerId(serverId: number, data: Partial<IInstanceData>): Promise<IInstanceResponse> {
+    logger.debug('Instance Service: Updating instance by server_id', { serverId });
+
+    try {
+      if (!serverId || serverId <= 0) {
+        throw new ValidationError('Invalid server ID provided');
+      }
+
+      // Ensure record exists
+      const existing = await this.instanceRepository.getInstanceByServerId(serverId);
+      if (!existing) {
+        throw new NotFoundError(`Instance with server_id ${serverId} not found`);
+      }
+
+      const updated = await this.instanceRepository.updateInstanceByServerId(serverId, data);
+
+      logger.info('Instance Service: Instance updated successfully', { serverId });
+
+      return {
+        success: true,
+        data: updated,
+        message: 'Instance updated successfully'
+      };
+    } catch (error) {
+      logger.error('Instance Service: Error updating instance', { serverId, error });
       throw error;
     }
   }

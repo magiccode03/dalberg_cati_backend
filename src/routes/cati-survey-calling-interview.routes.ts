@@ -4,6 +4,7 @@ import { requireAuthMiddleware } from '@/middleware/auth';
 import { validateQuery, validateBody } from '@/middleware/validation';
 import { CatiSurveyCallingInterviewQueryDto } from '@/dto/cati-survey-calling-interview.dto';
 import { UpdateCatiSurveyCallingInterviewDto } from '@/dto/cati-survey-calling-interview-update.dto';
+import { CatiSurveyCallingInterviewComprehensiveUpdateDto } from '@/dto/cati-survey-calling-interview-comprehensive-update.dto';
 
 const router = Router();
 const catiSurveyCallingInterviewController = new CatiSurveyCallingInterviewController();
@@ -48,6 +49,10 @@ const catiSurveyCallingInterviewController = new CatiSurveyCallingInterviewContr
  *         ac_zone_name: { type: string, nullable: true, description: "Zone Name (from JOIN)" }
  *         ac_mla_name: { type: string, nullable: true, description: "MLA Name (from JOIN)" }
  *         ac_electorate: { type: integer, nullable: true, description: "Electorate (from JOIN)" }
+ *         audio_file: { type: string, nullable: true, description: "Audio file path from call_reports" }
+ *         ivr_duration: { type: integer, nullable: true, description: "IVR duration in seconds from call_reports" }
+ *         talk_duration: { type: integer, nullable: true, description: "Talk duration in seconds from call_reports" }
+ *         audio_url: { type: string, nullable: true, description: "Generated audio URL for playback" }
  *       required:
  *         - id
  *         - track
@@ -681,6 +686,20 @@ router.get('/ac-audio',
  *         description: Filter to date (YYYY-MM-DD). Used for custom date range.
  *         example: "2025-10-08"
  *       - in: query
+ *         name: start_date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Alternative parameter for start date (YYYY-MM-DD). Same as date_from.
+ *         example: "2025-10-01"
+ *       - in: query
+ *         name: end_date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Alternative parameter for end date (YYYY-MM-DD). Same as date_to.
+ *         example: "2025-10-08"
+ *       - in: query
  *         name: page
  *         schema:
  *           type: integer
@@ -721,6 +740,8 @@ router.get('/ac-audio',
  *                           caller_name: { type: string, nullable: true, description: "Caller Name", example: "John Doe" }
  *                           phone: { type: string, description: "Phone Number", example: "9876543210" }
  *                           ac_code: { type: integer, nullable: true, description: "AC Code", example: 121 }
+ *                           telecalling_group_id: { type: integer, nullable: true, description: "Telecalling Group ID from teleform_user", example: 1 }
+ *                           telecalling_group_name: { type: string, nullable: true, description: "Telecalling Group Name from telecalling_group table", example: "Group 1" }
  *                           call_time: { type: string, format: date-time, nullable: true, description: "Call Time (IVR start time)", example: "2025-10-08T14:30:00.000Z" }
  *                           call_received: { type: integer, description: "Call Received (1=Yes, 0=No)", example: 1 }
  *                           ivr_duration: { type: integer, nullable: true, description: "IVR Duration (seconds)", example: 120 }
@@ -756,7 +777,7 @@ router.get('/call-details',
  * /api/cati/interviews/{id}:
  *   get:
  *     summary: Get interview by ID
- *     description: Retrieve a specific interview by its ID with AC details
+ *     description: Retrieve a specific interview by its ID with AC details and audio information
  *     tags: [CATI Survey Calling Interview]
  *     security:
  *       - bearerAuth: []
@@ -833,6 +854,17 @@ router.get('/:id',
  *         schema:
  *           type: integer
  *         description: Interview ID
+ *         example: 1
+ *       - in: query
+ *         name: exact
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           enum: [0, 1]
+ *           default: 0
+ *         description: |
+ *           When set to 1, allows updating columns to NULL if the key in the request body has a null value.
+ *           Default is 0 (null values are ignored).
  *         example: 1
  *     requestBody:
  *       required: true
@@ -954,6 +986,848 @@ router.put('/:id',
   requireAuthMiddleware,
   validateBody(UpdateCatiSurveyCallingInterviewDto),
   catiSurveyCallingInterviewController.updateInterview
+);
+
+/**
+ * @swagger
+ * /api/cati/interviews/{id}/comprehensive:
+ *   put:
+ *     summary: Comprehensive update interview by ID
+ *     description: |
+ *       Update a specific interview with support for ALL fields from the cati_survey_calling_interview table schema.
+ *       This endpoint supports updating any combination of the 200+ fields available in the table.
+ *       
+ *       **NEW FEATURE: Form Data Logging**
+ *       - All form data is automatically saved to `cati_survey_save_form_log` table
+ *       - Complete payload is stored as JSON in `form_data` column
+ *       - Save type is set to 3 (UPDATE) for tracking purposes
+ *       - Includes survey_id, teleform_user_id, and timestamp
+ *       
+ *       **Supported Field Categories:**
+ *       - Core Fields: teleform_user_id, status, ac_code, phone, call_attempt, etc.
+ *       - Survey Questions: All q1_*, q2, q3, q4, q5_*, q6_*, q7_*, q8_*, q9_*, q10_*, q11_*, q12_*, q13_* series
+ *       - Response Data: consent, resp_age, resp_registered_voter, resp_gender, thanks_future
+ *       - QC Fields: qc_teleform_user_id, qc_status, qc_q9, qc_complete_date, etc.
+ *       - System Fields: form_duration_seconds, language_used, final_submit, etc.
+ *       - Demographics: resp_religion, resp_caste_jati, resp_social_cat, etc.
+ *       
+ *       **All fields are optional** - only provide the fields you want to update.
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Interview ID
+ *         example: 1
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             description: Interview data to update (all fields optional)
+ *             properties:
+ *               # Core Fields
+ *               teleform_user_id:
+ *                 type: integer
+ *                 description: Teleform user ID
+ *                 example: 123
+ *               status:
+ *                 type: integer
+ *                 description: Survey status (0=Pending, 1=Completed, 2=Rejected, 3=In Progress, 4=Dropped, 5=Rescheduled)
+ *                 example: 2
+ *               ac_code:
+ *                 type: integer
+ *                 description: Assembly Constituency code
+ *                 example: 1
+ *               phone:
+ *                 type: string
+ *                 description: Respondent phone number (10 digits)
+ *                 example: "9876543210"
+ *               call_attempt:
+ *                 type: integer
+ *                 description: Number of call attempts made
+ *                 example: 3
+ *               call_received:
+ *                 type: integer
+ *                 description: Whether call was received (0/1)
+ *                 example: 1
+ *               callid:
+ *                 type: string
+ *                 description: Unique call ID from calling system
+ *                 example: "CALL12345"
+ *               survey_complete_date:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Survey completion timestamp
+ *                 example: "2024-01-15T10:30:00Z"
+ *               
+ *               # Survey Questions (Q1 Series - Vote preferences)
+ *               q1_1:
+ *                 type: integer
+ *                 description: Q5: AITC vote
+ *                 example: 1
+ *               q1_2:
+ *                 type: integer
+ *                 description: Q5: BJP vote
+ *                 example: 0
+ *               q1_3:
+ *                 type: integer
+ *                 description: Q5: INC vote
+ *                 example: 0
+ *               q1_4:
+ *                 type: integer
+ *                 description: Q5: Left Front vote
+ *                 example: 0
+ *               q1_5:
+ *                 type: integer
+ *                 description: Q5: NOTA vote
+ *                 example: 0
+ *               q1_44:
+ *                 type: integer
+ *                 description: Q5: Others vote
+ *                 example: 0
+ *               q1_other:
+ *                 type: string
+ *                 description: Q5: Other party specify
+ *                 example: "Independent"
+ *               
+ *               # Survey Questions (Q2-Q4 Series)
+ *               q2:
+ *                 type: integer
+ *                 description: Q6: Party code (1-6, 12, 44, 55, 66, 77, 88)
+ *                 example: 1
+ *               q2_other:
+ *                 type: string
+ *                 description: Q6: Other party specify
+ *                 example: "Local Party"
+ *               q3:
+ *                 type: integer
+ *                 description: Q7: Party code
+ *                 example: 2
+ *               q3_other:
+ *                 type: string
+ *                 description: Q7: Other party specify
+ *                 example: "Regional Party"
+ *               q4:
+ *                 type: integer
+ *                 description: Q8: Party code
+ *                 example: 3
+ *               
+ *               # Survey Questions (Q7 Series - Party preferences)
+ *               q7_3:
+ *                 type: integer
+ *                 description: Q10: Party manifesto/agenda
+ *                 example: 1
+ *               q7_4:
+ *                 type: integer
+ *                 description: Q10: Track record in govt
+ *                 example: 0
+ *               q7_5:
+ *                 type: integer
+ *                 description: Q10: Local candidate
+ *                 example: 1
+ *               q7_6:
+ *                 type: integer
+ *                 description: Q10: Party's national leadership
+ *                 example: 0
+ *               q7_7:
+ *                 type: integer
+ *                 description: Q10: Party's state leadership
+ *                 example: 1
+ *               q7_8:
+ *                 type: integer
+ *                 description: Q10: Caste/community identity
+ *                 example: 0
+ *               q7_10:
+ *                 type: integer
+ *                 description: Q10: Development work
+ *                 example: 1
+ *               q7_11:
+ *                 type: integer
+ *                 description: Q10: Reserved
+ *                 example: 0
+ *               q7_12:
+ *                 type: integer
+ *                 description: Q10: Reserved
+ *                 example: 0
+ *               q7_13:
+ *                 type: integer
+ *                 description: Q10: Reserved
+ *                 example: 0
+ *               q7_44:
+ *                 type: integer
+ *                 description: Q10: Others
+ *                 example: 0
+ *               q7_99:
+ *                 type: integer
+ *                 description: Q10: Don't know
+ *                 example: 0
+ *               q7_other:
+ *                 type: string
+ *                 description: Q10: Other specify
+ *                 example: "Economic policies"
+ *               
+ *               # Survey Questions (Q8 Series - Leadership preferences)
+ *               q8_2:
+ *                 type: integer
+ *                 description: Q8 option 2
+ *                 example: 1
+ *               q8_3:
+ *                 type: integer
+ *                 description: Q11: Mamata Banerjee leadership
+ *                 example: 1
+ *               q8_4:
+ *                 type: integer
+ *                 description: Q11: Welfare schemes
+ *                 example: 0
+ *               q8_5:
+ *                 type: integer
+ *                 description: Q11: Women empowerment
+ *                 example: 1
+ *               q8_7:
+ *                 type: integer
+ *                 description: Q11: Development work
+ *                 example: 1
+ *               q8_9:
+ *                 type: integer
+ *                 description: Q11: Protection of Bengali identity
+ *                 example: 0
+ *               q8_10:
+ *                 type: integer
+ *                 description: Q11: Local leadership
+ *                 example: 1
+ *               q8_11:
+ *                 type: integer
+ *                 description: Q11: Party workers' connect
+ *                 example: 0
+ *               q8_12:
+ *                 type: integer
+ *                 description: Q11: Anti-BJP stance
+ *                 example: 1
+ *               q8_13:
+ *                 type: integer
+ *                 description: Q11: Muslim minority support
+ *                 example: 0
+ *               q8_14:
+ *                 type: integer
+ *                 description: Q11: Secular credentials
+ *                 example: 1
+ *               q8_44:
+ *                 type: integer
+ *                 description: Q11: Others
+ *                 example: 0
+ *               q8_99:
+ *                 type: integer
+ *                 description: Q11: Don't know
+ *                 example: 0
+ *               q8_other:
+ *                 type: string
+ *                 description: Q11: Other specify
+ *                 example: "Good governance"
+ *               q8a:
+ *                 type: integer
+ *                 description: Q15: Satisfaction level (1-5)
+ *                 example: 4
+ *               q8b:
+ *                 type: integer
+ *                 description: Q16_A: Satisfaction with Lok Sabha MP (1-5)
+ *                 example: 3
+ *               q8c:
+ *                 type: integer
+ *                 description: Q16_B: Satisfaction with current MLA (1-5)
+ *                 example: 4
+ *               
+ *               # Survey Questions (Q9 Series - Development preferences)
+ *               q9_1:
+ *                 type: integer
+ *                 description: Q12: Modi leadership
+ *                 example: 0
+ *               q9_2:
+ *                 type: integer
+ *                 description: Q12: Development agenda
+ *                 example: 1
+ *               q9_3:
+ *                 type: integer
+ *                 description: Q12: National security
+ *                 example: 0
+ *               q9_4:
+ *                 type: integer
+ *                 description: Q12: Anti-corruption
+ *                 example: 1
+ *               q9_5:
+ *                 type: integer
+ *                 description: Q12: Hindu identity
+ *                 example: 0
+ *               q9_6:
+ *                 type: integer
+ *                 description: Q12: Local candidate
+ *                 example: 1
+ *               q9_7:
+ *                 type: integer
+ *                 description: Q12: Change from AITC
+ *                 example: 0
+ *               q9_8:
+ *                 type: integer
+ *                 description: Q12: Central govt schemes
+ *                 example: 1
+ *               q9_9:
+ *                 type: integer
+ *                 description: Q12: Party organization
+ *                 example: 0
+ *               q9_10:
+ *                 type: integer
+ *                 description: Q12: Opposition to AITC corruption
+ *                 example: 1
+ *               q9_11:
+ *                 type: integer
+ *                 description: Q12: Religious/cultural values
+ *                 example: 0
+ *               q9_12:
+ *                 type: integer
+ *                 description: Q12: Strong leadership
+ *                 example: 1
+ *               q9_13:
+ *                 type: integer
+ *                 description: Q12: National development
+ *                 example: 0
+ *               q9_44:
+ *                 type: integer
+ *                 description: Q12: Others
+ *                 example: 0
+ *               q9_99:
+ *                 type: integer
+ *                 description: Q12: Don't know/Can't say
+ *                 example: 0
+ *               q9_other:
+ *                 type: string
+ *                 description: Q12: Other reason specify
+ *                 example: "Better infrastructure"
+ *               
+ *               # Survey Questions (Q10 Series - Issues)
+ *               q10_1:
+ *                 type: integer
+ *                 description: Q13: Unemployment
+ *                 example: 1
+ *               q10_2:
+ *                 type: integer
+ *                 description: Q13: Inflation/Price rise
+ *                 example: 1
+ *               q10_3:
+ *                 type: integer
+ *                 description: Q13: Inflation/Price rise
+ *                 example: 0
+ *               q10_4:
+ *                 type: integer
+ *                 description: Q13: Inflation/Price rise
+ *                 example: 0
+ *               q10_5:
+ *                 type: integer
+ *                 description: Q13: Inflation/Price rise
+ *                 example: 0
+ *               q10_6:
+ *                 type: integer
+ *                 description: Q13: Law and order/Crime
+ *                 example: 1
+ *               q10_7:
+ *                 type: integer
+ *                 description: Q13: Corruption
+ *                 example: 1
+ *               q10_8:
+ *                 type: integer
+ *                 description: Q13: Agriculture/Farmers
+ *                 example: 0
+ *               q10_9:
+ *                 type: integer
+ *                 description: Q13: Water supply
+ *                 example: 1
+ *               q10_10:
+ *                 type: integer
+ *                 description: Q13: Electricity
+ *                 example: 0
+ *               q10_11:
+ *                 type: integer
+ *                 description: Q13: Women safety
+ *                 example: 1
+ *               q10_12:
+ *                 type: integer
+ *                 description: Q13: Social welfare schemes
+ *                 example: 0
+ *               q10_13:
+ *                 type: integer
+ *                 description: Q13: Environment/Pollution
+ *                 example: 1
+ *               q10_14:
+ *                 type: integer
+ *                 description: Q13: Other local issues
+ *                 example: 0
+ *               q10_44:
+ *                 type: integer
+ *                 description: Q13: Inflation/Price rise
+ *                 example: 0
+ *               q10_99:
+ *                 type: integer
+ *                 description: Q13: Inflation/Price rise
+ *                 example: 0
+ *               q10_other:
+ *                 type: string
+ *                 description: Q13 (frontend) other specify
+ *                 example: "Healthcare"
+ *               
+ *               # Response Demographics
+ *               consent:
+ *                 type: integer
+ *                 description: Informed consent response (1=Yes Continue, 2=No Stop)
+ *                 example: 1
+ *               resp_age:
+ *                 type: integer
+ *                 description: Respondent age (complete years, 10-99)
+ *                 example: 35
+ *               resp_registered_voter:
+ *                 type: integer
+ *                 description: Registered voter status (1=Yes, 2=No)
+ *                 example: 1
+ *               resp_gender:
+ *                 type: integer
+ *                 description: Respondent gender (1=Male, 2=Female)
+ *                 example: 1
+ *               resp_religion:
+ *                 type: integer
+ *                 description: Respondent religion
+ *                 example: 1
+ *               resp_religion_oth:
+ *                 type: string
+ *                 description: Other religion specify
+ *                 example: "Sikh"
+ *               resp_caste_jati:
+ *                 type: integer
+ *                 description: Q22: Caste/Jati code (1-47, 44, 88)
+ *                 example: 5
+ *               resp_caste_jati_oth:
+ *                 type: string
+ *                 description: Q22: Other caste specify
+ *                 example: "Other Backward Class"
+ *               resp_social_cat:
+ *                 type: integer
+ *                 description: Social category
+ *                 example: 2
+ *               resp_female_edu:
+ *                 type: integer
+ *                 description: Female education level
+ *                 example: 3
+ *               resp_male_edu:
+ *                 type: integer
+ *                 description: Male education level
+ *                 example: 4
+ *               resp_occupation:
+ *                 type: integer
+ *                 description: Occupation
+ *                 example: 2
+ *               thanks_future:
+ *                 type: integer
+ *                 description: Future contact consent
+ *                 example: 1
+ *               
+ *               # QC Fields
+ *               qc_teleform_user_id:
+ *                 type: integer
+ *                 description: QC user ID
+ *                 example: 456
+ *               qc:
+ *                 type: integer
+ *                 description: QC status (0=Not done, 1=Done)
+ *                 example: 1
+ *               qc_assign_date:
+ *                 type: string
+ *                 format: date
+ *                 description: QC assignment date
+ *                 example: "2024-01-15"
+ *               qc_audio_status:
+ *                 type: integer
+ *                 description: Audio QC status
+ *                 example: 1
+ *               qc_q2:
+ *                 type: integer
+ *                 description: QC check: Q2 validation
+ *                 example: 1
+ *               qc_q3:
+ *                 type: integer
+ *                 description: QC check: Q3 validation
+ *                 example: 1
+ *               qc_q4:
+ *                 type: integer
+ *                 description: QC check: Q4 validation
+ *                 example: 1
+ *               qc_q5:
+ *                 type: integer
+ *                 description: QC check: Q5 validation
+ *                 example: 1
+ *               qc_q6:
+ *                 type: integer
+ *                 description: QC check: Q6 validation
+ *                 example: 1
+ *               qc_q7:
+ *                 type: integer
+ *                 description: QC check: Q7 validation
+ *                 example: 1
+ *               qc_q8:
+ *                 type: integer
+ *                 description: QC check: Q8 validation
+ *                 example: 1
+ *               qc_q9:
+ *                 type: string
+ *                 maxLength: 1000
+ *                 description: QC check: Q9 validation (VARCHAR(1000))
+ *                 example: "Survey completed successfully with all questions answered"
+ *               qc_q_intro:
+ *                 type: integer
+ *                 description: QC check: Introduction quality
+ *                 example: 1
+ *               qc_q12:
+ *                 type: integer
+ *                 description: QC check: Q12 validation
+ *                 example: 1
+ *               qc_q11:
+ *                 type: integer
+ *                 description: QC check: Q11 validation
+ *                 example: 1
+ *               qc_q16:
+ *                 type: integer
+ *                 description: QC check: Q16 validation
+ *                 example: 1
+ *               qc_q14:
+ *                 type: integer
+ *                 description: QC check: Q14 validation
+ *                 example: 1
+ *               qc_q28:
+ *                 type: integer
+ *                 description: QC check: Q28 validation
+ *                 example: 1
+ *               qc_remark:
+ *                 type: integer
+ *                 description: QC overall remark code
+ *                 example: 1
+ *               qc_complete_date:
+ *                 type: string
+ *                 format: date-time
+ *                 description: QC completion timestamp
+ *                 example: "2024-01-15T14:30:00Z"
+ *               qc_status:
+ *                 type: integer
+ *                 description: QC final status (1=Approved, 2=Rejected)
+ *                 example: 1
+ *               
+ *               # System Fields
+ *               form_duration_seconds:
+ *                 type: integer
+ *                 description: Time spent on form in seconds
+ *                 example: 300
+ *               language_used:
+ *                 type: string
+ *                 enum: [english, bengali, hindi]
+ *                 description: Language used for interview
+ *                 example: "english"
+ *               user_timezone:
+ *                 type: string
+ *                 description: User timezone
+ *                 example: "Asia/Kolkata"
+ *               user_localdatetime:
+ *                 type: string
+ *                 description: User local date time
+ *                 example: "2024-01-15 16:00:00"
+ *               final_submit:
+ *                 type: integer
+ *                 description: 1=Form completed and submitted
+ *                 example: 1
+ *               call_reschedule_datetime:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Rescheduled date and time
+ *                 example: "2024-01-16T10:00:00Z"
+ *               q_call_drop:
+ *                 type: integer
+ *                 description: Call drop status
+ *                 example: 0
+ *               
+ *               # Additional Fields
+ *               number_status:
+ *                 type: integer
+ *                 description: 1=Ring, 2=Not Ring, 3=Invalid
+ *                 example: 1
+ *               call_not_ring:
+ *                 type: integer
+ *                 description: 1=Switched Off, 2=Not Reachable, 3=Busy
+ *                 example: 0
+ *               call_ring_status:
+ *                 type: integer
+ *                 description: 1=Answered, 2=Not Answered
+ *                 example: 1
+ *               q_call_status:
+ *                 type: integer
+ *                 description: Call status outcome (1=Continue, 2=Wrong Number, 5=Reschedule/Not Available)
+ *                 example: 1
+ *               q_interview_status:
+ *                 type: integer
+ *                 description: Interview completion status (1=Completed, 2=Partial, 3=Dropped, 4=Refused)
+ *                 example: 1
+ *               reject_reason:
+ *                 type: integer
+ *                 description: Rejection reason code
+ *                 example: 0
+ *               reject_date:
+ *                 type: string
+ *                 format: date
+ *                 description: Rejection date
+ *                 example: "2024-01-15"
+ *               recomplete:
+ *                 type: integer
+ *                 description: Survey re-completed flag
+ *                 example: 0
+ *               recomplete_date:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Re-completion timestamp
+ *                 example: "2024-01-15T15:00:00Z"
+ *               recomplete_by:
+ *                 type: integer
+ *                 description: User who re-completed
+ *                 example: 123
+ *               pre_survey_calling_id:
+ *                 type: integer
+ *                 description: Previous survey attempt ID
+ *                 example: 0
+ *               re_sent_for_calling:
+ *                 type: integer
+ *                 description: Re-sent for calling flag
+ *                 example: 0
+ *               weight:
+ *                 type: number
+ *                 format: float
+ *                 description: Survey weight for analysis
+ *                 example: 1.00000
+ *               non_weight:
+ *                 type: integer
+ *                 description: Non-weighted indicator
+ *                 example: 1
+ *               response:
+ *                 type: integer
+ *                 description: Response status
+ *                 example: 1
+ *               q18:
+ *                 type: integer
+ *                 description: Q18 response
+ *                 example: 1
+ *               qc_rejection_level:
+ *                 type: integer
+ *                 description: QC rejection level
+ *                 example: 0
+ *               status_new:
+ *                 type: integer
+ *                 description: New status field
+ *                 example: 2
+ *               final_submit_new:
+ *                 type: integer
+ *                 description: New final submit field
+ *                 example: 1
+ *             example:
+ *               status: 2
+ *               consent: 1
+ *               resp_age: 35
+ *               resp_registered_voter: 1
+ *               resp_gender: 1
+ *               thanks_future: 1
+ *               q1_1: 1
+ *               q1_2: 0
+ *               q1_3: 0
+ *               q1_4: 0
+ *               q1_5: 0
+ *               q1_44: 0
+ *               q2: 1
+ *               q7_3: 1
+ *               q7_5: 1
+ *               q7_7: 1
+ *               q7_10: 1
+ *               q8_3: 1
+ *               q8_5: 1
+ *               q8_7: 1
+ *               q8_10: 1
+ *               q8_12: 1
+ *               q8_14: 1
+ *               q8a: 4
+ *               q8b: 3
+ *               q8c: 4
+ *               q9_2: 1
+ *               q9_4: 1
+ *               q9_6: 1
+ *               q9_8: 1
+ *               q9_10: 1
+ *               q9_12: 1
+ *               q10_1: 1
+ *               q10_2: 1
+ *               q10_6: 1
+ *               q10_7: 1
+ *               q10_9: 1
+ *               q10_11: 1
+ *               q10_13: 1
+ *               resp_religion: 1
+ *               resp_caste_jati: 5
+ *               resp_social_cat: 2
+ *               resp_female_edu: 3
+ *               resp_male_edu: 4
+ *               resp_occupation: 2
+ *               qc_teleform_user_id: 456
+ *               qc: 1
+ *               qc_status: 1
+ *               qc_q9: "Survey completed successfully with all questions answered"
+ *               form_duration_seconds: 300
+ *               language_used: "english"
+ *               final_submit: 1
+ *               q_call_drop: 0
+ *               number_status: 1
+ *               call_ring_status: 1
+ *               q_call_status: 1
+ *               q_interview_status: 1
+ *               weight: 1.00000
+ *               non_weight: 1
+ *               response: 1
+ *               status_new: 2
+ *               final_submit_new: 1
+ *     responses:
+ *       200:
+ *         description: Interview comprehensive update completed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/CatiSurveyCallingInterview'
+ *                 message:
+ *                   type: string
+ *                   example: "Interview comprehensive update completed successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 form_logged:
+ *                   type: boolean
+ *                   description: Whether form data was saved to log table
+ *                   example: true
+ *       400:
+ *         description: Bad request - Invalid data format or interview ID
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Interview not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.put('/:id/comprehensive',
+  requireAuthMiddleware,
+  validateBody(CatiSurveyCallingInterviewComprehensiveUpdateDto),
+  catiSurveyCallingInterviewController.comprehensiveUpdateInterview
+);
+
+/**
+ * @swagger
+ * /api/cati/interviews/{id}/data-entry-teleform:
+ *   put:
+ *     summary: Update data entry teleform fields for interview
+ *     description: |
+ *       Update data entry teleform fields for a specific interview.
+ *       This is a simplified version without date extraction logic.
+ *       All fields are optional - only provide the fields you want to update.
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Interview ID
+ *         example: 1
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/UpdateCatiSurveyCallingInterviewDto'
+ *           example:
+ *             status: 4
+ *             form_duration_seconds: 133
+ *             language_used: "english"
+ *     responses:
+ *       200:
+ *         description: Data entry teleform updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Data entry teleform updated successfully"
+ *                 data:
+ *                   $ref: '#/components/schemas/CatiSurveyCallingInterview'
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid interview ID or validation error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Interview not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.put('/:id/data-entry-teleform',
+  requireAuthMiddleware,
+  validateBody(UpdateCatiSurveyCallingInterviewDto),
+  catiSurveyCallingInterviewController.updateDataEntryTeleform
 );
 
 /**

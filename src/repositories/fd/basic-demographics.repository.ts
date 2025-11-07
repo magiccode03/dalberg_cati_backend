@@ -20,6 +20,31 @@ import {
 export class BasicDemographicsRepository {
   
   /**
+   * Helper function to round numeric values to remove decimal places
+   */
+  private roundValue(value: any): number {
+    if (value === null || value === undefined) return 0;
+    return Math.round(Number(value));
+  }
+
+  /**
+   * Helper function to round all numeric values in an object
+   */
+  private roundObjectValues(obj: any): any {
+    if (typeof obj !== 'object' || obj === null) return obj;
+    
+    const rounded: any = {};
+    for (const [key, value] of Object.entries(obj)) {
+      if (typeof value === 'number' || (typeof value === 'string' && !isNaN(Number(value)))) {
+        rounded[key] = this.roundValue(value);
+      } else {
+        rounded[key] = value;
+      }
+    }
+    return rounded;
+  }
+  
+  /**
    * Get survey configuration
    */
   async getSurveyConfig(): Promise<ISurveyConfig> {
@@ -74,6 +99,10 @@ export class BasicDemographicsRepository {
         AVG(age_25_34_achievement) as age_25_34_achievement,
         AVG(age_35_50_achievement) as age_35_50_achievement,
         AVG(age_50_above_achievement) as age_50_above_achievement,
+        AVG(age_18_24_difference) as age_18_24_difference,
+        AVG(age_25_34_difference) as age_25_34_difference,
+        AVG(age_35_50_difference) as age_35_50_difference,
+        AVG(age_50_above_difference) as age_50_above_difference,
         
         AVG(urban) as urban,
         AVG(rural) as rural,
@@ -89,16 +118,13 @@ export class BasicDemographicsRepository {
         AVG(religion_others) as religion_others,
         AVG(hindu_achievement) as hindu_achievement,
         AVG(muslim_achievement) as muslim_achievement,
-        AVG(sikh_achievement) as sikh_achievement,
-        AVG(christian_achievement) as christian_achievement,
         AVG(religion_others_achievement) as religion_others_achievement,
         
         AVG(general) as general,
-        AVG(obc) as obc,
+        AVG(general_obc) as general_obc,
         AVG(sc) as sc,
         AVG(st) as st,
-        AVG(general_achievement) as general_achievement,
-        AVG(obc_achievement) as obc_achievement,
+        AVG(general_obc_achievement) as general_obc_achievement,
         AVG(sc_achievement) as sc_achievement,
         AVG(st_achievement) as st_achievement
       FROM master_ac 
@@ -109,33 +135,35 @@ export class BasicDemographicsRepository {
     const data = result[0] || {};
     
     return {
-      gender_coverage: {
+      gender_coverage: this.roundObjectValues({
         male: data.male || 0,
         female: data.female || 0,
         male_achievement: data.male_achievement || 0,
         female_achievement: data.female_achievement || 0,
         male_difference: data.male_difference || 0,
         female_difference: data.female_difference || 0
-      },
-      locality_coverage: {
+      }),
+      locality_coverage: this.roundObjectValues({
         urban: data.urban || 0,
         rural: data.rural || 0,
         urban_achievement: data.urban_achievement || 0,
         rural_achievement: data.rural_achievement || 0,
         urban_difference: data.urban_difference || 0,
         rural_difference: data.rural_difference || 0
-      },
-      social_category_coverage: {
+      }),
+      social_category_coverage: this.roundObjectValues({
         general: data.general || 0,
-        obc: data.obc || 0,
+        obc: data.general_obc || 0, // Use general_obc column from database
         sc: data.sc || 0,
         st: data.st || 0,
-        general_achievement: data.general_achievement || 0,
-        obc_achievement: data.obc_achievement || 0,
+        // Note: Database only has general_obc_achievement (combined), not separate general_achievement and obc_achievement
+        general_achievement: 0, // Set to 0 to avoid double counting in frontend
+        obc_achievement: 0, // Set to 0 to avoid double counting in frontend
         sc_achievement: data.sc_achievement || 0,
-        st_achievement: data.st_achievement || 0
-      },
-      age_coverage: {
+        st_achievement: data.st_achievement || 0,
+        general_obc_achievement: data.general_obc_achievement || 0 // Combined General+OBC achievement
+      }),
+      age_coverage: this.roundObjectValues({
         age_18_24: data.age_18_24 || 0,
         age_25_34: data.age_25_34 || 0,
         age_35_50: data.age_35_50 || 0,
@@ -143,9 +171,13 @@ export class BasicDemographicsRepository {
         age_18_24_achievement: data.age_18_24_achievement || 0,
         age_25_34_achievement: data.age_25_34_achievement || 0,
         age_35_50_achievement: data.age_35_50_achievement || 0,
-        age_50_above_achievement: data.age_50_above_achievement || 0
-      },
-      religion_coverage: {
+        age_50_above_achievement: data.age_50_above_achievement || 0,
+        age_18_24_difference: data.age_18_24_difference || 0,
+        age_25_34_difference: data.age_25_34_difference || 0,
+        age_35_50_difference: data.age_35_50_difference || 0,
+        age_50_above_difference: data.age_50_above_difference || 0
+      }),
+      religion_coverage: this.roundObjectValues({
         hindu: data.hindu || 0,
         muslim: data.muslim || 0,
         sikh: data.sikh || 0,
@@ -153,10 +185,10 @@ export class BasicDemographicsRepository {
         other: data.religion_others || 0,
         hindu_achievement: data.hindu_achievement || 0,
         muslim_achievement: data.muslim_achievement || 0,
-        sikh_achievement: data.sikh_achievement || 0,
-        christian_achievement: data.christian_achievement || 0,
+        sikh_achievement: 0, // Column doesn't exist in database
+        christian_achievement: 0, // Column doesn't exist in database
         other_achievement: data.religion_others_achievement || 0
-      }
+      })
     };
   }
 
@@ -165,10 +197,10 @@ export class BasicDemographicsRepository {
    */
   async getNavigationTiles(): Promise<INavigationTiles> {
     const queries = [
-      `SELECT COUNT(*) as count FROM master_ac WHERE ac_code != 0 AND valid_underqc_achived > 0`,
-      `SELECT COUNT(*) as count FROM master_pc WHERE pc_code != 0 AND valid_underqc_achived > 0`,
-      `SELECT COUNT(*) as count FROM master_district WHERE district_code != 0 AND valid_underqc_achived > 0`,
-      `SELECT COUNT(*) as count FROM master_region WHERE region_code != 0 AND valid_underqc_achived > 0`
+      `SELECT COUNT(*) as count FROM master_ac WHERE ac_code != 0`,
+      `SELECT COUNT(*) as count FROM master_pc WHERE pc_code != 0`,
+      `SELECT COUNT(*) as count FROM master_district WHERE district_code != 0`,
+      `SELECT COUNT(*) as count FROM master_region WHERE region_code != 0`
     ];
     
     const results = await Promise.all(queries.map(query => executeAnalyticsQuery<any>(query, [])));
@@ -188,10 +220,16 @@ export class BasicDemographicsRepository {
     let whereConditions = ['ac_code != 0', 'valid_underqc_achived > 0'];
     const params: any[] = [];
     
-    // Add search filters
-    if (filters.psu_code) {
+    // Add drill-down filter for specific record
+    if (filters.progress_sub_type) {
       whereConditions.push('ac_code = ?');
-      params.push(filters.psu_code);
+      params.push(parseInt(filters.progress_sub_type));
+    }
+    
+    // Add search filters - psu_code can be either code or name
+    if (filters.psu_code) {
+      whereConditions.push('(ac_code = ? OR ac_name LIKE ?)');
+      params.push(filters.psu_code, `%${filters.psu_code}%`);
     }
     
     if (filters.psu_name) {
@@ -250,7 +288,7 @@ export class BasicDemographicsRepository {
         hindu, muslim, sikh, christian, religion_others, buddhist,
         hindu_achievement, muslim_achievement, religion_others_achievement,
         hindu_difference, muslim_difference, religion_others_difference,
-        general, sc, st,
+        general, general_obc, sc, st,
         general_obc_achievement, sc_achievement, st_achievement,
         general_obc_difference, sc_difference, st_difference
       FROM master_ac 
@@ -269,9 +307,9 @@ export class BasicDemographicsRepository {
       district_name: row.district_name,
       region_code: null, // Column doesn't exist in master_ac table
       region_name: null, // Column doesn't exist in master_ac table
-      sample_target: row.sample_target,
-      valid_underqc_achived: row.valid_underqc_achived,
-      demographics: {
+      sample_target: this.roundValue(row.sample_target),
+      valid_underqc_achived: this.roundValue(row.valid_underqc_achived),
+      demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
         male_achievement: row.male_achievement,
@@ -303,28 +341,29 @@ export class BasicDemographicsRepository {
         religion_others: row.religion_others,
         hindu_achievement: row.hindu_achievement,
         muslim_achievement: row.muslim_achievement,
-        sikh_achievement: row.sikh_achievement,
-        christian_achievement: row.christian_achievement,
+        sikh_achievement: 0, // Column doesn't exist in database
+        christian_achievement: 0, // Column doesn't exist in database
         religion_others_achievement: row.religion_others_achievement,
         hindu_difference: row.hindu_difference,
         muslim_difference: row.muslim_difference,
-        sikh_difference: row.sikh_difference,
-        christian_difference: row.christian_difference,
+        sikh_difference: 0, // Column doesn't exist in database
+        christian_difference: 0, // Column doesn't exist in database
         religion_others_difference: row.religion_others_difference,
         general: row.general,
-        obc: row.obc,
+        obc: row.general_obc,
         sc: row.sc,
         st: row.st,
-        general_achievement: row.general_achievement,
-        obc_achievement: row.obc_achievement,
+        general_achievement: 0, // Set to 0 to avoid double counting in frontend
+        obc_achievement: 0, // Set to 0 to avoid double counting in frontend
         sc_achievement: row.sc_achievement,
         st_achievement: row.st_achievement,
-        general_difference: row.general_difference,
-        obc_difference: row.obc_difference,
+        general_difference: 0, // Column doesn't exist in database
+        obc_difference: 0, // Column doesn't exist in database
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
+        general_obc_achievement: row.general_obc_achievement || 0, // Combined G+O+E achievement
         general_obc_difference: row.general_obc_difference
-      }
+      })
     }));
   }
 
@@ -335,10 +374,16 @@ export class BasicDemographicsRepository {
     let whereConditions = ['pc_code != 0', 'valid_underqc_achived > 0'];
     const params: any[] = [];
     
-    // Add search filters
-    if (filters.psu_code) {
+    // Add drill-down filter for specific record
+    if (filters.progress_sub_type) {
       whereConditions.push('pc_code = ?');
-      params.push(filters.psu_code);
+      params.push(parseInt(filters.progress_sub_type));
+    }
+    
+    // Add search filters - psu_code can be either code or name
+    if (filters.psu_code) {
+      whereConditions.push('(pc_code = ? OR pc_name LIKE ?)');
+      params.push(filters.psu_code, `%${filters.psu_code}%`);
     }
     
     if (filters.psu_name) {
@@ -409,9 +454,9 @@ export class BasicDemographicsRepository {
       district_name: row.district, // Use 'district' column from master_pc
       region_code: null, // Column doesn't exist in master_pc table
       region_name: null, // Column doesn't exist in master_pc table
-      sample_target: row.sample_target,
-      valid_underqc_achived: row.valid_underqc_achived,
-      demographics: {
+      sample_target: this.roundValue(row.sample_target),
+      valid_underqc_achived: this.roundValue(row.valid_underqc_achived),
+      demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
         male_achievement: row.male_achievement,
@@ -443,28 +488,29 @@ export class BasicDemographicsRepository {
         religion_others: row.religion_others,
         hindu_achievement: row.hindu_achievement,
         muslim_achievement: row.muslim_achievement,
-        sikh_achievement: row.sikh_achievement,
-        christian_achievement: row.christian_achievement,
+        sikh_achievement: 0, // Column doesn't exist in database
+        christian_achievement: 0, // Column doesn't exist in database
         religion_others_achievement: row.religion_others_achievement,
         hindu_difference: row.hindu_difference,
         muslim_difference: row.muslim_difference,
-        sikh_difference: row.sikh_difference,
-        christian_difference: row.christian_difference,
+        sikh_difference: 0, // Column doesn't exist in database
+        christian_difference: 0, // Column doesn't exist in database
         religion_others_difference: row.religion_others_difference,
         general: row.general,
-        obc: row.obc,
+        obc: 0, // general_obc column doesn't exist in master_pc table
         sc: row.sc,
         st: row.st,
-        general_achievement: row.general_achievement,
-        obc_achievement: row.obc_achievement,
+        general_achievement: 0, // Set to 0 to avoid double counting in frontend
+        obc_achievement: 0, // Set to 0 to avoid double counting in frontend
         sc_achievement: row.sc_achievement,
         st_achievement: row.st_achievement,
-        general_difference: row.general_difference,
-        obc_difference: row.obc_difference,
+        general_difference: 0, // Column doesn't exist in database
+        obc_difference: 0, // Column doesn't exist in database
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
+        general_obc_achievement: row.general_obc_achievement || 0, // Combined G+O+E achievement
         general_obc_difference: row.general_obc_difference
-      }
+      })
     }));
   }
 
@@ -475,10 +521,16 @@ export class BasicDemographicsRepository {
     let whereConditions = ['district_code != 0', 'valid_underqc_achived > 0'];
     const params: any[] = [];
     
-    // Add search filters
-    if (filters.psu_code) {
+    // Add drill-down filter for specific record
+    if (filters.progress_sub_type) {
       whereConditions.push('district_code = ?');
-      params.push(filters.psu_code);
+      params.push(parseInt(filters.progress_sub_type));
+    }
+    
+    // Add search filters - psu_code can be either code or name
+    if (filters.psu_code) {
+      whereConditions.push('(district_code = ? OR district LIKE ?)');
+      params.push(filters.psu_code, `%${filters.psu_code}%`);
     }
     
     if (filters.psu_name) {
@@ -546,9 +598,9 @@ export class BasicDemographicsRepository {
       district_name: row.district_name,
       region_code: null, // Column doesn't exist in master_district table
       region_name: null, // Column doesn't exist in master_district table
-      sample_target: row.sample_target,
-      valid_underqc_achived: row.valid_underqc_achived,
-      demographics: {
+      sample_target: this.roundValue(row.sample_target),
+      valid_underqc_achived: this.roundValue(row.valid_underqc_achived),
+      demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
         male_achievement: row.male_achievement,
@@ -580,28 +632,29 @@ export class BasicDemographicsRepository {
         religion_others: row.religion_others,
         hindu_achievement: row.hindu_achievement,
         muslim_achievement: row.muslim_achievement,
-        sikh_achievement: row.sikh_achievement,
-        christian_achievement: row.christian_achievement,
+        sikh_achievement: 0, // Column doesn't exist in database
+        christian_achievement: 0, // Column doesn't exist in database
         religion_others_achievement: row.religion_others_achievement,
         hindu_difference: row.hindu_difference,
         muslim_difference: row.muslim_difference,
-        sikh_difference: row.sikh_difference,
-        christian_difference: row.christian_difference,
+        sikh_difference: 0, // Column doesn't exist in database
+        christian_difference: 0, // Column doesn't exist in database
         religion_others_difference: row.religion_others_difference,
         general: row.general,
-        obc: row.obc,
+        obc: 0, // general_obc column doesn't exist in master_district table
         sc: row.sc,
         st: row.st,
-        general_achievement: row.general_achievement,
-        obc_achievement: row.obc_achievement,
+        general_achievement: 0, // Set to 0 to avoid double counting in frontend
+        obc_achievement: 0, // Set to 0 to avoid double counting in frontend
         sc_achievement: row.sc_achievement,
         st_achievement: row.st_achievement,
-        general_difference: row.general_difference,
-        obc_difference: row.obc_difference,
+        general_difference: 0, // Column doesn't exist in database
+        obc_difference: 0, // Column doesn't exist in database
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
+        general_obc_achievement: row.general_obc_achievement || 0, // Combined G+O+E achievement
         general_obc_difference: row.general_obc_difference
-      }
+      })
     }));
   }
 
@@ -612,10 +665,16 @@ export class BasicDemographicsRepository {
     let whereConditions = ['region_code != 0', 'valid_underqc_achived > 0'];
     const params: any[] = [];
     
-    // Add search filters
-    if (filters.psu_code) {
+    // Add drill-down filter for specific record
+    if (filters.progress_sub_type) {
       whereConditions.push('region_code = ?');
-      params.push(filters.psu_code);
+      params.push(parseInt(filters.progress_sub_type));
+    }
+    
+    // Add search filters - psu_code can be either code or name
+    if (filters.psu_code) {
+      whereConditions.push('(region_code = ? OR region_name LIKE ?)');
+      params.push(filters.psu_code, `%${filters.psu_code}%`);
     }
     
     if (filters.psu_name) {
@@ -681,9 +740,9 @@ export class BasicDemographicsRepository {
     return results.map(row => ({
       region_code: row.region_code,
       region_name: row.region_name,
-      sample_target: row.sample_target,
-      valid_underqc_achived: row.valid_underqc_achived,
-      demographics: {
+      sample_target: this.roundValue(row.sample_target),
+      valid_underqc_achived: this.roundValue(row.valid_underqc_achived),
+      demographics: this.roundObjectValues({
         male: row.male,
         female: row.female,
         male_achievement: row.male_achievement,
@@ -715,28 +774,29 @@ export class BasicDemographicsRepository {
         religion_others: row.religion_others,
         hindu_achievement: row.hindu_achievement,
         muslim_achievement: row.muslim_achievement,
-        sikh_achievement: row.sikh_achievement,
-        christian_achievement: row.christian_achievement,
+        sikh_achievement: 0, // Column doesn't exist in database
+        christian_achievement: 0, // Column doesn't exist in database
         religion_others_achievement: row.religion_others_achievement,
         hindu_difference: row.hindu_difference,
         muslim_difference: row.muslim_difference,
-        sikh_difference: row.sikh_difference,
-        christian_difference: row.christian_difference,
+        sikh_difference: 0, // Column doesn't exist in database
+        christian_difference: 0, // Column doesn't exist in database
         religion_others_difference: row.religion_others_difference,
         general: row.general,
-        obc: row.obc,
+        obc: 0, // general_obc column doesn't exist in master_region table
         sc: row.sc,
         st: row.st,
-        general_achievement: row.general_achievement,
-        obc_achievement: row.obc_achievement,
+        general_achievement: 0, // Set to 0 to avoid double counting in frontend
+        obc_achievement: 0, // Set to 0 to avoid double counting in frontend
         sc_achievement: row.sc_achievement,
         st_achievement: row.st_achievement,
-        general_difference: row.general_difference,
-        obc_difference: row.obc_difference,
+        general_difference: 0, // Column doesn't exist in database
+        obc_difference: 0, // Column doesn't exist in database
         sc_difference: row.sc_difference,
         st_difference: row.st_difference,
+        general_obc_achievement: row.general_obc_achievement || 0, // Combined G+O+E achievement
         general_obc_difference: row.general_obc_difference
-      }
+      })
     }));
   }
 
@@ -765,7 +825,14 @@ export class BasicDemographicsRepository {
     }
     
     const results = await executeAnalyticsQuery<any>(query, params);
-    return results[0] || null;
+    const record = results[0] || null;
+    
+    // Apply rounding to all numeric values in the record
+    if (record) {
+      return this.roundObjectValues(record);
+    }
+    
+    return null;
   }
 
   /**
@@ -777,10 +844,16 @@ export class BasicDemographicsRepository {
     
     // Add caste filter - removed psu_caste_met parameter
     
-    // Add search filters
-    if (filters.psu_code) {
+    // Add drill-down filter for specific record
+    if (filters.progress_sub_type) {
       whereConditions.push('master_ac.ac_code = ?');
-      params.push(filters.psu_code);
+      params.push(parseInt(filters.progress_sub_type));
+    }
+    
+    // Add search filters - psu_code can be either code or name
+    if (filters.psu_code) {
+      whereConditions.push('(master_ac.ac_code = ? OR master_ac.ac_name LIKE ?)');
+      params.push(filters.psu_code, `%${filters.psu_code}%`);
     }
     
     if (filters.psu_name) {
@@ -836,9 +909,9 @@ export class BasicDemographicsRepository {
           district_name: row.district_name,
           region_code: row.region_code,
           region_name: row.region_name,
-          sample_target: row.sample_target,
-          valid_underqc_achived: row.valid_underqc_achived,
-          caste_data: casteData.map(caste => ({
+          sample_target: this.roundValue(row.sample_target),
+          valid_underqc_achived: this.roundValue(row.valid_underqc_achived),
+          caste_data: casteData.map(caste => this.roundObjectValues({
             caste_name: caste.caste_name,
             population_percentage: caste.population_percentage,
             achievement_percentage: caste.achievement_percentage,

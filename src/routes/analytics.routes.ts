@@ -1947,7 +1947,7 @@ const gpsMapController = new GPSMapController();
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *       - in: query
@@ -2304,7 +2304,7 @@ router.get('/dashboard/master-ac/agencies',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *       - in: query
@@ -2742,7 +2742,7 @@ router.get('/dashboard/master-ac/agencies',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *       - in: query
@@ -2846,7 +2846,7 @@ router.get('/dashboard/master-ac/stats',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *       - in: query
@@ -2950,7 +2950,7 @@ router.get('/dashboard/master-ac-caste/list',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -3273,7 +3273,7 @@ router.get('/dashboard/master-ac-caste/code/:caste_code',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 15000
  *           default: 20
  *         description: Number of items per page
  *       - in: query
@@ -3387,7 +3387,7 @@ router.get('/dashboard/master-polling-station/list',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -3725,7 +3725,7 @@ router.get('/dashboard/master-polling-station/no/:polling_station_no',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -4094,7 +4094,7 @@ router.get('/dashboard/gps-map/interview/:server_id',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -4260,7 +4260,7 @@ router.get('/dashboard/master-ac-index/filters',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -4642,7 +4642,7 @@ router.put('/dashboard/master-ac-index/acupdate',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -5377,7 +5377,7 @@ router.get('/dashboard/team-registration/filters',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -5498,6 +5498,57 @@ router.get('/dashboard/master-polling-station-dynamic/filters',
 
 /**
  * @swagger
+ * /api/dashboard/master-polling-station-dynamic/download:
+ *   get:
+ *     summary: Download all Master Polling Station Dynamic records as CSV (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: CSV file download of all master polling station dynamic records
+ *         content:
+ *           text/csv:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *             example: |
+ *               ID,AC Code,Lot No,AC Lot,Polling Station No,Polling Station Name,GPS,GPS Lat,GPS Lng,Booster,Valid Interview Limit
+ *               "1","999","1","999_1","999_1","1. dummy ps name1","","","","0","20"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Failed to download master polling station dynamic records"
+ *                 message:
+ *                   type: string
+ *                   example: "Database connection error"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ */
+router.get('/dashboard/master-polling-station-dynamic/download', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterPollingStationDynamicController();
+    await controller.downloadMasterPollingStationDynamicRecords(req, res, next);
+  }
+);
+
+/**
+ * @swagger
  * /api/dashboard/master-polling-station-dynamic/search:
  *   get:
  *     summary: Get Master Polling Station Dynamic search results with specific filters (polling_station_no, polling_station_name, ac_code) (PRIMARY USED IN PMT DASHBOARD)
@@ -5532,7 +5583,7 @@ router.get('/dashboard/master-polling-station-dynamic/filters',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *     responses:
@@ -5887,7 +5938,7 @@ router.get(
 );
 
 // Fieldwork Progress Routes
-router.use('/fieldwork-progress', fieldworkProgressRoutes);
+router.use('/fd/fieldwork-progress', fieldworkProgressRoutes);
 
 // Basic Demographics Routes
 router.use('/demographics', basicDemographicsRoutes);
@@ -6193,6 +6244,16 @@ router.get('/dropdown/qc-agency',
   asyncHandler(dropdownController.getQCAgencies)
 );
 
+/**
+ * GET /api/dropdown/qc-users
+ * Get all QC users for QC user filter dropdown
+ * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
+ */
+router.get('/dropdown/qc-users', 
+  requireAuthMiddleware,
+  asyncHandler(dropdownController.getQCUsers)
+);
+
 // ==================== INTERVIEW MASTERS ROUTES ====================
 
 /**
@@ -6218,7 +6279,7 @@ router.get('/dropdown/qc-agency',
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 300
  *           default: 20
  *         description: Number of items per page
  *       - in: query
@@ -7720,6 +7781,17 @@ router.get('/progress/rejectreport/export',
   requireAuthMiddleware,
   validateQuery(RejectionReportExportDto),
   asyncHandler(rejectionReportController.exportRejectionReport)
+);
+
+/**
+ * GET /api/progress/rejectreport/download
+ * Download all rejection report records without pagination
+ * PRIMARY USED IN PMT DASHBOARD - Complete rejection report download
+ */
+router.get('/progress/rejectreport/download',
+  requireAuthMiddleware,
+  validateQuery(RejectionReportQueryDto),
+  asyncHandler(rejectionReportController.downloadRejectionReportRecords)
 );
 
 /**

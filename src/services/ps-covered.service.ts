@@ -114,8 +114,8 @@ export class PSCoveredService extends BaseService implements IPSCoveredService {
     }
 
     // Validate numeric parameters
-    if (filters.ac_code && (isNaN(filters.ac_code) || filters.ac_code < 1)) {
-      throw new Error('ac_code must be a positive integer');
+    if (filters.ac_code && filters.ac_code !== 'all' && (typeof filters.ac_code !== 'number' || isNaN(filters.ac_code) || filters.ac_code < 1)) {
+      throw new Error('ac_code must be a positive integer or "all"');
     }
   }
 }

@@ -29,9 +29,9 @@ export class MasterACIndexSearchDto {
 
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  @Max(100)
+  @IsInt({ message: 'Limit must be an integer' })
+  @Min(1, { message: 'Limit must be at least 1' })
+  @Max(300, { message: 'Limit cannot exceed 300' })
   limit?: number = 20;
 }
 
@@ -79,9 +79,9 @@ export class MasterACIndexSearchQueryDto {
 
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  @Max(100)
+  @IsInt({ message: 'Limit must be an integer' })
+  @Min(1, { message: 'Limit must be at least 1' })
+  @Max(300, { message: 'Limit cannot exceed 300' })
   limit?: number = 20;
 }
 

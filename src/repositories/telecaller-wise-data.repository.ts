@@ -139,7 +139,7 @@ export class TelecallerWiseDataRepository {
           COALESCE(SUM(cr.talk_duration), 0) as total_talk_duration,
           COUNT(CASE WHEN cr.talk_duration < 180 THEN 1 END) as rejected_count
         FROM cati_survey_calling_interview csci
-        LEFT JOIN call_reports cr ON cr.customer_number = csci.phone
+        LEFT JOIN call_reports cr ON cr.call_id = csci.callid
         WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
         ${phonesClause ? phonesClause.replace('WHERE', 'AND') : ''}
         GROUP BY csci.teleform_user_id

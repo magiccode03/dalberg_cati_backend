@@ -20,14 +20,18 @@ export class InterviewLogRepository {
   /**
    * Get interview logs with filtering and pagination
    */
-  async getInterviewLogs(params: InterviewLogQueryParams, agencyFilter?: { condition: string; params: any[] }): Promise<InterviewLogResponse> {
+  async getInterviewLogs(params: InterviewLogQueryParams, agencyId?: number | null, isPpmUser?: boolean): Promise<InterviewLogResponse> {
     const {
+      interview_date,
+      custom_date,
+      custom_date_end,
+      page = 1,
+      limit = 50,
       ...filters
     } = params;
 
-    const page = 1;
-    const limit = 50;
-    const offset = (page - 1) * limit;
+    // Build base conditions for date filtering
+    const baseConditions = this.buildBaseConditions(interview_date, custom_date, custom_date_end);
 
     // Build the main query
     let query = `
@@ -88,7 +92,7 @@ export class InterviewLogRepository {
       LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
       LEFT JOIN agency a ON i.agency_id = a.id
       LEFT JOIN instance inst ON i.server_id = inst.server_id
-      WHERE 1=1
+      WHERE ${baseConditions}
     `;
 
     const queryParams: any[] = [];
@@ -100,6 +104,7 @@ export class InterviewLogRepository {
       queryParams.push(filters.server_id);
     }
 
+    // Note: agency_id filter is handled by agencyFilter, so we skip it here to avoid duplication
     if (filters.agency_id !== undefined) {
       whereConditions.push('i.agency_id = ?');
       queryParams.push(filters.agency_id);
@@ -111,8 +116,19 @@ export class InterviewLogRepository {
     }
 
     if (filters.ps_code !== undefined) {
-      whereConditions.push('i.ps_code = ?');
-      queryParams.push(filters.ps_code);
+      // Handle compound format like "1_109" or simple integer string
+      if (typeof filters.ps_code === 'string' && filters.ps_code.includes('_')) {
+        // Use the full compound format to match database storage
+        whereConditions.push('i.ps_code = ?');
+        queryParams.push(filters.ps_code);
+      } else {
+        // Simple integer string - convert to number for database comparison
+        const psCode = parseInt(filters.ps_code.toString(), 10);
+        if (!isNaN(psCode)) {
+          whereConditions.push('i.ps_code = ?');
+          queryParams.push(psCode);
+        }
+      }
     }
 
     if (filters.user_id !== undefined) {
@@ -196,10 +212,7 @@ export class InterviewLogRepository {
     }
 
     // Apply LIKE filters for partial matching
-    if (filters.interview_date !== undefined) {
-      whereConditions.push('i.interview_date LIKE ?');
-      queryParams.push(`%${filters.interview_date}%`);
-    }
+    // Note: interview_date filtering is now handled by report_days in baseConditions
 
     if (filters.server_date !== undefined) {
       whereConditions.push('i.server_date LIKE ?');
@@ -221,33 +234,44 @@ export class InterviewLogRepository {
       queryParams.push(`%${filters.broadcast_call_report}%`);
     }
 
-    // Add agency filter if provided
-    if (agencyFilter?.condition) {
-      whereConditions.push(agencyFilter.condition);
-      queryParams.push(...agencyFilter.params);
-    }
-
-    // Add WHERE conditions to query
+    // Add WHERE conditions to query (excluding agency filter for now)
     if (whereConditions.length > 0) {
       query += ' AND ' + whereConditions.join(' AND ');
     }
 
-    // Get total count for pagination
+    // Add agency filter if provided - same approach as reports
+    if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+      query += ' AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ?)';
+      queryParams.push(agencyId);
+    }
+
+    // Build count query for pagination
     const countQuery = `
-      SELECT COUNT(*) as total_count
+      SELECT COUNT(*) as total
       FROM interview i
       LEFT JOIN master_ac ac ON i.ac_code = ac.ac_code
       LEFT JOIN master_polling_station ps ON i.ac_code = ps.ac_code AND i.ps_code = ps.polling_station_no
       LEFT JOIN agency a ON i.agency_id = a.id
       LEFT JOIN instance inst ON i.server_id = inst.server_id
-      WHERE 1=1
-      ${whereConditions.length > 0 ? ' AND ' + whereConditions.join(' AND ') : ''}
+      WHERE ${baseConditions}
+      ${whereConditions.length > 0 ? 'AND ' + whereConditions.join(' AND ') : ''}
+      ${!isPpmUser && agencyId !== undefined && agencyId !== null ? 'AND i.ac_code IN (SELECT ac_code FROM master_ac WHERE agency_id = ?)' : ''}
     `;
 
-    const countResult = await executeAnalyticsQuery(countQuery, queryParams) as { total_count: number }[];
-    const totalCount = countResult[0]?.total_count || 0;
+    // Execute count query
+    const countParams = [...queryParams];
+    // if (!isPpmUser && agencyId !== undefined && agencyId !== null) {
+    //   countParams.push(agencyId);
+    // }
+    
+    const countResult = await executeAnalyticsQuery(countQuery, countParams) as any[];
+    const totalCount = countResult[0]?.total || 0;
 
-    // Add sorting and pagination
+    // Calculate pagination
+    const offset = (page - 1) * limit;
+    const totalPages = Math.ceil(totalCount / limit);
+
+    // Add sorting and pagination to main query
     query += ' ORDER BY i.interview_date DESC, i.server_id ASC';
     query += ` LIMIT ${limit} OFFSET ${offset}`;
 
@@ -259,16 +283,16 @@ export class InterviewLogRepository {
 
     return {
       interviews,
-      pagination: {
-        current_page: page,
-        per_page: limit,
-        total_count: totalCount,
-        total_pages: Math.ceil(totalCount / limit)
-      },
       filters_applied: filters,
       sorting: {
         field: 'interview_date',
         direction: 'DESC'
+      },
+      pagination: {
+        current_page: page,
+        per_page: limit,
+        total_count: totalCount,
+        total_pages: totalPages
       }
     };
   }
@@ -610,5 +634,58 @@ export class InterviewLogRepository {
     } catch {
       return 0;
     }
+  }
+
+  /**
+   * Build base conditions for date filtering (same as reports repository)
+   */
+  private buildBaseConditions(interview_date?: string, custom_date?: string, custom_date_end?: string): string {
+    let conditions = '1=1';
+
+    // Date filtering based on interview_date
+    if (interview_date && interview_date !== 'all') {
+      switch (interview_date) {
+        case 'today':
+          conditions += ` AND interview_date = '${this.getDateString(0)}'`;
+          break;
+        case 'yesterday':
+          conditions += ` AND interview_date = '${this.getDateString(-1)}'`;
+          break;
+        case 'dby': // day before yesterday
+          conditions += ` AND interview_date = '${this.getDateString(-2)}'`;
+          break;
+        case 'custom':
+          if (custom_date && custom_date_end) {
+            conditions += ` AND interview_date >= '${custom_date}' AND interview_date <= '${custom_date_end}'`;
+          }
+          break;
+        case 'l3': // last 3 days
+          conditions += ` AND interview_date >= '${this.getDateString(-3)}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'l7': // last 7 days
+          conditions += ` AND interview_date >= '${this.getDateString(-7)}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'l15': // last 15 days
+          conditions += ` AND interview_date >= '${this.getDateString(-15)}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        case 'currentmonth':
+          const firstDayOfMonth = new Date().toISOString().slice(0, 7) + '-01';
+          conditions += ` AND interview_date >= '${firstDayOfMonth}' AND interview_date < '${this.getDateString(0)}'`;
+          break;
+        default: // no additional filtering for unknown values
+          break;
+      }
+    }
+
+    return conditions;
+  }
+
+  /**
+   * Get date string with offset (same as reports repository)
+   */
+  private getDateString(daysOffset: number): string {
+    const date = new Date();
+    date.setDate(date.getDate() + daysOffset);
+    return date.toISOString().slice(0, 10);
   }
 }

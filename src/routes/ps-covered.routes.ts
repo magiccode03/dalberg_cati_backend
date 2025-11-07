@@ -72,8 +72,11 @@ const router = Router();
  *         name: ac_code
  *         required: false
  *         schema:
- *           type: integer
- *         description: Assembly Constituency filter (optional)
+ *           oneOf:
+ *             - type: integer
+ *             - type: string
+ *               enum: [all]
+ *         description: Assembly Constituency filter (optional) - use "all" to show all ACs
  *         example: 1
  *       - in: query
  *         name: pc_code

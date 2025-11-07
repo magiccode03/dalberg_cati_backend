@@ -67,7 +67,21 @@ export class InterviewLogController {
    *         name: interview_date
    *         schema:
    *           type: string
-   *         description: "Interview date filter (YYYY-MM-DD format)"
+   *           enum: ['all', 'today', 'yesterday', 'dby', 'custom', 'l3', 'l7', 'l15', 'currentmonth']
+   *           default: 'all'
+   *         description: "Date range filter - all (no filter), today, yesterday, dby (day before yesterday), custom (requires custom_date and custom_date_end), l3 (last 3 days), l7 (last 7 days), l15 (last 15 days), currentmonth"
+   *       - in: query
+   *         name: custom_date
+   *         schema:
+   *           type: string
+   *           format: date
+   *         description: "Start date for custom range (YYYY-MM-DD format) - Required when interview_date = 'custom'"
+   *       - in: query
+   *         name: custom_date_end
+   *         schema:
+   *           type: string
+   *           format: date
+   *         description: "End date for custom range (YYYY-MM-DD format) - Required when interview_date = 'custom'"
    *       - in: query
    *         name: ac_code
    *         schema:
@@ -77,9 +91,9 @@ export class InterviewLogController {
    *       - in: query
    *         name: ps_code
    *         schema:
-   *           type: integer
-   *           minimum: 1
-   *         description: "Polling Station code"
+   *           type: string
+   *           pattern: '^[0-9]+(_[0-9]+)?$'
+   *         description: "Polling Station code - can be integer string or compound format (AC_CODE_PS_CODE like '1_109')"
    *       - in: query
    *         name: user_id
    *         schema:
@@ -155,6 +169,21 @@ export class InterviewLogController {
    *         style: form
    *         explode: false
    *         description: "Interview status. Supports multiple values as comma-separated or array"
+   *       - in: query
+   *         name: page
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           default: 1
+   *         description: "Page number for pagination (default: 1)"
+   *       - in: query
+   *         name: limit
+   *         schema:
+   *           type: integer
+   *           minimum: 1
+   *           maximum: 100
+   *           default: 50
+   *         description: "Records per page (default: 50, max: 100)"
    *     responses:
    *       200:
    *         description: "Interview logs retrieved successfully"
@@ -231,6 +260,18 @@ export class InterviewLogController {
    *                           audio1:
    *                             type: string
    *                             example: "audio_file_12345.wav"
+   *                     filters_applied:
+   *                       type: object
+   *                       example: {}
+   *                     sorting:
+   *                       type: object
+   *                       properties:
+   *                         field:
+   *                           type: string
+   *                           example: "interview_date"
+   *                         direction:
+   *                           type: string
+   *                           example: "DESC"
    *                     pagination:
    *                       type: object
    *                       properties:
@@ -246,18 +287,6 @@ export class InterviewLogController {
    *                         total_pages:
    *                           type: integer
    *                           example: 25
-   *                     filters_applied:
-   *                       type: object
-   *                       example: {}
-   *                     sorting:
-   *                       type: object
-   *                       properties:
-   *                         field:
-   *                           type: string
-   *                           example: "interview_date"
-   *                         direction:
-   *                           type: string
-   *                           example: "DESC"
    *                     message:
    *                       type: string
    *                       example: "Interview logs retrieved successfully"
@@ -322,19 +351,38 @@ export class InterviewLogController {
     try {
       logger.info('Fetching interview logs', { userId: req.user?.id });
 
-      // Get agency_id from query parameter or selected agency
+      // Get agency_id from query parameter or user's agency
       const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
-      const selectedAgencyId = queryAgencyId || await this.agencyFilterService.getSelectedAgencyId(req.user?.id);
-      const agencyFilter = await this.agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+      let userAgencyId = req.user?.agency || null;
+      
+      // If agency is not available in JWT, fetch it from database
+      if (!userAgencyId && req.user?.id) {
+        try {
+          const { executeQueryOne } = await import('@/database/mysql');
+          const userData = await executeQueryOne(
+            'SELECT agency FROM user WHERE id = ? AND is_active = 1',
+            [req.user.id]
+          );
+          userAgencyId = userData?.agency || null;
+        } catch (error) {
+          logger.error('Error fetching user agency from database', { error, userId: req.user?.id });
+        }
+      }
+      
+      const selectedAgencyId = queryAgencyId || userAgencyId;
+
+
+      // Check if user is PPM (role_id=3 and role name='ppm')
+      const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
 
       const normalizedParams = this.service.validateAndNormalizeParams(validatedQuery);
-      const result = await this.service.getInterviewLogs(normalizedParams, agencyFilter);
+      const result = await this.service.getInterviewLogs(normalizedParams, selectedAgencyId, isPpmUser);
       
       logger.info('Interview logs retrieved successfully', { 
         userId: req.user?.id,
         totalInterviews: result.interviews.length,
-        agencyFilter: agencyFilter?.condition,
-        selectedAgencyId
+        selectedAgencyId,
+        isPpmUser
       });
 
       return ResponseHelper.success(res, result, 'Interview logs retrieved successfully');

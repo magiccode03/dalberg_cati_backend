@@ -99,9 +99,9 @@ const qcUserRegistrationService = new QCUserRegistrationService();
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 100
+ *           maximum: 1000
  *           default: 20
- *         description: Number of records per page
+ *         description: Number of records per page (max 1000)
  *         example: 20
  *     responses:
  *       200:

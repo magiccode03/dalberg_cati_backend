@@ -6,7 +6,9 @@ import {
   ICatiSurveyCallingInterviewSummary,
   ICatiTeleformUserStatistics
 } from '@/interfaces/cati-survey-calling-interview.interfaces';
+import { ICatiSurveySaveFormLogRequest, ICatiSurveySaveFormLog } from '@/interfaces/cati-survey-save-form-log.interfaces';
 import { logger } from '@/utils/logger';
+import { FormConfigService } from '@/utils/form-config.service';
 
 export class CatiSurveyCallingInterviewRepository {
   private readonly TABLE_NAME = 'cati_survey_calling_interview';
@@ -37,12 +39,19 @@ export class CatiSurveyCallingInterviewRepository {
       call_attempt: row.call_attempt,
       call_received: row.call_received,
       call_date: row.call_date,
+      call_date_time: row.call_date_time,
       callid: row.callid,
+      q_call_drop: row.q_call_drop,
       starttime: row.starttime,
       endtime: row.endtime,
       survey_complete_date: row.survey_complete_date,
       q_call_status: row.q_call_status,
       q_consent: row.q_consent,
+      consent: row.consent,
+      resp_age: row.resp_age,
+      resp_registered_voter: row.resp_registered_voter,
+      resp_gender: row.resp_gender,
+      resp_name: row.resp_name,
       q_age: row.q_age,
       q_locality: row.q_locality,
       q_register_voter: row.q_register_voter,
@@ -56,6 +65,30 @@ export class CatiSurveyCallingInterviewRepository {
       q1_5: row.q1_5,
       q1_44: row.q1_44,
       q1_other: row.q1_other,
+      q5_ind: row.q5_ind,
+      q5_oth: row.q5_oth,
+      q6_ind: row.q6_ind,
+      q6_oth: row.q6_oth,
+      q7_ind: row.q7_ind,
+      q7_oth: row.q7_oth,
+      q8_ind: row.q8_ind,
+      q8_oth: row.q8_oth,
+      q9_oth: row.q9_oth,
+      q10_oth: row.q10_oth,
+      q19_oth: row.q19_oth,
+      q11_oth: row.q11_oth,
+      q12_oth: row.q12_oth,
+      q13_oth: row.q13_oth,
+      q16_a: row.q16_a,
+      q16_b: row.q16_b,
+      q7: row.q7,
+      q8: row.q8,
+      q9: row.q9,
+      q16: row.q16,
+      q17: row.q17,
+      q17_oth: row.q17_oth,
+      q18: row.q18,
+      q19: row.q19,
       
       // Survey questions q2-q15
       q2: row.q2,
@@ -190,14 +223,26 @@ export class CatiSurveyCallingInterviewRepository {
       qc: row.qc,
       qc_assign_date: row.qc_assign_date,
       qc_q_intro: row.qc_q_intro,
-      qc_q12: row.qc_q12,
+      qc_q2: row.qc_q2,
+      qc_q3: row.qc_q3,
+      qc_q4: row.qc_q4,
+      qc_q5: row.qc_q5,
+      qc_q6: row.qc_q6,
+      qc_q7: row.qc_q7,
+      qc_q8: row.qc_q8,
       qc_q11: row.qc_q11,
-      qc_q16: row.qc_q16,
+      qc_q12: row.qc_q12,
       qc_q14: row.qc_q14,
+      qc_q16: row.qc_q16,
       qc_q28: row.qc_q28,
+      qc_audio_status: row.qc_audio_status,
       qc_remark: row.qc_remark,
       qc_complete_date: row.qc_complete_date,
       qc_status: row.qc_status,
+      qc_q9: row.qc_q9,
+      qc_rejection_level: row.qc_rejection_level,
+      resp_caste_jati: row.resp_caste_jati,
+      resp_caste_jati_oth: row.resp_caste_jati_oth,
       
       // Re-QC fields
       re_qc_teleform_user_id: row.re_qc_teleform_user_id,
@@ -302,6 +347,78 @@ export class CatiSurveyCallingInterviewRepository {
       tdp_margin_nonweight: row.tdp_margin_nonweight,
       tdp_margin_weight_2019: row.tdp_margin_weight_2019,
       tdp_margin_nonweight_2019: row.tdp_margin_nonweight_2019,
+      
+      // Audio fields from call_reports
+      audio_file: row.audio_file,
+      ivr_duration: row.ivr_duration,
+      talk_duration: row.talk_duration,
+      
+      // Spread all remaining database columns that weren't explicitly mapped
+      // This ensures we don't miss any columns from the database
+      ...Object.keys(row).reduce((acc, key) => {
+        // Skip keys that were already mapped explicitly
+        const explicitlyMappedKeys = new Set([
+          'id', 'survey_data_id', 'agency_id', 'supervisor_id', 'teleform_user_id',
+          'generate_date', 'track', 'calling_group', 'priority', 'status', 'ac_code', 'part_no',
+          'phone', 'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'call_date_time',
+          'callid', 'q_call_drop', 'starttime', 'endtime', 'survey_complete_date', 'q_call_status',
+          'q_consent', 'consent', 'resp_age', 'resp_registered_voter', 'resp_gender', 'resp_name',
+          'q_age', 'q_locality', 'q_register_voter', 'q_gender',
+          // All q1-q30a fields
+          'q1_1', 'q1_2', 'q1_3', 'q1_4', 'q1_5', 'q1_44', 'q1_other',
+          'q2', 'q2_other', 'q3', 'q3_other', 'q4', 'q5', 'q5_ind', 'q5_oth',
+          'q6', 'q6_ind', 'q6_oth', 'q7', 'q7_3', 'q7_4', 'q7_5', 'q7_6', 'q7_7', 'q7_8',
+          'q7_10', 'q7_11', 'q7_12', 'q7_13', 'q7_44', 'q7_55', 'q7_99', 'q7_other',
+          'q7_ind', 'q8', 'q8_2', 'q8_3', 'q8_4', 'q8_5', 'q8_7', 'q8_9', 'q8_10', 'q8_11',
+          'q8_12', 'q8_13', 'q8_14', 'q8_44', 'q8_99', 'q8_other', 'q8_ind', 'q8a', 'q8b', 'q8c',
+          'q9', 'q9_1', 'q9_2', 'q9_3', 'q9_4', 'q9_5', 'q9_6', 'q9_7', 'q9_8', 'q9_9',
+          'q9_10', 'q9_11', 'q9_12', 'q9_13', 'q9_44', 'q9_99', 'q9_ind', 'q9_oth', 'q9_other',
+          'q10_1', 'q10_2', 'q10_3', 'q10_4', 'q10_5', 'q10_6', 'q10_7', 'q10_8',
+          'q10_9', 'q10_10', 'q10_11', 'q10_12', 'q10_13', 'q10_14', 'q10_44', 'q10_99', 'q10_oth',
+          'q11', 'q11_other', 'q12', 'q12_other', 'q13', 'q13_other', 'q13_a', 'q13_a_other',
+          'q14', 'q14_other', 'q15', 'q15_other', 'q16', 'q16_a', 'q16_b', 'q17', 'q17_oth',
+          'q18', 'q19', 'q19_oth',
+          'q_religion', 'q_religion_other', 'q_social_category', 'q_caste_jati', 'q_caste_jati_other',
+          'q_female_education', 'resp_education', 'q_occupation', 'q_future_contact', 'q_interview_status',
+          'cloud_api_id', 'calling_request_id',
+          'invalid_phone', 'invalid_phone_verify_by', 'invalid_phone_verify_date',
+          'reject_reason', 'reject_date',
+          'recomplete', 'recomplete_date', 'recomplete_by', 'pre_survey_calling_id', 're_sent_for_calling',
+          'qc_teleform_user_id', 'qc', 'qc_assign_date', 'qc_q_intro', 'qc_q2', 'qc_q3', 'qc_q4',
+          'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8', 'qc_q11', 'qc_q12', 'qc_q14', 'qc_q16', 'qc_q28',
+          'qc_audio_status', 'qc_remark', 'qc_complete_date', 'qc_status', 'qc_q9', 'qc_rejection_level',
+          'resp_caste_jati', 'resp_caste_jati_oth',
+          're_qc_teleform_user_id', 're_qc', 're_qc_assign_date', 're_qc_q_intro', 're_qc_q12',
+          're_qc_q11', 're_qc_q16', 're_qc_q14', 're_qc_q28', 're_qc_remark', 're_qc_complete_date',
+          're_qc_status',
+          'weight', 'non_weight',
+          'created_at', 'created_by', 'updated_at', 'updated_by',
+          'q30a_1_1', 'q30a_1_2', 'q30a_1_3', 'q30a_1_4', 'q30a_1_5', 'q30a_1_other',
+          'q30a_2_1', 'q30a_2_2', 'q30a_2_3', 'q30a_2_4', 'q30a_2_5', 'q30a_2_other',
+          'q30a_3_1', 'q30a_3_2', 'q30a_3_3', 'q30a_3_4', 'q30a_3_5', 'q30a_3_other',
+          'q30a_4_1', 'q30a_4_2', 'q30a_4_3', 'q30a_4_4', 'q30a_4_5', 'q30a_4_other',
+          // AC table fields
+          'zone_code_custom', 'zone_name_custom', 'zone_code', 'zone_name',
+          'district_code', 'district_name', 'pc_code', 'pc_name', 'ac_name', 'mla_name',
+          'electorate', 'winner_2014', 'tdp_2014', 'bjp_2014', 'ysrcp_2014', 'inc_2014',
+          'jsp_2014', 'others_2014', 'nota_2014', 'total_count', 'winner_2019_ae',
+          'tdp_margin_2019_ae', 'tdp_2019_ae', 'ysrcp_2019_ae', 'inc_2019_ae', 'jsp_2019_ae',
+          'bjp_2019_ae', 'others_2019_ae', 'nota_2019_ae', 'calling_data', 'total_data',
+          'assigned_data', 'pending_data', 'complete_data', 'call_status1', 'call_status2',
+          'call_status3', 'call_status4', 'data_maharastra1', 'data_maharastra2',
+          'reject_call', 'incomplete_call', 'success_interview', 'success_interview_below_18',
+          'data_in_file', 'data_available', 'date_of_election', 'last_date_of_cati',
+          'tdp_margin_weight', 'tdp_margin_nonweight', 'tdp_margin_weight_2019',
+          'tdp_margin_nonweight_2019',
+          // Call reports fields
+          'audio_file', 'ivr_duration', 'talk_duration'
+        ]);
+        
+        if (!explicitlyMappedKeys.has(key)) {
+          acc[key] = row[key];
+        }
+        return acc;
+      }, {} as Record<string, any>)
     };
   }
 
@@ -608,7 +725,7 @@ export class CatiSurveyCallingInterviewRepository {
   }
 
   /**
-   * Get interview by ID with AC details
+   * Get interview by ID with AC details and audio information
    */
   async findById(id: number): Promise<ICatiSurveyCallingInterview | null> {
     logger.debug(`Fetching CATI survey calling interview by ID: ${id}`);
@@ -668,9 +785,16 @@ export class CatiSurveyCallingInterviewRepository {
         ac.tdp_margin_weight,
         ac.tdp_margin_nonweight,
         ac.tdp_margin_weight_2019,
-        ac.tdp_margin_nonweight_2019
+        ac.tdp_margin_nonweight_2019,
+        JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file,
+        cr.ivr_duration,
+        cr.talk_duration
       FROM ${this.TABLE_NAME} i
       LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
+      LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
+        cr.call_id = i.callid
+        
+      )
       WHERE i.id = ?
       LIMIT 1
     `;
@@ -848,17 +972,17 @@ export class CatiSurveyCallingInterviewRepository {
    * Valid columns in cati_survey_calling_interview table
    * Used to filter out invalid column names from updates
    */
-  private readonly VALID_COLUMNS = new Set([
+  public readonly VALID_COLUMNS = new Set([
     'supervisor_id', 'teleform_user_id', 'generate_date',
     'track', 'calling_group', 'priority', 'status', 'ac_code', 'part_no', 'phone',
-    'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'callid',
+    'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'call_date_time', 'callid',
     'starttime', 'endtime', 'survey_complete_date', 'q_call_status', 'q_consent',
     'q_age', 'q_locality', 'q_register_voter', 'q_gender',
     'q1_1', 'q1_2', 'q1_3', 'q1_4', 'q1_5', 'q1_44', 'q1_other',
     'q2', 'q2_other', 'q3', 'q3_other', 'q4', 'q5', 'q6',
     'q7_3', 'q7_4', 'q7_5', 'q7_6', 'q7_7', 'q7_8', 'q7_10', 'q7_11', 'q7_12', 'q7_13', 'q7_44', 'q7_55', 'q7_99', 'q7_other',
     'q8_2', 'q8_3', 'q8_4', 'q8_5', 'q8_7', 'q8_9', 'q8_10', 'q8_11', 'q8_12', 'q8_13', 'q8_14', 'q8_44', 'q8_99', 'q8_other',
-    'q8a', 'q8b', 'q8c', 'q10',
+    'q8a', 'q8b', 'q8c',
     'q9_1', 'q9_2', 'q9_3', 'q9_4', 'q9_5', 'q9_6', 'q9_7', 'q9_8', 'q9_9', 'q9_10', 'q9_11', 'q9_12', 'q9_13', 'q9_44', 'q9_99',
     'q10_1', 'q10_2', 'q10_3', 'q10_4', 'q10_5', 'q10_6', 'q10_7', 'q10_8', 'q10_9', 'q10_10', 'q10_11', 'q10_12', 'q10_13', 'q10_14', 'q10_44', 'q10_99',
     'q30a_1_1', 'q30a_1_2', 'q30a_1_3', 'q30a_1_4', 'q30a_1_5', 'q30a_1_other',
@@ -873,16 +997,16 @@ export class CatiSurveyCallingInterviewRepository {
     'consent', 'resp_age', 'resp_registered_voter', 'resp_gender', 'q_call_drop',
     'q_religion', 'q_religion_other', 'q_social_category', 'q_caste_jati', 'q_caste_jati_other',
     'q_female_education', 'resp_education', 'q_occupation', 'q_future_contact', 'q_interview_status',
-    'resp_religion', 'resp_religion_oth', 'resp_social_cat', 'resp_female_edu', 'resp_male_edu', 'resp_occupation', 'thanks_future',
+    'resp_religion', 'resp_religion_oth', 'resp_social_cat', 'resp_caste_jati', 'resp_caste_jati_oth', 'resp_female_edu', 'resp_male_edu', 'resp_occupation', 'resp_name', 'thanks_future',
     'cloud_api_id', 'calling_request_id', 'invalid_phone', 'invalid_phone_verify_by',
     'invalid_phone_verify_date', 'reject_reason', 'reject_date', 'recomplete', 'recomplete_date',
     'recomplete_by', 'pre_survey_calling_id', 're_sent_for_calling',
     'qc_teleform_user_id', 'qc', 'qc_assign_date', 'qc_q_intro', 'qc_q12', 'qc_q11',
-    'qc_q16', 'qc_q14', 'qc_q28', 'qc_remark', 'qc_complete_date', 'qc_status',
+    'qc_q16', 'qc_q14', 'qc_q28', 'qc_remark', 'qc_complete_date', 'qc_status', 'qc_q9', 'qc_rejection_level',
     'qc_audio_status', 'qc_q2', 'qc_q3', 'qc_q4', 'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8',
     're_qc_teleform_user_id', 're_qc', 're_qc_assign_date', 're_qc_q_intro', 're_qc_q12',
     're_qc_q11', 're_qc_q16', 're_qc_q14', 're_qc_q28', 're_qc_remark', 're_qc_complete_date', 're_qc_status',
-    'weight', 'non_weight', 'created_at', 'created_by', 'updated_at', 'updated_by',
+    'weight', 'non_weight', 'created_at', 'created_by', 'call_date', 'updated_by',
     'form_duration_seconds', 'language_used', 'user_timezone', 'user_localdatetime',
     'final_submit', 'number_status', 'call_not_ring', 'call_ring_status', 'call_reschedule_datetime',
     'q5_ind', 'q6_oth', 'q6_ind', 'q7_oth', 'q7_ind', 'q8_ind', 'q9_ind', 'q10_other', 'q19_oth', 'response'
@@ -894,14 +1018,32 @@ export class CatiSurveyCallingInterviewRepository {
    * @param data - Partial interview data to update
    * @returns Updated interview or null if not found
    */
-  async update(id: number, data: Partial<ICatiSurveyCallingInterview>): Promise<ICatiSurveyCallingInterview | null> {
-    logger.debug(`Updating CATI survey calling interview ID: ${id}`, { data });
+  async update(id: number, data: Partial<ICatiSurveyCallingInterview>, allowNull: boolean = false): Promise<ICatiSurveyCallingInterview | null> {
+    logger.debug(`Updating CATI survey calling interview ID: ${id}`, { data, allowNull });
 
     try {
+      // Check if interview exists and get current qc_audio_status
+      const existingInterview = await this.findById(id);
+      if (!existingInterview) {
+        return null;
+      }
+
       // Build SET clause dynamically based on provided fields
       const updateFields: string[] = [];
       const values: any[] = [];
       const skippedFields: string[] = [];
+
+      // Determine the effective qc_audio_status (use new value if updating, otherwise use existing)
+      const effectiveQcAudioStatus = data.qc_audio_status !== undefined 
+        ? data.qc_audio_status 
+        : existingInterview.qc_audio_status;
+
+      const allowedAudioStatuses = [1, 4, 7];
+      const isQcAudioStatusAllowed = effectiveQcAudioStatus !== null && effectiveQcAudioStatus !== undefined && allowedAudioStatuses.includes(effectiveQcAudioStatus);
+
+      // Track if qc_audio_status is being updated
+      let qcAudioStatusUpdated = false;
+      let newQcAudioStatus: number | undefined;
 
       Object.entries(data).forEach(([key, value]) => {
         // Skip id field
@@ -910,6 +1052,27 @@ export class CatiSurveyCallingInterviewRepository {
         // Skip undefined values (only update fields that are explicitly provided)
         if (value === undefined) return;
         
+        // When allowNull is true and value is null, explicitly set column to NULL
+        // When allowNull is false, skip null values (default behavior)
+        if (value === null && !allowNull) {
+          return;
+        }
+        
+        // Track qc_audio_status update
+        if (key === 'qc_audio_status') {
+          qcAudioStatusUpdated = true;
+          newQcAudioStatus = value as number;
+        }
+
+        // Skip qc_q2-qc_q8 fields if qc_audio_status is not 1, 4, or 7
+        if (['qc_q2', 'qc_q3', 'qc_q4', 'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8'].includes(key)) {
+          if (!isQcAudioStatusAllowed) {
+            skippedFields.push(key);
+            logger.warn(`Skipping ${key} update - qc_audio_status must be 1, 4, or 7`);
+            return;
+          }
+        }
+        
         // Skip fields that don't exist in the database schema
         if (!this.VALID_COLUMNS.has(key)) {
           skippedFields.push(key);
@@ -917,9 +1080,88 @@ export class CatiSurveyCallingInterviewRepository {
           return;
         }
         
-        updateFields.push(`${key} = ?`);
-        values.push(value);
+        // When allowNull is true and value is null, explicitly set to NULL
+        if (value === null && allowNull) {
+          updateFields.push(`${key} = NULL`);
+          // Don't push to values array for NULL
+        } else {
+          updateFields.push(`${key} = ?`);
+          
+          // Convert ISO date string to MySQL format
+          // DATE fields (YYYY-MM-DD)
+          const dateFields = [
+            'call_date',
+            'generate_date',
+            'survey_complete_date',
+            'recomplete_date',
+            'qc_assign_date',
+            're_qc_assign_date',
+            'invalid_phone_verify_date',
+            'reject_date',
+            'qc_complete_date',
+            're_qc_complete_date'
+          ];
+          
+          // DATETIME fields (YYYY-MM-DD HH:MM:SS)
+          const datetimeFields = [
+            'call_date_time',
+            'starttime',
+            'endtime',
+            'call_reschedule_datetime'
+          ];
+          
+          if (dateFields.includes(key) && typeof value === 'string') {
+            // DATE type: extract only date part (YYYY-MM-DD)
+            try {
+              const date = new Date(value);
+              if (!isNaN(date.getTime())) {
+                const mysqlDate = date.toISOString().slice(0, 10); // YYYY-MM-DD format
+                values.push(mysqlDate);
+              } else {
+                values.push(value); // Push as-is if not a valid date
+              }
+            } catch {
+              values.push(value); // Push as-is if parsing fails
+            }
+          } else if (datetimeFields.includes(key) && typeof value === 'string') {
+            // DATETIME type: convert to MySQL DATETIME format (YYYY-MM-DD HH:MM:SS)
+            try {
+              const date = new Date(value);
+              if (!isNaN(date.getTime())) {
+                const mysqlDateTime = date.toISOString().slice(0, 19).replace('T', ' ');
+                values.push(mysqlDateTime);
+              } else {
+                values.push(value); // Push as-is if not a valid date
+              }
+            } catch {
+              values.push(value); // Push as-is if parsing fails
+            }
+          } else {
+            values.push(value);
+          }
+        }
       });
+
+      // If qc_audio_status is being updated to a value NOT in [1, 4, 7], clear all qc_q fields (except qc_q9)
+      if (qcAudioStatusUpdated && newQcAudioStatus !== undefined && !allowedAudioStatuses.includes(newQcAudioStatus)) {
+        // Clear all qc_q fields (qc_q2-qc_q8) to 0 when qc_audio_status is not 1, 4, or 7
+        // qc_q9 is not cleared as it's used for remarks
+        updateFields.push('qc_q2 = ?');
+        values.push(0);
+        updateFields.push('qc_q3 = ?');
+        values.push(0);
+        updateFields.push('qc_q4 = ?');
+        values.push(0);
+        updateFields.push('qc_q5 = ?');
+        values.push(0);
+        updateFields.push('qc_q6 = ?');
+        values.push(0);
+        updateFields.push('qc_q7 = ?');
+        values.push(0);
+        updateFields.push('qc_q8 = ?');
+        values.push(0);
+        // qc_q9 is not cleared - it's a remark column and should remain unchanged
+      }
 
       if (skippedFields.length > 0) {
         logger.warn(`Skipped ${skippedFields.length} unknown columns in update:`, { 
@@ -933,9 +1175,6 @@ export class CatiSurveyCallingInterviewRepository {
         return this.findById(id);
       }
 
-      // Add updated_at and updated_by
-      updateFields.push('updated_at = UNIX_TIMESTAMP()');
-      
       // Add ID to values for WHERE clause
       values.push(id);
 
@@ -953,6 +1192,270 @@ export class CatiSurveyCallingInterviewRepository {
       return this.findById(id);
     } catch (error) {
       logger.error(`Error updating interview ID: ${id}`, { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Update data entry teleform fields for interview by ID
+   * Simplified version without date extraction logic
+   * @param id - Interview ID
+   * @param data - Partial interview data to update
+   * @returns Updated interview or null if not found
+   */
+  async updatedataentryteleform(id: number, data: Partial<ICatiSurveyCallingInterview>): Promise<ICatiSurveyCallingInterview | null> {
+    logger.debug(`Updating data entry teleform for CATI survey calling interview ID: ${id}`, { data });
+
+    try {
+      // Check if interview exists and get current qc_audio_status
+      const existingInterview = await this.findById(id);
+      if (!existingInterview) {
+        return null;
+      }
+
+      // Apply conditional form clearing rules based on form configuration
+      const language = (data as any).language_used || (existingInterview as any).language_used || 'english';
+      const dataWithConditionalClearing = FormConfigService.applyConditionalClearing(
+        data as any,
+        existingInterview as any,
+        language,
+        this.VALID_COLUMNS // Pass valid columns for validation
+      );
+
+      logger.debug('Applied conditional form clearing rules', {
+        originalFields: Object.keys(data),
+        clearedFields: Object.keys(dataWithConditionalClearing).filter(
+          key => dataWithConditionalClearing[key] === null && !(key in data)
+        ),
+        language
+      });
+
+      // Build SET clause dynamically based on provided fields (including conditionally cleared fields)
+      const updateFields: string[] = [];
+      const values: any[] = [];
+      const skippedFields: string[] = [];
+
+      // Determine the effective qc_audio_status (use new value if updating, otherwise use existing)
+      const effectiveQcAudioStatus = data.qc_audio_status !== undefined 
+        ? data.qc_audio_status 
+        : existingInterview.qc_audio_status;
+
+      const allowedAudioStatuses = [1, 4, 7];
+      const isQcAudioStatusAllowed = effectiveQcAudioStatus !== null && effectiveQcAudioStatus !== undefined && allowedAudioStatuses.includes(effectiveQcAudioStatus);
+
+      // Track if qc_audio_status is being updated
+      let qcAudioStatusUpdated = false;
+      let newQcAudioStatus: number | undefined;
+
+      Object.entries(dataWithConditionalClearing).forEach(([key, value]) => {
+        // Skip id field
+        if (key === 'id') return;
+        
+        // Skip undefined values, but allow null (for conditional clearing)
+        if (value === undefined) return;
+        
+        // For null values from conditional clearing, set to NULL in database
+        if (value === null) {
+          // Check if this is a valid column before setting to NULL
+          if (!this.VALID_COLUMNS.has(key)) {
+            skippedFields.push(key);
+            logger.warn(`Skipping unknown column for NULL clear: ${key}`);
+            return;
+          }
+          updateFields.push(`${key} = NULL`);
+          // Don't push to values array for NULL
+          return;
+        }
+        
+        // Track qc_audio_status update
+        if (key === 'qc_audio_status') {
+          qcAudioStatusUpdated = true;
+          newQcAudioStatus = value as number;
+        }
+
+        // Skip qc_q2-qc_q8 fields if qc_audio_status is not 1, 4, or 7
+        if (['qc_q2', 'qc_q3', 'qc_q4', 'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8'].includes(key)) {
+          if (!isQcAudioStatusAllowed) {
+            skippedFields.push(key);
+            logger.warn(`Skipping ${key} update - qc_audio_status must be 1, 4, or 7`);
+            return;
+          }
+        }
+        
+        // Skip fields that don't exist in the database schema
+        if (!this.VALID_COLUMNS.has(key)) {
+          skippedFields.push(key);
+          logger.warn(`Skipping unknown column: ${key}`);
+          return;
+        }
+        
+        // Add field to update (no date extraction - direct value assignment)
+        updateFields.push(`${key} = ?`);
+        values.push(value);
+      });
+
+      // If qc_audio_status is being updated to a value NOT in [1, 4, 7], clear all qc_q fields (except qc_q9)
+      if (qcAudioStatusUpdated && newQcAudioStatus !== undefined && !allowedAudioStatuses.includes(newQcAudioStatus)) {
+        // Clear all qc_q fields (qc_q2-qc_q8) to 0 when qc_audio_status is not 1, 4, or 7
+        // qc_q9 is not cleared as it's used for remarks
+        updateFields.push('qc_q2 = ?');
+        values.push(0);
+        updateFields.push('qc_q3 = ?');
+        values.push(0);
+        updateFields.push('qc_q4 = ?');
+        values.push(0);
+        updateFields.push('qc_q5 = ?');
+        values.push(0);
+        updateFields.push('qc_q6 = ?');
+        values.push(0);
+        updateFields.push('qc_q7 = ?');
+        values.push(0);
+        updateFields.push('qc_q8 = ?');
+        values.push(0);
+        // qc_q9 is not cleared - it's a remark column and should remain unchanged
+      }
+
+      if (skippedFields.length > 0) {
+        logger.warn(`Skipped ${skippedFields.length} unknown columns in data entry teleform update:`, { 
+          interviewId: id, 
+          skippedFields 
+        });
+      }
+
+      if (updateFields.length === 0) {
+        logger.warn(`No fields to update for interview ID: ${id}`);
+        return this.findById(id);
+      }
+
+      // Add ID to values for WHERE clause
+      values.push(id);
+
+      const updateQuery = `
+        UPDATE ${this.TABLE_NAME}
+        SET ${updateFields.join(', ')}
+        WHERE id = ?
+      `;
+
+      await executeCatiQuery(updateQuery, values);
+
+      logger.debug(`Successfully updated data entry teleform for interview ID: ${id}`);
+
+      // Fetch and return updated record
+      return this.findById(id);
+    } catch (error) {
+      logger.error(`Error updating data entry teleform for interview ID: ${id}`, { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Comprehensive update method for CATI survey calling interview
+   * Supports updating ALL fields from the table schema
+   * @param id - Interview ID
+   * @param data - Complete interview data to update
+   * @returns Updated interview or null if not found
+   */
+  async comprehensiveUpdate(id: number, data: any): Promise<ICatiSurveyCallingInterview | null> {
+    logger.debug(`Comprehensive update for CATI survey calling interview ID: ${id}`, { data });
+
+    try {
+      // Build SET clause dynamically based on provided fields
+      const updateFields: string[] = [];
+      const values: any[] = [];
+      const skippedFields: string[] = [];
+
+      // Define all valid columns from the schema
+      const validColumns = new Set([
+        'teleform_user_id', 'generate_date', 'calling_group', 'status', 'ac_code', 'part_no',
+        'phone', 'call_attempt', 'call_received', 'call_date', 'callid', 'starttime', 'endtime',
+        'survey_complete_date', 'number_status', 'call_not_ring', 'call_ring_status', 'q_call_status',
+        'consent', 'resp_age', 'resp_registered_voter', 'resp_gender', 'q5', 'q5_oth', 'q5_ind',
+        'q6', 'q6_oth', 'q6_ind', 'q7', 'q7_oth', 'q7_ind', 'q8', 'q8_oth', 'q8_ind',
+        'q9', 'q9_oth', 'q9_ind', 'q10_1', 'q10_2', 'q10_3', 'q10_4', 'q10_5', 'q10_44', 'q10_99', 'q10_oth',
+        'q11_1', 'q11_2', 'q11_3', 'q11_4', 'q11_5', 'q11_6', 'q11_7', 'q11_8', 'q11_9', 'q11_10',
+        'q11_11', 'q11_13', 'q11_14', 'q11_15', 'q11_44', 'q11_99', 'q11_oth',
+        'q12_1', 'q12_2', 'q12_3', 'q12_5', 'q12_6', 'q12_7', 'q12_8', 'q12_9', 'q12_11', 'q12_12',
+        'q12_14', 'q12_44', 'q12_99', 'q12_oth',
+        'q13_2', 'q13_3', 'q13_4', 'q13_5', 'q13_6', 'q13_7', 'q13_8', 'q13_9', 'q13_10', 'q13_11',
+        'q13_12', 'q13_13', 'q13_44', 'q13_oth',
+        'q14', 'q15', 'q16', 'q16_a', 'q16_b', 'q17', 'q17_oth', 'q19', 'q19_oth',
+        'resp_religion', 'resp_religion_oth', 'resp_caste_jati', 'resp_caste_jati_oth', 'resp_social_cat',
+        'resp_female_edu', 'resp_male_edu', 'resp_occupation', 'resp_name', 'thanks_future',
+        'cloud_api_id', 'calling_request_id', 'invalid_phone', 'invalid_phone_verify_by', 'invalid_phone_verify_date',
+        'form_duration_seconds', 'language_used', 'user_timezone', 'user_localdatetime', 'final_submit',
+        'call_reschedule_datetime', 'q_call_drop', 'qc_teleform_user_id', 'qc', 'qc_assign_date', 'qc_audio_status',
+        'qc_q2', 'qc_q3', 'qc_q4', 'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8', 'qc_q9',
+        'q_consent', 'q_age', 'q_locality', 'q_register_voter', 'q_gender',
+        'q1_1', 'q1_2', 'q1_3', 'q1_4', 'q1_5', 'q1_44', 'q1_other',
+        'q2', 'q2_other', 'q3', 'q3_other', 'q4',
+        'q7_3', 'q7_4', 'q7_5', 'q7_6', 'q7_7', 'q7_8', 'q7_10', 'q7_11', 'q7_12', 'q7_13', 'q7_55',
+        'q7_44', 'q7_99', 'q7_other',
+        'q8_2', 'q8_3', 'q8_4', 'q8_5', 'q8_7', 'q8_9', 'q8_10', 'q8_11', 'q8_12', 'q8_13', 'q8_14',
+        'q8_44', 'q8_99', 'q8_other', 'q8a', 'q8b', 'q8c',
+        'q9_1', 'q9_2', 'q9_3', 'q9_4', 'q9_5', 'q9_6', 'q9_7', 'q9_8', 'q9_9', 'q9_10', 'q9_11', 'q9_12',
+        'q9_13', 'q9_44', 'q9_99', 'q9_other',
+        'q10_6', 'q10_7', 'q10_8', 'q10_9', 'q10_10', 'q10_11', 'q10_12', 'q10_13', 'q10_14', 'q10_other',
+        'q11', 'q11_other', 'q12', 'q12_other', 'q13', 'q13_other', 'q13_a', 'q13_a_other',
+        'q14_other', 'q15_other', 'q_caste_jati', 'q_caste_jati_other', 'q_interview_status',
+        'reject_reason', 'reject_date', 'recomplete', 'recomplete_date', 'recomplete_by',
+        'pre_survey_calling_id', 're_sent_for_calling',
+        'qc_q_intro', 'qc_q12', 'qc_q11', 'qc_q16', 'qc_q14', 'qc_q28', 'qc_remark', 'qc_complete_date', 'qc_status',
+        're_qc_teleform_user_id', 're_qc', 're_qc_assign_date', 're_qc_q_intro', 're_qc_q12', 're_qc_q11',
+        're_qc_q16', 're_qc_q14', 're_qc_q28', 're_qc_remark', 're_qc_complete_date', 're_qc_status',
+        'weight', 'non_weight', 'created_at', 'created_by', 'call_date', 'updated_by',
+        'q10_other', 'response', 'q18', 'qc_rejection_level', 'status_new', 'final_submit_new'
+      ]);
+
+      Object.entries(data).forEach(([key, value]) => {
+        // Skip id field
+        if (key === 'id') return;
+        
+        // Skip undefined values (only update fields that are explicitly provided)
+        if (value === undefined) return;
+        
+        // Skip fields that don't exist in the database schema
+        if (!validColumns.has(key)) {
+          skippedFields.push(key);
+          logger.warn(`Skipping unknown column: ${key}`);
+          return;
+        }
+        
+        updateFields.push(`${key} = ?`);
+        values.push(value);
+      });
+
+      if (skippedFields.length > 0) {
+        logger.warn(`Skipped ${skippedFields.length} unknown columns in comprehensive update:`, { 
+          interviewId: id, 
+          skippedFields 
+        });
+      }
+
+      if (updateFields.length === 0) {
+        logger.warn(`No fields to update for interview ID: ${id}`);
+        return this.findById(id);
+      }
+
+      // Add call_date timestamp
+      // updateFields.push('call_date = NOW()');
+      
+      // Add ID to values for WHERE clause
+      values.push(id);
+
+      const updateQuery = `
+        UPDATE ${this.TABLE_NAME}
+        SET ${updateFields.join(', ')}
+        WHERE id = ?
+      `;
+
+      await executeCatiQuery(updateQuery, values);
+
+      logger.debug(`Successfully completed comprehensive update for interview ID: ${id}`);
+
+      // Fetch and return updated record
+      return this.findById(id);
+    } catch (error) {
+      logger.error(`Error in comprehensive update for interview ID: ${id}`, { error });
       throw error;
     }
   }
@@ -1064,9 +1567,11 @@ export class CatiSurveyCallingInterviewRepository {
           i.ac_code,
           ac.ac_name,
           JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS file,
-          FROM_UNIXTIME(i.updated_at) AS interview_date
+          i.call_date AS interview_date
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
-        INNER JOIN ${this.TABLE_NAME} i ON RIGHT(cr.customer_number, 10) = i.phone
+        INNER JOIN ${this.TABLE_NAME} i ON (
+          cr.call_id = i.callid
+        )
         LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
         ${whereClause}
         ORDER BY i.id DESC
@@ -1121,7 +1626,9 @@ export class CatiSurveyCallingInterviewRepository {
       const query = `
         SELECT COUNT(*) as total
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
-        INNER JOIN ${this.TABLE_NAME} i ON RIGHT(cr.customer_number, 10) = i.phone
+        INNER JOIN ${this.TABLE_NAME} i ON (
+          cr.call_id = i.callid
+        )
         LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
         ${whereClause}
       `;
@@ -1159,6 +1666,10 @@ export class CatiSurveyCallingInterviewRepository {
     ivr_duration: number | null;
     talk_duration: number | null;
     audio_file: string | null;
+    status: number;
+    form_duration: number | null;
+    telecalling_group_id: number | null;
+    telecalling_group_name: string | null;
   }>> {
     try {
       const conditions: string[] = [];
@@ -1180,26 +1691,29 @@ export class CatiSurveyCallingInterviewRepository {
       }
 
 
-      // Date filtering logic
+      // Date filtering logic - use call_date from cati_survey_calling_interview
+      // call_date is a DATETIME column in the format "2025-10-06 10:38:48"
+      
       if (date) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = ?');
+        conditions.push('DATE(i.call_date_time) = ?');
         params.push(date);
       } else if (filter === 'today') {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = CURDATE()');
+        conditions.push('DATE(i.call_date_time) = CURDATE()');
       } else if (filter === 'week') {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+        conditions.push('DATE(i.call_date_time) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
       } else if (dateFrom && dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) BETWEEN ? AND ?');
+        // Use >= for start_date and <= for end_date to include all records on both dates
+        conditions.push('DATE(i.call_date_time) >= ? AND DATE(i.call_date_time) <= ?');
         params.push(dateFrom, dateTo);
       } else if (dateFrom) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= ?');
+        conditions.push('DATE(i.call_date_time) >= ?');
         params.push(dateFrom);
       } else if (dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) <= ?');
+        conditions.push('DATE(i.call_date_time) <= ?');
         params.push(dateTo);
       }
 
-      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+      const additionalConditions = conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
       const query = `
         SELECT 
@@ -1208,18 +1722,24 @@ export class CatiSurveyCallingInterviewRepository {
           COALESCE(tu.name, CONCAT('User_', i.teleform_user_id)) AS caller_name,
           i.phone,
           i.ac_code,
-          FROM_UNIXTIME(i.updated_at) AS call_time,
+          i.call_date_time,
           i.call_received,
           cr.ivr_duration,
           cr.talk_duration,
-          JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
+          i.status,
+          i.form_duration_seconds AS form_duration,
+          JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file,
+          tu.telecalling_group_id,
+          tg.telecalling_group_name
         FROM ${this.TABLE_NAME} i
         LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
-        LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
-        WHERE cr.talk_duration > 180
-        AND i.status > 1
-        ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
-        ORDER BY i.id DESC
+        LEFT JOIN telecalling_group tg ON tu.telecalling_group_id = tg.id
+        LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
+          cr.call_id = i.callid
+        )
+        WHERE i.status > 0
+        ${additionalConditions}
+        ORDER BY i.call_date_time DESC
         LIMIT ? OFFSET ?
       `;
 
@@ -1230,11 +1750,15 @@ export class CatiSurveyCallingInterviewRepository {
         caller_name: r.caller_name || null,
         phone: r.phone,
         ac_code: r.ac_code,
-        call_time: r.call_time,
+        call_time: r.call_date_time,
         call_received: r.call_received,
         ivr_duration: r.ivr_duration,
         talk_duration: r.talk_duration,
-        audio_file: r.audio_file
+        audio_file: r.audio_file,
+        status: r.status,
+        form_duration: r.form_duration,
+        telecalling_group_id: r.telecalling_group_id || null,
+        telecalling_group_name: r.telecalling_group_name || null
       }));
     } catch (error) {
       logger.error('Error fetching call details', { error, teleformUserId, acCode, callReceived });
@@ -1275,41 +1799,184 @@ export class CatiSurveyCallingInterviewRepository {
       }
 
 
-      // Date filtering logic
+      // Date filtering logic - use call_date from cati_survey_calling_interview
+      // call_date is a DATETIME column in the format "2025-10-06 10:38:48"
+      
       if (date) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = ?');
+        conditions.push('DATE(i.call_date_time) = ?');
         params.push(date);
       } else if (filter === 'today') {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) = CURDATE()');
+        conditions.push('DATE(i.call_date_time) = CURDATE()');
       } else if (filter === 'week') {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+        conditions.push('DATE(i.call_date_time) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
       } else if (dateFrom && dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) BETWEEN ? AND ?');
+        // Use >= for start_date and <= for end_date to include all records on both dates
+        conditions.push('DATE(i.call_date_time) >= ? AND DATE(i.call_date_time) <= ?');
         params.push(dateFrom, dateTo);
       } else if (dateFrom) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) >= ?');
+        conditions.push('DATE(i.call_date_time) >= ?');
         params.push(dateFrom);
       } else if (dateTo) {
-        conditions.push('DATE(FROM_UNIXTIME(i.updated_at)) <= ?');
+        conditions.push('DATE(i.call_date_time) <= ?');
         params.push(dateTo);
       }
 
-      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+      const additionalConditions = conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
       const query = `
         SELECT COUNT(*) as total
         FROM ${this.TABLE_NAME} i
         LEFT JOIN teleform_user tu ON i.teleform_user_id = tu.teleform_user_id
-        LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON RIGHT(cr.customer_number, 10) = i.phone
-        WHERE cr.talk_duration > 180
-        AND i.status > 1
-        ${whereClause ? whereClause.replace('WHERE', 'AND') : ''}
+        LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
+          cr.call_id = i.callid
+        )
+        WHERE i.status > 0
+        ${additionalConditions}
       `;
 
       const result = await executeCatiQuery<{ total: number }>(query, params);
       return result[0]?.total || 0;
     } catch (error) {
       logger.error('Error fetching call details count', { error, teleformUserId, acCode, callReceived });
+      throw error;
+    }
+  }
+
+  /**
+   * Save form data to log table
+   * @param request - Form log request data
+   * @returns Created form log entry
+   */
+  async saveFormLog(request: ICatiSurveySaveFormLogRequest): Promise<ICatiSurveySaveFormLog> {
+    logger.debug('Saving form data to log table', { 
+      surveyId: request.survey_id, 
+      userId: request.teleform_user_id,
+      saveType: request.save_type 
+    });
+
+    try {
+      const insertQuery = `
+        INSERT INTO cati_survey_save_form_log (
+          survey_id, 
+          teleform_user_id, 
+          form_data, 
+          save_type
+        ) VALUES (?, ?, ?, ?)
+      `;
+
+      const formDataJson = JSON.stringify(request.form_data);
+      
+      const result = await executeCatiQuery(insertQuery, [
+        request.survey_id,
+        request.teleform_user_id,
+        formDataJson,
+        request.save_type
+      ]);
+
+      // Fetch the created record
+      const selectQuery = `
+        SELECT 
+          id,
+          survey_id,
+          teleform_user_id,
+          form_data,
+          save_type,
+          created_at
+        FROM cati_survey_save_form_log
+        WHERE id = LAST_INSERT_ID()
+      `;
+
+      const createdRecord = await executeCatiQueryOne<ICatiSurveySaveFormLog>(
+        selectQuery, 
+        []
+      );
+
+      logger.debug('Form data saved to log table successfully', { 
+        logId: createdRecord?.id,
+        surveyId: request.survey_id 
+      });
+
+      return createdRecord!;
+    } catch (error) {
+      logger.error('Error saving form data to log table', { 
+        request, 
+        error 
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Get form logs by survey ID
+   * @param surveyId - Survey ID
+   * @returns Array of form log entries
+   */
+  async getFormLogsBySurveyId(surveyId: number): Promise<ICatiSurveySaveFormLog[]> {
+    logger.debug('Getting form logs by survey ID', { surveyId });
+
+    try {
+      const query = `
+        SELECT 
+          id,
+          survey_id,
+          teleform_user_id,
+          form_data,
+          save_type,
+          created_at
+        FROM cati_survey_save_form_log
+        WHERE survey_id = ?
+        ORDER BY created_at DESC
+      `;
+
+      const results = await executeCatiQuery<ICatiSurveySaveFormLog>(query, [surveyId]);
+
+      logger.debug('Form logs retrieved successfully', { 
+        surveyId, 
+        count: results.length 
+      });
+
+      return results;
+    } catch (error) {
+      logger.error('Error getting form logs by survey ID', { surveyId, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get form logs by user ID
+   * @param userId - User ID
+   * @param limit - Maximum number of records to return
+   * @returns Array of form log entries
+   */
+  async getFormLogsByUserId(userId: number, limit: number = 50): Promise<ICatiSurveySaveFormLog[]> {
+    logger.debug('Getting form logs by user ID', { userId, limit });
+
+    try {
+      const query = `
+        SELECT 
+          id,
+          survey_id,
+          teleform_user_id,
+          form_data,
+          save_type,
+          created_at
+        FROM cati_survey_save_form_log
+        WHERE teleform_user_id = ?
+        ORDER BY created_at DESC
+        LIMIT ?
+      `;
+
+      const results = await executeCatiQuery<ICatiSurveySaveFormLog>(query, [userId, limit]);
+
+      logger.debug('Form logs retrieved successfully', { 
+        userId, 
+        limit,
+        count: results.length 
+      });
+
+      return results;
+    } catch (error) {
+      logger.error('Error getting form logs by user ID', { userId, limit, error });
       throw error;
     }
   }

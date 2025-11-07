@@ -211,6 +211,12 @@ const agencyFilterService = new AgencyFilterService();
  *                           age_50_above_per:
  *                             type: number
  *                             description: Age 50+ percentage
+ *                           audio_qc_status:
+ *                             type: number
+ *                             description: Audio QC status count
+ *                           under_qc:
+ *                             type: number
+ *                             description: Under QC count (audio_qc_status = 3)
  *                 message:
  *                   type: string
  *                   example: "Performance report retrieved successfully"
@@ -249,6 +255,7 @@ export const getPerformanceReport = async (req: AuthenticatedRequest, res: Respo
     const isPpmUser = req.user?.role_id === 3 && req.user?.role_name === 'ppm';
     const userAgencyId = req.user?.agency || null;
 
+
     const filters: IPerformanceReportFilters = {
       report_days: req.query.report_days as string,
       type: req.query.type as string,
@@ -260,7 +267,7 @@ export const getPerformanceReport = async (req: AuthenticatedRequest, res: Respo
       is_ppm_user: isPpmUser
     };
 
-    const response = await reportsService.getProgressReport(filters, agencyFilter);
+    const response = await reportsService.getProgressReport(filters, null);
 
     logger.info('Performance report retrieved successfully', { 
       userId: req.user?.id,

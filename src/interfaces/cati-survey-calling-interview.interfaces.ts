@@ -57,8 +57,14 @@ export interface ICatiSurveyCallingInterview {
   /** Call date */
   call_date: Date | null;
 
+  /** Call date and time (DATETIME) */
+  call_date_time: Date | null;
+
   /** Call ID */
   callid: string | null;
+
+  /** Call drop field */
+  q_call_drop: number | null;
 
   /** Start time */
   starttime: number | null;
@@ -74,6 +80,15 @@ export interface ICatiSurveyCallingInterview {
 
   /** Q Consent */
   q_consent: number | null;
+
+  /** Consent field */
+  consent: number | null;
+
+  /** Respondent fields */
+  resp_age: number | null;
+  resp_registered_voter: number | null;
+  resp_gender: number | null;
+  resp_name: string | null;
 
   /** Q Age */
   q_age: number | null;
@@ -95,6 +110,56 @@ export interface ICatiSurveyCallingInterview {
   q1_5: number | null;
   q1_44: number | null;
   q1_other: string | null;
+
+  /** Q5 Independent and Other fields */
+  q5_ind: string | null;
+  q5_oth: string | null;
+
+  /** Q6 Independent and Other fields */
+  q6_ind: string | null;
+  q6_oth: string | null;
+
+  /** Q7 Independent and Other fields */
+  q7_ind: string | null;
+  q7_oth: string | null;
+
+  /** Q8 Independent and Other fields */
+  q8_ind: string | null;
+  q8_oth: string | null;
+
+  /** Q9 Independent and Other fields */
+  q9_oth: string | null;
+
+  /** Q10 Other fields */
+  q10_oth: string | null;
+
+  /** Q19 Other field */
+  q19_oth: string | null;
+
+  /** Q11 Other field */
+  q11_oth: string | null;
+
+  /** Q12 Other field */
+  q12_oth: string | null;
+
+  /** Q13 Other field */
+  q13_oth: string | null;
+
+  /** Q16 A and B fields */
+  q16_a: number | null;
+  q16_b: number | null;
+
+  /** Additional question fields */
+  q7: number | null;
+  q8: number | null;
+  q9: number | null;
+  q16: number | null;
+
+  /** Q17, Q18, Q19 fields */
+  q17: number | null;
+  q17_oth: string | null;
+  q18: number | null;
+  q19: number | null;
 
   /** Survey questions q2 to q15 */
   q2: number | null;
@@ -229,14 +294,26 @@ export interface ICatiSurveyCallingInterview {
   qc: number | null;
   qc_assign_date: Date | null;
   qc_q_intro: number | null;
-  qc_q12: number | null;
+  qc_q2: number | null;
+  qc_q3: number | null;
+  qc_q4: number | null;
+  qc_q5: number | null;
+  qc_q6: number | null;
+  qc_q7: number | null;
+  qc_q8: number | null;
   qc_q11: number | null;
-  qc_q16: number | null;
+  qc_q12: number | null;
   qc_q14: number | null;
+  qc_q16: number | null;
   qc_q28: number | null;
+  qc_audio_status: number | null;
   qc_remark: number | null;
   qc_complete_date: Date | null;
   qc_status: number | null;
+  qc_rejection_level: number | null;
+  resp_caste_jati: number | null;
+  resp_caste_jati_oth: string | null;
+  qc_q9: string | null;
 
   /** Re-QC fields */
   re_qc_teleform_user_id: number | null;
@@ -341,6 +418,18 @@ export interface ICatiSurveyCallingInterview {
   tdp_margin_nonweight?: number | null;
   tdp_margin_weight_2019?: number | null;
   tdp_margin_nonweight_2019?: number | null;
+
+  /** Audio file path from call_reports */
+  audio_file?: string | null;
+
+  /** IVR duration from call_reports */
+  ivr_duration?: number | null;
+
+  /** Talk duration from call_reports */
+  talk_duration?: number | null;
+
+  /** Generated audio URL */
+  audio_url?: string | null;
 }
 
 // Note: ICatiSurveyCallingInterviewWithAC interface removed - all AC fields now included in main ICatiSurveyCallingInterview interface

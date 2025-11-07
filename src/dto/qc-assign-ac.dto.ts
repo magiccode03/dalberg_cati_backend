@@ -1,4 +1,4 @@
-import { IsNumber, Min, IsOptional, IsIn, Max } from 'class-validator';
+import { IsNumber, Min, IsOptional, IsIn, Max, IsString } from 'class-validator';
 import { Type } from 'class-transformer';
 
 /**
@@ -120,6 +120,10 @@ export class UpdateInterviewQcStatusDto {
   @Type(() => Number)
   @IsNumber({}, { message: 'QC Q8 must be a number' })
   qc_q8?: number;
+
+  @IsOptional()
+  @IsString({ message: 'QC Q9 must be a string' })
+  qc_q9?: string;
 
   @IsOptional()
   audio_qc_complete_date?: string;

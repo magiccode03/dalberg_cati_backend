@@ -506,16 +506,22 @@ export class CatiSurveyCallingInterviewController {
         return ResponseHelper.badRequest(res, 'Invalid interview ID');
       }
 
+      // Extract exact parameter from query (defaults to 0)
+      const exact = req.query.exact ? parseInt(req.query.exact as string, 10) : 0;
+      const allowNull = exact === 1;
+
       logger.info('Updating CATI survey calling interview', {
         interviewId,
         userId: req.user?.id,
-        updates: Object.keys(req.body)
+        updates: Object.keys(req.body),
+        allowNull
       });
 
       const updatedInterview = await this.service.updateInterview(
         interviewId,
         req.body,
-        req.user?.id
+        req.user?.id,
+        allowNull
       );
 
       if (!updatedInterview) {
@@ -525,6 +531,101 @@ export class CatiSurveyCallingInterviewController {
       ResponseHelper.success(res, updatedInterview, 'Interview updated successfully');
     } catch (error) {
       logger.error('Error in updateInterview:', {
+        error,
+        interviewId: req.params.id,
+        userId: req.user?.id
+      });
+      ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
+    }
+  };
+
+  /**
+   * PUT /api/cati/interviews/:id/data-entry-teleform
+   * Update data entry teleform fields for interview by ID
+   */
+  public updateDataEntryTeleform = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+      const interviewId = parseInt(id, 10);
+
+      if (isNaN(interviewId) || interviewId <= 0) {
+        return ResponseHelper.badRequest(res, 'Invalid interview ID');
+      }
+
+      // Restore null values from rawBody that were converted to undefined by DTO transformer
+      const rawBody = (req as any).rawBody || {};
+      const updateData = { ...req.body };
+      
+      // For each key in rawBody that has null value, restore it in updateData
+      Object.keys(rawBody).forEach(key => {
+        if (rawBody[key] === null && updateData[key] === undefined) {
+          updateData[key] = null;
+        }
+      });
+
+      logger.info('Updating data entry teleform for CATI survey calling interview', {
+        interviewId,
+        userId: req.user?.id,
+        updates: Object.keys(updateData)
+      });
+
+      const updatedInterview = await this.service.updateDataEntryTeleform(
+        interviewId,
+        updateData,
+        req.user?.id
+      );
+
+      if (!updatedInterview) {
+        return ResponseHelper.notFound(res, `Interview with ID ${interviewId} not found`);
+      }
+
+      ResponseHelper.success(res, updatedInterview, 'Data entry teleform updated successfully');
+    } catch (error) {
+      logger.error('Error in updateDataEntryTeleform:', {
+        error,
+        interviewId: req.params.id,
+        userId: req.user?.id
+      });
+      ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
+    }
+  };
+
+  /**
+   * PUT /api/cati/interviews/:id/comprehensive
+   * Comprehensive update interview by ID - supports ALL fields from schema
+   */
+  public comprehensiveUpdateInterview = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+      const interviewId = parseInt(id, 10);
+
+      if (isNaN(interviewId) || interviewId <= 0) {
+        return ResponseHelper.badRequest(res, 'Invalid interview ID');
+      }
+
+      logger.info('Comprehensive update for CATI survey calling interview', {
+        interviewId,
+        userId: req.user?.id,
+        updates: Object.keys(req.body)
+      });
+
+      const updatedInterview = await this.service.comprehensiveUpdateInterview(
+        interviewId,
+        req.body,
+        req.user?.id
+      );
+
+      if (!updatedInterview) {
+        return ResponseHelper.notFound(res, `Interview with ID ${interviewId} not found`);
+      }
+
+      // Return success response with form logging indication
+      ResponseHelper.success(res, {
+        ...updatedInterview,
+        form_logged: true // Indicate that form data was logged
+      }, 'Interview comprehensive update completed successfully');
+    } catch (error) {
+      logger.error('Error in comprehensive update interview:', {
         error,
         interviewId: req.params.id,
         userId: req.user?.id
@@ -593,7 +694,11 @@ export class CatiSurveyCallingInterviewController {
    */
   public getCallDetails = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const { teleform_user_id, ac_code, call_received, duration, filter, date, date_from, date_to, page, limit } = req.query;
+      const { teleform_user_id, ac_code, call_received, duration, filter, date, date_from, date_to, start_date, end_date, page, limit } = req.query;
+
+      // Support both parameter formats: date_from/date_to and start_date/end_date
+      const finalDateFrom = date_from || start_date;
+      const finalDateTo = date_to || end_date;
 
       logger.info('Getting call details', {
         teleform_user_id,
@@ -602,8 +707,10 @@ export class CatiSurveyCallingInterviewController {
         duration,
         filter,
         date,
-        date_from,
-        date_to,
+        date_from: finalDateFrom,
+        date_to: finalDateTo,
+        start_date,
+        end_date,
         page,
         limit,
         userId: req.user?.id
@@ -616,8 +723,8 @@ export class CatiSurveyCallingInterviewController {
         duration !== undefined ? parseInt(String(duration), 10) : undefined,
         filter as 'today' | 'week' | undefined,
         date as string | undefined,
-        date_from as string | undefined,
-        date_to as string | undefined,
+        finalDateFrom as string | undefined,
+        finalDateTo as string | undefined,
         page ? parseInt(String(page), 10) : 1,
         limit ? parseInt(String(limit), 10) : 100
       );

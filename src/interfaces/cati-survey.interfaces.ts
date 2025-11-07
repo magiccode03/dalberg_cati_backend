@@ -227,3 +227,37 @@ export interface ICatiSurveyUnassignmentResponse {
   /** Success message */
   message: string;
 }
+
+/**
+ * CATI QC User Unassignment Request Interface
+ */
+export interface ICatiQcUserUnassignmentRequest {
+  /** QC Telecaller user ID */
+  qc_teleform_user_id: number;
+  
+  /** Assembly Constituency code */
+  ac_code: number;
+}
+
+/**
+ * CATI QC User Unassignment Response Interface
+ */
+export interface ICatiQcUserUnassignmentResponse {
+  /** Number of records unassigned */
+  unassigned_count: number;
+  
+  /** QC Telecaller user ID */
+  qc_teleform_user_id: number;
+  
+  /** Assembly Constituency code */
+  ac_code: number;
+  
+  /** Unassignment date */
+  unassignment_date: Date;
+  
+  /** List of unassigned survey IDs */
+  unassigned_survey_ids: number[];
+  
+  /** Success message */
+  message: string;
+}

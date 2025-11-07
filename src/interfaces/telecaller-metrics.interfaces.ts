@@ -80,6 +80,7 @@ export interface IInterviewMetrics {
   successful: number;   // resp_registered_voter=1 AND status=2
   terminated: number;   // (consent=2 OR resp_age<18 OR resp_registered_voter=2) AND status=2
   incompleted: number;  // status > 2
+  ineligible: number;   // status = 5
 }
 
 /**

@@ -18,6 +18,10 @@ import {
   IACDrillDownResponse,
   ISummaryTiles,
   IProgressCharts,
+  IACProgressCharts,
+  IPCProgressCharts,
+  IDistrictProgressCharts,
+  IZoneProgressCharts,
   PROGRESS_TYPE_LABELS,
   PROGRESS_SUB_TYPE_LABELS,
   PROGRESS_SUB_TYPE_COLORS,
@@ -152,14 +156,22 @@ export class FieldworkProgressService {
         };
       }
 
-      // Get all PC progress details
-      const pcProgressDetails = await this.repository.getPCProgressDetails();
+      // Get PC progress details and counts
+      const [pcProgressDetails, pcProgressCounts] = await Promise.all([
+        this.repository.getPCProgressDetails(),
+        this.repository.getPCProgressCounts()
+      ]);
 
       // Filter by progress sub type if not "All"
       let filteredData = pcProgressDetails;
       if (progressSubType !== 4) {
         filteredData = pcProgressDetails.filter(pc => pc.progress_status === progressSubType);
       }
+
+      // Create progress charts data - only PC progress
+      const progressCharts: IPCProgressCharts = {
+        pc_progress: pcProgressCounts
+      };
 
       return {
         view_type: 'pc_progress',
@@ -169,6 +181,7 @@ export class FieldworkProgressService {
         progress_label: progressLabel,
         progress_sub_type_label: progressSubTypeLabel,
         progress_bg_color_label: progressBgColorLabel,
+        progress_charts: progressCharts,
         data_provider: filteredData
       };
     } catch (error) {
@@ -217,14 +230,22 @@ export class FieldworkProgressService {
         };
       }
 
-      // Get all District progress details
-      const districtProgressDetails = await this.repository.getDistrictProgressDetails();
+      // Get District progress details and counts
+      const [districtProgressDetails, districtProgressCounts] = await Promise.all([
+        this.repository.getDistrictProgressDetails(),
+        this.repository.getDistrictProgressCounts()
+      ]);
 
       // Filter by progress sub type if not "All"
       let filteredData = districtProgressDetails;
       if (progressSubType !== 4) {
         filteredData = districtProgressDetails.filter(district => district.progress_status === progressSubType);
       }
+
+      // Create progress charts data - only District progress
+      const progressCharts: IDistrictProgressCharts = {
+        district_progress: districtProgressCounts
+      };
 
       return {
         view_type: 'district_progress',
@@ -234,6 +255,7 @@ export class FieldworkProgressService {
         progress_label: progressLabel,
         progress_sub_type_label: progressSubTypeLabel,
         progress_bg_color_label: progressBgColorLabel,
+        progress_charts: progressCharts,
         data_provider: filteredData
       };
     } catch (error) {
@@ -282,14 +304,22 @@ export class FieldworkProgressService {
         };
       }
 
-      // Get all Zone progress details
-      const zoneProgressDetails = await this.repository.getZoneProgressDetails();
+      // Get Zone progress details and counts
+      const [zoneProgressDetails, zoneProgressCounts] = await Promise.all([
+        this.repository.getZoneProgressDetails(),
+        this.repository.getZoneProgressCounts()
+      ]);
 
       // Filter by progress sub type if not "All"
       let filteredData = zoneProgressDetails;
       if (progressSubType !== 4) {
         filteredData = zoneProgressDetails.filter(zone => zone.progress_status === progressSubType);
       }
+
+      // Create progress charts data - only Zone progress
+      const progressCharts: IZoneProgressCharts = {
+        zone_progress: zoneProgressCounts
+      };
 
       return {
         view_type: 'zone_progress',
@@ -299,6 +329,7 @@ export class FieldworkProgressService {
         progress_label: progressLabel,
         progress_sub_type_label: progressSubTypeLabel,
         progress_bg_color_label: progressBgColorLabel,
+        progress_charts: progressCharts,
         data_provider: filteredData
       };
     } catch (error) {
@@ -347,14 +378,22 @@ export class FieldworkProgressService {
         };
       }
 
-      // Get all AC progress details
-      const acProgressDetails = await this.repository.getACProgressDetails();
+      // Get AC progress details and counts
+      const [acProgressDetails, acProgressCounts] = await Promise.all([
+        this.repository.getACProgressDetails(),
+        this.repository.getACProgressCounts()
+      ]);
 
       // Filter by progress sub type if not "All"
       let filteredData = acProgressDetails;
       if (progressSubType !== 4) {
         filteredData = acProgressDetails.filter(ac => ac.progress_status === progressSubType);
       }
+
+      // Create progress charts data - only AC progress
+      const progressCharts: IACProgressCharts = {
+        ac_progress: acProgressCounts
+      };
 
       return {
         view_type: 'ac_progress',
@@ -364,6 +403,7 @@ export class FieldworkProgressService {
         progress_label: progressLabel,
         progress_sub_type_label: progressSubTypeLabel,
         progress_bg_color_label: progressBgColorLabel,
+        progress_charts: progressCharts,
         data_provider: filteredData
       };
     } catch (error) {

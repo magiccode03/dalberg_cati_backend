@@ -40,7 +40,7 @@ export interface IPSCoveredFilters {
   custom_date?: string;
   custom_date_end?: string;
   district_code?: string;
-  ac_code?: number;
+  ac_code?: number | 'all';
   pc_code?: string;
   interviewer_id?: string;
   supervisor_id?: string;

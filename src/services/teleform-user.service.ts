@@ -38,10 +38,10 @@ export class TeleformUserService extends BaseService implements ITeleformUserSer
       }
 
       // Check if mobile number already exists
-      const existingMobile = await this.teleformUserRepository.findByMobileNumber(data.mobile_number);
-      if (existingMobile) {
-        throw new AppError(`Mobile number ${data.mobile_number} is already registered`, 409);
-      }
+      // const existingMobile = await this.teleformUserRepository.findByMobileNumber(data.mobile_number);
+      // if (existingMobile) {
+      //   throw new AppError(`Mobile number ${data.mobile_number} is already registered`, 409);
+      // }
 
       // Create the user
       const createData = { ...data, created_by: createdBy };
@@ -264,6 +264,24 @@ export class TeleformUserService extends BaseService implements ITeleformUserSer
       return count;
     } catch (error) {
       this.logError('Error counting teleform users', { error, filters });
+      throw error;
+    }
+  }
+
+  /**
+   * Get all telecalling groups
+   * Returns all groups from telecalling_group table with user counts
+   */
+  async getAllTelecallingGroups(): Promise<Array<{ id: number; telecalling_group_id: number; telecalling_group_name: string; user_count: number }>> {
+    try {
+      this.logInfo('Getting all telecalling groups');
+      
+      const groups = await this.teleformUserRepository.getAllTelecallingGroups();
+      
+      this.logInfo('Telecalling groups retrieved successfully', { count: groups.length });
+      return groups;
+    } catch (error) {
+      this.logError('Error getting telecalling groups', { error });
       throw error;
     }
   }

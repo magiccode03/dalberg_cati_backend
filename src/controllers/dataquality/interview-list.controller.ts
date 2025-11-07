@@ -122,14 +122,58 @@ import { ResponseHelper } from '@/utils/response';
  *         name: status
  *         schema:
  *           type: integer
- *         description: Interview status to filter by
- *         example: 10
+ *           enum: [40, 50, 60, 70, 80, 10, 20, 0]
+ *         description: |
+ *           Interview status to filter by:
+ *           - 40: Under QC
+ *           - 50: GPS Pass/ Tele/Audio Pending
+ *           - 60: QC Completed
+ *           - 70: Under Re-QC
+ *           - 80: Re-QC Completed
+ *           - 10: Valid
+ *           - 20: Rejected
+ *           - 0: Terminated
+ *         example: 40
  *       - in: query
  *         name: device_id
  *         schema:
  *           type: string
  *         description: Device identifier to filter by
  *         example: "DEV001"
+ *       - in: query
+ *         name: ps_code
+ *         schema:
+ *           type: string
+ *           pattern: '^[0-9]+(_[0-9]+)?$'
+ *         description: "Polling Station code - can be integer string or compound format (AC_CODE_PS_CODE like '1_10')"
+ *         example: "1_10"
+ *       - in: query
+ *         name: over_achievement
+ *         schema:
+ *           type: integer
+ *           enum: [0, 1]
+ *         description: |
+ *           Over achievement flag to filter by:
+ *           - 0: Normal achievement (default)
+ *           - 1: Over achievement
+ *         example: 0
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination (1-based)
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 1000
+ *           default: 50
+ *         description: Number of records per page (max 1000)
+ *         example: 50
  *     responses:
  *       200:
  *         description: Interview list retrieved successfully
@@ -199,6 +243,10 @@ import { ResponseHelper } from '@/utils/response';
  *                             type: integer
  *                             description: Interview status
  *                             example: 10
+ *                           statusvalue:
+ *                             type: string
+ *                             description: Human-readable status with detailed rejection reasons
+ *                             example: "Rejected (Short Interview - 45 sec)"
  *                           tele_qc_status:
  *                             type: integer
  *                             description: Tele QC status
@@ -219,6 +267,10 @@ import { ResponseHelper } from '@/utils/response';
  *                             type: integer
  *                             description: Polling Station code
  *                             example: 1
+ *                           ps_name:
+ *                             type: string
+ *                             description: Polling Station name
+ *                             example: "Sample Polling Station"
  *                           device_id:
  *                             type: string
  *                             description: Device identifier
@@ -247,19 +299,19 @@ import { ResponseHelper } from '@/utils/response';
  *                     pagination:
  *                       type: object
  *                       properties:
- *                         page:
+ *                         current_page:
  *                           type: integer
  *                           description: Current page number
  *                           example: 1
- *                         pageSize:
+ *                         per_page:
  *                           type: integer
  *                           description: Number of records per page
  *                           example: 50
- *                         totalCount:
+ *                         total_count:
  *                           type: integer
  *                           description: Total number of records
  *                           example: 150
- *                         pageCount:
+ *                         total_pages:
  *                           type: integer
  *                           description: Total number of pages
  *                           example: 3
@@ -312,26 +364,8 @@ export const getInterviewList = async (req: Request, res: Response): Promise<voi
       query: req.query
     });
 
-    // Extract query parameters
-    const filters: IInterviewListFilters = {
-      server_id: req.query.server_id as string,
-      interview_date: req.query.interview_date as string,
-      ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined,
-      interviewer_id: req.query.interviewer_id as string,
-      qc_date: req.query.qc_date as string,
-      qc_id: req.query.qc_id ? parseInt(req.query.qc_id as string) : undefined,
-      audio_qc_status: req.query.audio_qc_status ? parseInt(req.query.audio_qc_status as string) : undefined,
-      audio1_status: req.query.audio1_status ? parseInt(req.query.audio1_status as string) : undefined,
-      // qc_scenario_color: req.query.qc_scenario_color as string, // Column doesn't exist in MySQL
-      status: req.query.status ? parseInt(req.query.status as string) : undefined,
-      tele_qc_status: req.query.tele_qc_status ? parseInt(req.query.tele_qc_status as string) : undefined,
-      gps_qc_status: req.query.gps_qc_status ? parseInt(req.query.gps_qc_status as string) : undefined,
-      broadcast_status: req.query.broadcast_status ? parseInt(req.query.broadcast_status as string) : undefined,
-      over_achievement: req.query.over_achievement ? parseInt(req.query.over_achievement as string) : undefined,
-      ps_code: req.query.ps_code ? parseInt(req.query.ps_code as string) : undefined,
-      device_id: req.query.device_id as string,
-      collect_device_id: req.query.collect_device_id as string
-    };
+      // Use validated and transformed DTO from middleware
+    const filters: IInterviewListFilters = req.query as IInterviewListFilters;
 
     // Initialize service and get data
     const interviewListService = new InterviewListService();
@@ -339,7 +373,7 @@ export const getInterviewList = async (req: Request, res: Response): Promise<voi
 
     logger.info('Successfully retrieved interview list data', {
       userId,
-      totalCount: result.pagination.totalCount,
+      totalCount: result.pagination.total_count,
       returnedCount: result.data.length,
       pagination: result.pagination
     });

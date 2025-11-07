@@ -29,6 +29,7 @@ import { InterviewDateWiseDto } from '@/dto/dataquality/interview-date-wise.dto'
 import { EnumeratorWiseDto } from '@/dto/dataquality/enumerator-wise.dto';
 import { AssignedAcReportDto } from '@/dto/dataquality/assigned-ac-report.dto';
 import { DemographicPCDto } from '@/dto/dataquality/demographic-pc.dto';
+import qcInterviewProgressDetailRoutes from './qc-interview-progress-detail.routes';
 
 const router = Router();
 const demographicPCController = new DemographicPCController();
@@ -692,5 +693,10 @@ router.get(
   demographicPCController.getCasteWise
 );
 
+/**
+ * Mount QC Interview Progress Detail routes
+ * /api/capi/dqm/qc/interview/progress/detail
+ */
+router.use('/capi/dqm/qc/interview/progress/detail', qcInterviewProgressDetailRoutes);
 
 export default router;

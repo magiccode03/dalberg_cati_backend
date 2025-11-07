@@ -21,6 +21,8 @@ export interface RejectionReportQueryParams {
   // Search filters
   server_id?: number;
   mobile_no?: string;
+  status?: number; // Filter by status (20=rejected, 10=completed)
+  audio_fail_reason?: string; // Filter by audio fail reason
   
   // Pagination
   page?: number;
@@ -50,10 +52,24 @@ export interface RejectionInterviewRecord {
   audio_duration?: number;
   audio_qc_id?: string;
   audio_fail_reason?: string;
+  qc_remark?: string;
   audio1_status?: number;
   audio1_status_label?: string;
   qc_recheck_status_audio?: number;
   qc_recheck_status_audio_label?: string;
+  audio_qc_rejection_level?: number;
+  qc_id?: string;
+  audio_qc_complete_date?: string;
+  audio_qc_status?: number;
+  qc_audio_status?: number;
+  qc_q2?: number;
+  qc_q3?: number;
+  qc_q4?: number;
+  qc_q5?: number;
+  qc_q6?: number;
+  qc_q7?: number;
+  qc_q8?: number;
+  qc_q9?: number;
   // outcome_color?: string; // Column doesn't exist in MySQL
   // qc_scenario_color?: string; // Column doesn't exist in MySQL
   qc_outcome?: string;
@@ -159,13 +175,12 @@ export const REJECTION_REASONS = {
 // Audio QC Options
 export const AUDIO_QC_OPTIONS = {
   1: "Survey Conversation can be heard",
-  2: "Complete Blank Audios",
+  2: "No Conversations",
   3: "Irrelevant Audios",
-  4: "Only the Interviewer voice can be heard",
-  5: "Interviewer acting as respondent",
-  6: "Only Background voice",
-  7: "Inconclusive",
-  8: "Pre Recorded Audios",
+  4: "Can hear the Interviewer more than the respondent",
+  7: "Can not hear the Response clearly",
+  8: "Duplicate Audio",
+  6: "Reject due to many can not hear the Response clearly",
 } as const;
 
 // Audio QC Rechecking Options
@@ -174,6 +189,28 @@ export const AUDIO_QC_RECHECKING_OPTIONS = {
   2: 'Complete Audio blank',
   3: 'Irrelevant conversation',
   4: 'Gender Mismatch',
+} as const;
+
+// Audio Fail Reason Options based on audio_qc_rejection_level and qc_audio_status combinations
+export const AUDIO_FAIL_REASONS = {
+  'survey_conversation_gender': 'Survey Conversation can be heard | Gender Rejection',
+  'survey_conversation_upcoming': 'Survey Conversation can be heard | Upcoming Election Rejection',
+  'survey_conversation_2021_ae': 'Survey Conversation can be heard | 2021 AE Rejection',
+  'survey_conversation_2024_election': 'Survey Conversation can be heard | 2024 Election Rejection',
+  'no_conversation': 'No Conversation',
+  'irrelevant_conversation': 'Irrelevant Conversation',
+  'interviewer_more_than_respondent_gender': 'Can hear the interviewer more than the respondent | Gender Rejection',
+  'interviewer_more_than_respondent_upcoming': 'Can hear the interviewer more than the respondent | Upcoming Election Rejection',
+  'interviewer_more_than_respondent_2021_ae': 'Can hear the interviewer more than the respondent | 2021 AE Rejection',
+  'interviewer_more_than_respondent_2024_election': 'Can hear the interviewer more than the respondent | 2024 Election Rejection',
+  'cannot_hear_response_clearly_gender': 'Cannot hear the response clearly | Gender Rejection',
+  'cannot_hear_response_clearly_upcoming': 'Cannot hear the response clearly | Upcoming Election Rejection',
+  'cannot_hear_response_clearly_2021_ae': 'Cannot hear the response clearly | 2021 AE Rejection',
+  'cannot_hear_response_clearly_2024_election': 'Cannot hear the response clearly | 2024 Election Rejection',
+  'survey_conversation_cannot_hear_previous': 'Survey Conversation can be heard | Cannot hear the response clearly (Previous)',
+  'duplicate_audio': 'Duplicate Audio',
+  'interviewer_acting_as_respondent': 'Interviewer acting as respondent',
+  'same_respondent_as_before': 'Same respondent as before'
 } as const;
 
 // Quality report status options
@@ -228,6 +265,19 @@ export interface RejectionDBResult {
   audio_qc_id?: string;
   audio1_status?: number;
   qc_recheck_status_audio?: number;
+  audio_qc_rejection_level?: number;
+  qc_id?: string;
+  audio_qc_complete_date?: string;
+  audio_qc_status?: number;
+  qc_audio_status?: number;
+  qc_q2?: number;
+  qc_q3?: number;
+  qc_q4?: number;
+  qc_q5?: number;
+  qc_q6?: number;
+  qc_q7?: number;
+  qc_q8?: number;
+  qc_q9?: number;
   // outcome_color?: string; // Column doesn't exist in MySQL
   // qc_scenario_color?: string; // Column doesn't exist in MySQL
   agency_id?: number;

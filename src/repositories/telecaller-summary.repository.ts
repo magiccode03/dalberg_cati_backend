@@ -37,13 +37,13 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
 
     // Date filtering using updated_at with FROM_UNIXTIME
     if (filters.date_from && filters.date_to) {
-      conditions.push('DATE(FROM_UNIXTIME(csci.updated_at)) BETWEEN ? AND ?');
+      conditions.push('DATE(call_date_time) BETWEEN ? AND ?');
       params.push(filters.date_from, filters.date_to);
     } else if (filters.date_from) {
-      conditions.push('DATE(FROM_UNIXTIME(csci.updated_at)) >= ?');
+      conditions.push('DATE(call_date_time) >= ?');
       params.push(filters.date_from);
     } else if (filters.date_to) {
-      conditions.push('DATE(FROM_UNIXTIME(csci.updated_at)) <= ?');
+      conditions.push('DATE(call_date_time) <= ?');
       params.push(filters.date_to);
     }
 
@@ -79,11 +79,14 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
         SELECT DISTINCT 
           tu.teleform_user_id, 
           tu.name, 
-          tu.mobile_number
+          tu.mobile_number,
+          tu.telecalling_group_id,
+          tg.telecalling_group_name
         FROM cati_survey_calling_interview csci
         INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id
+        LEFT JOIN telecalling_group tg ON tu.telecalling_group_id = tg.id
         ${clause}
-        GROUP BY tu.teleform_user_id, tu.name, tu.mobile_number
+        GROUP BY tu.teleform_user_id, tu.name, tu.mobile_number, tu.telecalling_group_id, tg.telecalling_group_name
         ORDER BY tu.teleform_user_id
         LIMIT ? OFFSET ?
       `;
@@ -137,10 +140,11 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           COUNT(CASE WHEN csci.q_call_status = 4 THEN 1 END) as call_back_later,
           
           -- Interview Metrics
-          COUNT(CASE WHEN csci.resp_registered_voter = 1 AND csci.status = 2 THEN 1 END) as successful,
-          COUNT(CASE WHEN (csci.consent = 2 OR csci.resp_age < 18 OR csci.resp_registered_voter = 2) AND csci.status = 2 THEN 1 END) as terminated_count,
-          COUNT(CASE WHEN csci.status > 2 THEN 1 END) as incompleted
-          
+          COUNT(CASE WHEN csci.status = 2 and csci.q_call_status=1 THEN 1 END) as successful,
+          COUNT(CASE WHEN (csci.status = 6 OR csci.status = 7) AND csci.q_call_status=1 THEN 1 END) as terminated_count,
+          COUNT(CASE WHEN csci.status = 4 AND csci.q_call_status=1 THEN 1 END) as incompleted,
+          COUNT(CASE WHEN csci.status = 5 AND csci.q_call_status=1 THEN 1 END) as ineligible,
+          MAX(DATE(csci.call_date)) as call_date
         FROM cati_survey_calling_interview csci
         WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
         ${metricsClause ? metricsClause.replace('WHERE', 'AND') : ''}
@@ -152,28 +156,28 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
       // Step 3: Get call_reports data for these telecallers
       // Handle phone number formats: 10-digit and 12-digit (with 91 prefix)
       const { clause: reportsClause, params: reportsParams } = this.buildWhereClause(filters);
-      const callReportsQuery = `
-        SELECT 
-          csci.teleform_user_id,
-          COUNT(CASE WHEN cr.talk_duration IS NOT NULL AND cr.talk_duration < 180 THEN 1 END) as less_than_180_sec,
-          COUNT(CASE WHEN cr.talk_duration IS NOT NULL AND cr.talk_duration > 180 THEN 1 END) as greater_than_180_sec,
-          COUNT(CASE WHEN cr.id IS NOT NULL THEN 1 END) as total_matched_reports,
-          MIN(cr.talk_duration) as min_talk_duration,
-          MAX(cr.talk_duration) as max_talk_duration
-        FROM cati_survey_calling_interview csci
-        LEFT JOIN call_reports cr ON (
-          cr.customer_number = csci.phone 
-        )
-        WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
-        ${reportsClause ? reportsClause.replace('WHERE', 'AND') : ''}
-        GROUP BY csci.teleform_user_id
-      `;
+      // const callReportsQuery = `
+      //   SELECT 
+      //     csci.teleform_user_id,
+      //     COUNT(CASE WHEN cr.talk_duration IS NOT NULL AND cr.talk_duration < 180 THEN 1 END) as less_than_180_sec,
+      //     COUNT(CASE WHEN cr.talk_duration IS NOT NULL AND cr.talk_duration > 180 THEN 1 END) as greater_than_180_sec,
+      //     COUNT(CASE WHEN cr.id IS NOT NULL THEN 1 END) as total_matched_reports,
+      //     MIN(cr.talk_duration) as min_talk_duration,
+      //     MAX(cr.talk_duration) as max_talk_duration
+      //   FROM cati_survey_calling_interview csci
+      //   LEFT JOIN call_reports cr ON (
+      //     cr.customer_number = csci.phone 
+      //   )
+      //   WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
+      //   ${reportsClause ? reportsClause.replace('WHERE', 'AND') : ''}
+      //   GROUP BY csci.teleform_user_id
+      // `;
 
-      const callReportsResults = await executeCatiQuery<any>(callReportsQuery, [...telecallerIdList, ...reportsParams]);
+      // const callReportsResults = await executeCatiQuery<any>(callReportsQuery, [...telecallerIdList, ...reportsParams]);
 
       // Build maps for quick lookup
       const metricsMap = new Map(metricsResults.map((m: any) => [m.teleform_user_id, m]));
-      const callReportsMap = new Map(callReportsResults.map((cr: any) => [cr.teleform_user_id, cr]));
+      // const callReportsMap = new Map(callReportsResults.map((cr: any) => [cr.teleform_user_id, cr]));
 
       // Get total count for pagination
       const { clause: countClause, params: countParams } = this.buildWhereClause(filters);
@@ -190,12 +194,14 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
       // Step 4: Merge all data
       const data: ITelecallerSummaryItem[] = telecallerIds.map((tc: any) => {
         const metrics = metricsMap.get(tc.teleform_user_id) || {};
-        const callReports = callReportsMap.get(tc.teleform_user_id) || {};
+        // const callReports = callReportsMap.get(tc.teleform_user_id) || {};
 
         return {
           caller_id: tc.teleform_user_id,
           caller_name: tc.name || '',
           caller_mobile_no: tc.mobile_number || '',
+          telecalling_group_id: tc.telecalling_group_id || null,
+          telecalling_group_name: tc.telecalling_group_name || '',
           number_of_dials: parseInt(metrics.number_of_dials) || 0,
           number_of_calls_connected: parseInt(metrics.number_of_calls_connected) || 0,
           talk_duration: this.formatDuration(parseInt(metrics.talk_duration_seconds) || 0),
@@ -213,8 +219,12 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           successful: parseInt(metrics.successful) || 0,
           terminated: parseInt(metrics.terminated_count) || 0,
           incompleted: parseInt(metrics.incompleted) || 0,
-          less_than_180_sec: parseInt(callReports.less_than_180_sec) || 0,
-          greater_than_180_sec: parseInt(callReports.greater_than_180_sec) || 0,
+          ineligible: parseInt(metrics.ineligible) || 0,
+          call_date: metrics.call_date,
+          // less_than_180_sec: parseInt(callReports.less_than_180_sec) || 0,
+          // greater_than_180_sec: parseInt(callReports.greater_than_180_sec) || 0,
+          less_than_180_sec: 0,
+          greater_than_180_sec: 0,
         };
       });
 

@@ -6,6 +6,7 @@ import {
   ICatiSurveyCallingInterviewSummary,
   ICatiTeleformUserStatistics
 } from '@/interfaces/cati-survey-calling-interview.interfaces';
+import { ICatiSurveySaveFormLogRequest, SaveType } from '@/interfaces/cati-survey-save-form-log.interfaces';
 import { logger } from '@/utils/logger';
 import { NotFoundError, ValidationError } from '@/utils/errors';
 import { MessageHelper } from '@/constants/messages';
@@ -106,12 +107,27 @@ export class CatiSurveyCallingInterviewService {
         return null;
       }
 
+      // Generate audio URL if audio file exists
+      if (interview.audio_file) {
+        const { baseUrl, userId, token } = externalApiConfig.sarvCtc;
+        const trimmedBase = (baseUrl || '').replace(/\/$/, '');
+        const normalizedBase = trimmedBase.includes('/Audio/v1')
+          ? trimmedBase
+          : trimmedBase.includes('/v2')
+            ? trimmedBase.replace(/\/v2$/, '/Audio/v1')
+            : `${trimmedBase}/Audio/v1`;
+
+        const audioData = JSON.stringify({ userId, token, file: interview.audio_file });
+        (interview as any).audio_url = `${normalizedBase}/recording?data=${audioData}`;
+      }
+
       logger.info('Interview retrieved successfully', {
         id,
         teleformUserId: interview.teleform_user_id,
         status: interview.status,
         acName: interview.ac_name,
-        phone: interview.phone
+        phone: interview.phone,
+        hasAudio: !!interview.audio_file
       });
 
       return interview;
@@ -320,10 +336,11 @@ export class CatiSurveyCallingInterviewService {
   async updateInterview(
     id: number,
     updateData: Partial<ICatiSurveyCallingInterview>,
-    updatedBy?: number
+    updatedBy?: number,
+    allowNull: boolean = false
   ): Promise<ICatiSurveyCallingInterview | null> {
     try {
-      logger.info('Updating CATI survey calling interview', { id, updatedBy });
+      logger.info('Updating CATI survey calling interview', { id, updatedBy, allowNull });
 
       // Check if interview exists
       const existingInterview = await this.repository.findById(id);
@@ -338,13 +355,119 @@ export class CatiSurveyCallingInterviewService {
         ...(updatedBy && { updated_by: updatedBy })
       };
 
-      const updatedInterview = await this.repository.update(id, dataToUpdate);
+      const updatedInterview = await this.repository.update(id, dataToUpdate, allowNull);
 
       logger.info('Interview updated successfully', { id });
 
       return updatedInterview;
     } catch (error) {
       logger.error('Error updating interview:', { id, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Update data entry teleform fields for interview by ID
+   * Simplified version without date extraction logic
+   * @param id - Interview ID
+   * @param updateData - Partial interview data to update
+   * @param updatedBy - ID of user making the update
+   * @returns Updated interview
+   */
+  async updateDataEntryTeleform(
+    id: number,
+    updateData: Partial<ICatiSurveyCallingInterview>,
+    updatedBy?: number
+  ): Promise<ICatiSurveyCallingInterview | null> {
+    try {
+      logger.info('Updating data entry teleform for CATI survey calling interview', { id, updatedBy });
+
+      // Check if interview exists
+      const existingInterview = await this.repository.findById(id);
+      if (!existingInterview) {
+        logger.warn(`Interview with ID ${id} not found`);
+        return null;
+      }
+
+      // Add updated_by if provided
+      const dataToUpdate = {
+        ...updateData,
+        ...(updatedBy && { updated_by: updatedBy })
+      };
+
+      const updatedInterview = await this.repository.updatedataentryteleform(id, dataToUpdate);
+
+      logger.info('Data entry teleform updated successfully', { id });
+
+      return updatedInterview;
+    } catch (error) {
+      logger.error('Error updating data entry teleform:', { id, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Comprehensive update method for CATI survey calling interview
+   * Supports updating ALL fields from the table schema
+   * @param id - Interview ID
+   * @param updateData - Complete interview data to update
+   * @param updatedBy - ID of user making the update
+   * @returns Updated interview
+   */
+  async comprehensiveUpdateInterview(
+    id: number,
+    updateData: any,
+    updatedBy?: number
+  ): Promise<ICatiSurveyCallingInterview | null> {
+    try {
+      logger.info('Comprehensive update for CATI survey calling interview', { id, updatedBy });
+
+      // Check if interview exists
+      const existingInterview = await this.repository.findById(id);
+      if (!existingInterview) {
+        logger.warn(`Interview with ID ${id} not found`);
+        return null;
+      }
+
+      // Add updated_by if provided
+      const dataToUpdate = {
+        ...updateData,
+        ...(updatedBy && { updated_by: updatedBy })
+      };
+
+      // Perform the comprehensive update
+      const updatedInterview = await this.repository.comprehensiveUpdate(id, dataToUpdate);
+
+      // Save form data to log table
+      try {
+        const formLogRequest: ICatiSurveySaveFormLogRequest = {
+          survey_id: id,
+          teleform_user_id: existingInterview.teleform_user_id || 0,
+          form_data: updateData, // Save the complete form data
+          save_type: updateData.status
+        };
+
+        await this.repository.saveFormLog(formLogRequest);
+        
+        logger.info('Form data saved to log table successfully', {
+          surveyId: id,
+          userId: formLogRequest.teleform_user_id,
+          saveType: SaveType.UPDATE
+        });
+      } catch (logError) {
+        // Log the error but don't fail the main update
+        logger.error('Error saving form data to log table', {
+          surveyId: id,
+          userId: updatedBy,
+          error: logError
+        });
+      }
+
+      logger.info('Interview comprehensive update completed successfully', { id });
+
+      return updatedInterview;
+    } catch (error) {
+      logger.error('Error in comprehensive update for interview:', { id, error });
       throw error;
     }
   }
@@ -451,6 +574,10 @@ export class CatiSurveyCallingInterviewService {
       ivr_duration: number | null;
       talk_duration: number | null;
       audio: string | null;
+      status: number;
+      form_duration: number | null;
+      telecalling_group_id: number | null;
+      telecalling_group_name: string | null;
     }>;
     pagination: {
       page: number;
@@ -493,7 +620,11 @@ export class CatiSurveyCallingInterviewService {
           call_received: record.call_received,
           ivr_duration: record.ivr_duration,
           talk_duration: record.talk_duration,
-          audio
+          audio,
+          status: record.status,
+          form_duration: record.form_duration,
+          telecalling_group_id: record.telecalling_group_id,
+          telecalling_group_name: record.telecalling_group_name
         };
       });
 

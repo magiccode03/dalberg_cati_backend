@@ -1,6 +1,5 @@
 ---
 globs: *.ts,*.tsx
-description: TypeScript coding standards and best practices
 ---
 
 # TypeScript Standards
@@ -18,6 +17,35 @@ description: TypeScript coding standards and best practices
 - Import types from [src/types/index.ts](mdc:src/types/index.ts) and [src/types/database.ts](mdc:src/types/database.ts)
 - Use `UserDBResult` type for database user queries
 - Use `InsertResult` type for database insert operations
+
+## Interface Design Patterns
+
+### Pagination Interfaces
+```typescript
+export interface IPagination {
+  current_page: number;
+  total_pages: number;
+  total_count: number;
+  page_size: number;
+  has_next: boolean;
+  has_previous: boolean;
+}
+
+export interface IListResponse<T> {
+  data: T[];
+  pagination: IPagination;
+}
+```
+
+### Filter Interfaces
+```typescript
+export interface IListFilters {
+  page?: number;
+  pageSize?: number;
+  limit?: number;
+  // Add specific filters as needed
+}
+```
 
 ## Error Handling
 - Use custom error classes from [src/utils/errors.ts](mdc:src/utils/errors.ts)
@@ -43,3 +71,9 @@ description: TypeScript coding standards and best practices
 - Use message constants from [src/constants/messages.ts](mdc:src/constants/messages.ts)
 - Always return consistent response format
 - Include proper error messages and status codes
+
+## Compilation Requirements
+- All code must compile without TypeScript errors
+- Use `npm run build` to verify compilation
+- Fix type mismatches before committing
+- Use proper generic types for database operations
