@@ -194,6 +194,25 @@ const telecallerMetricsController = new TelecallerMetricsController();
  *                           type: integer
  *                           description: status > 2
  *                           example: 122
+ *                     final_status:
+ *                       type: object
+ *                       properties:
+ *                         pass:
+ *                           type: integer
+ *                           description: Count where qc_status = 1 and status = 2
+ *                           example: 350
+ *                         under_qc:
+ *                           type: integer
+ *                           description: Count where (qc_status = 3 or null) and status = 2
+ *                           example: 120
+ *                         qc_rejected:
+ *                           type: integer
+ *                           description: Count where qc_status = 2 and status = 2
+ *                           example: 25
+ *                         short_interview:
+ *                           type: integer
+ *                           description: Count where call_reports.talk_duration <= 180 and status = 2
+ *                           example: 30
  *                 message:
  *                   type: string
  *                   example: "Telecaller metrics retrieved successfully"

@@ -84,6 +84,16 @@ export interface IInterviewMetrics {
 }
 
 /**
+ * Final status metrics
+ */
+export interface IFinalStatusMetrics {
+  pass: number;              // qc_status = 1 and status = 2
+  under_qc: number;          // (qc_status = 3 or null) and status = 2
+  qc_rejected: number;       // qc_status = 2 and status = 2
+  short_interview: number;  // call_reports.talk_duration <= 180 and status = 2
+}
+
+/**
  * Complete telecaller metrics response
  */
 export interface ITelecallerMetrics {
@@ -94,6 +104,7 @@ export interface ITelecallerMetrics {
   status_metrics: IStatusMetrics;
   caller_performance: ICallerPerformanceMetrics;
   interview_metrics: IInterviewMetrics;
+  final_status: IFinalStatusMetrics;
 }
 
 /**
