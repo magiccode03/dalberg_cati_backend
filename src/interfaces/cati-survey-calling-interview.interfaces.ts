@@ -54,6 +54,9 @@ export interface ICatiSurveyCallingInterview {
   /** Call received */
   call_received: number;
 
+  /** Flag to indicate if web form data is set */
+  web_form_set: number | null;
+
   /** Call date */
   call_date: Date | null;
 
