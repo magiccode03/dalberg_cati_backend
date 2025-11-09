@@ -251,6 +251,11 @@ export class CatiQcUnifiedUserStatisticsRepository {
       params.push(filters.ac_code);
     }
 
+    if (filters.status !== undefined) {
+      conditions.push('tu.status = ?');
+      params.push(filters.status);
+    }
+
     // Add QC completion date filtering
     if (filters.qc_complete_start_date) {
       conditions.push('DATE(csci.qc_complete_date) >= ?');
