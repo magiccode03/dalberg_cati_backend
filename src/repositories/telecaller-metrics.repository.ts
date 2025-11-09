@@ -114,8 +114,8 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
           COUNT(CASE WHEN csci.status = 2 and csci.q_call_status=1 THEN 1 END) as successful,
           COUNT(CASE WHEN (csci.status = 6 OR csci.status = 7) AND csci.q_call_status=1 THEN 1 END) as terminated_count,
           COUNT(CASE WHEN csci.status = 4 AND csci.q_call_status=1 THEN 1 END) as incompleted,
-          COUNT(CASE WHEN csci.status = 5 AND csci.q_call_status=1 THEN 1 END) as ineligible
-          
+          COUNT(CASE WHEN csci.status = 5 AND csci.q_call_status=1 THEN 1 END) as ineligible,
+
           -- Final Status Metrics
           COUNT(CASE WHEN csci.qc_status = 1 AND csci.status = 2 THEN 1 END) as pass,
           COUNT(CASE WHEN (csci.qc_status = 3 OR csci.qc_status IS NULL) AND csci.status = 2 THEN 1 END) as under_qc,
@@ -134,55 +134,27 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
       }
 
       // Get short interview count (requires join with call_reports)
-      const shortInterviewConditions: string[] = [];
-      const shortInterviewParams: any[] = [];
-      
-      // Apply same filters as main query
-      if (filters.ac_code) {
-        shortInterviewConditions.push('csci.ac_code = ?');
-        shortInterviewParams.push(filters.ac_code);
-      }
-      if (filters.teleform_user_id) {
-        shortInterviewConditions.push('csci.teleform_user_id = ?');
-        shortInterviewParams.push(filters.teleform_user_id);
-      }
-      if (filters.status !== undefined) {
-        if (filters.status === 2) {
-          shortInterviewConditions.push('csci.status < 2');
-        } else {
-          shortInterviewConditions.push('csci.status = ?');
-          shortInterviewParams.push(filters.status);
-        }
-      }
-      if (filters.date_from && filters.date_to) {
-        shortInterviewConditions.push('DATE(csci.call_date) BETWEEN ? AND ?');
-        shortInterviewParams.push(filters.date_from, filters.date_to);
-      } else if (filters.date_from) {
-        shortInterviewConditions.push('DATE(csci.call_date) >= ?');
-        shortInterviewParams.push(filters.date_from);
-      } else if (filters.date_to) {
-        shortInterviewConditions.push('DATE(csci.call_date) <= ?');
-        shortInterviewParams.push(filters.date_to);
-      }
-      
-      // Add specific conditions for short interview
-      // Dynamic talk_duration based on call_date
-      // If call_date < '2025-10-07': talk_duration <= 180, else talk_duration <= 60
-      shortInterviewConditions.push(`(
+      const shortInterviewParams: any[] = [...params];
+
+      const shortInterviewAdditionalCondition = `(
         (csci.call_date < '2025-10-07' AND cr.talk_duration <= 180)
         OR (csci.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
-      )`);
-      shortInterviewConditions.push('csci.status = 2');
-      
-      const shortInterviewWhere = shortInterviewConditions.length > 0 
-        ? `WHERE ${shortInterviewConditions.join(' AND ')}` 
-        : '';
-      
+      ) AND csci.status = 2`;
+
+      const shortInterviewClause = clause
+        ? `${clause} AND ${shortInterviewAdditionalCondition}`
+        : `WHERE ${shortInterviewAdditionalCondition}`;
+
+      const shortInterviewJoinClause = joinClause || (filters.status !== undefined
+        ? 'INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id'
+        : '');
+
       const shortInterviewQuery = `
         SELECT COUNT(cr.id) as short_interview
         FROM cati_survey_calling_interview csci
         LEFT JOIN call_reports cr ON cr.call_id = csci.callid
-        ${shortInterviewWhere}
+        ${shortInterviewJoinClause}
+        ${shortInterviewClause}
       `;
       const shortInterviewResult = await executeCatiQueryOne<{ short_interview: number }>(shortInterviewQuery, shortInterviewParams);
 
