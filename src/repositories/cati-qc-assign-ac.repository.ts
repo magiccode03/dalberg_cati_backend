@@ -28,7 +28,7 @@ export class CatiQcAssignAcRepository implements ICatiQcAssignAcRepository {
           AND i.resp_registered_voter = 1
           AND i.callid IS NOT NULL
           AND i.callid != ''
-          AND cr.talk_duration > 180
+          AND cr.talk_duration > 60
       `;
 
       const countResult = await executeCatiQuery<{ available_count: number }>(
@@ -68,7 +68,7 @@ export class CatiQcAssignAcRepository implements ICatiQcAssignAcRepository {
           AND i.resp_registered_voter = 1
           AND i.callid IS NOT NULL
           AND i.callid != ''
-          AND cr.talk_duration > 180
+          AND cr.talk_duration > 60
           AND i.q5 IS NOT NULL
           AND i.q6 IS NOT NULL
           AND i.q8 IS NOT NULL

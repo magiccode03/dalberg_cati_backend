@@ -12,25 +12,65 @@ export class CatiSurveyAssignmentRepository {
 
   /**
    * Get available caller data for assignment
+   * Priority: First status=2 records, then status=1 records
    */
   async getAvailableCallerData(acCode: number, limit: number = 20): Promise<ICallerMasterData[]> {
     try {
-      logger.info('Fetching available caller data for assignment', { acCode, limit });
+      logger.info('Fetching available caller data for assignment (Priority: status=2 first, then status=1)', { acCode, limit });
 
-      // OPTIMIZED: Remove ORDER BY for faster query
-      const query = `
+      const results: ICallerMasterData[] = [];
+      let remainingLimit = limit;
+
+      // Step 1: First fetch status=2 records (priority)
+      const status2Query = `
         SELECT ac_code, phone, status
         FROM ${this.callerMasterDataTable}
-        WHERE ac_code = ? AND status = 1
+        WHERE ac_code = ? AND status = 2
         LIMIT ?
       `;
 
-      const results = await executeCatiQuery<ICallerMasterData>(query, [acCode.toString(), limit]);
+      const status2Results = await executeCatiQuery<ICallerMasterData>(
+        status2Query, 
+        [acCode.toString(), remainingLimit]
+      );
 
-      logger.info('Available caller data retrieved', { 
+      results.push(...status2Results);
+      remainingLimit -= status2Results.length;
+
+      logger.info('Status=2 records fetched', { 
+        acCode, 
+        found: status2Results.length,
+        remainingLimit
+      });
+
+      // Step 2: If limit not reached, fetch status=1 records
+      if (remainingLimit > 0) {
+        const status1Query = `
+          SELECT ac_code, phone, status
+          FROM ${this.callerMasterDataTable}
+          WHERE ac_code = ? AND status = 1
+          LIMIT ?
+        `;
+
+        const status1Results = await executeCatiQuery<ICallerMasterData>(
+          status1Query, 
+          [acCode.toString(), remainingLimit]
+        );
+
+        results.push(...status1Results);
+
+        logger.info('Status=1 records fetched', { 
+          acCode, 
+          found: status1Results.length
+        });
+      }
+
+      logger.info('Available caller data retrieved (Priority order)', { 
         acCode, 
         requested: limit, 
-        found: results.length 
+        found: results.length,
+        status2Count: status2Results.length,
+        status1Count: results.length - status2Results.length
       });
 
       return results;
@@ -42,15 +82,16 @@ export class CatiSurveyAssignmentRepository {
 
   /**
    * Get count of available caller data for AC
+   * Counts both status=1 and status=2 records
    */
   async getAvailableCallerDataCount(acCode: number): Promise<number> {
     try {
-      logger.info('Getting count of available caller data', { acCode });
+      logger.info('Getting count of available caller data (status=1 and status=2)', { acCode });
 
       const query = `
         SELECT COUNT(*) as count
         FROM ${this.callerMasterDataTable}
-        WHERE ac_code = ? AND status = 1
+        WHERE ac_code = ? AND status IN (1, 2)
       `;
 
       const result = await executeCatiQueryOne<{ count: number }>(query, [acCode.toString()]);
@@ -147,15 +188,24 @@ export class CatiSurveyAssignmentRepository {
       const assignedCount = insertResult.affectedRows;
 
       // BATCH UPDATE - Update all assigned phones in one query
+      // Updates both status=1 and status=2 records to status=0 (assigned)
       if (assignedPhones.length > 0) {
         const phonesPlaceholder = assignedPhones.map(() => '?').join(',');
         const batchUpdateQuery = `
           UPDATE ${this.callerMasterDataTable}
           SET status = 0
-          WHERE ac_code = ? AND phone IN (${phonesPlaceholder})
+          WHERE ac_code = ? 
+            AND phone IN (${phonesPlaceholder})
+            AND status IN (1, 2)
         `;
 
-        await executeCatiQuery(batchUpdateQuery, [acCode, ...assignedPhones]);
+        const updateResult = await executeCatiUpdate(batchUpdateQuery, [acCode, ...assignedPhones]);
+        
+        logger.info('Caller master data status updated', {
+          acCode,
+          phonesUpdated: assignedPhones.length,
+          affectedRows: updateResult.affectedRows
+        });
       }
 
       logger.info('Caller data assignment completed (BATCH MODE)', {

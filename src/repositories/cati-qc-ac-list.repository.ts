@@ -64,7 +64,7 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
           sma.ac_name,
           COUNT(CASE WHEN csci.callid IS NOT NULL 
             AND csci.callid != ''
-            AND cr.talk_duration > 180
+            AND cr.talk_duration > 60
             AND csci.resp_age >= 18
             AND csci.resp_registered_voter = 1
             AND csci.status = 2
@@ -75,7 +75,7 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
             THEN 1 END) as total_interviews,
           COUNT(CASE WHEN csci.callid IS NOT NULL 
             AND csci.callid != ''
-            AND cr.talk_duration > 180
+            AND cr.talk_duration > 60
             AND csci.resp_age >= 18
             AND csci.resp_registered_voter = 1
             AND csci.status = 2
@@ -87,7 +87,7 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
             CASE 
               WHEN csci.callid IS NOT NULL 
                 AND csci.callid != ''
-                AND cr.talk_duration > 180
+                AND cr.talk_duration > 60
                 AND csci.resp_age >= 18
                 AND csci.resp_registered_voter = 1
                 AND csci.status = 2

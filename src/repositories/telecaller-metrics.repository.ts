@@ -116,6 +116,11 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
           COUNT(CASE WHEN csci.status = 4 AND csci.q_call_status=1 THEN 1 END) as incompleted,
           COUNT(CASE WHEN csci.status = 5 AND csci.q_call_status=1 THEN 1 END) as ineligible
           
+          -- Final Status Metrics
+          COUNT(CASE WHEN csci.qc_status = 1 AND csci.status = 2 THEN 1 END) as pass,
+          COUNT(CASE WHEN (csci.qc_status = 3 OR csci.qc_status IS NULL) AND csci.status = 2 THEN 1 END) as under_qc,
+          COUNT(CASE WHEN csci.qc_status = 2 AND csci.status = 2 THEN 1 END) as qc_rejected
+          
           FROM cati_survey_calling_interview csci
           ${joinClause}
         ${clause}
@@ -127,6 +132,59 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
       if (!result) {
         throw new Error('No data returned from telecaller metrics query');
       }
+
+      // Get short interview count (requires join with call_reports)
+      const shortInterviewConditions: string[] = [];
+      const shortInterviewParams: any[] = [];
+      
+      // Apply same filters as main query
+      if (filters.ac_code) {
+        shortInterviewConditions.push('csci.ac_code = ?');
+        shortInterviewParams.push(filters.ac_code);
+      }
+      if (filters.teleform_user_id) {
+        shortInterviewConditions.push('csci.teleform_user_id = ?');
+        shortInterviewParams.push(filters.teleform_user_id);
+      }
+      if (filters.status !== undefined) {
+        if (filters.status === 2) {
+          shortInterviewConditions.push('csci.status < 2');
+        } else {
+          shortInterviewConditions.push('csci.status = ?');
+          shortInterviewParams.push(filters.status);
+        }
+      }
+      if (filters.date_from && filters.date_to) {
+        shortInterviewConditions.push('DATE(csci.call_date) BETWEEN ? AND ?');
+        shortInterviewParams.push(filters.date_from, filters.date_to);
+      } else if (filters.date_from) {
+        shortInterviewConditions.push('DATE(csci.call_date) >= ?');
+        shortInterviewParams.push(filters.date_from);
+      } else if (filters.date_to) {
+        shortInterviewConditions.push('DATE(csci.call_date) <= ?');
+        shortInterviewParams.push(filters.date_to);
+      }
+      
+      // Add specific conditions for short interview
+      // Dynamic talk_duration based on call_date
+      // If call_date < '2025-10-07': talk_duration <= 180, else talk_duration <= 60
+      shortInterviewConditions.push(`(
+        (csci.call_date < '2025-10-07' AND cr.talk_duration <= 180)
+        OR (csci.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+      )`);
+      shortInterviewConditions.push('csci.status = 2');
+      
+      const shortInterviewWhere = shortInterviewConditions.length > 0 
+        ? `WHERE ${shortInterviewConditions.join(' AND ')}` 
+        : '';
+      
+      const shortInterviewQuery = `
+        SELECT COUNT(cr.id) as short_interview
+        FROM cati_survey_calling_interview csci
+        LEFT JOIN call_reports cr ON cr.call_id = csci.callid
+        ${shortInterviewWhere}
+      `;
+      const shortInterviewResult = await executeCatiQueryOne<{ short_interview: number }>(shortInterviewQuery, shortInterviewParams);
 
       // Format response
       const metrics: ITelecallerMetrics = {
@@ -168,6 +226,12 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
           terminated: parseInt(result.terminated_count) || 0,
           incompleted: parseInt(result.incompleted) || 0,
           ineligible: parseInt(result.ineligible) || 0,
+        },
+        final_status: {
+          pass: parseInt(result.pass) || 0,
+          under_qc: parseInt(result.under_qc) || 0,
+          qc_rejected: parseInt(result.qc_rejected) || 0,
+          short_interview: shortInterviewResult?.short_interview || 0,
         },
       };
 

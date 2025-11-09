@@ -139,34 +139,48 @@ export class CatiDashboardRepository {
       `;
       const talkResult = await executeCatiQueryOne<{ total_talk_duration: string }>(talkDurationQuery, callReportsParams);
 
-      // Get picked and call continue (talk_duration > 180 from call_reports)
+      // Get picked and call continue (dynamic talk_duration based on call_date)
+      // If call_date >= '2025-10-07': talk_duration > 180, else talk_duration > 60
+      const pickedContinueJoin = callReportsJoin || `LEFT JOIN ${this.TABLE_NAME} csci ON csci.callid = cr.call_id`;
       const pickedContinueQuery = `
         SELECT COUNT(cr.id) as picked_and_call_continue
         FROM ${this.CALL_REPORTS_TABLE} cr
-        ${callReportsJoin}
-        WHERE cr.talk_duration > 180 
+        ${pickedContinueJoin}
+        WHERE (
+          (csci.call_date < '2025-10-07' AND cr.talk_duration > 180)
+          OR (csci.call_date >= '2025-10-07' AND cr.talk_duration > 60)
+        )
           AND ${callReportsFilter}
       `;
       const pickedContinueResult = await executeCatiQueryOne<{ picked_and_call_continue: number }>(pickedContinueQuery, callReportsParams);
 
-      // Get rejected (talk_duration < 180 from call_reports)
+      // Get rejected (dynamic talk_duration based on call_date)
+      // If call_date >= '2025-10-07': talk_duration < 180, else talk_duration < 60
+      const rejectedJoin = callReportsJoin || `LEFT JOIN ${this.TABLE_NAME} csci ON csci.callid = cr.call_id`;
       const rejectedQuery = `
         SELECT COUNT(cr.id) as rejected
         FROM ${this.CALL_REPORTS_TABLE} cr
-        ${callReportsJoin}
-        WHERE cr.talk_duration < 180 
+        ${rejectedJoin}
+        WHERE (
+          (csci.call_date < '2025-10-07' AND cr.talk_duration < 180)
+          OR (csci.call_date >= '2025-10-07' AND cr.talk_duration < 60)
+        )
           AND ${callReportsFilter}
       `;
       const rejectedResult = await executeCatiQueryOne<{ rejected: number }>(rejectedQuery, callReportsParams);
 
-      // Get short interview (talk_duration <= 180 and status = 2)
+      // Get short interview (dynamic talk_duration based on call_date)
+      // If call_date >= '2025-10-07': talk_duration <= 180, else talk_duration <= 60
       // Always join with cati_survey_calling_interview to check status
       const shortInterviewJoin = callReportsJoin || `LEFT JOIN ${this.TABLE_NAME} csci ON csci.callid = cr.call_id`;
       const shortInterviewQuery = `
         SELECT COUNT(cr.id) as short_interview
         FROM ${this.CALL_REPORTS_TABLE} cr
         ${shortInterviewJoin}
-        WHERE cr.talk_duration <= 180 
+        WHERE (
+          (csci.call_date < '2025-10-07' AND cr.talk_duration <= 180)
+          OR (csci.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+        )
           AND csci.status = 2
           AND ${callReportsFilter}
       `;
