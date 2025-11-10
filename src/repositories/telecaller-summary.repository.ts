@@ -144,6 +144,11 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           COUNT(CASE WHEN (csci.status = 6 OR csci.status = 7) AND csci.q_call_status=1 THEN 1 END) as terminated_count,
           COUNT(CASE WHEN csci.status = 4 AND csci.q_call_status=1 THEN 1 END) as incompleted,
           COUNT(CASE WHEN csci.status = 5 AND csci.q_call_status=1 THEN 1 END) as ineligible,
+          
+          -- Final Status Metrics
+          COUNT(CASE WHEN csci.qc_status = 1 AND csci.status = 2 THEN 1 END) as pass,
+          COUNT(CASE WHEN (csci.qc_status = 3 OR csci.qc_status IS NULL) AND csci.status = 2 THEN 1 END) as under_qc,
+          COUNT(CASE WHEN csci.qc_status = 2 AND csci.status = 2 THEN 1 END) as qc_rejected,
           MAX(DATE(csci.call_date)) as call_date
         FROM cati_survey_calling_interview csci
         WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
@@ -153,7 +158,68 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
 
       const metricsResults = await executeCatiQuery<any>(metricsQuery, [...telecallerIdList, ...metricsParams]);
 
-      // Step 3: Get call_reports data for these telecallers
+      // Step 3: Get short_interview count (requires join with call_reports)
+      const shortInterviewConditions: string[] = [];
+      const shortInterviewQueryParams: any[] = [];
+      
+      // Add telecaller filter
+      shortInterviewConditions.push(`csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})`);
+      shortInterviewQueryParams.push(...telecallerIdList);
+      
+      // Apply same filters as main query
+      if (filters.ac_code) {
+        shortInterviewConditions.push('csci.ac_code = ?');
+        shortInterviewQueryParams.push(filters.ac_code);
+      }
+      if (filters.teleform_user_id) {
+        shortInterviewConditions.push('csci.teleform_user_id = ?');
+        shortInterviewQueryParams.push(filters.teleform_user_id);
+      }
+      if (filters.status !== undefined) {
+        if (filters.status === 2) {
+          shortInterviewConditions.push('csci.status < 2');
+        } else {
+          shortInterviewConditions.push('csci.status = ?');
+          shortInterviewQueryParams.push(filters.status);
+        }
+      }
+      if (filters.date_from && filters.date_to) {
+        shortInterviewConditions.push('DATE(csci.call_date_time) BETWEEN ? AND ?');
+        shortInterviewQueryParams.push(filters.date_from, filters.date_to);
+      } else if (filters.date_from) {
+        shortInterviewConditions.push('DATE(csci.call_date_time) >= ?');
+        shortInterviewQueryParams.push(filters.date_from);
+      } else if (filters.date_to) {
+        shortInterviewConditions.push('DATE(csci.call_date_time) <= ?');
+        shortInterviewQueryParams.push(filters.date_to);
+      }
+      
+      // Add specific conditions for short interview
+      // Dynamic talk_duration based on call_date
+      // If call_date < '2025-10-07': talk_duration <= 180, else talk_duration <= 60
+      shortInterviewConditions.push(`(
+        (csci.call_date < '2025-10-07' AND cr.talk_duration <= 180)
+        OR (csci.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+      )`);
+      shortInterviewConditions.push('csci.status = 2');
+      
+      const shortInterviewWhere = shortInterviewConditions.length > 0 
+        ? `WHERE ${shortInterviewConditions.join(' AND ')}` 
+        : '';
+      
+      const shortInterviewQuery = `
+        SELECT 
+          csci.teleform_user_id,
+          COUNT(cr.id) as short_interview
+        FROM cati_survey_calling_interview csci
+        LEFT JOIN call_reports cr ON cr.call_id = csci.callid
+        ${shortInterviewWhere}
+        GROUP BY csci.teleform_user_id
+      `;
+      const shortInterviewResults = await executeCatiQuery<any>(shortInterviewQuery, shortInterviewQueryParams);
+      const shortInterviewMap = new Map(shortInterviewResults.map((si: any) => [si.teleform_user_id, si]));
+
+      // Step 4: Get call_reports data for these telecallers
       // Handle phone number formats: 10-digit and 12-digit (with 91 prefix)
       const { clause: reportsClause, params: reportsParams } = this.buildWhereClause(filters);
       // const callReportsQuery = `
@@ -191,9 +257,10 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
       const countResult = await executeCatiQueryOne<{ total: number }>(countQuery, countParams);
       const total = countResult?.total || 0;
 
-      // Step 4: Merge all data
+      // Step 5: Merge all data
       const data: ITelecallerSummaryItem[] = telecallerIds.map((tc: any) => {
         const metrics = metricsMap.get(tc.teleform_user_id) || {};
+        const shortInterview = shortInterviewMap.get(tc.teleform_user_id) || {};
         // const callReports = callReportsMap.get(tc.teleform_user_id) || {};
 
         return {
@@ -225,6 +292,10 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           // greater_than_180_sec: parseInt(callReports.greater_than_180_sec) || 0,
           less_than_180_sec: 0,
           greater_than_180_sec: 0,
+          pass: parseInt(metrics.pass) || 0,
+          under_qc: parseInt(metrics.under_qc) || 0,
+          qc_rejected: parseInt(metrics.qc_rejected) || 0,
+          short_interview: parseInt(shortInterview.short_interview) || 0,
         };
       });
 

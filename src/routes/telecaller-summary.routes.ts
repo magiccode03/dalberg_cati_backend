@@ -199,6 +199,25 @@ const telecallerSummaryController = new TelecallerSummaryController();
  *                         type: integer
  *                         description: call_reports.talk_duration >= 180
  *                         example: 43
+ *                       pass:
+ *                         type: integer
+ *                         description: Count where qc_status = 1 and status = 2
+ *                         example: 45
+ *                       under_qc:
+ *                         type: integer
+ *                         description: Count where (qc_status = 3 or null) and status = 2
+ *                         example: 12
+ *                       qc_rejected:
+ *                         type: integer
+ *                         description: Count where qc_status = 2 and status = 2
+ *                         example: 3
+ *                       short_interview:
+ *                         type: integer
+ *                         description: |
+ *                           Count where status = 2 and:
+ *                           - If call_date < '2025-10-07': call_reports.talk_duration <= 180
+ *                           - If call_date >= '2025-10-07': call_reports.talk_duration <= 60
+ *                         example: 8
  *                 pagination:
  *                   type: object
  *                   properties:
