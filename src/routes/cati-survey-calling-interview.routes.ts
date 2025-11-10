@@ -644,6 +644,12 @@ router.get('/ac-audio',
  *         description: Filter by AC code
  *         example: 121
  *       - in: query
+ *         name: telecalling_group_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by telecalling group ID
+ *         example: 1
+ *       - in: query
  *         name: call_received
  *         schema:
  *           type: integer

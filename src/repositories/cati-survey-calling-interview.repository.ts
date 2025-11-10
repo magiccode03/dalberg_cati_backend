@@ -1787,6 +1787,7 @@ export class CatiSurveyCallingInterviewRepository {
     acCode?: number,
     callReceived?: number,
     duration?: number,
+    telecallingGroupId?: number,
     filter?: 'today' | 'week',
     date?: string,
     dateFrom?: string,
@@ -1821,6 +1822,11 @@ export class CatiSurveyCallingInterviewRepository {
       if (acCode !== undefined) {
         conditions.push('i.ac_code = ?');
         params.push(acCode);
+      }
+
+      if (telecallingGroupId !== undefined) {
+        conditions.push('tu.telecalling_group_id = ?');
+        params.push(telecallingGroupId);
       }
 
       if (callReceived !== undefined) {
@@ -1912,6 +1918,7 @@ export class CatiSurveyCallingInterviewRepository {
     acCode?: number,
     callReceived?: number,
     duration?: number,
+    telecallingGroupId?: number,
     filter?: 'today' | 'week',
     date?: string,
     dateFrom?: string,
@@ -1929,6 +1936,11 @@ export class CatiSurveyCallingInterviewRepository {
       if (acCode !== undefined) {
         conditions.push('i.ac_code = ?');
         params.push(acCode);
+      }
+
+      if (telecallingGroupId !== undefined) {
+        conditions.push('tu.telecalling_group_id = ?');
+        params.push(telecallingGroupId);
       }
 
       if (callReceived !== undefined) {
