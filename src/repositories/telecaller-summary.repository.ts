@@ -25,6 +25,11 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
       params.push(filters.teleform_user_id);
     }
 
+    if (filters.telecalling_group_id) {
+      conditions.push('tu.telecalling_group_id = ?');
+      params.push(filters.telecalling_group_id);
+    }
+
     if (filters.status !== undefined) {
       conditions.push('tu.status = ?');
       params.push(filters.status);
@@ -171,6 +176,10 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
         shortInterviewConditions.push('csci.teleform_user_id = ?');
         shortInterviewQueryParams.push(filters.teleform_user_id);
       }
+      if (filters.telecalling_group_id) {
+        shortInterviewConditions.push('tu.telecalling_group_id = ?');
+        shortInterviewQueryParams.push(filters.telecalling_group_id);
+      }
       if (filters.status !== undefined) {
         if (filters.status === 2) {
           shortInterviewConditions.push('csci.status < 2');
@@ -208,6 +217,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           csci.teleform_user_id,
           COUNT(cr.id) as short_interview
         FROM cati_survey_calling_interview csci
+        INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id
         LEFT JOIN call_reports cr ON cr.call_id = csci.callid
         ${shortInterviewWhere}
         GROUP BY csci.teleform_user_id

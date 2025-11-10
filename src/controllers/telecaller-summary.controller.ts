@@ -30,6 +30,7 @@ export class TelecallerSummaryController {
       const filters: ITelecallerSummaryFilters = {
         ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined,
         teleform_user_id: req.query.teleform_user_id ? parseInt(req.query.teleform_user_id as string) : undefined,
+        telecalling_group_id: req.query.telecalling_group_id ? parseInt(req.query.telecalling_group_id as string) : undefined,
         status: req.query.status !== undefined ? parseInt(req.query.status as string) : undefined,
         date_from: req.query.date_from as string,
         date_to: req.query.date_to as string,
