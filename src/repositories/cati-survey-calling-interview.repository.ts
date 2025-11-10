@@ -14,6 +14,103 @@ export class CatiSurveyCallingInterviewRepository {
   private readonly TABLE_NAME = 'cati_survey_calling_interview';
   private readonly AC_TABLE_NAME = 'survey_master_ac';
   private readonly CALL_REPORTS_TABLE_NAME = 'call_reports';
+  private readonly DATE_COLUMNS = new Set([
+    'call_date',
+    'generate_date',
+    'survey_complete_date',
+    'recomplete_date',
+    'qc_assign_date',
+    're_qc_assign_date',
+    'invalid_phone_verify_date',
+    'reject_date',
+    'qc_complete_date',
+    're_qc_complete_date'
+  ]);
+  private readonly DATETIME_COLUMNS = new Set([
+    'call_date_time',
+    'starttime',
+    'endtime',
+    'call_reschedule_datetime'
+  ]);
+
+  /**
+   * Normalizes temporal inputs (date/datetime) to ensure MySQL-compatible values
+   */
+  private normalizeTemporalValue(column: string, input: any): any {
+    if (input === null || input === undefined) {
+      return input;
+    }
+
+    const isDateColumn = this.DATE_COLUMNS.has(column);
+    const isDateTimeColumn = this.DATETIME_COLUMNS.has(column);
+
+    if (!isDateColumn && !isDateTimeColumn) {
+      return input;
+    }
+
+    const formatDate = (value: Date): string => {
+      if (isDateColumn) {
+        return value.toISOString().slice(0, 10);
+      }
+      if (isDateTimeColumn) {
+        return value.toISOString().slice(0, 19).replace('T', ' ');
+      }
+      return value.toISOString();
+    };
+
+    const normalizeFromNumber = (numericValue: number): any => {
+      if (!Number.isFinite(numericValue)) {
+        return input;
+      }
+
+      // Treat 13-digit numbers as milliseconds, 10-digit as seconds
+      const timestampMs = numericValue > 1e12 ? numericValue : numericValue * 1000;
+      const date = new Date(timestampMs);
+
+      if (Number.isNaN(date.getTime())) {
+        return input;
+      }
+
+      return formatDate(date);
+    };
+
+    if (typeof input === 'string') {
+      const trimmed = input.trim();
+
+      if (trimmed.length === 0) {
+        return input;
+      }
+
+      const upper = trimmed.toUpperCase();
+      if (
+        upper === 'UNIX_TIMESTAMP()' ||
+        upper === 'NOW()' ||
+        upper === 'CURRENT_TIMESTAMP' ||
+        upper === 'CURRENT_TIMESTAMP()'
+      ) {
+        return formatDate(new Date());
+      }
+
+      if (/^\d+$/.test(trimmed)) {
+        return normalizeFromNumber(Number(trimmed));
+      }
+
+      return input;
+    }
+
+    if (typeof input === 'number') {
+      return normalizeFromNumber(input);
+    }
+
+    if (input instanceof Date) {
+      if (Number.isNaN(input.getTime())) {
+        return input;
+      }
+      return formatDate(input);
+    }
+
+    return input;
+  }
 
   /**
    * Maps database row to ICatiSurveyCallingInterview interface
@@ -38,6 +135,7 @@ export class CatiSurveyCallingInterviewRepository {
       q_name: row.q_name,
       call_attempt: row.call_attempt,
       call_received: row.call_received,
+      web_form_set: row.web_form_set,
       call_date: row.call_date,
       call_date_time: row.call_date_time,
       callid: row.callid,
@@ -975,7 +1073,7 @@ export class CatiSurveyCallingInterviewRepository {
   public readonly VALID_COLUMNS = new Set([
     'supervisor_id', 'teleform_user_id', 'generate_date',
     'track', 'calling_group', 'priority', 'status', 'ac_code', 'part_no', 'phone',
-    'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'call_date_time', 'callid',
+    'name', 'q_name', 'call_attempt', 'call_received', 'web_form_set', 'call_date', 'call_date_time', 'callid',
     'starttime', 'endtime', 'survey_complete_date', 'q_call_status', 'q_consent',
     'q_age', 'q_locality', 'q_register_voter', 'q_gender',
     'q1_1', 'q1_2', 'q1_3', 'q1_4', 'q1_5', 'q1_44', 'q1_other',
@@ -1051,7 +1149,10 @@ export class CatiSurveyCallingInterviewRepository {
         
         // Skip undefined values (only update fields that are explicitly provided)
         if (value === undefined) return;
-        
+
+        // Normalize temporal values (e.g., UNIX timestamps, NOW())
+        value = this.normalizeTemporalValue(key, value);
+
         // When allowNull is true and value is null, explicitly set column to NULL
         // When allowNull is false, skip null values (default behavior)
         if (value === null && !allowNull) {
@@ -1270,6 +1371,9 @@ export class CatiSurveyCallingInterviewRepository {
         
         // Skip undefined values, but allow null (for conditional clearing)
         if (value === undefined) return;
+
+        // Normalize temporal values (handles UNIX timestamps, NOW(), etc.)
+        value = this.normalizeTemporalValue(key, value);
         
         // For null values from conditional clearing, set to NULL in database
         if (value === null) {
@@ -1396,7 +1500,7 @@ export class CatiSurveyCallingInterviewRepository {
       // Define all valid columns from the schema
       const validColumns = new Set([
         'teleform_user_id', 'generate_date', 'calling_group', 'status', 'ac_code', 'part_no',
-        'phone', 'call_attempt', 'call_received', 'call_date', 'callid', 'starttime', 'endtime',
+        'phone', 'call_attempt', 'call_received', 'web_form_set', 'call_date', 'callid', 'starttime', 'endtime',
         'survey_complete_date', 'number_status', 'call_not_ring', 'call_ring_status', 'q_call_status',
         'consent', 'resp_age', 'resp_registered_voter', 'resp_gender', 'q5', 'q5_oth', 'q5_ind',
         'q6', 'q6_oth', 'q6_ind', 'q7', 'q7_oth', 'q7_ind', 'q8', 'q8_oth', 'q8_ind',
@@ -1441,6 +1545,9 @@ export class CatiSurveyCallingInterviewRepository {
         
         // Skip undefined values (only update fields that are explicitly provided)
         if (value === undefined) return;
+
+        // Normalize temporal inputs (e.g., UNIX timestamps)
+        value = this.normalizeTemporalValue(key, value);
         
         // Skip fields that don't exist in the database schema
         if (!validColumns.has(key)) {

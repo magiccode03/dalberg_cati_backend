@@ -10,44 +10,45 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
   /**
    * Build WHERE clause from filters
    */
-  private buildWhereClause(filters: ITelecallerMetricsFilters): { clause: string; params: any[] } {
+  private buildWhereClause(filters: ITelecallerMetricsFilters): {
+    clause: string;
+    params: any[];
+    joinTeleformUser: boolean;
+  } {
     const conditions: string[] = [];
     const params: any[] = [];
+    let joinTeleformUser = false;
 
     if (filters.ac_code) {
-      conditions.push('ac_code = ?');
+      conditions.push('csci.ac_code = ?');
       params.push(filters.ac_code);
     }
 
     if (filters.teleform_user_id) {
-      conditions.push('teleform_user_id = ?');
+      conditions.push('csci.teleform_user_id = ?');
       params.push(filters.teleform_user_id);
     }
 
     if (filters.status !== undefined) {
-      if (filters.status === 2) {
-        // status < 2 means status can be 0 or 1
-        conditions.push('status < 2');
-      } else {
-        conditions.push('status = ?');
-        params.push(filters.status);
-      }
+      joinTeleformUser = true;
+      conditions.push('tu.status = ?');
+      params.push(filters.status);
     }
 
-    // Date filtering using updated_at with FROM_UNIXTIME
+    // Date filtering
     if (filters.date_from && filters.date_to) {
-      conditions.push('DATE(call_date) BETWEEN ? AND ?');
+      conditions.push('DATE(csci.call_date) BETWEEN ? AND ?');
       params.push(filters.date_from, filters.date_to);
     } else if (filters.date_from) {
-      conditions.push('DATE(call_date) >= ?');
+      conditions.push('DATE(csci.call_date) >= ?');
       params.push(filters.date_from);
     } else if (filters.date_to) {
-      conditions.push('DATE(call_date) <= ?');
+      conditions.push('DATE(csci.call_date) <= ?');
       params.push(filters.date_to);
     }
 
     const clause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-    return { clause, params };
+    return { clause, params, joinTeleformUser };
   }
 
   /**
@@ -67,57 +68,61 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
     logger.info('Fetching telecaller metrics', { filters });
 
     try {
-      const { clause, params } = this.buildWhereClause(filters);
+      const { clause, params, joinTeleformUser } = this.buildWhereClause(filters);
+      const joinClause = joinTeleformUser
+        ? 'INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id'
+        : '';
 
       // Single comprehensive query to get all metrics
       const query = `
         SELECT 
           -- Number Status
-          COUNT(CASE WHEN number_status = 3 THEN 1 END) as call_not_received_to_telecaller,
-          COUNT(CASE WHEN number_status = 1 THEN 1 END) as ringing,
-          COUNT(CASE WHEN number_status = 2 THEN 1 END) as not_ringing,
+          COUNT(CASE WHEN csci.number_status = 3 THEN 1 END) as call_not_received_to_telecaller,
+          COUNT(CASE WHEN csci.number_status = 1 THEN 1 END) as ringing,
+          COUNT(CASE WHEN csci.number_status = 2 THEN 1 END) as not_ringing,
           
           -- Call Not Ring Status
-          COUNT(CASE WHEN call_not_ring = 1 THEN 1 END) AS switch_off,
-          COUNT(CASE WHEN call_not_ring = 2 THEN 1 END) AS number_not_reachable,
-          COUNT(CASE WHEN call_not_ring = 3 THEN 1 END) AS number_does_not_exist,
-          COUNT(CASE WHEN call_not_ring > 0 AND status = 4 THEN 1 END) AS call_not_ring_no_response,
+          COUNT(CASE WHEN csci.call_not_ring = 1 THEN 1 END) AS switch_off,
+          COUNT(CASE WHEN csci.call_not_ring = 2 THEN 1 END) AS number_not_reachable,
+          COUNT(CASE WHEN csci.call_not_ring = 3 THEN 1 END) AS number_does_not_exist,
+          COUNT(CASE WHEN csci.call_not_ring > 0 AND csci.status = 4 THEN 1 END) AS call_not_ring_no_response,
 
           -- Call Ring Status
-          COUNT(CASE WHEN call_ring_status = 1 THEN 1 END) AS picked,
-          COUNT(CASE WHEN call_ring_status = 2 THEN 1 END) AS did_not_picked,
-          COUNT(CASE WHEN call_ring_status > 0 AND status = 4 THEN 1 END) AS call_ring_no_response,
+          COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) AS picked,
+          COUNT(CASE WHEN csci.call_ring_status = 2 THEN 1 END) AS did_not_picked,
+          COUNT(CASE WHEN csci.call_ring_status > 0 AND csci.status = 4 THEN 1 END) AS call_ring_no_response,
 
           
           -- Call Status
-          COUNT(CASE WHEN q_call_status = 1 THEN 1 END) as continue_status,
-          COUNT(CASE WHEN q_call_status = 3 THEN 1 END) as refuse_to_respond,
-          COUNT(CASE WHEN q_call_status = 4 THEN 1 END) as call_back_later,
+          COUNT(CASE WHEN csci.q_call_status = 1 THEN 1 END) as continue_status,
+          COUNT(CASE WHEN csci.q_call_status = 3 THEN 1 END) as refuse_to_respond,
+          COUNT(CASE WHEN csci.q_call_status = 4 THEN 1 END) as call_back_later,
           
           -- Status Metrics
-          COUNT(CASE WHEN status = 1 THEN 1 END) as tele_no_response,
-          COUNT(CASE WHEN status = 4 THEN 1 END) as partial_system,
-          COUNT(CASE WHEN status = 3 THEN 1 END) as partial_tele,
-          COUNT(CASE WHEN status = 2 THEN 1 END) as submitted,
+          COUNT(CASE WHEN csci.status = 1 THEN 1 END) as tele_no_response,
+          COUNT(CASE WHEN csci.status = 4 THEN 1 END) as partial_system,
+          COUNT(CASE WHEN csci.status = 3 THEN 1 END) as partial_tele,
+          COUNT(CASE WHEN csci.status = 2 THEN 1 END) as submitted,
           
           -- Caller Performance
-          COUNT(DISTINCT CASE WHEN status > 0 THEN teleform_user_id END) as total_callers,
-          COUNT(CASE WHEN status > 0 THEN 1 END) as number_of_dials_attempted,
-          COUNT(CASE WHEN call_ring_status = 1 THEN 1 END) as number_of_calls_connected,
-          COALESCE(SUM(CASE WHEN (status = 2 OR status = 3) THEN form_duration_seconds ELSE 0 END), 0) as total_talk_duration_seconds,
+          COUNT(DISTINCT CASE WHEN csci.status > 0 THEN csci.teleform_user_id END) as total_callers,
+          COUNT(CASE WHEN csci.status > 0 THEN 1 END) as number_of_dials_attempted,
+          COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as number_of_calls_connected,
+          COALESCE(SUM(CASE WHEN (csci.status = 2 OR csci.status = 3) THEN csci.form_duration_seconds ELSE 0 END), 0) as total_talk_duration_seconds,
           
           -- Interview Metrics
-          COUNT(CASE WHEN status = 2 and q_call_status=1 THEN 1 END) as successful,
-          COUNT(CASE WHEN (status = 6 OR status = 7) AND q_call_status=1 THEN 1 END) as terminated_count,
-          COUNT(CASE WHEN status = 4 AND q_call_status=1 THEN 1 END) as incompleted,
-          COUNT(CASE WHEN status = 5 AND q_call_status=1 THEN 1 END) as ineligible,
-          
+          COUNT(CASE WHEN csci.status = 2 and csci.q_call_status=1 THEN 1 END) as successful,
+          COUNT(CASE WHEN (csci.status = 6 OR csci.status = 7) AND csci.q_call_status=1 THEN 1 END) as terminated_count,
+          COUNT(CASE WHEN csci.status = 4 AND csci.q_call_status=1 THEN 1 END) as incompleted,
+          COUNT(CASE WHEN csci.status = 5 AND csci.q_call_status=1 THEN 1 END) as ineligible,
+
           -- Final Status Metrics
-          COUNT(CASE WHEN qc_status = 1 AND status = 2 THEN 1 END) as pass,
-          COUNT(CASE WHEN (qc_status = 3 OR qc_status IS NULL) AND status = 2 THEN 1 END) as under_qc,
-          COUNT(CASE WHEN qc_status = 2 AND status = 2 THEN 1 END) as qc_rejected
+          COUNT(CASE WHEN csci.qc_status = 1 AND csci.status = 2 THEN 1 END) as pass,
+          COUNT(CASE WHEN (csci.qc_status = 3 OR csci.qc_status IS NULL) AND csci.status = 2 THEN 1 END) as under_qc,
+          COUNT(CASE WHEN csci.qc_status = 2 AND csci.status = 2 THEN 1 END) as qc_rejected
           
-          FROM cati_survey_calling_interview
+          FROM cati_survey_calling_interview csci
+          ${joinClause}
         ${clause}
       `;
 
@@ -129,55 +134,27 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
       }
 
       // Get short interview count (requires join with call_reports)
-      const shortInterviewConditions: string[] = [];
-      const shortInterviewParams: any[] = [];
-      
-      // Apply same filters as main query
-      if (filters.ac_code) {
-        shortInterviewConditions.push('csci.ac_code = ?');
-        shortInterviewParams.push(filters.ac_code);
-      }
-      if (filters.teleform_user_id) {
-        shortInterviewConditions.push('csci.teleform_user_id = ?');
-        shortInterviewParams.push(filters.teleform_user_id);
-      }
-      if (filters.status !== undefined) {
-        if (filters.status === 2) {
-          shortInterviewConditions.push('csci.status < 2');
-        } else {
-          shortInterviewConditions.push('csci.status = ?');
-          shortInterviewParams.push(filters.status);
-        }
-      }
-      if (filters.date_from && filters.date_to) {
-        shortInterviewConditions.push('DATE(csci.call_date) BETWEEN ? AND ?');
-        shortInterviewParams.push(filters.date_from, filters.date_to);
-      } else if (filters.date_from) {
-        shortInterviewConditions.push('DATE(csci.call_date) >= ?');
-        shortInterviewParams.push(filters.date_from);
-      } else if (filters.date_to) {
-        shortInterviewConditions.push('DATE(csci.call_date) <= ?');
-        shortInterviewParams.push(filters.date_to);
-      }
-      
-      // Add specific conditions for short interview
-      // Dynamic talk_duration based on call_date
-      // If call_date < '2025-10-07': talk_duration <= 180, else talk_duration <= 60
-      shortInterviewConditions.push(`(
+      const shortInterviewParams: any[] = [...params];
+
+      const shortInterviewAdditionalCondition = `(
         (csci.call_date < '2025-10-07' AND cr.talk_duration <= 180)
         OR (csci.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
-      )`);
-      shortInterviewConditions.push('csci.status = 2');
-      
-      const shortInterviewWhere = shortInterviewConditions.length > 0 
-        ? `WHERE ${shortInterviewConditions.join(' AND ')}` 
-        : '';
-      
+      ) AND csci.status = 2`;
+
+      const shortInterviewClause = clause
+        ? `${clause} AND ${shortInterviewAdditionalCondition}`
+        : `WHERE ${shortInterviewAdditionalCondition}`;
+
+      const shortInterviewJoinClause = joinClause || (filters.status !== undefined
+        ? 'INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id'
+        : '');
+
       const shortInterviewQuery = `
         SELECT COUNT(cr.id) as short_interview
         FROM cati_survey_calling_interview csci
         LEFT JOIN call_reports cr ON cr.call_id = csci.callid
-        ${shortInterviewWhere}
+        ${shortInterviewJoinClause}
+        ${shortInterviewClause}
       `;
       const shortInterviewResult = await executeCatiQueryOne<{ short_interview: number }>(shortInterviewQuery, shortInterviewParams);
 

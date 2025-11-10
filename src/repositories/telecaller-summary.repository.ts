@@ -26,13 +26,8 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
     }
 
     if (filters.status !== undefined) {
-      if (filters.status === 2) {
-        // status < 2 means status can be 0 or 1
-        conditions.push('csci.status < 2');
-      } else {
-        conditions.push('csci.status = ?');
-        params.push(filters.status);
-      }
+      conditions.push('tu.status = ?');
+      params.push(filters.status);
     }
 
     // Date filtering using updated_at with FROM_UNIXTIME
@@ -151,6 +146,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           COUNT(CASE WHEN csci.qc_status = 2 AND csci.status = 2 THEN 1 END) as qc_rejected,
           MAX(DATE(csci.call_date)) as call_date
         FROM cati_survey_calling_interview csci
+        INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id
         WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
         ${metricsClause ? metricsClause.replace('WHERE', 'AND') : ''}
         GROUP BY csci.teleform_user_id

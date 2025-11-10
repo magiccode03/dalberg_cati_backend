@@ -104,6 +104,14 @@ export class CatiSurveyCallingInterviewComprehensiveUpdateDto {
   call_received?: number;
 
   @IsOptional()
+  @TransformEmpty()
+  @Type(() => Number)
+  @IsInt({ message: 'Web form set must be an integer' })
+  @Min(0)
+  @Max(3, { message: 'web_form_set must not be greater than 3' })
+  web_form_set?: number;
+
+  @IsOptional()
   @IsDateString()
   call_date?: string;
 
