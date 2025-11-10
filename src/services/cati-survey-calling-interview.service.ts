@@ -568,6 +568,7 @@ export class CatiSurveyCallingInterviewService {
     acCode?: number,
     callReceived?: number,
     duration?: number,
+    telecallingGroupId?: number,
     filter?: 'today' | 'week',
     date?: string,
     dateFrom?: string,
@@ -603,8 +604,8 @@ export class CatiSurveyCallingInterviewService {
     try {
       const offset = (page - 1) * limit;
       const [callDetails, total] = await Promise.all([
-        this.repository.findCallDetails(teleformUserId, acCode, callReceived, duration, filter, date, dateFrom, dateTo, limit, offset),
-        this.repository.getCallDetailsCount(teleformUserId, acCode, callReceived, duration, filter, date, dateFrom, dateTo)
+        this.repository.findCallDetails(teleformUserId, acCode, callReceived, duration, telecallingGroupId, filter, date, dateFrom, dateTo, limit, offset),
+        this.repository.getCallDetailsCount(teleformUserId, acCode, callReceived, duration, telecallingGroupId, filter, date, dateFrom, dateTo)
       ]);
 
       const { baseUrl, userId, token } = externalApiConfig.sarvCtc;

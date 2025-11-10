@@ -17,6 +17,12 @@ export class CallDetailQueryDto {
 
   @IsOptional()
   @Type(() => Number)
+  @IsInt({ message: 'Telecalling group ID must be an integer' })
+  @Min(1, { message: 'Telecalling group ID must be positive' })
+  telecalling_group_id?: number;
+
+  @IsOptional()
+  @Type(() => Number)
   @IsInt({ message: 'Call Received must be 0 or 1' })
   @Min(0, { message: 'Call Received must be 0 or 1' })
   @Max(1, { message: 'Call Received must be 0 or 1' })

@@ -33,6 +33,7 @@ export class TelecallerMetricsController {
       const filters: ITelecallerMetricsFilters = {
         ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined,
         teleform_user_id: req.query.teleform_user_id ? parseInt(req.query.teleform_user_id as string) : undefined,
+        telecalling_group_id: req.query.telecalling_group_id ? parseInt(req.query.telecalling_group_id as string) : undefined,
         status: req.query.status !== undefined ? parseInt(req.query.status as string) : undefined,
         date_from: startDate,
         date_to: endDate,

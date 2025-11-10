@@ -52,6 +52,12 @@ const telecallerSummaryController = new TelecallerSummaryController();
  *         description: Filter by specific telecaller ID
  *         example: 123
  *       - in: query
+ *         name: telecalling_group_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by telecalling group ID
+ *         example: 1
+ *       - in: query
  *         name: status
  *         schema:
  *           type: integer
