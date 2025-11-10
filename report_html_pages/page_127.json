@@ -1,0 +1,49 @@
+{
+  "page": {
+    "number": 127,
+    "title": "MLA Rating : AC Level",
+    "type": "mla_rating_ac_level"
+  },
+  "table": {
+    "type": "mla_rating_ac_level",
+    "structure": {
+      "columns": [
+        "AC.No",
+        "AC Name",
+        "Incumbent MLA",
+        "Party",
+        "Samples",
+        "Neutral",
+        "Totally satisfied",
+        "Partially satisfied",
+        "Partially unsatisfied",
+        "Totally unsatisfied"
+      ]
+    },
+    "data": []
+  },
+  "metadata": {
+    "databaseQuery": {
+      "type": "calculated",
+      "database": "bh202504",
+      "description": "Data will be calculated from instance and interview tables using ac_name for AC grouping, mla_name for MLA name, q16_b for rating, weight_voteshare for vote share calculation",
+      "queries": {
+        "ac_wise_samples": "SELECT inst.ac_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND i.status IN (10, 40) GROUP BY inst.ac_name",
+        "ac_wise_mla": "SELECT inst.ac_name, inst.mla_name FROM instance inst WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.mla_name IS NOT NULL AND inst.mla_name != '' GROUP BY inst.ac_name, inst.mla_name",
+        "ac_wise_totally_satisfied": "SELECT inst.ac_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.q16_b = 1 AND i.status IN (10, 40) GROUP BY inst.ac_name",
+        "ac_wise_partially_satisfied": "SELECT inst.ac_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.q16_b = 2 AND i.status IN (10, 40) GROUP BY inst.ac_name",
+        "ac_wise_neutral": "SELECT inst.ac_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.q16_b = 3 AND i.status IN (10, 40) GROUP BY inst.ac_name",
+        "ac_wise_partially_unsatisfied": "SELECT inst.ac_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.q16_b = 4 AND i.status IN (10, 40) GROUP BY inst.ac_name",
+        "ac_wise_totally_unsatisfied": "SELECT inst.ac_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.q16_b = 5 AND i.status IN (10, 40) GROUP BY inst.ac_name"
+      }
+    },
+    "ratingMapping": {
+      "1": "Totally satisfied",
+      "2": "Partially satisfied",
+      "3": "Neutral",
+      "4": "Partially unsatisfied",
+      "5": "Totally unsatisfied"
+    }
+  }
+}
+

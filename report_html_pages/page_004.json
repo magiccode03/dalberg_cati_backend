@@ -1,0 +1,332 @@
+{
+  "page": {
+    "number": 4,
+    "title": "Party Vote Share: State Normalized",
+    "type": "data-table"
+  },
+  "table": {
+    "title": "Party Vote Share: State Normalized",
+    "structure": {
+      "columns": [
+        {
+          "id": "party",
+          "label": "Party",
+          "type": "text",
+          "rowspan": 3,
+          "style": {
+            "background-color": "#ADD8E6",
+            "class": "header-party"
+          }
+        },
+        {
+          "id": "raw_vote_share",
+          "label": "Raw Vote Share",
+          "type": "number",
+          "rowspan": 3,
+          "style": {
+            "background-color": "#ADD8E6",
+            "class": "header-raw"
+          }
+        },
+        {
+          "id": "normalized_vote_share",
+          "label": "Normalized Vote Share",
+          "type": "group",
+          "colspan": 6,
+          "style": {
+            "background-color": "#D3D3D3",
+            "class": "header-normalized"
+          },
+          "subColumns": [
+            {
+              "id": "3dma",
+              "label": "3DMA",
+              "colspan": 2,
+              "style": {
+                "background-color": "#FFFF99",
+                "class": "header-3dma"
+              },
+              "samples": true,
+              "subColumns": [
+                {
+                  "id": "3dma_without_gender",
+                  "label": "Without Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-3dma"
+                  }
+                },
+                {
+                  "id": "3dma_with_gender",
+                  "label": "With Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-3dma"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "7dma",
+              "label": "7DMA",
+              "colspan": 2,
+              "style": {
+                "background-color": "#FFFF99",
+                "class": "header-7dma"
+              },
+              "samples": true,
+              "subColumns": [
+                {
+                  "id": "7dma_without_gender",
+                  "label": "Without Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-7dma"
+                  }
+                },
+                {
+                  "id": "7dma_with_gender",
+                  "label": "With Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-7dma"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "overall",
+              "label": "Overall",
+              "colspan": 2,
+              "style": {
+                "background-color": "#90EE90",
+                "class": "header-overall"
+              },
+              "samples": true,
+              "subColumns": [
+                {
+                  "id": "overall_without_gender",
+                  "label": "Without Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-overall"
+                  }
+                },
+                {
+                  "id": "overall_with_gender",
+                  "label": "With Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-overall"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ae2021_vote_share",
+          "label": "AE2021 Vote Share",
+          "type": "number",
+          "rowspan": 3,
+          "style": {
+            "background-color": "#D3D3D3",
+            "class": "header-ae2021"
+          }
+        },
+        {
+          "id": "ge2024_vote_share",
+          "label": "GE2024 Vote Share",
+          "type": "number",
+          "rowspan": 3,
+          "style": {
+            "background-color": "#D3D3D3",
+            "class": "header-ge2024"
+          }
+        }
+      ],
+      "columnOrder": [
+        "party",
+        "raw_vote_share",
+        "3dma_without_gender",
+        "3dma_with_gender",
+        "7dma_without_gender",
+        "7dma_with_gender",
+        "overall_without_gender",
+        "overall_with_gender",
+        "ae2021_vote_share",
+        "ge2024_vote_share"
+      ]
+    },
+    "data": [],
+    "dataTemplate": {
+      "party": {
+        "name": "",
+        "class": "",
+        "style": {
+          "background-color": ""
+        }
+      },
+      "raw_vote_share": "",
+      "3dma_without_gender": "",
+      "3dma_with_gender": "",
+      "7dma_without_gender": "",
+      "7dma_with_gender": "",
+      "overall_without_gender": "",
+      "overall_with_gender": "",
+      "ae2021_vote_share": "",
+      "ge2024_vote_share": ""
+    }
+  },
+  "metadata": {
+    "partyColors": {
+      "AITC": "#90EE90",
+      "BJP": "#FFB366",
+      "CPI(M)": "#FF0000",
+      "INC": "#87CEEB",
+      "Others": "#F5F5F5"
+    },
+    "partyClasses": {
+      "AITC": "party-aitc",
+      "BJP": "party-bjp",
+      "CPI(M)": "party-cpim",
+      "INC": "party-inc",
+      "Others": "party-others"
+    },
+    "headerColors": {
+      "party": "#ADD8E6",
+      "raw": "#ADD8E6",
+      "normalized": "#D3D3D3",
+      "3dma": "#FFFF99",
+      "7dma": "#FFFF99",
+      "overall": "#90EE90",
+      "ae2021": "#D3D3D3",
+      "ge2024": "#D3D3D3"
+    },
+    "databaseMapping": {
+      "party": "party_name",
+      "raw_vote_share": "raw_vote_share",
+      "3dma_without_gender": "normalized_3dma_without_gender",
+      "3dma_with_gender": "normalized_3dma_with_gender",
+      "7dma_without_gender": "normalized_7dma_without_gender",
+      "7dma_with_gender": "normalized_7dma_with_gender",
+      "overall_without_gender": "normalized_overall_without_gender",
+      "overall_with_gender": "normalized_overall_with_gender",
+      "ae2021_vote_share": "ae2021_vote_share",
+      "ge2024_vote_share": "ge2024_vote_share"
+    },
+    "databaseQuery": {
+      "type": "calculated",
+      "database": "bh202504",
+      "description": "Data will be calculated from instance and interview tables using q8 column for party codes",
+      "queries": {
+        "rawVoteShare": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalized3DMAWithoutGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 3 DAY) AND (inst.resp_gender = 0 OR inst.resp_gender IS NULL) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalized3DMAWithGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 3 DAY) AND inst.resp_gender IN (1, 2) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalized7DMAWithoutGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND (inst.resp_gender = 0 OR inst.resp_gender IS NULL) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalized7DMAWithGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND inst.resp_gender IN (1, 2) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalizedOverallWithoutGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND (inst.resp_gender = 0 OR inst.resp_gender IS NULL) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalizedOverallWithGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_gender IN (1, 2) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END"
+      }
+    },
+    "dataTransformation": {
+      "party": {
+        "type": "lookup",
+        "lookupTable": {
+          "AITC": {
+            "class": "party-aitc",
+            "backgroundColor": "#90EE90"
+          },
+          "BJP": {
+            "class": "party-bjp",
+            "backgroundColor": "#FFB366"
+          },
+          "CPI(M)": {
+            "class": "party-cpim",
+            "backgroundColor": "#FF0000"
+          },
+          "INC": {
+            "class": "party-inc",
+            "backgroundColor": "#87CEEB"
+          },
+          "Others": {
+            "class": "party-others",
+            "backgroundColor": "#F5F5F5"
+          }
+        }
+      },
+      "raw_vote_share": {
+        "type": "number",
+        "format": "percentage",
+        "decimalPlaces": 2
+      },
+      "3dma_without_gender": {
+        "type": "number",
+        "format": "percentage",
+        "decimalPlaces": 2
+      },
+      "3dma_with_gender": {
+        "type": "number",
+        "format": "percentage",
+        "decimalPlaces": 2
+      },
+      "7dma_without_gender": {
+        "type": "number",
+        "format": "percentage",
+        "decimalPlaces": 2
+      },
+      "7dma_with_gender": {
+        "type": "number",
+        "format": "percentage",
+        "decimalPlaces": 2
+      },
+      "overall_without_gender": {
+        "type": "number",
+        "format": "percentage",
+        "decimalPlaces": 2
+      },
+      "overall_with_gender": {
+        "type": "number",
+        "format": "percentage",
+        "decimalPlaces": 2
+      },
+      "ae2021_vote_share": {
+        "type": "number",
+        "format": "percentage",
+        "decimalPlaces": 2
+      },
+      "ge2024_vote_share": {
+        "type": "number",
+        "format": "percentage",
+        "decimalPlaces": 2
+      }
+    },
+    "rowGeneration": {
+      "method": "dynamic",
+      "description": "Rows will be generated dynamically from database query results. Each row represents one party.",
+      "expectedRows": 5,
+      "parties": ["AITC", "BJP", "CPI(M)", "INC", "Others"]
+    }
+  },
+  "styling": {
+    "table": {
+      "class": "data-table",
+      "width": "100%",
+      "fontSize": "20px",
+      "height": "80vh"
+    },
+    "cells": {
+      "padding": "18px 12px",
+      "textAlign": "center",
+      "border": "1px solid #000",
+      "verticalAlign": "middle"
+    }
+  }
+}
+

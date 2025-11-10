@@ -30,19 +30,22 @@
             min-height: 100vh;
             position: relative;
             padding-bottom: 60px; /* Add space for footer */
+            padding-top: 100px; /* Increased top margin */
+            justify-content: center;
+            align-items: center;
         }
         
         .title-banner {
             width: 100%;
             background-color: #ADD8E6;
-            padding: 30px 20px;
+            padding: 80px 20px;
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 30px;
         }
         
         .title-banner h1 {
             margin: 0;
-            font-size: 28px;
+            font-size: 52px;
             font-weight: bold;
             color: #000;
             font-family: 'Arial', sans-serif;
@@ -52,7 +55,7 @@
             display: table;
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 20px;
+            margin-bottom: 30px;
         }
         
         .table-header-row {
@@ -62,9 +65,9 @@
         .table-header-cell {
             display: table-cell;
             border: 1px solid #000;
-            padding: 10px;
+            padding: 15px;
             text-align: center;
-            font-size: 12px;
+            font-size: 18px;
             background-color: #f0f0f0;
         }
         
@@ -118,9 +121,11 @@
         }
         
         .content-wrapper {
-            flex: 1;
+            width: 100%;
             display: flex;
             flex-direction: column;
+            justify-content: center;
+            align-items: center;
         }
         
         .footer {
@@ -136,12 +141,18 @@
         .analysis-date {
             font-size: 14px;
             color: #000;
+            margin-top: 50px;
+            width: 100%;
+            text-align: center;
         }
         
         .page-number {
             font-size: 14px;
             color: #000;
             font-weight: bold;
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
         }
         
         .section-header {
@@ -177,28 +188,29 @@
     </style>
 </head>
 <body>
-    <div class="page-container">
-        <div class="content-wrapper">
-            <div class="title-banner">
-                <h1>West Bengal Survey Report</h1>
+    <div style="padding: 0 20px; display: flex; flex-direction: column; min-height: 100vh; position: relative; padding-bottom: 60px; padding-top: 40px; justify-content: center; align-items: stretch;">
+        <div style="width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: stretch;">
+            <div style="width: calc(100% + 100px); background-color: #ADD8E6; padding: 70px 20px; text-align: center; margin-bottom: 0px; margin-left: -50px; margin-right: -50px; display: flex; justify-content: center; align-items: center; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                <h1 style="margin: 0; font-size: 58px; font-weight: normal; color: #000; text-align: center; width: 100%;">West Bengal Survey Report</h1>
             </div>
             
-            <div class="table-header">
-        <div class="table-header-row">
-            <div class="table-header-cell"><span>Overall</span> <span>Sample</span></div>
-            <div class="table-header-cell empty"></div>
-            <div class="table-header-cell">Start Date</div>
-            <div class="table-header-cell empty"></div>
-            <div class="table-header-cell">End Date</div>
-            <div class="table-header-cell empty"></div>
-            <div class="table-header-cell">Duration</div>
-        </div>
-    </div>
+            <div style="display: table; width: calc(100% + 40px) !important; max-width: calc(100% + 40px) !important; border-collapse: collapse; margin-bottom: 15px; table-layout: fixed; box-sizing: border-box; margin-left: -20px !important; margin-right: -20px !important; margin-top: -3px;">
+                <div style="display: table-row;">
+                    <div style="display: table-cell; border: 1px solid #000; padding: 15px; text-align: center; font-size: 24px; background-color: #f0f0f0;"><span style="display: block; line-height: 1.4;">Overall</span> <span style="display: block; line-height: 1.4;">Sample</span></div>
+                    <div style="display: table-cell; border: 1px solid #000; padding: 15px; text-align: center; font-size: 24px; background-color: #fff;"></div>
+                    <div style="display: table-cell; border: 1px solid #000; padding: 15px 15px 18px 15px; text-align: center !important; font-size: 24px; background-color: #f0f0f0; vertical-align: middle !important;">Start Date</div>
+                    <div style="display: table-cell; border: 1px solid #000; padding: 15px 15px 18px 15px; text-align: center !important; font-size: 24px; background-color: #fff; vertical-align: middle !important;"></div>
+                    <div style="display: table-cell; border: 1px solid #000; padding: 15px 15px 18px 15px; text-align: center !important; font-size: 24px; background-color: #f0f0f0; vertical-align: middle !important;">End Date</div>
+                    <div style="display: table-cell; border: 1px solid #000; padding: 15px 15px 18px 15px; text-align: center !important; font-size: 24px; background-color: #fff; vertical-align: middle !important;"></div>
+                    <div style="display: table-cell; border: 1px solid #000; padding: 15px 15px 18px 15px; text-align: center !important; font-size: 24px; background-color: #f0f0f0; vertical-align: middle !important;">Duration</div>
+                    <div style="display: table-cell; border: 1px solid #000; padding: 15px; text-align: center; font-size: 24px; background-color: #fff;"></div>
+                </div>
+            </div>
             
-            <div class="content-area"></div>
+            <div style="font-size: 40px; color: #000; margin-top: 10px; width: 100%; text-align: center; padding-left: 0;">Analysis Date:</div>
         </div>
         
-       
+        <div style="font-size: 16px; color: #000; font-weight: bold; position: absolute; bottom: 160px; right: 20px; z-index: 9999; visibility: visible;">1</div>
     </div>
 </body>
 </html>

@@ -1,0 +1,187 @@
+{
+  "page": {
+    "number": 5,
+    "title": "Party Vote Share: District Normalized",
+    "type": "data-table"
+  },
+  "table": {
+    "title": "Party Vote Share: District Normalized",
+    "structure": {
+      "columns": [
+        {
+          "id": "party",
+          "label": "Party",
+          "type": "text",
+          "rowspan": 3,
+          "style": {
+            "background-color": "#ADD8E6",
+            "class": "header-party"
+          }
+        },
+        {
+          "id": "raw_vote_share",
+          "label": "Raw Vote Share",
+          "type": "number",
+          "rowspan": 3,
+          "style": {
+            "background-color": "#ADD8E6",
+            "class": "header-raw"
+          }
+        },
+        {
+          "id": "normalized_vote_share",
+          "label": "Normalized Vote Share",
+          "type": "group",
+          "colspan": 6,
+          "style": {
+            "background-color": "#D3D3D3",
+            "class": "header-normalized"
+          },
+          "subColumns": [
+            {
+              "id": "15dma",
+              "label": "15DMA",
+              "colspan": 2,
+              "style": {
+                "background-color": "#FFFF99",
+                "class": "header-15dma"
+              },
+              "samples": true,
+              "subColumns": [
+                {
+                  "id": "15dma_without_gender",
+                  "label": "Without Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-15dma"
+                  }
+                },
+                {
+                  "id": "15dma_with_gender",
+                  "label": "With Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-15dma"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "30dma",
+              "label": "30DMA",
+              "colspan": 2,
+              "style": {
+                "background-color": "#FFFF99",
+                "class": "header-30dma"
+              },
+              "samples": true,
+              "subColumns": [
+                {
+                  "id": "30dma_without_gender",
+                  "label": "Without Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-30dma"
+                  }
+                },
+                {
+                  "id": "30dma_with_gender",
+                  "label": "With Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-30dma"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "overall",
+              "label": "Overall",
+              "colspan": 2,
+              "style": {
+                "background-color": "#90EE90",
+                "class": "header-overall"
+              },
+              "samples": true,
+              "subColumns": [
+                {
+                  "id": "overall_without_gender",
+                  "label": "Without Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-overall"
+                  }
+                },
+                {
+                  "id": "overall_with_gender",
+                  "label": "With Gender",
+                  "type": "number",
+                  "style": {
+                    "background-color": "#ADD8E6",
+                    "class": "header-overall"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ae2021_vote_share",
+          "label": "AE2021 Vote Share",
+          "type": "number",
+          "rowspan": 3,
+          "style": {
+            "background-color": "#D3D3D3",
+            "class": "header-ae2021"
+          }
+        },
+        {
+          "id": "ge2024_vote_share",
+          "label": "GE2024 Vote Share",
+          "type": "number",
+          "rowspan": 3,
+          "style": {
+            "background-color": "#D3D3D3",
+            "class": "header-ge2024"
+          }
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "partyColors": {
+      "AITC": "#90EE90",
+      "BJP": "#FFB366",
+      "CPI(M)": "#FF0000",
+      "INC": "#87CEEB",
+      "Others": "#F5F5F5"
+    },
+    "partyClasses": {
+      "AITC": "party-aitc",
+      "BJP": "party-bjp",
+      "CPI(M)": "party-cpim",
+      "INC": "party-inc",
+      "Others": "party-others"
+    },
+    "databaseQuery": {
+      "type": "calculated",
+      "database": "bh202504",
+      "description": "Data will be calculated from instance and interview tables using q8 column for party codes",
+      "queries": {
+        "rawVoteShare": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalized15DMAWithoutGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND (inst.resp_gender = 0 OR inst.resp_gender IS NULL) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalized15DMAWithGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND inst.resp_gender IN (1, 2) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalized30DMAWithoutGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND (inst.resp_gender = 0 OR inst.resp_gender IS NULL) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalized30DMAWithGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND inst.resp_gender IN (1, 2) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalizedOverallWithoutGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND (inst.resp_gender = 0 OR inst.resp_gender IS NULL) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "normalizedOverallWithGender": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_gender IN (1, 2) AND i.status IN (10, 40)  GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END"
+      }
+    }
+  }
+}
+

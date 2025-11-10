@@ -95,7 +95,6 @@ import { getEnumeratorWiseReport } from '@/controllers/dataquality/enumerator-wi
 import { getAcWiseReport } from '@/controllers/dataquality/ac-wise-report.controller';
 import { getAssignedAcReport } from '@/controllers/dataquality/assigned-ac-report.controller';
 import { DemographicPCController } from '@/controllers/dataquality/demographic-pc.controller';
-import { gpsMapController } from '@/controllers/dataquality/gps-map.controller';
 import { DataQualityDto } from '@/dto/dataquality/dataquality.dto';
 import { QCUserRegistrationQueryDto } from '@/dto/dataquality/qc-user-registration.dto';
 import { QCUserProgressQueryDto } from '@/dto/dataquality/qc-user-progress.dto';
@@ -7812,7 +7811,7 @@ router.get('/progress/rejectreport/filter-options',
 router.get('/progress/gpsmap', 
   requireAuthMiddleware,
   validateQuery(GpsMapQueryDto),
-  asyncHandler(gpsMapController.getGpsMapData)
+  asyncHandler(gpsMapController.getGPSMapData)
 );
 
 /**

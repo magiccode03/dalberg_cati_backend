@@ -23,264 +23,82 @@
             position: relative;
         }
         
-        .page-container {
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-            position: relative;
-            padding-bottom: 60px; /* Add space for footer */
-        }
-        
-        .title-banner {
-            width: 100%;
-            background-color: #ADD8E6;
-            padding: 30px 20px;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        
-        .title-banner h1 {
-            margin: 0;
-            font-size: 28px;
-            font-weight: bold;
-            color: #000;
-            font-family: 'Arial', sans-serif;
-        }
-        
-        .table-header {
-            display: table;
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 20px;
-        }
-        
-        .table-header-row {
-            display: table-row;
-        }
-        
-        .table-header-cell {
-            display: table-cell;
-            border: 1px solid #000;
-            padding: 10px;
-            text-align: center;
-            font-size: 12px;
-            background-color: #f0f0f0;
-        }
-        
-        .table-header-cell.empty {
-            background-color: #fff;
-        }
-        
-        .table-header-cell span {
-            display: block;
-            line-height: 1.4;
-        }
-        
-        .content-area {
-            min-height: 400px;
-            border: 1px solid #e0e0e0;
-            padding: 20px;
-            background-color: #fff;
-            margin-bottom: 20px;
-        }
-        
-        .toc-container {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 10px;
-        }
-        
-        .toc-column {
-            flex: 0 0 calc(50% - 5px);
-        }
-        
-        .toc-section {
-            display: flex;
-            justify-content: space-between;
-            padding: 10px;
-            border-bottom: 1px solid #d0d0d0;
-            background-color: #E6F3FF;
-            margin-bottom: 5px;
-        }
-        
-        .toc-section-number {
-            font-weight: bold;
-            color: #000;
-        }
-        
-        .toc-section-title {
+        a {
             text-decoration: underline;
             color: #000;
-            flex: 1;
-            margin-left: 10px;
+            cursor: pointer;
         }
         
-        .content-wrapper {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-        
-        .footer {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            right: 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .analysis-date {
-            font-size: 14px;
-            color: #000;
-        }
-        
-        .page-number {
-            font-size: 14px;
-            color: #000;
-            font-weight: bold;
-        }
-        
-        .section-header {
-            font-size: 18px;
-            font-weight: bold;
-            margin: 20px 0;
-            color: #000;
-            border-bottom: 2px solid #000;
-            padding-bottom: 5px;
-        }
-        
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-        }
-        
-        .data-table th,
-        .data-table td {
-            border: 1px solid #000;
-            padding: 10px;
-            text-align: left;
-        }
-        
-        .data-table th {
-            background-color: #f0f0f0;
-            font-weight: bold;
-        }
-        
-        .data-table td {
-            background-color: #fff;
+        a:hover {
+            color: #0066cc;
         }
     </style>
 </head>
 <body>
-    <div class="page-container">
-        <div class="content-wrapper">
-            <div class="title-banner">
-                <h1>West Bengal Survey Report</h1>
+    <div style="padding: 20px; display: flex; flex-direction: column; min-height: 100vh; position: relative;">
+        <div style="width: 100%; display: flex; flex-direction: column; flex: 1; min-height: 0;">
+            <h1 style="font-size: 36px; font-weight: normal; color: #000; margin: 20px 0 30px 0; text-align: left;">Table of Contents</h1>
+            
+            <div style="display: flex; width: 100%; gap: 20px;">
+                <!-- Left Column -->
+                <div style="flex: 1; display: flex; flex-direction: column;">
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 1</span>
+                        <a href="page_003.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">Party Vote Share</a>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 2</span>
+                        <a href="page_011.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">Profile-Wise Party Vote Share</a>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 3</span>
+                        <a href="page_031.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">Caste Vote Share</a>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 4</span>
+                        <a href="page_034.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">CM Vote Share</a>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 5</span>
+                        <a href="page_039.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">State Government Rating</a>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 6</span>
+                        <a href="page_041.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">Central Government Rating</a>
+                    </div>
+                </div>
+                
+                <!-- Right Column -->
+                <div style="flex: 1; display: flex; flex-direction: column;">
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 7</span>
+                        <a href="page_043.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">Key Issues</a>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 8</span>
+                        <a href="page_047.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">District Level Analysis</a>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 9</span>
+                        <a href="page_099.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">AC Level Analysis</a>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 10</span>
+                        <a href="page_112.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">Diamond Harbour PC Analysis</a>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 11</span>
+                        <a href="page_124.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">MLA Approval Rating</a>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 20px; min-height: 60px; background-color: #E6F3FF; margin-bottom: 5px; border: none; position: relative; z-index: 1;">
+                        <span style="font-weight: bold; color: #000; font-size: 20px;">Section 12</span>
+                        <a href="page_137.html" target="_blank" style="text-decoration: underline; color: #000; flex: 1; margin-left: 10px; text-align: left; font-size: 20px; cursor: pointer; display: block; position: relative; z-index: 2; pointer-events: auto;">MLA Voting Preference</a>
+                    </div>
+                </div>
             </div>
-            
-            <div class="content-area">
-        <h2 style="font-size: 24px; margin-bottom: 20px; color: #000;">Table of Contents</h2>
-        <div class="toc-container">
-            
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 1:</span>
-                        <span class="toc-section-title">Party Vote Share</span>
-                    </div>
-                </div>
-              
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 2:</span>
-                        <span class="toc-section-title">Profile-Wise Party Vote Share</span>
-                    </div>
-                </div>
-              
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 3:</span>
-                        <span class="toc-section-title">Caste Vote Share</span>
-                    </div>
-                </div>
-              
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 4:</span>
-                        <span class="toc-section-title">CM Vote Share</span>
-                    </div>
-                </div>
-              
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 5:</span>
-                        <span class="toc-section-title">State Government Rating</span>
-                    </div>
-                </div>
-              
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 6:</span>
-                        <span class="toc-section-title">Central Government Rating</span>
-                    </div>
-                </div>
-              
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 7:</span>
-                        <span class="toc-section-title">Key Issues</span>
-                    </div>
-                </div>
-              
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 8:</span>
-                        <span class="toc-section-title">District Level Analysis</span>
-                    </div>
-                </div>
-              
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 9:</span>
-                        <span class="toc-section-title">AC Level Analysis</span>
-                    </div>
-                </div>
-              
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 10:</span>
-                        <span class="toc-section-title">Diamond Harbour PC Analysis</span>
-                    </div>
-                </div>
-              
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 11:</span>
-                        <span class="toc-section-title">MLA Approval Rating</span>
-                    </div>
-                </div>
-              
-                <div class="toc-column">
-                    <div class="toc-section">
-                        <span class="toc-section-number">Section 12:</span>
-                        <span class="toc-section-title">MLA Voting Preference</span>
-                    </div>
-                </div>
-              
-        </div>
-    </div>
-            
-            <div class="content-area"></div>
         </div>
         
-        <div class="footer">
-            <div></div>
-            <div class="page-number">2</div>
-        </div>
+        <div style="position: absolute; bottom: 100px; right: 40px; font-size: 14px; color: #000; font-weight: normal; z-index: 0; visibility: visible; pointer-events: none;">2</div>
     </div>
 </body>
 </html>

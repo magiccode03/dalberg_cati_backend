@@ -92,22 +92,127 @@
             font-weight: normal;
         }
     </style>
+    <script>
+        function renderCMData(result) {
+            console.log('📊 Rendering page 35 data:', result);
+            console.log('📊 CMs count:', result.cms ? result.cms.length : 0);
+            
+            const table = document.querySelector('table');
+            if (!table) {
+                console.error('❌ Table not found');
+                return;
+            }
+            
+            const tbody = table.querySelector('tbody');
+            if (!tbody) {
+                console.error('❌ Table body not found');
+                return;
+            }
+            
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            console.log('📊 Found rows:', rows.length);
+            
+            if (!result.cms || result.cms.length === 0) {
+                console.warn('⚠️ No CM data to render');
+                return;
+            }
+            
+            // Render data up to the number of rows available
+            const maxRows = Math.min(rows.length, result.cms.length);
+            console.log(`📊 Rendering ${maxRows} rows of CM data`);
+            
+            for (let i = 0; i < maxRows; i++) {
+                const row = rows[i];
+                const cmData = result.cms[i];
+                
+                if (!cmData) break;
+                
+                // Sl.No is already set (1-11), so start from column 1 (Chief Minister)
+                row.children[1].textContent = cmData.cm_name || '';
+                row.children[2].textContent = cmData.vote_share_7dma || '0.00';
+                row.children[3].textContent = cmData.vote_share_30dma || '0.00';
+                row.children[4].textContent = cmData.vote_share_overall || '0.00';
+            }
+            
+            // If we have more CMs than rows, we could add more rows dynamically
+            // But for now, we'll just log it
+            if (result.cms.length > rows.length) {
+                console.warn(`⚠️ More CMs (${result.cms.length}) than available rows (${rows.length}). Some data will not be displayed.`);
+            }
+            
+            console.log('✅ Page 35 data rendered successfully');
+        }
+
+        async function loadPageData() {
+            try {
+                console.log('🔄 Loading page 35 data...');
+                
+                // Determine base URL
+                let baseUrl = 'http://localhost:4001';
+                if (window.location.protocol === 'file:') {
+                    baseUrl = 'http://localhost:4001';
+                } else if (window.location.hostname) {
+                    baseUrl = `${window.location.protocol}//${window.location.hostname}:${window.location.port || 4001}`;
+                }
+                
+                const url = `${baseUrl}/api/report/page/35/data`;
+                console.log('📡 Fetching from:', url);
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('✅ Data received:', result);
+                
+                if (result.success && result.data) {
+                    // Check if data is in CM format
+                    if (result.data.cms && Array.isArray(result.data.cms)) {
+                        console.log('✅ CM-based format detected');
+                        renderCMData(result.data);
+                    } else {
+                        console.error('❌ Wrong data format! Expected CM-based format (cms array)');
+                        console.error('❌ This means processDataForPage35 is not being called. Server may need restart.');
+                        console.error('❌ Received format:', Object.keys(result.data));
+                    }
+                } else {
+                    console.error('❌ Invalid response format:', result);
+                }
+            } catch (error) {
+                console.error('❌ Error loading page data:', error);
+            }
+        }
+
+        function initPage() {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => {
+                    setTimeout(loadPageData, 100);
+                });
+            } else {
+                setTimeout(loadPageData, 100);
+            }
+        }
+
+        initPage();
+    </script>
 </head>
 <body>
 
     <h1>CM Vote Share</h1>
 
-    <table>
+    <table style="width: 70%; height: 80vh; min-height: 80vh; margin: 0 auto 25px auto;">
         <thead>
             <tr>
-                <th rowspan="2" class="header-main">SL.No.</th>
-                <th rowspan="2" class="header-main">Chief Minister</th>
-                <th colspan="3" class="header-main">Vote Share</th>
+                <th rowspan="2" class="header-main" style="padding: 18px 12px; line-height: 1.4;">SL.No.</th>
+                <th rowspan="2" class="header-main" style="padding: 18px 12px; line-height: 1.4;">Chief Minister</th>
+                <th colspan="3" class="header-main" style="padding: 18px 12px; line-height: 1.4;">Vote Share</th>
             </tr>
             <tr>
-                <th class="header-7dma">7DMA</th>
-                <th class="header-30dma">30DMA</th>
-                <th class="header-overall">Overall</th>
+                <th class="header-7dma" style="padding: 16px 12px; line-height: 1.4;">7DMA</th>
+                <th class="header-30dma" style="padding: 16px 12px; line-height: 1.4;">30DMA</th>
+                <th class="header-overall" style="padding: 16px 12px; line-height: 1.4;">Overall</th>
             </tr>
         </thead>
         <tbody>

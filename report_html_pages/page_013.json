@@ -1,0 +1,77 @@
+{
+  "page": {
+    "number": 13,
+    "title": "Party Vote Share: Profile-wise",
+    "type": "profile_wise"
+  },
+  "table": {
+    "type": "profile_wise",
+    "structure": {
+      "tables": [
+        {
+          "id": "religion_table_1",
+          "type": "religion",
+          "periods": ["7DMA", "15DMA"],
+          "profiles": [
+            {"name": "Hindu", "code": 1, "column": "resp_religion"},
+            {"name": "Muslim", "code": 2, "column": "resp_religion"},
+            {"name": "Other", "code": "3,4,5,6,7,44", "column": "resp_religion"}
+          ]
+        },
+        {
+          "id": "religion_table_2",
+          "type": "religion",
+          "periods": ["30DMA", "Overall"],
+          "profiles": [
+            {"name": "Hindu", "code": 1, "column": "resp_religion"},
+            {"name": "Muslim", "code": 2, "column": "resp_religion"},
+            {"name": "Other", "code": "3,4,5,6,7,44", "column": "resp_religion"}
+          ]
+        }
+      ]
+    },
+    "data": []
+  },
+  "metadata": {
+    "databaseQuery": {
+      "type": "calculated",
+      "database": "bh202504",
+      "description": "Data will be calculated from instance and interview tables using q8 for party codes and resp_religion for Religion tables",
+      "queries": {
+        "religion_hindu_7dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion = 1 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40)",
+        "religion_hindu_7dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion = 1 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "religion_muslim_7dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion = 2 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40)",
+        "religion_muslim_7dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion = 2 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "religion_other_7dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion IN (3, 4, 5, 6, 7, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40)",
+        "religion_other_7dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion IN (3, 4, 5, 6, 7, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "religion_hindu_15dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion = 1 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40)",
+        "religion_hindu_15dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion = 1 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "religion_muslim_15dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion = 2 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40)",
+        "religion_muslim_15dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion = 2 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "religion_other_15dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion IN (3, 4, 5, 6, 7, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40)",
+        "religion_other_15dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion IN (3, 4, 5, 6, 7, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "religion_hindu_30dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion = 1 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "religion_hindu_30dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion = 1 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "religion_muslim_30dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion = 2 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "religion_muslim_30dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion = 2 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "religion_other_30dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion IN (3, 4, 5, 6, 7, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "religion_other_30dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion IN (3, 4, 5, 6, 7, 44) AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "religion_hindu_overall_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion = 1 AND i.status IN (10, 40)",
+        "religion_hindu_overall_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion = 1 AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "religion_muslim_overall_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion = 2 AND i.status IN (10, 40)",
+        "religion_muslim_overall_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion = 2 AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "religion_other_overall_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_religion IN (3, 4, 5, 6, 7, 44) AND i.status IN (10, 40)",
+        "religion_other_overall_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_religion IN (3, 4, 5, 6, 7, 44) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END"
+      }
+    },
+    "partyMapping": {
+      "1": "AITC",
+      "2": "BJP",
+      "3": "CPI(M)",
+      "4": "INC",
+      "44": "Others"
+    },
+    "partyOrder": ["AITC", "BJP", "CPI(M)", "INC", "Others"],
+    "partyKeys": ["AITC", "BJP", "CPI(M)", "INC", "Others"]
+  }
+}
