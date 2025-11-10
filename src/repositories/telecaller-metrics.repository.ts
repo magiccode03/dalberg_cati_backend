@@ -29,6 +29,12 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
       params.push(filters.teleform_user_id);
     }
 
+    if (filters.telecalling_group_id) {
+      joinTeleformUser = true;
+      conditions.push('tu.telecalling_group_id = ?');
+      params.push(filters.telecalling_group_id);
+    }
+
     if (filters.status !== undefined) {
       joinTeleformUser = true;
       conditions.push('tu.status = ?');
@@ -145,7 +151,7 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
         ? `${clause} AND ${shortInterviewAdditionalCondition}`
         : `WHERE ${shortInterviewAdditionalCondition}`;
 
-      const shortInterviewJoinClause = joinClause || (filters.status !== undefined
+      const shortInterviewJoinClause = joinClause || (joinTeleformUser
         ? 'INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id'
         : '');
 

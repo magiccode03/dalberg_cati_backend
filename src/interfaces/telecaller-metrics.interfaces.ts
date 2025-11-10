@@ -9,6 +9,7 @@
 export interface ITelecallerMetricsFilters {
   ac_code?: number;
   teleform_user_id?: number;
+  telecalling_group_id?: number;
   status?: number;
   date_from?: string;
   date_to?: string;

@@ -19,6 +19,12 @@ export class TelecallerMetricsQueryDto {
 
   @IsOptional()
   @Type(() => Number)
+  @IsInt({ message: 'Telecalling group ID must be an integer' })
+  @Min(1, { message: 'Telecalling group ID must be positive' })
+  telecalling_group_id?: number;
+
+  @IsOptional()
+  @Type(() => Number)
   @IsInt({ message: 'Status must be an integer' })
   status?: number;
 
