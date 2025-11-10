@@ -5,6 +5,7 @@ import { logger } from '@/utils/logger';
 export class CatiDashboardRepository {
   private readonly TABLE_NAME = 'cati_survey_calling_interview';
   private readonly CALL_REPORTS_TABLE = 'call_reports';
+  private readonly CALLER_MASTER_DATA_TABLE = 'caller_master_data';
 
   /**
    * Get dashboard metrics with filters
@@ -74,7 +75,10 @@ export class CatiDashboardRepository {
           SEC_TO_TIME(COALESCE(SUM(csci.form_duration_seconds), 0)) as form_duration,
           SUM(CASE WHEN csci.status = 2 AND csci.q_call_status = 1 AND csci.consent = 1 AND csci.resp_registered_voter = 1 THEN 1 ELSE 0 END) as successful_interview,
           SUM(CASE WHEN csci.call_ring_status = 1 AND csci.q_call_status = 0 THEN 1 ELSE 0 END) as ringing_no_response,
-          SUM(CASE WHEN csci.call_not_ring = 2 THEN 1 ELSE 0 END) as number_not_reachable
+          SUM(CASE WHEN csci.call_not_ring = 2 THEN 1 ELSE 0 END) as number_not_reachable,
+          SUM(CASE WHEN csci.qc_status = 1 AND csci.status = 2 THEN 1 ELSE 0 END) as pass,
+          SUM(CASE WHEN (csci.qc_status = 3 OR csci.qc_status IS NULL) AND csci.status = 2 THEN 1 ELSE 0 END) as under_qc,
+          SUM(CASE WHEN csci.qc_status = 2 AND csci.status = 2 THEN 1 ELSE 0 END) as qc_rejected
         FROM ${this.TABLE_NAME} csci
         ${whereClause}
       `;
@@ -135,25 +139,76 @@ export class CatiDashboardRepository {
       `;
       const talkResult = await executeCatiQueryOne<{ total_talk_duration: string }>(talkDurationQuery, callReportsParams);
 
-      // Get picked and call continue (talk_duration > 180 from call_reports)
+      // Get picked and call continue (dynamic talk_duration based on call_date)
+      // If call_date >= '2025-10-07': talk_duration > 180, else talk_duration > 60
+      const pickedContinueJoin = callReportsJoin || `LEFT JOIN ${this.TABLE_NAME} csci ON csci.callid = cr.call_id`;
       const pickedContinueQuery = `
         SELECT COUNT(cr.id) as picked_and_call_continue
         FROM ${this.CALL_REPORTS_TABLE} cr
-        ${callReportsJoin}
-        WHERE cr.talk_duration > 180 
+        ${pickedContinueJoin}
+        WHERE (
+          (csci.call_date < '2025-10-07' AND cr.talk_duration > 180)
+          OR (csci.call_date >= '2025-10-07' AND cr.talk_duration > 60)
+        )
           AND ${callReportsFilter}
       `;
       const pickedContinueResult = await executeCatiQueryOne<{ picked_and_call_continue: number }>(pickedContinueQuery, callReportsParams);
 
-      // Get rejected (talk_duration < 180 from call_reports)
+      // Get rejected (dynamic talk_duration based on call_date)
+      // If call_date >= '2025-10-07': talk_duration < 180, else talk_duration < 60
+      const rejectedJoin = callReportsJoin || `LEFT JOIN ${this.TABLE_NAME} csci ON csci.callid = cr.call_id`;
       const rejectedQuery = `
         SELECT COUNT(cr.id) as rejected
         FROM ${this.CALL_REPORTS_TABLE} cr
-        ${callReportsJoin}
-        WHERE cr.talk_duration < 180 
+        ${rejectedJoin}
+        WHERE (
+          (csci.call_date < '2025-10-07' AND cr.talk_duration < 180)
+          OR (csci.call_date >= '2025-10-07' AND cr.talk_duration < 60)
+        )
           AND ${callReportsFilter}
       `;
       const rejectedResult = await executeCatiQueryOne<{ rejected: number }>(rejectedQuery, callReportsParams);
+
+      // Get short interview (dynamic talk_duration based on call_date)
+      // If call_date >= '2025-10-07': talk_duration <= 180, else talk_duration <= 60
+      // Always join with cati_survey_calling_interview to check status
+      const shortInterviewJoin = callReportsJoin || `LEFT JOIN ${this.TABLE_NAME} csci ON csci.callid = cr.call_id`;
+      const shortInterviewQuery = `
+        SELECT COUNT(cr.id) as short_interview
+        FROM ${this.CALL_REPORTS_TABLE} cr
+        ${shortInterviewJoin}
+        WHERE (
+          (csci.call_date < '2025-10-07' AND cr.talk_duration <= 180)
+          OR (csci.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+        )
+          AND csci.status = 2
+          AND ${callReportsFilter}
+      `;
+      const shortInterviewParams = [...callReportsParams];
+      const shortInterviewResult = await executeCatiQueryOne<{ short_interview: number }>(shortInterviewQuery, shortInterviewParams);
+
+      // Get total caller data and available caller data
+      let callerDataWhere = '1=1';
+      const callerDataParams: any[] = [];
+      
+      if (acCode !== undefined) {
+        callerDataWhere = 'CAST(ac_code AS UNSIGNED) = ?';
+        callerDataParams.push(acCode);
+      }
+
+      const totalCallerDataQuery = `
+        SELECT COUNT(DISTINCT phone) as total_caller_data
+        FROM ${this.CALLER_MASTER_DATA_TABLE}
+        WHERE status IN (0, 1) AND ${callerDataWhere}
+      `;
+      const totalCallerDataResult = await executeCatiQueryOne<{ total_caller_data: number }>(totalCallerDataQuery, callerDataParams);
+
+      const totalCallerAvailableQuery = `
+        SELECT COUNT(DISTINCT phone) as total_caller_available
+        FROM ${this.CALLER_MASTER_DATA_TABLE}
+        WHERE status = 1 AND ${callerDataWhere}
+      `;
+      const totalCallerAvailableResult = await executeCatiQueryOne<{ total_caller_available: number }>(totalCallerAvailableQuery, callerDataParams);
 
       const metrics: ICatiDashboardMetrics = {
         total_callers: parseInt(mainResult?.total_callers) || 0,
@@ -178,6 +233,12 @@ export class CatiDashboardRepository {
         rejected: rejectedResult?.rejected || 0,
         number_not_reachable: parseInt(mainResult?.number_not_reachable) || 0,
         total_form_duration: mainResult?.form_duration || '00:00:00',
+        pass: parseInt(mainResult?.pass) || 0,
+        under_qc: parseInt(mainResult?.under_qc) || 0,
+        qc_rejected: parseInt(mainResult?.qc_rejected) || 0,
+        short_interview: shortInterviewResult?.short_interview || 0,
+        total_caller_data: totalCallerDataResult?.total_caller_data || 0,
+        total_caller_available: totalCallerAvailableResult?.total_caller_available || 0,
       };
 
       logger.debug('Today\'s dashboard metrics calculated successfully', {

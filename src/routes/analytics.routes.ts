@@ -5855,6 +5855,81 @@ router.put('/dashboard/master-polling-station-dynamic/update',
 );
 
 /**
+ * @swagger
+ * /api/dashboard/master-polling-station-dynamic/Calculatevalidinterview:
+ *   post:
+ *     summary: Calculate valid interviews for all polling stations (PRIMARY USED IN PMT DASHBOARD)
+ *     description: |
+ *       Calculates and updates the valid_interview count for all polling stations based on the interview table.
+ *       Updates valid_interview = COUNT of interviews where:
+ *       - interview.ps_code = master_polling_station_dynamic.polling_station_no
+ *       - interview.ac_code = master_polling_station_dynamic.ac_code
+ *       - interview.status IN (10, 30, 40, 50, 60, 70)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Valid interviews calculated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     affected_rows:
+ *                       type: integer
+ *                       description: Number of polling station records updated
+ *                       example: 150
+ *                     message:
+ *                       type: string
+ *                       example: "Polling Station wise Interview Calculated Successfully!"
+ *                 message:
+ *                   type: string
+ *                   example: "Polling Station wise Interview Calculated Successfully!"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Failed to calculate valid interviews"
+ *                 message:
+ *                   type: string
+ *                   example: "Database connection error"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 requestId:
+ *                   type: string
+ */
+router.post('/dashboard/master-polling-station-dynamic/Calculatevalidinterview', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterPollingStationDynamicController();
+    await controller.calculateValidInterview(req, res, next);
+  }
+);
+
+/**
  * GET /api/report/acwisereport
  * Get AC wise report and statistics
  * PRIMARY USED IN PMT DASHBOARD - AC wise report and statistics

@@ -92,4 +92,19 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
       throw error;
     }
   }
+
+  async calculateValidInterview(): Promise<{ affectedRows: number; message: string }> {
+    try {
+      logger.info('Calculating valid interviews for all polling stations');
+      const result = await this.masterPollingStationDynamicRepository.calculateValidInterview();
+      logger.info('Valid interview calculation completed', { affectedRows: result.affectedRows });
+      return {
+        affectedRows: result.affectedRows,
+        message: 'Polling Station wise Interview Calculated Successfully!'
+      };
+    } catch (error) {
+      logger.error('Error in calculateValidInterview service:', { error });
+      throw error;
+    }
+  }
 }

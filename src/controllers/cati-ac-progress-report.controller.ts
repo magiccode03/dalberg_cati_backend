@@ -15,7 +15,7 @@ export class CatiAcProgressReportController {
 
   /**
    * GET /api/cati/ac-progress-report
-   * Get CATI AC progress report with optional filters
+   * Get CATI AC progress report with optional filters (no pagination)
    */
   public getCatiAcProgressReport = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
