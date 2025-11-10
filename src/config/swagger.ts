@@ -2642,6 +2642,10 @@ const swaggerOptions: swaggerJsdoc.Options = {
         name: 'CATI QC Management',
         description: 'CATI Quality Control management endpoints',
       },
+      {
+        name: 'PDF Generation',
+        description: 'West Bengal Survey Report PDF generation and download',
+      },
     ],
   },
   apis: [
