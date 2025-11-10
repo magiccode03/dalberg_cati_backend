@@ -316,3 +316,14 @@ export class ErrorResponseDto {
     }
   }
 }
+
+export class ACListForDropdownDto {
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  agency_id?: number;
+}
+
+export class AgencyListDto {
+  // No query parameters needed for agency list
+}

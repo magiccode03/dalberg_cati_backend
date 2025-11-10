@@ -1,0 +1,71 @@
+{
+  "page": {
+    "number": 44,
+    "title": "Key Issues",
+    "type": "key_issues"
+  },
+  "table": {
+    "type": "key_issues",
+    "structure": {
+      "columns": [
+        "SL.No.",
+        "Key Issues",
+        "30DMA",
+        "Overall"
+      ]
+    },
+    "data": []
+  },
+  "metadata": {
+    "databaseQuery": {
+      "type": "calculated",
+      "database": "bh202504",
+      "description": "Data will be calculated from instance and interview tables using q13 for issue codes, weight_voteshare for vote share calculation",
+      "queries": {
+        "issue_2_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_2 IS NOT NULL AND inst.q13_2 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_2_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_2 IS NOT NULL AND inst.q13_2 != 0 AND i.status IN (10, 40)",
+        "issue_3_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_3 IS NOT NULL AND inst.q13_3 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_3_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_3 IS NOT NULL AND inst.q13_3 != 0 AND i.status IN (10, 40)",
+        "issue_4_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_4 IS NOT NULL AND inst.q13_4 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_4_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_4 IS NOT NULL AND inst.q13_4 != 0 AND i.status IN (10, 40)",
+        "issue_5_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_5 IS NOT NULL AND inst.q13_5 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_5_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_5 IS NOT NULL AND inst.q13_5 != 0 AND i.status IN (10, 40)",
+        "issue_6_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_6 IS NOT NULL AND inst.q13_6 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_6_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_6 IS NOT NULL AND inst.q13_6 != 0 AND i.status IN (10, 40)",
+        "issue_7_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_7 IS NOT NULL AND inst.q13_7 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_7_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_7 IS NOT NULL AND inst.q13_7 != 0 AND i.status IN (10, 40)",
+        "issue_8_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_8 IS NOT NULL AND inst.q13_8 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_8_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_8 IS NOT NULL AND inst.q13_8 != 0 AND i.status IN (10, 40)",
+        "issue_9_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_9 IS NOT NULL AND inst.q13_9 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_9_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_9 IS NOT NULL AND inst.q13_9 != 0 AND i.status IN (10, 40)",
+        "issue_10_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_10 IS NOT NULL AND inst.q13_10 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_10_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_10 IS NOT NULL AND inst.q13_10 != 0 AND i.status IN (10, 40)",
+        "issue_11_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_11 IS NOT NULL AND inst.q13_11 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_11_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_11 IS NOT NULL AND inst.q13_11 != 0 AND i.status IN (10, 40)",
+        "issue_12_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_12 IS NOT NULL AND inst.q13_12 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_12_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_12 IS NOT NULL AND inst.q13_12 != 0 AND i.status IN (10, 40)",
+        "issue_13_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_13 IS NOT NULL AND inst.q13_13 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_13_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_13 IS NOT NULL AND inst.q13_13 != 0 AND i.status IN (10, 40)",
+        "issue_44_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_44 IS NOT NULL AND inst.q13_44 != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "issue_44_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q13_44 IS NOT NULL AND inst.q13_44 != 0 AND i.status IN (10, 40)"
+      }
+    },
+    "issueMapping": {
+      "2": "Price rise / inflation",
+      "3": "Unemployment / lack of jobs",
+      "4": "Electricity/power problems",
+      "5": "Healthcare not good",
+      "6": "Education system issues",
+      "7": "Voter list issues / fear of losing citizenship",
+      "8": "Safety for migrant workers",
+      "9": "Teacher protests & job insecurity",
+      "10": "Floods and natural disasters",
+      "11": "Communal tensions / law-and-order concerns",
+      "12": "Safety of women (crime / security)",
+      "13": "Infrastructure (roads, connectivity)",
+      "44": "Others(Specify)"
+    },
+    "issueOrder": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 44]
+  }
+}
+

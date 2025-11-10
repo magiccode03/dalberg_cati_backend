@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>West Bengal Survey Report - Page 52</title>
+    <style>
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        body {
+            margin: 0 !important;
+            padding: 20px 10px !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        h1 {
+            font-size: 48px;
+            font-weight: 400;
+            margin: 0 0 15px 0;
+            color: #000;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 9.5px;
+            text-align: center;
+        }
+        th, td {
+            border: 1px solid #000;
+            padding: 1px 1px;
+            vertical-align: middle;
+            word-wrap: break-word;
+        }
+        th { font-weight: bold; }
+        .header-ac { background-color: #E6F0F6; }
+        .header-main { background-color: #FFFACD; }
+        .header-ge { background-color: #CFE2F3; }
+        .header-ae { background-color: #F4CCCC; }
+        .party-aitc { background-color: #00B050; color: #fff; }
+        .party-bjp { background-color: #FF9900; color: #000; }
+        .party-cpim { background-color: #FF0000; color: #fff; }
+        .party-inc { background-color: #0070C0; color: #fff; }
+        .party-others { background-color: #E6E6E6; color: #000; }
+        .footer { position: absolute; bottom: 20px; right: 40px; color: #808080; font-size: 14px; }
+    </style>
+    <script>
+        function renderDistrictData(result) {
+            console.log('📊 Rendering page 52 data:', result);
+            console.log('📊 Districts count:', result.districts ? result.districts.length : 0);
+            
+            const table = document.querySelector('table');
+            if (!table) {
+                console.error('❌ Table not found');
+                return;
+            }
+            
+            const tbody = table.querySelector('tbody');
+            if (!tbody) {
+                console.error('❌ Table body not found');
+                return;
+            }
+            
+            if (!result.districts || result.districts.length === 0) {
+                console.warn('⚠️ No district data to render');
+                tbody.innerHTML = '<tr><td colspan="14" style="text-align: center; padding: 20px;">No district data available</td></tr>';
+                return;
+            }
+            
+            // Clear existing rows
+            tbody.innerHTML = '';
+            
+            console.log('📊 Available districts from API:', result.districts.map(d => d.district_name).join(', '));
+            
+            // Render all districts dynamically
+            result.districts.forEach((districtData, index) => {
+                // Create a new row
+                const row = document.createElement('tr');
+                
+                // AC.No (sequential number starting from 1)
+                const acNoCell = document.createElement('td');
+                acNoCell.textContent = (index + 1).toString();
+                row.appendChild(acNoCell);
+                
+                // District Name
+                const districtCell = document.createElement('td');
+                districtCell.textContent = districtData.district_name || '';
+                row.appendChild(districtCell);
+                
+                // Sample
+                const sampleCell = document.createElement('td');
+                sampleCell.textContent = Math.round(districtData.samples || 0).toString();
+                row.appendChild(sampleCell);
+                
+                // Party columns: AITC, BJP, CPI(M), INC, Others
+                const partyOrder = ['AITC', 'BJP', 'CPI(M)', 'INC', 'Others'];
+                partyOrder.forEach((party) => {
+                    const partyCell = document.createElement('td');
+                    partyCell.textContent = districtData.parties[party] || '0.00';
+                    row.appendChild(partyCell);
+                });
+                
+                // Winner column
+                const winnerCell = document.createElement('td');
+                winnerCell.textContent = districtData.winner || '';
+                row.appendChild(winnerCell);
+                
+                // AITC Margin column
+                const marginCell = document.createElement('td');
+                marginCell.textContent = districtData.aitc_margin || '0.00';
+                row.appendChild(marginCell);
+                
+                // GE 2024 Winner (empty for now)
+                const geWinnerCell = document.createElement('td');
+                geWinnerCell.textContent = '';
+                row.appendChild(geWinnerCell);
+                
+                // GE 2024 AITC Margin (empty for now)
+                const geMarginCell = document.createElement('td');
+                geMarginCell.textContent = '';
+                row.appendChild(geMarginCell);
+                
+                // AE 2021 Winner (empty for now)
+                const aeWinnerCell = document.createElement('td');
+                aeWinnerCell.textContent = '';
+                row.appendChild(aeWinnerCell);
+                
+                // AE 2021 AITC Margin (empty for now)
+                const aeMarginCell = document.createElement('td');
+                aeMarginCell.textContent = '';
+                row.appendChild(aeMarginCell);
+                
+                // Append row to tbody
+                tbody.appendChild(row);
+            });
+            
+            console.log(`✅ Page 52 data rendered successfully. Added ${result.districts.length} district rows.`);
+        }
+
+        async function loadPageData() {
+            try {
+                console.log('🔄 Loading page 52 data...');
+                
+                // Determine base URL
+                let baseUrl = 'http://localhost:4001';
+                if (window.location.protocol === 'file:') {
+                    baseUrl = 'http://localhost:4001';
+                } else if (window.location.hostname) {
+                    baseUrl = `${window.location.protocol}//${window.location.hostname}:${window.location.port || 4001}`;
+                }
+                
+                const url = `${baseUrl}/api/report/page/52/data`;
+                console.log('📡 Fetching from:', url);
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('✅ Data received:', result);
+                
+                if (result.success && result.data) {
+                    // Check if data is in district format
+                    if (result.data.districts && Array.isArray(result.data.districts)) {
+                        console.log('✅ District-based format detected');
+                        renderDistrictData(result.data);
+                    } else {
+                        console.error('❌ Wrong data format! Expected district-based format (districts array)');
+                        console.error('❌ This means processDataForPage52 is not being called. Server may need restart.');
+                        console.error('❌ Received format:', Object.keys(result.data));
+                    }
+                } else {
+                    console.error('❌ Invalid response format:', result);
+                }
+            } catch (error) {
+                console.error('❌ Error loading page data:', error);
+            }
+        }
+
+        function initPage() {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => {
+                    setTimeout(loadPageData, 100);
+                });
+            } else {
+                setTimeout(loadPageData, 100);
+            }
+        }
+
+        initPage();
+    </script>
+</head>
+<body>
+    <h1>Party Vote Share: AC Normalised (30DMA)</h1>
+
+    <table style="height: 80vh; min-height: 80vh;">
+        <colgroup>
+            <col style="width: 7%">
+            <col style="width: 18%"><!-- District widened -->
+            <!-- Survey Results (8 cols) -->
+            <col style="width: 6%"><col style="width: 6%"><col style="width: 6%"><col style="width: 6%"><col style="width: 6%"><col style="width: 7%"><col style="width: 6%"><col style="width: 8%">
+            <!-- GE 2024 (2 cols) -->
+            <col style="width: 6%"><col style="width: 8%">
+            <!-- AE 2021 (2 cols) -->
+            <col style="width: 6%"><col style="width: 8%">
+        </colgroup>
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-ac" style="padding: 12px 1px;">AC.No</th>
+                <th rowspan="2" class="header-ac" style="padding: 12px 1px;">District</th>
+                <th colspan="8" style="background-color: #FFFACD; padding: 12px 1px;">Survey Results</th>
+                <th colspan="2" class="header-ge" style="padding: 12px 1px;">GE 2024</th>
+                <th colspan="2" class="header-ae" style="padding: 12px 1px;">AE 2021</th>
+            </tr>
+            <tr>
+                <th class="" style="padding: 12px 1px;">Sample</th>
+                <th class="party-aitc" style="padding: 12px 1px;">AITC</th>
+                <th class="party-bjp" style="padding: 12px 1px;">BJP</th>
+                <th class="party-cpim" style="padding: 12px 1px;">CPI(M)</th>
+                <th class="party-inc" style="padding: 12px 1px;">INC</th>
+                <th class="party-others" style="padding: 12px 1px;">Others</th>
+                <th class="party-others" style="padding: 12px 1px;">Winner</th>
+                <th class="party-others" style="padding: 12px 1px;">AITC Margin</th>
+
+
+                <th style="padding: 12px 1px;">Winner</th>
+                <th class="party-others" style="padding: 12px 1px;">AITC Margin</th>
+                <th style="padding: 12px 1px;">Winner</th>
+                <th class="party-others" style="padding: 12px 1px;">AITC Margin</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Districts will be loaded dynamically from database -->
+        </tbody>
+    </table>
+
+    <div class="footer">52</div>
+</body>
+</html>
+

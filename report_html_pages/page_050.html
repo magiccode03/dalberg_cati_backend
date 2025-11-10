@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>West Bengal Survey Report - Page 50</title>
+    <script>
+        // Load ECharts synchronously
+        (function() {
+            var script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js';
+            script.onload = function() {
+                console.log('✅ ECharts script loaded');
+                window.echartsReady = true;
+                initializeCharts();
+            };
+            script.onerror = function() {
+                console.error('❌ Failed to load ECharts, trying backup CDN...');
+                // Try backup CDN
+                var backupScript = document.createElement('script');
+                backupScript.src = 'https://unpkg.com/echarts@5.4.3/dist/echarts.min.js';
+                backupScript.onload = function() {
+                    console.log('✅ ECharts loaded from backup CDN');
+                    window.echartsReady = true;
+                    initializeCharts();
+                };
+                document.head.appendChild(backupScript);
+            };
+            document.head.appendChild(script);
+        })();
+    </script>
+    <style>
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        
+        body {
+            margin: 0 !important;
+            padding: 30px 40px !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        h1 {
+            font-size: 48px;
+            font-weight: 400;
+            margin: 0 0 40px 0;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+            text-align: left;
+        }
+        
+        .heatmaps-container {
+            display: flex;
+            width: 100%;
+            gap: 20px;
+            justify-content: space-between;
+        }
+        
+        .heatmap-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .heatmap-title {
+            font-size: 24px;
+            font-weight: normal;
+            margin-bottom: 20px;
+            color: #000;
+            text-align: center;
+        }
+        
+        .heatmap-placeholder {
+            width: 100%;
+            height: 400px;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .heatmap-chart {
+            width: 100% !important;
+            height: 400px !important;
+            min-height: 400px !important;
+            border: 1px solid #ddd;
+            background-color: #f9f9f9;
+            position: relative;
+            display: block;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #666;
+            font-weight: normal;
+        }
+    </style>
+</head>
+<body>
+    <h1>District Level Analysis: Winner Heatmaps</h1>
+    
+    <div class="heatmaps-container">
+        <!-- Winner (15DMA) -->
+        <div class="heatmap-section">
+            <div class="heatmap-title">Winner (15DMA)</div>
+            <div id="map-15dma" class="heatmap-chart"></div>
+        </div>
+        
+        <!-- Winner (30DMA) -->
+        <div class="heatmap-section">
+            <div class="heatmap-title">Winner (30DMA)</div>
+            <div id="map-30dma" class="heatmap-chart"></div>
+        </div>
+        
+        <!-- Winner (Overall) -->
+        <div class="heatmap-section">
+            <div class="heatmap-title">Winner (Overall)</div>
+            <div id="map-overall" class="heatmap-chart"></div>
+        </div>
+        
+        <!-- GE2024 Winner -->
+        <div class="heatmap-section">
+            <div class="heatmap-title">GE2024 Winner</div>
+            <div id="map-ge2024" class="heatmap-chart"></div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <span class="page-number">50</span>
+    </div>
+    
+    <script>
+        // District data with positions
+        var districtData = [
+            {name: 'Darjeeling', x: 350, y: 50},
+            {name: 'Kalimpong', x: 380, y: 30},
+            {name: 'Alipurduar', x: 200, y: 80},
+            {name: 'Jalpaiguri', x: 280, y: 90},
+            {name: 'Cooch Behar', x: 150, y: 100},
+            {name: 'Uttar Dinajpur', x: 250, y: 150},
+            {name: 'Dakshin Dinajpur', x: 300, y: 170},
+            {name: 'Malda', x: 350, y: 190},
+            {name: 'Murshidabad', x: 380, y: 230},
+            {name: 'Birbhum', x: 480, y: 250},
+            {name: 'Nadia', x: 420, y: 280},
+            {name: 'Purba Bardhaman', x: 520, y: 280},
+            {name: 'Paschim Bardhaman', x: 480, y: 320},
+            {name: 'Hooghly', x: 540, y: 340},
+            {name: 'Howrah', x: 560, y: 360},
+            {name: 'Kolkata', x: 570, y: 380},
+            {name: 'North 24 Parganas', x: 600, y: 370},
+            {name: 'South 24 Parganas', x: 620, y: 420},
+            {name: 'Bankura', x: 460, y: 380},
+            {name: 'Purulia', x: 380, y: 440},
+            {name: 'Jhargram', x: 480, y: 460},
+            {name: 'Paschim Medinipur', x: 550, y: 480},
+            {name: 'Purba Medinipur', x: 620, y: 500}
+        ];
+        
+        // Default values: 1 = AITC (Green), 2 = BJP (Orange)
+        var defaultValues = [2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 1];
+        
+        // Function to create a chart
+        function createChart(chartId, districtValues) {
+            try {
+                var chartDom = document.getElementById(chartId);
+                if (!chartDom) {
+                    console.error('Container not found:', chartId);
+                    return null;
+                }
+                
+                // Get parent dimensions
+                var parent = chartDom.parentElement;
+                var containerWidth = 0;
+                var containerHeight = 400;
+                
+                // Calculate width from parent or use default
+                if (parent) {
+                    containerWidth = parent.offsetWidth || parent.clientWidth || 300;
+                }
+                if (containerWidth === 0 || containerWidth < 200) {
+                    containerWidth = 300;
+                }
+                
+                // Set explicit pixel dimensions - MUST be pixels for ECharts
+                chartDom.style.cssText = 'width: ' + containerWidth + 'px; height: ' + containerHeight + 'px; min-height: ' + containerHeight + 'px; display: block; position: relative;';
+                
+                console.log('Creating chart:', chartId, 'Size:', containerWidth, 'x', containerHeight);
+                
+                // Initialize ECharts with explicit dimensions
+                var myChart = echarts.init(chartDom);
+                
+                if (!myChart) {
+                    console.error('Failed to initialize chart:', chartId);
+                    return null;
+                }
+                
+                var option = {
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: function(params) {
+                            if (!params.data || !params.data.districtValue) return params.data.name || params.name;
+                            var party = params.data.districtValue === 1 ? 'AITC' : 'BJP';
+                            return (params.data.name || params.name) + '<br/>Winner: ' + party;
+                        }
+                    },
+                    legend: {
+                        show: true,
+                        right: 15,
+                        bottom: 15,
+                        orient: 'vertical',
+                        formatter: function(name) {
+                            var color = name === 'AITC' ? '#4CAF50' : '#FF9800';
+                            return '<span style="display:inline-block;width:12px;height:12px;background-color:' + color + ';margin-right:5px;border:1px solid #000;"></span>' + name;
+                        },
+                        textStyle: {
+                            color: '#000',
+                            fontSize: 12,
+                            fontWeight: 'bold'
+                        },
+                        data: ['AITC', 'BJP']
+                    },
+                    grid: {
+                        left: 5,
+                        right: 70,
+                        top: 5,
+                        bottom: 40,
+                        containLabel: false
+                    },
+                    xAxis: {
+                        show: false,
+                        min: 0,
+                        max: 800,
+                        type: 'value'
+                    },
+                    yAxis: {
+                        show: false,
+                        min: 0,
+                        max: 550,
+                        type: 'value',
+                        inverse: true
+                    },
+                    series: [{
+                        type: 'scatter',
+                        symbolSize: 65,
+                        data: districtData.map(function(item, index) {
+                            var value = districtValues[index] !== undefined ? districtValues[index] : 1;
+                            return {
+                                name: item.name,
+                                value: [item.x, item.y],
+                                districtValue: value,
+                                itemStyle: {
+                                    color: value === 1 ? '#4CAF50' : '#FF9800',
+                                    borderColor: '#000',
+                                    borderWidth: 1
+                                },
+                                label: {
+                                    show: false
+                                }
+                            };
+                        }),
+                        emphasis: {
+                            label: {
+                                show: true,
+                                formatter: '{b}',
+                                position: 'right',
+                                fontSize: 9,
+                                color: '#000'
+                            },
+                            itemStyle: {
+                                borderColor: '#000',
+                                borderWidth: 2
+                            }
+                        }
+                    }]
+                };
+                
+                myChart.setOption(option);
+                console.log('Option set for:', chartId);
+                
+                // Immediate render
+                myChart.resize();
+                
+                // Force render with resize
+                setTimeout(function() {
+                    myChart.resize();
+                    console.log('Chart resized:', chartId);
+                }, 10);
+                
+                setTimeout(function() {
+                    myChart.resize();
+                    var canvas = chartDom.querySelector('canvas');
+                    if (canvas) {
+                        console.log('Canvas rendered:', chartId, canvas.width, 'x', canvas.height);
+                    } else {
+                        console.warn('Canvas not found for:', chartId);
+                    }
+                }, 100);
+                
+                window.addEventListener('resize', function() {
+                    myChart.resize();
+                });
+                
+                return myChart;
+            } catch (e) {
+                console.error('Error in createChart for', chartId, ':', e);
+                return null;
+            }
+        }
+        
+        // Track initialization
+        var chartsCreated = false;
+        
+        // Wait for ECharts and DOM to be ready
+        function initCharts() {
+            if (chartsCreated) {
+                console.log('Charts already created, skipping');
+                return;
+            }
+            
+            // Check if ECharts is loaded
+            if (typeof echarts === 'undefined') {
+                console.log('ECharts not loaded yet, retrying...');
+                setTimeout(initCharts, 100);
+                return;
+            }
+            
+            // Check if all containers exist
+            var containers = ['map-15dma', 'map-30dma', 'map-overall', 'map-ge2024'];
+            var allExist = true;
+            var hasDimensions = true;
+            
+            containers.forEach(function(id) {
+                var el = document.getElementById(id);
+                if (!el) {
+                    console.error('Container missing:', id);
+                    allExist = false;
+                    return;
+                }
+                
+                // Force set dimensions immediately
+                var parent = el.parentElement;
+                var w = parent ? (parent.offsetWidth || 300) : 300;
+                var h = 400;
+                
+                el.style.width = w + 'px';
+                el.style.height = h + 'px';
+                el.style.minHeight = h + 'px';
+                el.style.display = 'block';
+                
+                // Check if dimensions are valid
+                if (el.offsetWidth === 0 || el.offsetHeight === 0) {
+                    console.warn('Container has zero dimensions:', id, el.offsetWidth, el.offsetHeight);
+                    hasDimensions = false;
+                }
+            });
+            
+            if (!allExist || !hasDimensions) {
+                setTimeout(initCharts, 100);
+                return;
+            }
+            
+            // All ready - create charts
+            chartsCreated = true;
+            console.log('Initializing all charts...');
+            
+            try {
+                createChart('map-15dma', defaultValues);
+                createChart('map-30dma', defaultValues);
+                createChart('map-overall', defaultValues);
+                createChart('map-ge2024', defaultValues);
+                
+                console.log('✅ All charts created');
+                
+                // Set flag for PDF generation
+                window.allChartsReady = true;
+                window.dispatchEvent(new Event('chartsReady'));
+                
+            } catch (e) {
+                console.error('❌ Error creating charts:', e);
+                chartsCreated = false;
+            }
+        }
+        
+        // Rename function to match script loader
+        function initializeCharts() {
+            initCharts();
+        }
+        
+        // Also try when DOM is ready (in case script loaded before DOM)
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            if (window.echartsReady) {
+                setTimeout(initializeCharts, 100);
+            }
+        } else {
+            document.addEventListener('DOMContentLoaded', function() {
+                if (window.echartsReady) {
+                    setTimeout(initializeCharts, 200);
+                }
+            });
+        }
+        
+        window.addEventListener('load', function() {
+            if (window.echartsReady && !chartsCreated) {
+                setTimeout(initializeCharts, 300);
+            }
+        });
+        
+        // Fallback - try after delays
+        setTimeout(function() {
+            if (window.echartsReady && !chartsCreated) {
+                initializeCharts();
+            }
+        }, 1000);
+        
+        setTimeout(function() {
+            if (window.echartsReady && !chartsCreated) {
+                initializeCharts();
+            }
+        }, 2000);
+    </script>
+</body>
+</html>
+

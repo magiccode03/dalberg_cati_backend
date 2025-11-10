@@ -1,0 +1,54 @@
+{
+  "page": {
+    "number": 51,
+    "title": "Party Vote Share: AC Normalised (15DMA)",
+    "type": "district_wise_vote_share"
+  },
+  "table": {
+    "type": "district_wise_vote_share",
+    "structure": {
+      "columns": [
+        "AC.No",
+        "District",
+        "Sample",
+        "AITC",
+        "BJP",
+        "CPI(M)",
+        "INC",
+        "Others",
+        "Winner",
+        "AITC Margin",
+        "GE 2024 Winner",
+        "GE 2024 AITC Margin",
+        "AE 2021 Winner",
+        "AE 2021 AITC Margin"
+      ]
+    },
+    "data": []
+  },
+  "metadata": {
+    "databaseQuery": {
+      "type": "calculated",
+      "database": "bh202504",
+      "description": "Data will be calculated from instance and interview tables using district_code for district grouping, q8 for party codes, weight_voteshare for vote share calculation - 15DMA",
+      "queries": {
+        "all_districts": "SELECT DISTINCT inst.district_code, inst.district_name FROM instance inst WHERE inst.district_code IS NOT NULL AND inst.district_code != '' ORDER BY inst.district_code",
+        "district_wise_samples": "SELECT inst.district_code, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.district_code IS NOT NULL AND inst.district_code != '' AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.district_code, inst.district_name",
+        "district_wise_aitc": "SELECT inst.district_code, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.district_code IS NOT NULL AND inst.district_code != '' AND inst.q8 = 1 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.district_code, inst.district_name",
+        "district_wise_bjp": "SELECT inst.district_code, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.district_code IS NOT NULL AND inst.district_code != '' AND inst.q8 = 2 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.district_code, inst.district_name",
+        "district_wise_cpim": "SELECT inst.district_code, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.district_code IS NOT NULL AND inst.district_code != '' AND inst.q8 = 3 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.district_code, inst.district_name",
+        "district_wise_inc": "SELECT inst.district_code, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.district_code IS NOT NULL AND inst.district_code != '' AND inst.q8 = 4 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.district_code, inst.district_name",
+        "district_wise_others": "SELECT inst.district_code, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.district_code IS NOT NULL AND inst.district_code != '' AND inst.q8 = 44 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.district_code, inst.district_name"
+      }
+    },
+    "partyMapping": {
+      "1": "AITC",
+      "2": "BJP",
+      "3": "CPI(M)",
+      "4": "INC",
+      "44": "Others"
+    },
+    "partyOrder": ["AITC", "BJP", "CPI(M)", "INC", "Others"]
+  }
+}
+

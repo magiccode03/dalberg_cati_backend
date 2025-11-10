@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>West Bengal Survey Report - Page 42</title>
+    <style>
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        
+        body {
+            margin: 0 !important;
+            padding: 30px 40px !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        h1 {
+            font-size: 48px;
+            font-weight: 400;
+            margin: 0 0 60px 0;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        table {
+            width: 90%;
+            border-collapse: collapse;
+            margin: 0 auto 25px auto;
+            font-size: 18px;
+            text-align: center;
+            font-family: Arial, sans-serif;
+            height: 60vh;
+            min-height: 60vh;
+        }
+        
+        th, td {
+            border: 1px solid #000;
+            padding: 12px 8px;
+            font-family: Arial, sans-serif;
+            font-size: 18px;
+        }
+        
+        th {
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .header-main {
+            background-color: #D0E0E3;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .header-7dma {
+            background-color: #FFF2CC;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .header-15dma {
+            background-color: #FCE5CD;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .header-overall {
+            background-color: #D9EAD3;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .rating-totally-satisfied {
+            background-color: #4CAF50;
+            color: white;
+            text-align: left;
+        }
+        
+        .rating-partially-satisfied {
+            background-color: #8BC34A;
+            color: black;
+            text-align: left;
+        }
+        
+        .rating-partially-unsatisfied {
+            background-color: #F44336;
+            color: white;
+            text-align: left;
+        }
+        
+        .rating-totally-unsatisfied {
+            background-color: #D32F2F;
+            color: white;
+            text-align: left;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #666;
+            font-weight: normal;
+        }
+    </style>
+    <script>
+        function renderRatingData(result) {
+            console.log('📊 Rendering page 42 data:', result);
+            console.log('📊 Ratings count:', result.ratings ? result.ratings.length : 0);
+            
+            const table = document.querySelector('table');
+            if (!table) {
+                console.error('❌ Table not found');
+                return;
+            }
+            
+            const tbody = table.querySelector('tbody');
+            if (!tbody) {
+                console.error('❌ Table body not found');
+                return;
+            }
+            
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            console.log('📊 Found rows:', rows.length);
+            
+            if (!result.ratings || result.ratings.length === 0) {
+                console.warn('⚠️ No rating data to render');
+                return;
+            }
+            
+            // Render data up to the number of rows available
+            const maxRows = Math.min(rows.length, result.ratings.length);
+            console.log(`📊 Rendering ${maxRows} rows of rating data`);
+            
+            for (let i = 0; i < maxRows; i++) {
+                const row = rows[i];
+                const ratingData = result.ratings[i];
+                
+                if (!ratingData) break;
+                
+                // Sl.No is already set (1-4), so start from column 1 (Central Government Rating)
+                // Rating name is already in the cell, we just need to update vote share columns
+                row.children[2].textContent = ratingData.vote_share_7dma || '0.00';
+                row.children[3].textContent = ratingData.vote_share_15dma || '0.00';
+                row.children[4].textContent = ratingData.vote_share_overall || '0.00';
+            }
+            
+            // If we have more ratings than rows, we could add more rows dynamically
+            // But for now, we'll just log it
+            if (result.ratings.length > rows.length) {
+                console.warn(`⚠️ More ratings (${result.ratings.length}) than available rows (${rows.length}). Some data will not be displayed.`);
+            }
+            
+            console.log('✅ Page 42 data rendered successfully');
+        }
+
+        async function loadPageData() {
+            try {
+                console.log('🔄 Loading page 42 data...');
+                
+                // Determine base URL
+                let baseUrl = 'http://localhost:4001';
+                if (window.location.protocol === 'file:') {
+                    baseUrl = 'http://localhost:4001';
+                } else if (window.location.hostname) {
+                    baseUrl = `${window.location.protocol}//${window.location.hostname}:${window.location.port || 4001}`;
+                }
+                
+                const url = `${baseUrl}/api/report/page/42/data`;
+                console.log('📡 Fetching from:', url);
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('✅ Data received:', result);
+                
+                if (result.success && result.data) {
+                    // Check if data is in rating format
+                    if (result.data.ratings && Array.isArray(result.data.ratings)) {
+                        console.log('✅ Rating-based format detected');
+                        renderRatingData(result.data);
+                    } else {
+                        console.error('❌ Wrong data format! Expected rating-based format (ratings array)');
+                        console.error('❌ This means processDataForPage42 is not being called. Server may need restart.');
+                        console.error('❌ Received format:', Object.keys(result.data));
+                    }
+                } else {
+                    console.error('❌ Invalid response format:', result);
+                }
+            } catch (error) {
+                console.error('❌ Error loading page data:', error);
+            }
+        }
+
+        function initPage() {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => {
+                    setTimeout(loadPageData, 100);
+                });
+            } else {
+                setTimeout(loadPageData, 100);
+            }
+        }
+
+        initPage();
+    </script>
+</head>
+<body>
+    <h1>Central Government Rating</h1>
+    
+    <table style="width: 70%; height: 45vh; min-height: 45vh; margin: 30px auto 25px auto;">
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-main">SL.No.</th>
+                <th rowspan="2" class="header-main">Central Government Rating</th>
+                <th colspan="3" class="header-main">Vote Share</th>
+            </tr>
+            <tr>
+                <th class="header-7dma">7DMA</th>
+                <th class="header-15dma">15DMA</th>
+                <th class="header-overall">Overall</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1</td>
+                <td class="rating-totally-satisfied">Totally satisfied</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td class="rating-partially-satisfied">Partially satisfied</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td class="rating-partially-unsatisfied">Partially unsatisfied</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>4</td>
+                <td class="rating-totally-unsatisfied">Totally unsatisfied</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <div class="footer">
+        <span class="page-number">42</span>
+    </div>
+</body>
+</html>

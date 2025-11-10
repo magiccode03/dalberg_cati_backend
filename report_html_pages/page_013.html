@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Party Vote Share: Profile-wise</title>
+<style>
+    @page {
+        margin: 0;
+        size: A4 landscape;
+    }
+
+    body {
+        margin: 0;
+        padding: 30px 40px;
+        font-family: Arial, sans-serif;
+        background: #fff;
+        color: #000;
+        position: relative;
+    }
+
+    h1 {
+        font-size: 28px;
+        font-weight: normal;
+        margin-bottom: 150px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 30px;
+        font-size: 12px;
+        text-align: center;
+    }
+
+    th, td {
+        border: 1px solid #000;
+        padding: 6px 5px;
+    }
+
+    th {
+        font-weight: bold;
+        font-size: 12px;
+    }
+
+    td {
+        background-color: #fff;
+        font-size: 12px;
+    }
+
+    /* Header Colors */
+    .header-7dma { background-color: #D9EAD3 !important; } /* Light Green */
+    .header-15dma { background-color: #FFF2CC !important; } /* Light Yellow */
+    .header-30dma { background-color: #FCE5CD !important; } /* Light Orange */
+    .header-overall { background-color: #D0E0E3 !important; } /* Light Blue */
+    .header-profile { background-color: #D3D3D3 !important; font-weight: bold !important; } /* Light Gray */
+    .header-sub { background-color: #ADD8E6 !important; } /* Light Blue for all sub-headers */
+    .header-samples { background-color: #D3D3D3 !important; } /* Light Gray for Samples */
+
+    /* Religion Row Colors */
+    .religion-hindu { background-color: #D9EAD3 !important; font-weight: bold !important; } /* Light Green */
+    .religion-muslim { background-color: #ADD8E6 !important; font-weight: bold !important; } /* Light Blue */
+    .religion-other { background-color: #D3D3D3 !important; font-weight: bold !important; } /* Light Gray */
+
+    /* Party Colors */
+    .party-aitc { background-color: #6AA84F !important; color: #fff !important; font-weight: bold !important; } /* Green */
+    .party-bjp { background-color: #F9CB9C !important; color: #000 !important; font-weight: bold !important; } /* Orange */
+    .party-cpim { background-color: #CC0000 !important; color: #fff !important; font-weight: bold !important; } /* Red */
+    .party-inc { background-color: #6D9EEB !important; color: #fff !important; font-weight: bold !important; } /* Blue */
+    .party-others { background-color: #fff !important; color: #000 !important; font-weight: bold !important; } /* White */
+
+    /* Data rows - party colors */
+    tbody tr td.party-aitc {
+        background-color: #6AA84F !important;
+        color: #fff !important;
+    }
+    
+    tbody tr td.party-bjp {
+        background-color: #F9CB9C !important;
+        color: #000 !important;
+    }
+    
+    tbody tr td.party-cpim {
+        background-color: #CC0000 !important;
+        color: #fff !important;
+    }
+    
+    tbody tr td.party-inc {
+        background-color: #6D9EEB !important;
+        color: #fff !important;
+    }
+    
+    tbody tr td.party-others {
+        background-color: #fff !important;
+        color: #000 !important;
+    }
+
+    .footer {
+        position: absolute;
+        bottom: 20px;
+        right: 40px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+    }
+    
+    .page-number {
+        font-size: 14px;
+        color: #000;
+        font-weight: normal;
+    }
+</style>
+<script>
+        const partyOrder = ['AITC', 'BJP', 'CPI(M)', 'INC', 'Others'];
+        const partyKeys = ['AITC', 'BJP', 'CPI(M)', 'INC', 'Others'];
+        const partyCodeToName = {
+            '1': 'AITC',
+            '2': 'BJP',
+            '3': 'CPI(M)',
+            '4': 'INC',
+            '44': 'Others'
+        };
+
+        function renderAllReligionData(result) {
+            console.log('📊 Rendering page 13 data:', result);
+            console.log('📊 Result keys:', Object.keys(result));
+            
+            const tables = document.querySelectorAll('table');
+            console.log('📊 Found tables:', tables.length);
+            
+            if (tables.length < 2) {
+                console.error('❌ Expected 2 tables, found:', tables.length);
+                return;
+            }
+            
+            // Table 1: 7DMA and 15DMA
+            const table1 = tables[0];
+            const tbody1 = table1.querySelector('tbody');
+            if (tbody1) {
+                const rows1 = Array.from(tbody1.querySelectorAll('tr'));
+                console.log('📊 Table 1 rows:', rows1.length);
+                
+                // Hindu row (index 0)
+                if (rows1.length > 0) {
+                    const hinduRow = rows1[0];
+                    const hindu7dma = result.religion_hindu_7dma;
+                    if (hindu7dma) {
+                        hinduRow.children[1].textContent = hindu7dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = hinduRow.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = hindu7dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const hindu15dma = result.religion_hindu_15dma;
+                        if (hindu15dma) {
+                            hinduRow.children[7].textContent = hindu15dma.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = hinduRow.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = hindu15dma.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+                
+                // Muslim row (index 1)
+                if (rows1.length > 1) {
+                    const muslimRow = rows1[1];
+                    const muslim7dma = result.religion_muslim_7dma;
+                    if (muslim7dma) {
+                        muslimRow.children[1].textContent = muslim7dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = muslimRow.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = muslim7dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const muslim15dma = result.religion_muslim_15dma;
+                        if (muslim15dma) {
+                            muslimRow.children[7].textContent = muslim15dma.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = muslimRow.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = muslim15dma.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+                
+                // Other row (index 2)
+                if (rows1.length > 2) {
+                    const otherRow = rows1[2];
+                    const other7dma = result.religion_other_7dma;
+                    if (other7dma) {
+                        otherRow.children[1].textContent = other7dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = otherRow.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = other7dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const other15dma = result.religion_other_15dma;
+                        if (other15dma) {
+                            otherRow.children[7].textContent = other15dma.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = otherRow.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = other15dma.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+            }
+            
+            // Table 2: 30DMA and Overall
+            const table2 = tables[1];
+            const tbody2 = table2.querySelector('tbody');
+            if (tbody2) {
+                const rows2 = Array.from(tbody2.querySelectorAll('tr'));
+                console.log('📊 Table 2 rows:', rows2.length);
+                
+                // Hindu row (index 0)
+                if (rows2.length > 0) {
+                    const hinduRow2 = rows2[0];
+                    const hindu30dma = result.religion_hindu_30dma;
+                    if (hindu30dma) {
+                        hinduRow2.children[1].textContent = hindu30dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = hinduRow2.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = hindu30dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const hinduOverall = result.religion_hindu_overall;
+                        if (hinduOverall) {
+                            hinduRow2.children[7].textContent = hinduOverall.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = hinduRow2.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = hinduOverall.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+                
+                // Muslim row (index 1)
+                if (rows2.length > 1) {
+                    const muslimRow2 = rows2[1];
+                    const muslim30dma = result.religion_muslim_30dma;
+                    if (muslim30dma) {
+                        muslimRow2.children[1].textContent = muslim30dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = muslimRow2.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = muslim30dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const muslimOverall = result.religion_muslim_overall;
+                        if (muslimOverall) {
+                            muslimRow2.children[7].textContent = muslimOverall.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = muslimRow2.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = muslimOverall.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+                
+                // Other row (index 2)
+                if (rows2.length > 2) {
+                    const otherRow2 = rows2[2];
+                    const other30dma = result.religion_other_30dma;
+                    if (other30dma) {
+                        otherRow2.children[1].textContent = other30dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = otherRow2.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = other30dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const otherOverall = result.religion_other_overall;
+                        if (otherOverall) {
+                            otherRow2.children[7].textContent = otherOverall.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = otherRow2.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = otherOverall.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+            }
+            
+            console.log('✅ Page 13 data rendered successfully');
+        }
+
+        async function loadPageData() {
+            try {
+                console.log('🔄 Loading page 13 data...');
+                
+                // Determine base URL
+                let baseUrl = 'http://localhost:4001';
+                if (window.location.protocol === 'file:') {
+                    baseUrl = 'http://localhost:4001';
+                } else if (window.location.hostname) {
+                    baseUrl = `${window.location.protocol}//${window.location.hostname}:${window.location.port || 4001}`;
+                }
+                
+                const url = `${baseUrl}/api/report/page/13/data`;
+                console.log('📡 Fetching from:', url);
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('✅ Data received:', result);
+                console.log('📊 Data keys:', Object.keys(result.data || {}));
+                
+                if (result.success && result.data) {
+                    // Check if data is in profile format (religion_hindu_7dma, etc.) or party format (AITC, BJP, etc.)
+                    const dataKeys = Object.keys(result.data);
+                    const hasProfileFormat = dataKeys.some(key => key.includes('religion_'));
+                    
+                    if (hasProfileFormat) {
+                        console.log('✅ Profile-based format detected');
+                        renderAllReligionData(result.data);
+                    } else {
+                        console.error('❌ Wrong data format! Expected profile-based format (religion_hindu_7dma, etc.) but got party-based format (AITC, BJP, etc.)');
+                        console.error('❌ This means processDataForPage13 is not being called. Server may need restart.');
+                        console.error('❌ Received format:', dataKeys.slice(0, 5));
+                    }
+                } else {
+                    console.error('❌ Invalid response format:', result);
+                }
+            } catch (error) {
+                console.error('❌ Error loading page data:', error);
+            }
+        }
+
+        function initPage() {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => {
+                    setTimeout(loadPageData, 100);
+                });
+            } else {
+                setTimeout(loadPageData, 100);
+            }
+        }
+
+        initPage();
+    </script>
+</head>
+<body>
+
+    <h1>Party Vote Share: Profile-wise</h1>
+
+    <!-- Table 1: 7DMA and 15DMA -->
+    <table style="height: 30vh; min-height: 30vh; margin-bottom: 30px;">
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-profile" style="padding: 20px 5px !important;">Religion</th>
+                <th colspan="6" class="header-7dma" style="padding: 15px 5px !important;">7DMA</th>
+                <th colspan="6" class="header-15dma" style="padding: 15px 5px !important;">15DMA</th>
+            </tr>
+            <tr>
+                <th class="header-samples" style="padding: 15px 5px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 15px 5px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 15px 5px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 15px 5px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 15px 5px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 15px 5px !important;">Others</th>
+                <th class="header-samples" style="padding: 15px 5px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 15px 5px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 15px 5px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 15px 5px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 15px 5px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 15px 5px !important;">Others</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="religion-hindu">Hindu</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="religion-muslim">Muslim</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="religion-other">Other</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Table 2: 30DMA and Overall -->
+    <table style="height: 30vh; min-height: 30vh; margin-top: 30px;">
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-profile" style="padding: 20px 5px !important;">Religion</th>
+                <th colspan="6" class="header-30dma" style="padding: 15px 5px !important;">30DMA</th>
+                <th colspan="6" class="header-overall" style="padding: 15px 5px !important;">Overall</th>
+            </tr>
+            <tr>
+                <th class="header-samples" style="padding: 15px 5px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 15px 5px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 15px 5px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 15px 5px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 15px 5px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 15px 5px !important;">Others</th>
+                <th class="header-samples" style="padding: 15px 5px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 15px 5px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 15px 5px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 15px 5px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 15px 5px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 15px 5px !important;">Others</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="religion-hindu">Hindu</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="religion-muslim">Muslim</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="religion-other">Other</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="footer">
+        <div class="page-number">13</div>
+    </div>
+</body>
+</html>

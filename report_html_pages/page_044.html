@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>West Bengal Survey Report - Page 44</title>
+    <style>
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        
+        body {
+            margin: 0 !important;
+            padding: 30px 40px !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        h1 {
+            font-size: 48px;
+            font-weight: 400;
+            margin: 0 0 20px 0;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        .question {
+            font-size: 18px;
+            font-weight: normal;
+            margin: 0 0 15px 0;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+            width: 90%;
+            margin-left: auto;
+            margin-right: auto;
+            text-align: center;
+        }
+        
+        table {
+            width: 90%;
+            border-collapse: collapse;
+            margin: 0 auto 25px auto;
+            font-size: 16px;
+            text-align: center;
+            font-family: Arial, sans-serif;
+            height: 70vh;
+            min-height: 70vh;
+        }
+        
+        th, td {
+            border: 1px solid #000;
+            padding: 8px 6px;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+        }
+        
+        th {
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .header-serial {
+            background-color: white;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .header-key-issues {
+            background-color: #D0E0E3;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .header-vote-share {
+            background-color: #D9EAD3;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .header-30dma {
+            background-color: #FCE5CD;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .header-overall {
+            background-color: #FFF2CC;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #666;
+            font-weight: normal;
+        }
+    </style>
+    <script>
+        function renderIssueData(result) {
+            console.log('📊 Rendering page 44 data:', result);
+            console.log('📊 Issues count:', result.issues ? result.issues.length : 0);
+            
+            const table = document.querySelector('table');
+            if (!table) {
+                console.error('❌ Table not found');
+                return;
+            }
+            
+            const tbody = table.querySelector('tbody');
+            if (!tbody) {
+                console.error('❌ Table body not found');
+                return;
+            }
+            
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            console.log('📊 Found rows:', rows.length);
+            
+            if (!result.issues || result.issues.length === 0) {
+                console.warn('⚠️ No issue data to render');
+                return;
+            }
+            
+            // Render data up to the number of rows available
+            const maxRows = Math.min(rows.length, result.issues.length);
+            console.log(`📊 Rendering ${maxRows} rows of issue data`);
+            
+            for (let i = 0; i < maxRows; i++) {
+                const row = rows[i];
+                const issueData = result.issues[i];
+                
+                if (!issueData) break;
+                
+                // Sl.No is already set (1-15), so start from column 1 (Key Issues)
+                row.children[1].textContent = issueData.issue_name || '';
+                row.children[2].textContent = issueData.vote_share_30dma || '0.00';
+                row.children[3].textContent = issueData.vote_share_overall || '0.00';
+            }
+            
+            // If we have more issues than rows, we could add more rows dynamically
+            // But for now, we'll just log it
+            if (result.issues.length > rows.length) {
+                console.warn(`⚠️ More issues (${result.issues.length}) than available rows (${rows.length}). Some data will not be displayed.`);
+            }
+            
+            console.log('✅ Page 44 data rendered successfully');
+        }
+
+        async function loadPageData() {
+            try {
+                console.log('🔄 Loading page 44 data...');
+                
+                // Determine base URL
+                let baseUrl = 'http://localhost:4001';
+                if (window.location.protocol === 'file:') {
+                    baseUrl = 'http://localhost:4001';
+                } else if (window.location.hostname) {
+                    baseUrl = `${window.location.protocol}//${window.location.hostname}:${window.location.port || 4001}`;
+                }
+                
+                const url = `${baseUrl}/api/report/page/44/data`;
+                console.log('📡 Fetching from:', url);
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('✅ Data received:', result);
+                
+                if (result.success && result.data) {
+                    // Check if data is in issue format
+                    if (result.data.issues && Array.isArray(result.data.issues)) {
+                        console.log('✅ Issue-based format detected');
+                        renderIssueData(result.data);
+                    } else {
+                        console.error('❌ Wrong data format! Expected issue-based format (issues array)');
+                        console.error('❌ This means processDataForPage44 is not being called. Server may need restart.');
+                        console.error('❌ Received format:', Object.keys(result.data));
+                    }
+                } else {
+                    console.error('❌ Invalid response format:', result);
+                }
+            } catch (error) {
+                console.error('❌ Error loading page data:', error);
+            }
+        }
+
+        function initPage() {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => {
+                    setTimeout(loadPageData, 100);
+                });
+            } else {
+                setTimeout(loadPageData, 100);
+            }
+        }
+
+        initPage();
+    </script>
+</head>
+<body>
+    <h1>Key Issues</h1>
+    
+    <div class="question">Q. What do you think TMC's current government should focus on in next 1 year to get re-elected again in 2026?</div>
+    
+    <table style="width: 70%; height: 80vh; min-height: 80vh; margin: 0 auto 25px auto;">
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-serial">SL.No.</th>
+                <th rowspan="2" class="header-key-issues">Key Issues</th>
+                <th colspan="2" class="header-vote-share">Vote Share</th>
+            </tr>
+            <tr>
+                <th class="header-30dma">30DMA</th>
+                <th class="header-overall">Overall</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>4</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>5</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>6</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>7</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>8</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>9</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>10</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>11</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>12</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>13</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>14</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>15</td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <div class="footer">
+        <span class="page-number">44</span>
+    </div>
+</body>
+</html>

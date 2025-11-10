@@ -1,0 +1,88 @@
+{
+  "page": {
+    "number": 15,
+    "title": "Party Vote Share: Profile-wise",
+    "type": "profile_wise"
+  },
+  "table": {
+    "type": "profile_wise",
+    "structure": {
+      "tables": [
+        {
+          "id": "age_table_1",
+          "type": "age",
+          "periods": ["7DMA", "15DMA"],
+          "profiles": [
+            {"name": "18-25", "code": "18-25", "column": "resp_age"},
+            {"name": "26-35", "code": "26-35", "column": "resp_age"},
+            {"name": "36-50", "code": "36-50", "column": "resp_age"},
+            {"name": "Above 50", "code": "above-50", "column": "resp_age"}
+          ]
+        },
+        {
+          "id": "age_table_2",
+          "type": "age",
+          "periods": ["30DMA", "Overall"],
+          "profiles": [
+            {"name": "18-25", "code": "18-25", "column": "resp_age"},
+            {"name": "26-35", "code": "26-35", "column": "resp_age"},
+            {"name": "36-50", "code": "36-50", "column": "resp_age"},
+            {"name": "Above 50", "code": "above-50", "column": "resp_age"}
+          ]
+        }
+      ]
+    },
+    "data": []
+  },
+  "metadata": {
+    "databaseQuery": {
+      "type": "calculated",
+      "database": "bh202504",
+      "description": "Data will be calculated from instance and interview tables using q8 for party codes and resp_age for Age tables",
+      "queries": {
+        "age_18_25_7dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 18 AND inst.resp_age <= 25 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40)",
+        "age_18_25_7dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 18 AND inst.resp_age <= 25 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_26_35_7dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 26 AND inst.resp_age <= 35 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40)",
+        "age_26_35_7dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 26 AND inst.resp_age <= 35 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_36_50_7dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 36 AND inst.resp_age <= 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40)",
+        "age_36_50_7dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 36 AND inst.resp_age <= 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_above_50_7dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age > 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40)",
+        "age_above_50_7dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age > 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_18_25_15dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 18 AND inst.resp_age <= 25 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40)",
+        "age_18_25_15dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 18 AND inst.resp_age <= 25 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_26_35_15dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 26 AND inst.resp_age <= 35 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40)",
+        "age_26_35_15dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 26 AND inst.resp_age <= 35 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_36_50_15dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 36 AND inst.resp_age <= 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40)",
+        "age_36_50_15dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 36 AND inst.resp_age <= 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_above_50_15dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age > 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40)",
+        "age_above_50_15dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age > 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 15 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_18_25_30dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 18 AND inst.resp_age <= 25 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "age_18_25_30dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 18 AND inst.resp_age <= 25 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_26_35_30dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 26 AND inst.resp_age <= 35 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "age_26_35_30dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 26 AND inst.resp_age <= 35 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_36_50_30dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 36 AND inst.resp_age <= 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "age_36_50_30dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 36 AND inst.resp_age <= 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_above_50_30dma_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age > 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "age_above_50_30dma_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age > 50 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_18_25_overall_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 18 AND inst.resp_age <= 25 AND i.status IN (10, 40)",
+        "age_18_25_overall_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 18 AND inst.resp_age <= 25 AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_26_35_overall_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 26 AND inst.resp_age <= 35 AND i.status IN (10, 40)",
+        "age_26_35_overall_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 26 AND inst.resp_age <= 35 AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_36_50_overall_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age >= 36 AND inst.resp_age <= 50 AND i.status IN (10, 40)",
+        "age_36_50_overall_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age >= 36 AND inst.resp_age <= 50 AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END",
+        "age_above_50_overall_samples": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_age > 50 AND i.status IN (10, 40)",
+        "age_above_50_overall_party": "SELECT inst.q8 as party_code, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q8 IS NOT NULL AND inst.q8 IN (1, 2, 3, 4, 44) AND inst.resp_age > 50 AND i.status IN (10, 40) GROUP BY inst.q8 ORDER BY CASE inst.q8 WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 4 THEN 3 WHEN 3 THEN 4 WHEN 44 THEN 5 ELSE 6 END"
+      }
+    },
+    "partyMapping": {
+      "1": "AITC",
+      "2": "BJP",
+      "3": "CPI(M)",
+      "4": "INC",
+      "44": "Others"
+    },
+    "partyOrder": ["AITC", "BJP", "CPI(M)", "INC", "Others"],
+    "partyKeys": ["AITC", "BJP", "CPI(M)", "INC", "Others"]
+  }
+}
+

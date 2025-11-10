@@ -1,0 +1,251 @@
+{
+  "page": {
+    "number": 1,
+    "title": "West Bengal Survey Report",
+    "type": "title_page"
+  },
+  "titleBanner": {
+    "text": "West Bengal Survey Report",
+    "style": {
+      "width": "calc(100% + 100px)",
+      "background-color": "#ADD8E6",
+      "padding": "70px 20px",
+      "text-align": "center",
+      "margin-bottom": "0px",
+      "margin-left": "-50px",
+      "margin-right": "-50px",
+      "border-top": "1px solid #000",
+      "border-bottom": "1px solid #000"
+    },
+    "heading": {
+      "font-size": "58px",
+      "font-weight": "normal",
+      "color": "#000",
+      "text-align": "center"
+    }
+  },
+  "metadataTable": {
+    "style": {
+      "width": "calc(100% + 40px)",
+      "border-collapse": "collapse",
+      "margin-bottom": "15px",
+      "margin-left": "-20px",
+      "margin-right": "-20px",
+      "margin-top": "-3px"
+    },
+    "columns": [
+      {
+        "id": "overall_sample_label",
+        "label": "Overall Sample",
+        "type": "label",
+        "style": {
+          "background-color": "#f0f0f0",
+          "font-size": "24px",
+          "text-align": "center",
+          "padding": "15px",
+          "border": "1px solid #000"
+        },
+        "multiline": true,
+        "lines": ["Overall", "Sample"]
+      },
+      {
+        "id": "overall_sample_value",
+        "label": "",
+        "type": "value",
+        "style": {
+          "background-color": "#fff",
+          "font-size": "24px",
+          "text-align": "center",
+          "padding": "15px",
+          "border": "1px solid #000"
+        },
+        "databaseField": "overall_sample"
+      },
+      {
+        "id": "start_date_label",
+        "label": "Start Date",
+        "type": "label",
+        "style": {
+          "background-color": "#f0f0f0",
+          "font-size": "24px",
+          "text-align": "center",
+          "padding": "15px 15px 18px 15px",
+          "vertical-align": "middle",
+          "border": "1px solid #000"
+        }
+      },
+      {
+        "id": "start_date_value",
+        "label": "",
+        "type": "value",
+        "style": {
+          "background-color": "#fff",
+          "font-size": "24px",
+          "text-align": "center",
+          "padding": "15px 15px 18px 15px",
+          "vertical-align": "middle",
+          "border": "1px solid #000"
+        },
+        "databaseField": "start_date"
+      },
+      {
+        "id": "end_date_label",
+        "label": "End Date",
+        "type": "label",
+        "style": {
+          "background-color": "#f0f0f0",
+          "font-size": "24px",
+          "text-align": "center",
+          "padding": "15px 15px 18px 15px",
+          "vertical-align": "middle",
+          "border": "1px solid #000"
+        }
+      },
+      {
+        "id": "end_date_value",
+        "label": "",
+        "type": "value",
+        "style": {
+          "background-color": "#fff",
+          "font-size": "24px",
+          "text-align": "center",
+          "padding": "15px 15px 18px 15px",
+          "vertical-align": "middle",
+          "border": "1px solid #000"
+        },
+        "databaseField": "end_date"
+      },
+      {
+        "id": "duration_label",
+        "label": "Duration",
+        "type": "label",
+        "style": {
+          "background-color": "#f0f0f0",
+          "font-size": "24px",
+          "text-align": "center",
+          "padding": "15px 15px 18px 15px",
+          "vertical-align": "middle",
+          "border": "1px solid #000"
+        }
+      },
+      {
+        "id": "duration_value",
+        "label": "",
+        "type": "value",
+        "style": {
+          "background-color": "#fff",
+          "font-size": "24px",
+          "text-align": "center",
+          "padding": "15px",
+          "border": "1px solid #000"
+        },
+        "databaseField": "duration"
+      }
+    ],
+    "columnOrder": [
+      "overall_sample_label",
+      "overall_sample_value",
+      "start_date_label",
+      "start_date_value",
+      "end_date_label",
+      "end_date_value",
+      "duration_label",
+      "duration_value"
+    ]
+  },
+  "analysisDate": {
+    "label": "Analysis Date:",
+    "style": {
+      "font-size": "40px",
+      "color": "#000",
+      "margin-top": "10px",
+      "width": "100%",
+      "text-align": "center"
+    },
+    "value": {
+      "databaseField": "analysis_date",
+      "format": "date"
+    }
+  },
+  "metadata": {
+    "databaseMapping": {
+      "overall_sample": "overall_sample_count",
+      "start_date": "survey_start_date",
+      "end_date": "survey_end_date",
+      "duration": "survey_duration",
+      "analysis_date": "analysis_date"
+    },
+    "databaseQuery": {
+      "type": "single_row",
+      "table": "survey_metadata",
+      "query": "SELECT overall_sample_count, survey_start_date, survey_end_date, survey_duration, analysis_date FROM survey_metadata ORDER BY created_at DESC LIMIT 1",
+      "fields": [
+        "overall_sample_count",
+        "survey_start_date",
+        "survey_end_date",
+        "survey_duration",
+        "analysis_date"
+      ]
+    },
+    "dataTransformation": {
+      "start_date": {
+        "format": "date",
+        "inputFormat": "YYYY-MM-DD",
+        "outputFormat": "DD/MM/YYYY"
+      },
+      "end_date": {
+        "format": "date",
+        "inputFormat": "YYYY-MM-DD",
+        "outputFormat": "DD/MM/YYYY"
+      },
+      "duration": {
+        "format": "text",
+        "suffix": " days"
+      },
+      "analysis_date": {
+        "format": "date",
+        "inputFormat": "YYYY-MM-DD",
+        "outputFormat": "DD/MM/YYYY"
+      }
+    }
+  },
+  "styling": {
+    "pageContainer": {
+      "padding": "0 20px",
+      "paddingTop": "40px",
+      "paddingBottom": "60px",
+      "minHeight": "100vh",
+      "display": "flex",
+      "flexDirection": "column",
+      "justifyContent": "center",
+      "alignItems": "stretch"
+    },
+    "titleBanner": {
+      "width": "calc(100% + 100px)",
+      "backgroundColor": "#ADD8E6",
+      "padding": "70px 20px",
+      "marginBottom": "0px",
+      "marginLeft": "-50px",
+      "marginRight": "-50px",
+      "borderTop": "1px solid #000",
+      "borderBottom": "1px solid #000"
+    },
+    "table": {
+      "width": "calc(100% + 40px)",
+      "marginLeft": "-20px",
+      "marginRight": "-20px",
+      "marginTop": "-3px",
+      "marginBottom": "15px",
+      "borderCollapse": "collapse"
+    },
+    "pageNumber": {
+      "fontSize": "16px",
+      "color": "#000",
+      "fontWeight": "bold",
+      "position": "absolute",
+      "bottom": "160px",
+      "right": "20px"
+    }
+  }
+}
+
