@@ -50,8 +50,12 @@ export class CatiQcUnifiedUserStatisticsRepository {
       // Get QC user statistics only (no telecaller statistics needed)
       const qcUserStats = await this.getQcUserStatistics(filters, userIds);
 
+      // Get QC log time window (min/max created_at) from cati_survey_qc_log per QC user
+      // Respect date filters if provided (e.g., "yesterday")
+      const qcTimeWindowMap = await this.getQcLogTimeWindow(filters, userIds);
+
       // Format results (QC users only) - includes users with zero statistics
-      const combinedResults = this.formatQcUserStatistics(qcUserStats, userIds, userDetails);
+      const combinedResults = this.formatQcUserStatistics(qcUserStats, userIds, userDetails, qcTimeWindowMap);
 
       logger.info('CatiQcUnifiedUserStatisticsRepository: Data retrieved successfully', {
         totalCount,
@@ -208,6 +212,54 @@ export class CatiQcUnifiedUserStatisticsRepository {
   }
 
   /**
+   * Get QC log min/max created_at per QC user from cati_survey_qc_log
+   * Returns a map of user_id -> { start_time, end_time }
+   */
+  private async getQcLogTimeWindow(
+    filters: ICatiQcUnifiedUserStatisticsFilters,
+    userIds: number[]
+  ): Promise<Map<number, { start_time: string | null; end_time: string | null }>> {
+    const resultMap = new Map<number, { start_time: string | null; end_time: string | null }>();
+    if (userIds.length === 0) return resultMap;
+
+    const placeholders = userIds.map(() => '?').join(',');
+    const whereParts: string[] = [`qc_teleform_user_id IN (${placeholders})`];
+    const params: any[] = [...userIds];
+
+    // Apply date filters if provided
+    if (filters.qc_complete_start_date && filters.qc_complete_end_date) {
+      whereParts.push('DATE(created_at) BETWEEN ? AND ?');
+      params.push(filters.qc_complete_start_date, filters.qc_complete_end_date);
+    } else if (filters.qc_complete_start_date) {
+      whereParts.push('DATE(created_at) >= ?');
+      params.push(filters.qc_complete_start_date);
+    } else if (filters.qc_complete_end_date) {
+      whereParts.push('DATE(created_at) <= ?');
+      params.push(filters.qc_complete_end_date);
+    }
+
+    const whereClause = whereParts.length ? `WHERE ${whereParts.join(' AND ')}` : '';
+    const query = `
+      SELECT
+        qc_teleform_user_id AS user_id,
+        MIN(created_at) AS start_time,
+        MAX(created_at) AS end_time
+      FROM cati_survey_qc_log
+      ${whereClause}
+      GROUP BY qc_teleform_user_id
+    `;
+
+    const rows = await executeCatiQuery<{ user_id: number; start_time: string | null; end_time: string | null }>(query, params);
+    rows.forEach(row => {
+      resultMap.set(row.user_id, {
+        start_time: row.start_time,
+        end_time: row.end_time,
+      });
+    });
+    return resultMap;
+  }
+
+  /**
    * Build where conditions for teleform_user table
    */
   private buildWhereConditions(filters: ICatiQcUnifiedUserStatisticsFilters, conditions: string[], params: any[]): void {
@@ -272,7 +324,12 @@ export class CatiQcUnifiedUserStatisticsRepository {
    * Format QC user statistics (QC users only, no telecaller data)
    * Includes all paginated users, even if they have zero statistics
    */
-  private formatQcUserStatistics(qcUserStats: any[], userIds: number[], userDetails: Map<number, any>): ICatiQcUnifiedUserItem[] {
+  private formatQcUserStatistics(
+    qcUserStats: any[],
+    userIds: number[],
+    userDetails: Map<number, any>,
+    qcTimeWindowMap: Map<number, { start_time: string | null; end_time: string | null }>
+  ): ICatiQcUnifiedUserItem[] {
     const userMap = new Map<number, ICatiQcUnifiedUserItem>();
 
     // Initialize all users with zero statistics (ensures all paginated users are included)
@@ -293,6 +350,14 @@ export class CatiQcUnifiedUserStatisticsRepository {
           total_qc_pending: 0,
           ac_wise_statistics: []
         });
+        const timeWindow = qcTimeWindowMap.get(userId);
+        if (timeWindow) {
+          const userRef: any = userMap.get(userId);
+          if (userRef) {
+            userRef.start_time = timeWindow.start_time || null;
+            userRef.end_time = timeWindow.end_time || null;
+          }
+        }
       }
     });
 
