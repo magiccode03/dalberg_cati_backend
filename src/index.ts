@@ -218,11 +218,11 @@ const startServer = async (): Promise<void> => {
     // Error handling middleware (must be last)
     app.use(errorHandler);
 
-    // Initialize and start interview download cron job
+    // Initialize interview download cron job (do not auto-start)
     const interviewDownloadCronService = new InterviewDownloadCronService();
     setCronServiceInstance(interviewDownloadCronService); // Set instance for routes
-    interviewDownloadCronService.start();
-    logger.info('Interview download cron job initialized (runs every 5 minutes)');
+    // interviewDownloadCronService.start();
+    logger.info('Interview download cron job initialized (not started by default)');
 
     // Start HTTP server
     httpServer.listen(env.PORT, env.HOST, () => {
