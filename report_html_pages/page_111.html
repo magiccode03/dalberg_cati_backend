@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>West Bengal Survey Report - Page 111</title>
+    <style>
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        body {
+            margin: 0 !important;
+            padding: 20px 10px !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        h1 {
+            font-size: 48px;
+            font-weight: 400;
+            margin: 0 0 15px 0;
+            color: #000;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 9.5px;
+            text-align: center;
+            height: 18vh;
+            min-height: 18vh;
+        }
+        th, td {
+            border: 1px solid #000;
+            padding: 1px 1px;
+            vertical-align: middle;
+            word-wrap: break-word;
+        }
+        th { font-weight: bold; }
+        .header-ac { background-color: #E6F0F6; }
+        .header-main { background-color: #FFF2CC; }
+        .header-ge { background-color: #CFE2F3; }
+        .header-ae { background-color: #F4CCCC; }
+        .party-aitc { background-color: #00B050; color: #fff; }
+        .party-bjp { background-color: #FF9900; color: #000; }
+        .party-cpim { background-color: #FF0000; color: #fff; }
+        .party-inc { background-color: #0070C0; color: #fff; }
+        .party-others { background-color: #E6E6E6; color: #000; }
+        .footer { position: absolute; bottom: 20px; right: 40px; color: #808080; font-size: 14px; }
+    </style>
+    <script>
+        // Get page number from footer or URL
+        function getPageNumber() {
+            const footer = document.querySelector('.footer');
+            if (footer) {
+                const pageNum = parseInt(footer.textContent.trim());
+                if (!isNaN(pageNum)) return pageNum;
+            }
+            // Fallback: try to extract from URL or default to 102
+            const urlMatch = window.location.href.match(/page[_-]?(\d+)/i);
+            if (urlMatch) {
+                return parseInt(urlMatch[1]);
+            }
+            return 102; // Default
+        }
+
+        function renderACData(result) {
+            const pageNum = getPageNumber();
+            console.log(`📊 Rendering page ${pageNum} data:`, result);
+            console.log('📊 ACs count:', result.acs ? result.acs.length : 0);
+            
+            const table = document.querySelector('table');
+            if (!table) {
+                console.error('❌ Table not found');
+                return;
+            }
+            
+            const tbody = table.querySelector('tbody');
+            if (!tbody) {
+                console.error('❌ Table body not found');
+                return;
+            }
+            
+            if (!result.acs || result.acs.length === 0) {
+                console.warn('⚠️ No AC data to render');
+                tbody.innerHTML = '<tr><td colspan="15" style="text-align: center; padding: 20px;">No AC data available</td></tr>';
+                return;
+            }
+            
+            // Clear existing rows
+            tbody.innerHTML = '';
+            
+            console.log('📊 Available ACs from API:', result.acs.map(a => a.ac_name).join(', '));
+            
+            // Render all ACs dynamically (max 30 rows per page)
+            const maxRows = 30;
+            const acsToRender = result.acs.slice(0, maxRows);
+            
+            // Calculate starting AC number for this page
+            const acNoStart = (pageNum - 102) * 30 + 1;
+            
+            acsToRender.forEach((acData, index) => {
+                // Create a new row
+                const row = document.createElement('tr');
+                
+                // AC.No - calculate based on page number (102 = ACs 1-30, 103 = ACs 31-60, etc.)
+                const acNoCell = document.createElement('td');
+                acNoCell.textContent = (acNoStart + index).toString();
+                row.appendChild(acNoCell);
+                
+                // AC Name
+                const acNameCell = document.createElement('td');
+                acNameCell.textContent = acData.ac_name || '';
+                row.appendChild(acNameCell);
+                
+                // District Name
+                const districtCell = document.createElement('td');
+                districtCell.textContent = acData.district_name || '';
+                row.appendChild(districtCell);
+                
+                // Sample
+                const sampleCell = document.createElement('td');
+                sampleCell.textContent = Math.round(acData.samples || 0).toString();
+                row.appendChild(sampleCell);
+                
+                // Party columns: AITC, BJP, CPI(M), INC, Others
+                const partyOrder = ['AITC', 'BJP', 'CPI(M)', 'INC', 'Others'];
+                partyOrder.forEach((party) => {
+                    const partyCell = document.createElement('td');
+                    partyCell.textContent = acData.parties[party] || '0.00';
+                    row.appendChild(partyCell);
+                });
+                
+                // Winner column
+                const winnerCell = document.createElement('td');
+                winnerCell.textContent = acData.winner || '';
+                row.appendChild(winnerCell);
+                
+                // AITC Margin column
+                const marginCell = document.createElement('td');
+                marginCell.textContent = acData.aitc_margin || '0.00';
+                row.appendChild(marginCell);
+                
+                // GE 2024 Winner (empty for now)
+                const geWinnerCell = document.createElement('td');
+                geWinnerCell.textContent = '';
+                row.appendChild(geWinnerCell);
+                
+                // GE 2024 AITC Margin (empty for now)
+                const geMarginCell = document.createElement('td');
+                geMarginCell.textContent = '';
+                row.appendChild(geMarginCell);
+                
+                // AE 2021 Winner (empty for now)
+                const aeWinnerCell = document.createElement('td');
+                aeWinnerCell.textContent = '';
+                row.appendChild(aeWinnerCell);
+                
+                // AE 2021 AITC Margin (empty for now)
+                const aeMarginCell = document.createElement('td');
+                aeMarginCell.textContent = '';
+                row.appendChild(aeMarginCell);
+                
+                // Append row to tbody
+                tbody.appendChild(row);
+            });
+            
+            console.log(`✅ Page ${pageNum} data rendered successfully. Added ${acsToRender.length} AC rows.`);
+        }
+
+        async function loadPageData() {
+            try {
+                const pageNum = getPageNumber();
+                console.log(`🔄 Loading page ${pageNum} data...`);
+                
+                // Determine base URL
+                let baseUrl = 'http://localhost:4001';
+                if (window.location.protocol === 'file:') {
+                    baseUrl = 'http://localhost:4001';
+                } else if (window.location.hostname) {
+                    baseUrl = `${window.location.protocol}//${window.location.hostname}:${window.location.port || 4001}`;
+                }
+                
+                const url = `${baseUrl}/api/report/page/${pageNum}/data`;
+                console.log('📡 Fetching from:', url);
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('✅ Data received:', result);
+                
+                if (result.success && result.data) {
+                    // Check if data is in AC format
+                    if (result.data.acs && Array.isArray(result.data.acs)) {
+                        console.log('✅ AC-based format detected');
+                        renderACData(result.data);
+                    } else {
+                        console.error('❌ Wrong data format! Expected AC-based format (acs array)');
+                        console.error('❌ This means processDataForPage102 is not being called. Server may need restart.');
+                        console.error('❌ Received format:', Object.keys(result.data));
+                    }
+                } else {
+                    console.error('❌ Invalid response format:', result);
+                }
+            } catch (error) {
+                console.error('❌ Error loading page data:', error);
+            }
+        }
+
+        function initPage() {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => {
+                    setTimeout(loadPageData, 100);
+                });
+            } else {
+                setTimeout(loadPageData, 100);
+            }
+        }
+
+        initPage();
+    </script>
+</head>
+<body>
+    <h1>Party Vote Share: AC Normalised (90DMA)</h1>
+
+    <table>
+        <colgroup>
+            <col style="width: 6%">
+            <col style="width: 18%"><!-- AC Name widened -->
+            <col style="width: 16%"><!-- District widened -->
+            <!-- Survey Results (8 cols) -->
+            <col style="width: 7%"><col style="width: 5.5%"><col style="width: 5.5%"><col style="width: 5.5%"><col style="width: 5.5%"><col style="width: 6.5%"><col style="width: 5.5%"><col style="width: 10%">
+            <!-- GE 2024 (2 cols) -->
+            <col style="width: 5.5%"><col style="width: 10%">
+            <!-- AE 2021 (2 cols) -->
+            <col style="width: 5.5%"><col style="width: 10%">
+        </colgroup>
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-ac">AC.No</th>
+                <th rowspan="2" class="header-ac">AC Name</th>
+                <th rowspan="2" class="header-ac">District</th>
+                <th colspan="8" class="header-main">Survey Results</th>
+                <th colspan="2" class="header-ge">GE 2024</th>
+                <th colspan="2" class="header-ae">AE 2021</th>
+            </tr>
+            <tr>
+                <th class="">Sample</th>
+                <th class="party-aitc">AITC</th>
+                <th class="party-bjp">BJP</th>
+                <th class="party-cpim">CPI(M)</th>
+                <th class="party-inc">INC</th>
+                <th class="party-others">Others</th>
+                <th class="party-others">Winner</th>
+                <th class="party-others">AITC Margin</th>
+
+
+                <th>Winner</th>
+                <th>AITC Margin</th>
+                <th>Winner</th>
+                <th>AITC Margin</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- ACs will be loaded dynamically from database -->
+        </tbody>
+    </table>
+
+    <div class="footer">111</div>
+</body>
+</html>

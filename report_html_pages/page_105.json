@@ -1,0 +1,54 @@
+{
+  "page": {
+    "number": 105,
+    "title": "Party Vote Share: AC Normalised (90DMA)",
+    "type": "ac_wise_vote_share"
+  },
+  "table": {
+    "type": "ac_wise_vote_share",
+    "structure": {
+      "columns": [
+        "AC.No",
+        "AC Name",
+        "District",
+        "Sample",
+        "AITC",
+        "BJP",
+        "CPI(M)",
+        "INC",
+        "Others",
+        "Winner",
+        "AITC Margin",
+        "GE 2024 Winner",
+        "GE 2024 AITC Margin",
+        "AE 2021 Winner",
+        "AE 2021 AITC Margin"
+      ]
+    },
+    "data": []
+  },
+  "metadata": {
+    "databaseQuery": {
+      "type": "calculated",
+      "database": "bh202504",
+      "description": "Data will be calculated from instance and interview tables using ac_name for AC grouping, q8 for party codes, weight_voteshare for vote share calculation - 90DMA. AC names are from hardcoded list of 294 ACs.",
+      "queries": {
+        "ac_wise_samples": "SELECT inst.ac_name, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) AND i.status IN (10, 40) GROUP BY inst.ac_name, inst.district_name",
+        "ac_wise_aitc": "SELECT inst.ac_name, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.q8 = 1 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) AND i.status IN (10, 40) GROUP BY inst.ac_name, inst.district_name",
+        "ac_wise_bjp": "SELECT inst.ac_name, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.q8 = 2 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) AND i.status IN (10, 40) GROUP BY inst.ac_name, inst.district_name",
+        "ac_wise_cpim": "SELECT inst.ac_name, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.q8 = 3 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) AND i.status IN (10, 40) GROUP BY inst.ac_name, inst.district_name",
+        "ac_wise_inc": "SELECT inst.ac_name, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.q8 = 4 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) AND i.status IN (10, 40) GROUP BY inst.ac_name, inst.district_name",
+        "ac_wise_others": "SELECT inst.ac_name, inst.district_name, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.ac_name IS NOT NULL AND inst.ac_name != '' AND inst.q8 = 44 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) AND i.status IN (10, 40) GROUP BY inst.ac_name, inst.district_name"
+      }
+    },
+    "partyMapping": {
+      "1": "AITC",
+      "2": "BJP",
+      "3": "CPI(M)",
+      "4": "INC",
+      "44": "Others"
+    },
+    "partyOrder": ["AITC", "BJP", "CPI(M)", "INC", "Others"]
+  }
+}
+

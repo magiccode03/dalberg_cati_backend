@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Party Vote Share: Caste-wise (Overall)</title>
+    <style>
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px 40px;
+            font-family: Arial, sans-serif;
+            background: #fff;
+            color: #000;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 80px;
+            color: #000;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+            font-size: 14px;
+            text-align: center;
+            font-family: Arial, sans-serif;
+            height: 80vh;
+            min-height: 80vh;
+        }
+
+        th, td {
+            border: 1px solid #000;
+            padding: 12px 8px;
+            font-family: Arial, sans-serif;
+        }
+
+        th {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        td {
+            background-color: #fff;
+            font-size: 14px;
+            font-weight: normal;
+        }
+
+        /* Header Colors */
+        .header-main { 
+            background-color: #ADD8E6 !important; 
+            font-size: 16px !important;
+            font-weight: bold !important;
+        } /* Light Blue for main headers */
+        .header-normalised { 
+            background-color: #FFF2CC !important; 
+            font-size: 16px !important;
+            font-weight: bold !important;
+        } /* Light Yellow for Normalised Vote Share */
+        .header-sub { 
+            background-color: #FFF2CC !important; 
+            font-size: 14px !important;
+            font-weight: bold !important;
+        } /* Light Yellow for sub-headers */
+        .header-samples { 
+            background-color: #FFF2CC !important; 
+            font-size: 14px !important;
+            font-weight: bold !important;
+        } /* Light Yellow for Samples */
+
+        /* Party Colors */
+        .party-aitc { 
+            background-color: #00B050 !important; 
+            color: #fff !important; 
+            font-weight: bold !important; 
+            font-size: 14px !important;
+        } /* Green */
+        .party-bjp { 
+            background-color: #FF9900 !important; 
+            color: #000 !important; 
+            font-weight: bold !important; 
+            font-size: 14px !important;
+        } /* Orange */
+        .party-cpim { 
+            background-color: #FF0000 !important; 
+            color: #fff !important; 
+            font-weight: bold !important; 
+            font-size: 14px !important;
+        } /* Red */
+        .party-inc { 
+            background-color: #0070C0 !important; 
+            color: #fff !important; 
+            font-weight: bold !important; 
+            font-size: 14px !important;
+        } /* Blue */
+        .party-others { 
+            background-color: #D3D3D3 !important; 
+            color: #000 !important; 
+            font-weight: bold !important; 
+            font-size: 14px !important;
+        } /* Light Gray */
+
+        /* Row Colors */
+        .row-gray { 
+            background-color: #F2F2F2 !important; 
+        } /* Light Gray for specific rows */
+
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #000;
+            font-weight: normal;
+        }
+    </style>
+    <script>
+        const partyOrder = ['AITC', 'BJP', 'CPI(M)', 'INC', 'Others'];
+        const partyKeys = ['AITC', 'BJP', 'CPI(M)', 'INC', 'Others'];
+
+        function renderCasteData(result) {
+            console.log('📊 Rendering page 33 data:', result);
+            console.log('📊 Castes count:', result.castes ? result.castes.length : 0);
+            
+            const table = document.querySelector('table');
+            if (!table) {
+                console.error('❌ Table not found');
+                return;
+            }
+            
+            const tbody = table.querySelector('tbody');
+            if (!tbody) {
+                console.error('❌ Table body not found');
+                return;
+            }
+            
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            console.log('📊 Found rows:', rows.length);
+            
+            if (!result.castes || result.castes.length === 0) {
+                console.warn('⚠️ No caste data to render');
+                return;
+            }
+            
+            // Render data up to the number of rows available
+            const maxRows = Math.min(rows.length, result.castes.length);
+            console.log(`📊 Rendering ${maxRows} rows of caste data`);
+            
+            for (let i = 0; i < maxRows; i++) {
+                const row = rows[i];
+                const casteData = result.castes[i];
+                
+                if (!casteData) break;
+                
+                // Sl.No is already set (1-12), so start from column 1 (Caste)
+                row.children[1].textContent = casteData.caste_name || '';
+                row.children[2].textContent = casteData.social_category || '';
+                row.children[3].textContent = Math.round(casteData.samples || 0).toString();
+                
+                // Party columns: AITC, BJP, CPI(M), INC, Others
+                const partyIndex = ['AITC', 'BJP', 'CPI(M)', 'INC', 'Others'];
+                partyIndex.forEach((party, idx) => {
+                    const cell = row.children[4 + idx];
+                    if (cell) {
+                        cell.textContent = casteData.parties[party] || '0.00';
+                        cell.className = ''; // Remove color classes
+                    }
+                });
+            }
+            
+            // If we have more castes than rows, we could add more rows dynamically
+            // But for now, we'll just log it
+            if (result.castes.length > rows.length) {
+                console.warn(`⚠️ More castes (${result.castes.length}) than available rows (${rows.length}). Some data will not be displayed.`);
+            }
+            
+            console.log('✅ Page 33 data rendered successfully');
+        }
+
+        async function loadPageData() {
+            try {
+                console.log('🔄 Loading page 33 data...');
+                
+                // Determine base URL
+                let baseUrl = 'http://localhost:4001';
+                if (window.location.protocol === 'file:') {
+                    baseUrl = 'http://localhost:4001';
+                } else if (window.location.hostname) {
+                    baseUrl = `${window.location.protocol}//${window.location.hostname}:${window.location.port || 4001}`;
+                }
+                
+                const url = `${baseUrl}/api/report/page/33/data`;
+                console.log('📡 Fetching from:', url);
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('✅ Data received:', result);
+                
+                if (result.success && result.data) {
+                    // Check if data is in caste format
+                    if (result.data.castes && Array.isArray(result.data.castes)) {
+                        console.log('✅ Caste-based format detected');
+                        renderCasteData(result.data);
+                    } else {
+                        console.error('❌ Wrong data format! Expected caste-based format (castes array)');
+                        console.error('❌ This means processDataForPage33 is not being called. Server may need restart.');
+                        console.error('❌ Received format:', Object.keys(result.data));
+                    }
+                } else {
+                    console.error('❌ Invalid response format:', result);
+                }
+            } catch (error) {
+                console.error('❌ Error loading page data:', error);
+            }
+        }
+
+        function initPage() {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => {
+                    setTimeout(loadPageData, 100);
+                });
+            } else {
+                setTimeout(loadPageData, 100);
+            }
+        }
+
+        initPage();
+    </script>
+</head>
+<body>
+
+    <h1>Party Vote Share: Caste-wise (Overall)</h1>
+
+    <table style="height: 85vh; min-height: 85vh;">
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-main" style="padding: 18px 12px; line-height: 1.4;">Sl.No</th>
+                <th rowspan="2" class="header-main" style="padding: 18px 12px; line-height: 1.4;">Caste</th>
+                <th rowspan="2" class="header-main" style="padding: 18px 12px; line-height: 1.4;">Social Category</th>
+                <th colspan="6" class="header-normalised" style="padding: 18px 12px; line-height: 1.4;">Normalised Vote Share</th>
+            </tr>
+            <tr>
+                <th class="header-samples" style="padding: 16px 12px; line-height: 1.4;">Sample</th>
+                <th class="header-sub party-aitc" style="padding: 16px 12px; line-height: 1.4;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 16px 12px; line-height: 1.4;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 16px 12px; line-height: 1.4;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 16px 12px; line-height: 1.4;">INC</th>
+                <th class="header-sub party-others" style="padding: 16px 12px; line-height: 1.4;">Other Parties</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>4</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>5</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>6</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr class="row-gray">
+                <td>7</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr class="row-gray">
+                <td>8</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>9</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>10</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>11</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>12</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="footer">
+        <div class="page-number">33</div>
+    </div>
+</body>
+</html>

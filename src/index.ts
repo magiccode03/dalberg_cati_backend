@@ -6,6 +6,7 @@ import { ApolloServer } from '@apollo/server';
 import { expressMiddleware } from '@apollo/server/express4';
 import { ApolloServerPluginDrainHttpServer } from '@apollo/server/plugin/drainHttpServer';
 import { createServer } from 'http';
+import path from 'path';
 import { makeExecutableSchema } from '@graphql-tools/schema';
 import { typeDefs } from '@/schemas/graphql';
 import { resolvers } from '@/resolvers/index';
@@ -60,6 +61,8 @@ import qcAgencyProgressDetailRoutes from '@/routes/qc-agency-progress-detail.rou
 import gpsQcRoutes from '@/routes/qc/gps-qc.routes';
 import enumeratorsRoutes from '@/routes/capi/enumerators.routes';
 import { InterviewDownloadCronService } from '@/services/interview-download-cron.service';
+import reportPageDataRoutes from '@/routes/wbpdf/report-page-data.routes';
+import pdfGenerationRoutes from '@/routes/wbpdf/pdf-generation.routes';
 
 /**
  * Create Express app
@@ -180,8 +183,16 @@ const startServer = async (): Promise<void> => {
     app.use('/api/interview', interviewDownloadRoutes); // Interview Download - Download interview table as CSV (cron job runs every 5 minutes)
     app.use('/api/cati/ppm/qc/agency/progress', qcAgencyProgressDetailRoutes); // QC Agency Progress Detail - Comprehensive QC agency progress management
     app.use('/api/qc/qcchecking/gps-qc', gpsQcRoutes); // GPS QC Management - GPS Quality Control for interviews
+    app.use('/api/report', reportPageDataRoutes); // West Bengal Report - Dynamic page data for report pages
+    app.use('/api/wbpdf', pdfGenerationRoutes); // West Bengal PDF - PDF generation and download
     app.use('/api/debug', debugRoutes); // Debug routes for testing
     app.use('/', systemRoutes);
+
+    // Serve static files (logo, etc.)
+    app.use('/static', express.static(path.join(__dirname, '..')));
+    
+    // Serve report HTML pages
+    app.use('/report-pages', express.static(path.join(__dirname, '..', 'report_html_pages')));
 
     // Swagger Documentation
     app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));

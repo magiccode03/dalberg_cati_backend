@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        @page {
+            margin: 0;
+            size: A4 landscape;
+        }
+        
+        body {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-family: 'Arial', sans-serif;
+            background: white;
+            color: #000;
+            page-break-after: always;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .page-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            position: relative;
+            box-sizing: border-box;
+        }
+        
+        .title-banner {
+            width: 100%;
+            background-color: #ADD8E6;
+            padding: 30px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .title-banner h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        .table-header {
+            display: table;
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        
+        .table-header-row {
+            display: table-row;
+        }
+        
+        .table-header-cell {
+            display: table-cell;
+            border: 1px solid #000;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            background-color: #f0f0f0;
+        }
+        
+        .table-header-cell.empty {
+            background-color: #fff;
+        }
+        
+        .table-header-cell span {
+            display: block;
+            line-height: 1.4;
+        }
+        
+        
+        .toc-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        
+        .toc-column {
+            flex: 0 0 calc(50% - 5px);
+        }
+        
+        .toc-section {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #d0d0d0;
+            background-color: #E6F3FF;
+            margin-bottom: 5px;
+        }
+        
+        .toc-section-number {
+            font-weight: bold;
+            color: #000;
+        }
+        
+        .toc-section-title {
+            text-decoration: underline;
+            color: #000;
+            flex: 1;
+            margin-left: 10px;
+        }
+        
+        .content-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100% !important;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        
+        .section-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #000;
+            border-bottom: 2px solid #000;
+            padding-bottom: 5px;
+        }
+        
+        .content-area {
+            width: 100% !important;
+            height: 80vh !important;
+            min-height: 80vh !important;
+            padding: 0 5px 20px 5px !important;
+            box-sizing: border-box;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            border-top: none !important;
+        }
+        
+        .table-title {
+            font-size: 52px !important;
+            font-weight: normal;
+            margin-bottom: 15px !important;
+            margin-top: -20px !important;
+            padding-top: 0 !important;
+            text-align: left !important;
+            color: #000;
+            flex-shrink: 0;
+            width: 100%;
+            padding-left: 5px;
+            padding-right: 5px;
+            padding-bottom: 0;
+            border-top: none !important;
+        }
+        
+        .data-table {
+            width: 100% !important;
+            border-collapse: collapse;
+            margin: -10px 0 0 0 !important;
+            font-size: 20px;
+            table-layout: fixed;
+            height: 80vh !important;
+            min-height: 80vh !important;
+            max-height: 80vh !important;
+            flex: 1;
+            display: table;
+        }
+        
+        .data-table th,
+        .data-table td {
+            border: 1px solid #000;
+            padding: 18px 12px !important;
+            text-align: center;
+            font-size: 20px !important;
+            height: auto !important;
+            vertical-align: middle;
+        }
+        
+        .data-table tbody tr {
+            height: calc(80vh / 8) !important;
+            min-height: calc(80vh / 8) !important;
+        }
+        
+        .data-table thead tr {
+            height: calc(80vh / 8) !important;
+            min-height: calc(80vh / 8) !important;
+        }
+        
+        .data-table th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+            vertical-align: middle;
+        }
+        
+        .data-table th div {
+            line-height: 1.2;
+        }
+        
+        .data-table th.header-party,
+        .data-table th.header-raw {
+            background-color: #ADD8E6 !important;
+        }
+        
+        .data-table th.header-normalized,
+        .data-table th.header-ae2021,
+        .data-table th.header-ge2024 {
+            background-color: #D3D3D3 !important;
+        }
+        
+        .data-table th.header-3dma {
+            background-color: #FFFF99 !important;
+        }
+        
+        .data-table th.header-7dma {
+            background-color: #FFFF99 !important;
+        }
+        
+        .data-table th.header-overall {
+            background-color: #90EE90 !important;
+        }
+        
+        .data-table td {
+            background-color: #fff;
+        }
+        
+        .data-table td.party-aitc {
+            background-color: #90EE90 !important;
+        }
+        
+        .data-table td.party-bjp {
+            background-color: #FFB366 !important;
+        }
+        
+        .data-table td.party-cpim {
+            background-color: #FF0000 !important;
+        }
+        
+        .data-table td.party-inc {
+            background-color: #87CEEB !important;
+        }
+        
+        .data-table td.party-others {
+            background-color: #F5F5F5 !important;
+        }
+        
+        .data-table .party-aitc {
+            background-color: #90EE90 !important;
+        }
+        
+        .data-table .party-bjp {
+            background-color: #FFB366 !important;
+        }
+        
+        .data-table .party-cpim {
+            background-color: #FF0000 !important;
+        }
+        
+        .data-table .party-inc {
+            background-color: #87CEEB !important;
+        }
+        
+        .data-table .party-others {
+            background-color: #F5F5F5 !important;
+        }
+        
+        .data-table .header-party {
+            background-color: #ADD8E6 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-raw {
+            background-color: #ADD8E6 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-normalized {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-3dma {
+            background-color: #FFFF99 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-7dma {
+            background-color: #FFFF99 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-overall {
+            background-color: #90EE90 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-ae2021 {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
+        .data-table .header-ge2024 {
+            background-color: #D3D3D3 !important;
+            font-weight: bold;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        
+        .page-number {
+            font-size: 14px;
+            color: #808080;
+            font-weight: normal;
+        }
+        
+    </style>
+    <script>
+        const partyStyles = {
+            'AITC': { class: 'party-aitc', color: '#90EE90' },
+            'BJP': { class: 'party-bjp', color: '#FFB366' },
+            'CPI(M)': { class: 'party-cpim', color: '#FF0000' },
+            'INC': { class: 'party-inc', color: '#87CEEB' },
+            'Others': { class: 'party-others', color: '#F5F5F5' }
+        };
+
+        function renderTableRows(data, partyOrder) {
+            const tbody = document.querySelector('.data-table tbody');
+            if (!tbody) {
+                console.error('❌ Table body not found!');
+                return false;
+            }
+            
+            console.log('📊 Rendering rows for parties:', partyOrder);
+            console.log('📊 Available data:', Object.keys(data));
+            console.log('📊 Existing rows in table:', tbody.children.length);
+            
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            console.log('📊 Found existing rows:', rows.length);
+            
+            if (rows.length === 0) {
+                console.error('❌ No rows found in table!');
+                return false;
+            }
+            
+            // Update existing rows - directly update cell content
+            partyOrder.forEach((partyName, index) => {
+                const partyData = data[partyName];
+                if (!partyData) {
+                    console.warn(`⚠️ No data found for party: ${partyName}`);
+                    return;
+                }
+                
+                // Get existing row
+                const row = rows[index];
+                if (!row) {
+                    console.error(`❌ Row ${index} not found for party ${partyName}`);
+                    return;
+                }
+                
+                console.log(`✅ Updating row ${index + 1}: ${partyName}`, partyData);
+                
+                const style = partyStyles[partyName] || { class: '', color: '#FFFFFF' };
+                
+                // Get values with fallback to '0.00'
+                const rawVoteShare = partyData.raw_vote_share || '0.00';
+                const dma3Without = partyData['3dma_without_gender'] || '0.00';
+                const dma3With = partyData['3dma_with_gender'] || '0.00';
+                const dma7Without = partyData['7dma_without_gender'] || '0.00';
+                const dma7With = partyData['7dma_with_gender'] || '0.00';
+                const overallWithout = partyData['overall_without_gender'] || '0.00';
+                const overallWith = partyData['overall_with_gender'] || '0.00';
+                const ae2021 = partyData.ae2021_vote_share || '0.00';
+                const ge2024 = partyData.ge2024_vote_share || '0.00';
+                
+                // Get all cells in the row
+                const cells = row.querySelectorAll('td');
+                console.log(`📋 Found ${cells.length} cells in row ${index + 1}`);
+                
+                // Update each cell directly
+                if (cells.length >= 10) {
+                    // First cell (Party name) - keep styling
+                    cells[0].innerHTML = partyData.name || partyName;
+                    cells[0].className = style.class;
+                    cells[0].setAttribute('style', `background-color: ${style.color} !important;`);
+                    
+                    // Rest of the cells - use innerHTML to ensure content is updated
+                    cells[1].innerHTML = rawVoteShare;
+                    cells[2].innerHTML = dma3Without;
+                    cells[3].innerHTML = dma3With;
+                    cells[4].innerHTML = dma7Without;
+                    cells[5].innerHTML = dma7With;
+                    cells[6].innerHTML = overallWithout;
+                    cells[7].innerHTML = overallWith;
+                    cells[8].innerHTML = ae2021;
+                    cells[9].innerHTML = ge2024;
+                    
+                    console.log(`✅ Updated row ${index + 1} cells with data`);
+                } else {
+                    console.error(`❌ Row ${index + 1} has only ${cells.length} cells, expected 10`);
+                    // Fallback: replace entire row
+                    row.innerHTML = `
+                        <td class="${style.class}" style="background-color: ${style.color} !important;">${partyData.name || partyName}</td>
+                        <td>${rawVoteShare}</td>
+                        <td>${dma3Without}</td>
+                        <td>${dma3With}</td>
+                        <td>${dma7Without}</td>
+                        <td>${dma7With}</td>
+                        <td>${overallWithout}</td>
+                        <td>${overallWith}</td>
+                        <td>${ae2021}</td>
+                        <td>${ge2024}</td>
+                    `;
+                }
+            });
+            
+            console.log(`✅ Updated ${rows.length} rows with data`);
+            return true;
+        }
+
+        async function loadPageData() {
+            try {
+                const pageNumber = 4;
+                // Always use HTTP server URL (not file://)
+                const baseUrl = window.location.protocol === 'file:' 
+                    ? 'http://localhost:4001' 
+                    : (window.location.origin || 'http://localhost:4001');
+                const fullUrl = `${baseUrl}/api/report/page/${pageNumber}/data`;
+                
+                console.log('🔍 Fetching data from:', fullUrl);
+                console.log('📄 Current protocol:', window.location.protocol);
+                console.log('📄 Current origin:', window.location.origin);
+                console.log('📄 Current href:', window.location.href);
+                
+                const response = await fetch(fullUrl);
+                if (!response.ok) {
+                    console.error('❌ HTTP Error:', response.status, response.statusText);
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('📦 API Response:', result);
+                
+                if (result.error) {
+                    console.error('❌ API Error:', result.error);
+                    return false;
+                }
+                
+                if (!result.data || !result.partyOrder) {
+                    console.error('❌ Invalid response format:', result);
+                    return false;
+                }
+                
+                console.log('✅ Data received, rendering table...');
+                console.log('📊 Sample data for AITC:', result.data['AITC']);
+                console.log('📊 Sample data for BJP:', result.data['BJP']);
+                
+                const success = renderTableRows(result.data, result.partyOrder);
+                
+                if (success) {
+                    console.log('✅ Table rendered successfully!');
+                    // Force a visual update
+                    const tbody = document.querySelector('.data-table tbody');
+                    if (tbody) {
+                        tbody.style.display = 'none';
+                        tbody.offsetHeight; // Trigger reflow
+                        tbody.style.display = '';
+                    }
+                } else {
+                    console.error('❌ Failed to render table');
+                }
+                
+                return success;
+            } catch (error) {
+                console.error('❌ Error loading page data:', error);
+                console.error('💡 Make sure server is running on port 4001');
+                return false;
+            }
+        }
+
+        // Load data when page loads
+        function initPage() {
+            console.log('🚀 Initializing page data load...');
+            console.log('📄 Document ready state:', document.readyState);
+            
+            if (document.readyState === 'loading') {
+                console.log('⏳ Waiting for DOM to load...');
+                document.addEventListener('DOMContentLoaded', () => {
+                    console.log('✅ DOM loaded, fetching data...');
+                    setTimeout(loadPageData, 100); // Small delay to ensure DOM is ready
+                });
+            } else {
+                console.log('✅ DOM already ready, fetching data...');
+                setTimeout(loadPageData, 100);
+            }
+            
+            // Also try after a short delay as backup
+            setTimeout(() => {
+                const tbody = document.querySelector('.data-table tbody');
+                if (tbody && tbody.children.length > 0) {
+                    const firstRow = tbody.querySelector('tr td:nth-child(2)');
+                    if (!firstRow || firstRow.textContent.trim() === '') {
+                        console.log('🔄 Retrying data load (rows still empty)...');
+                        loadPageData();
+                    }
+                }
+            }, 2000);
+        }
+        
+        initPage();
+    </script>
+</head>
+<body>
+    <div class="page-container">
+        <div class="content-wrapper" style="padding-left: 0 !important; padding-right: 0 !important;">
+    
+    <div class="content-area" style="padding-left: 0 !important; padding-right: 0 !important; width: 100vw !important;">
+        <div class="table-title" style="margin-top: -40px !important; position: relative; top: -40px; font-size: 48px !important;">Party Vote Share: State Normalized</div>
+        <table class="data-table" style="margin-top: -10px !important; width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important;">
+            <thead>
+                <tr>
+                    <th class="header-party" rowspan="3" style="background-color: #ADD8E6 !important;">Party</th>
+                    <th class="header-raw" rowspan="3" style="background-color: #ADD8E6 !important;">Raw Vote Share</th>
+                    <th class="header-normalized" colspan="6" style="background-color: #D3D3D3 !important;">Normalized Vote Share</th>
+                    <th class="header-ae2021" rowspan="3" style="background-color: #D3D3D3 !important;">AE2021 Vote Share</th>
+                    <th class="header-ge2024" rowspan="3" style="background-color: #D3D3D3 !important;">GE2024 Vote Share</th>
+                </tr>
+                <tr>
+                    <th class="header-3dma" colspan="2" style="background-color: #FFFF99 !important;">
+                        <div>3DMA</div>
+                        <div style="color: red; font-size: 12px; margin-top: 2px;">Samples:</div>
+                    </th>
+                    <th class="header-7dma" colspan="2" style="background-color: #FFFF99 !important;">
+                        <div>7DMA</div>
+                        <div style="color: red; font-size: 12px; margin-top: 2px;">Samples:</div>
+                    </th>
+                    <th class="header-overall" colspan="2" style="background-color: #90EE90 !important;">
+                        <div>Overall</div>
+                        <div style="color: red; font-size: 12px; margin-top: 2px;">Samples:</div>
+                    </th>
+                </tr>
+                <tr>
+                    <th class="header-3dma" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-3dma" style="background-color: #ADD8E6 !important;">With Gender</th>
+                    <th class="header-7dma" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-7dma" style="background-color: #ADD8E6 !important;">With Gender</th>
+                    <th class="header-overall" style="background-color: #ADD8E6 !important;">Without Gender</th>
+                    <th class="header-overall" style="background-color: #ADD8E6 !important;">With Gender</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="party-aitc" style="background-color: #90EE90 !important;">AITC</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-bjp" style="background-color: #FFB366 !important;">BJP</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-cpim" style="background-color: #FF0000 !important;">CPI(M)</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-inc" style="background-color: #87CEEB !important;">INC</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="party-others" style="background-color: #F5F5F5 !important;">Others</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+            
+            
+    </div>
+    
+    <div class="footer">
+        <div class="page-number">4</div>
+    </div>
+    </div>
+</body>
+</html>

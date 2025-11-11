@@ -1,0 +1,108 @@
+{
+  "page": {
+    "number": 32,
+    "title": "Party Vote Share: Caste-wise (30DMA)",
+    "type": "caste_wise"
+  },
+  "table": {
+    "type": "caste_wise",
+    "structure": {
+      "columns": [
+        "Sl.No",
+        "Caste",
+        "Social Category",
+        "Sample",
+        "AITC",
+        "BJP",
+        "CPI(M)",
+        "INC",
+        "Other Parties"
+      ]
+    },
+    "data": []
+  },
+  "metadata": {
+    "databaseQuery": {
+      "type": "calculated",
+      "database": "bh202504",
+      "description": "Data will be calculated from instance and interview tables using caste_code for caste grouping, q8 for party codes, and resp_social_cat for social category",
+      "queries": {
+        "caste_wise_samples": "SELECT inst.resp_caste_jati as caste_code, inst.resp_social_cat, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_caste_jati IS NOT NULL AND inst.resp_caste_jati != 0 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.resp_caste_jati, inst.resp_social_cat",
+        "caste_wise_aitc": "SELECT inst.resp_caste_jati as caste_code, inst.resp_social_cat, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_caste_jati IS NOT NULL AND inst.resp_caste_jati != 0 AND inst.q8 = 1 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.resp_caste_jati, inst.resp_social_cat",
+        "caste_wise_bjp": "SELECT inst.resp_caste_jati as caste_code, inst.resp_social_cat, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_caste_jati IS NOT NULL AND inst.resp_caste_jati != 0 AND inst.q8 = 2 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.resp_caste_jati, inst.resp_social_cat",
+        "caste_wise_cpim": "SELECT inst.resp_caste_jati as caste_code, inst.resp_social_cat, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_caste_jati IS NOT NULL AND inst.resp_caste_jati != 0 AND inst.q8 = 3 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.resp_caste_jati, inst.resp_social_cat",
+        "caste_wise_inc": "SELECT inst.resp_caste_jati as caste_code, inst.resp_social_cat, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_caste_jati IS NOT NULL AND inst.resp_caste_jati != 0 AND inst.q8 = 4 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.resp_caste_jati, inst.resp_social_cat",
+        "caste_wise_others": "SELECT inst.resp_caste_jati as caste_code, inst.resp_social_cat, SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.resp_caste_jati IS NOT NULL AND inst.resp_caste_jati != 0 AND inst.q8 = 44 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40) GROUP BY inst.resp_caste_jati, inst.resp_social_cat"
+      }
+    },
+    "casteMapping": {
+      "1": "Aguri",
+      "2": "Kansabanik",
+      "3": "sadgop",
+      "4": "shunri",
+      "5": "Yadav",
+      "6": "Santal",
+      "7": "Pod",
+      "8": "Tanti",
+      "9": "Namaseej",
+      "10": "Brahmins",
+      "11": "Kayasthas",
+      "12": "Baidyas",
+      "13": "Rajputs",
+      "14": "Kshatriyas",
+      "15": "Barui",
+      "16": "Gandha Banik",
+      "17": "Kulin Kayasthas",
+      "18": "Mahishya",
+      "19": "Namasudra",
+      "20": "Rajbanshi",
+      "21": "Poundra",
+      "22": "Dom",
+      "23": "Bagdi",
+      "24": "Chamar",
+      "25": "Muchi",
+      "26": "Kori",
+      "27": "Haldar",
+      "28": "Santhal",
+      "29": "Munda",
+      "30": "Oraon",
+      "31": "Bhumij",
+      "32": "Ho",
+      "33": "Lodha",
+      "34": "Bhil",
+      "35": "Birhor",
+      "36": "Mallah",
+      "37": "Teli/Teli Sahu",
+      "38": "Napit",
+      "39": "Karmakar",
+      "40": "Rajak",
+      "41": "Dhoba",
+      "42": "Hela",
+      "43": "Kahar",
+      "44": "Others (Specify)",
+      "45": "Kurmi",
+      "46": "Pasi",
+      "47": "Keot",
+      "48": "Shaikh",
+      "49": "Ansari",
+      "88": "Refused to respond"
+    },
+    "socialCategoryMapping": {
+      "1": "General/OC",
+      "2": "Schedule Castes",
+      "3": "Schedule Tribes",
+      "4": "Other Backward Caste",
+      "5": "No response"
+    },
+    "partyMapping": {
+      "1": "AITC",
+      "2": "BJP",
+      "3": "CPI(M)",
+      "4": "INC",
+      "44": "Others"
+    },
+    "partyOrder": ["AITC", "BJP", "CPI(M)", "INC", "Others"],
+    "partyKeys": ["AITC", "BJP", "CPI(M)", "INC", "Others"]
+  }
+}
+

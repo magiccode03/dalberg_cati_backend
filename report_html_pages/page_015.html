@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Party Vote Share: Profile-wise</title>
+<style>
+    @page {
+        margin: 0;
+        size: A4 landscape;
+    }
+
+    body {
+        margin: 0;
+        padding: 30px 40px;
+        font-family: Arial, sans-serif;
+        background: #fff;
+        color: #000;
+        position: relative;
+    }
+
+    h1 {
+        font-size: 30px;
+        font-weight: normal;
+        margin-bottom: 120px;
+        color: #000;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 25px;
+        font-size: 14px;
+        text-align: center;
+        font-family: Arial, sans-serif;
+    }
+
+    th, td {
+        border: 1px solid #000;
+        padding: 8px 6px;
+        font-family: Arial, sans-serif;
+    }
+
+    th {
+        font-weight: bold;
+        font-size: 14px;
+    }
+
+    td {
+        background-color: #fff;
+        font-size: 14px;
+        font-weight: normal;
+    }
+
+    /* Header Colors */
+    .header-7dma { 
+        background-color: #D9EAD3 !important; 
+        font-size: 15px !important;
+        font-weight: bold !important;
+    } /* Light Green */
+    .header-15dma { 
+        background-color: #FFF2CC !important; 
+        font-size: 15px !important;
+        font-weight: bold !important;
+    } /* Light Yellow */
+    .header-30dma { 
+        background-color: #FCE5CD !important; 
+        font-size: 15px !important;
+        font-weight: bold !important;
+    } /* Light Orange */
+    .header-overall { 
+        background-color: #ADD8E6 !important; 
+        font-size: 15px !important;
+        font-weight: bold !important;
+    } /* Light Blue */
+    .header-profile { 
+        background-color: #FCE5CD !important; 
+        font-weight: bold !important; 
+        font-size: 14px !important;
+    } /* Light Orange for Age */
+    .header-sub { 
+        background-color: #ADD8E6 !important; 
+        font-size: 14px !important;
+        font-weight: bold !important;
+    } /* Light Blue for all sub-headers */
+    .header-samples { 
+        background-color: #ADD8E6 !important; 
+        font-size: 14px !important;
+        font-weight: bold !important;
+    } /* Light Blue for Samples */
+
+    /* Age Group Row Colors */
+    .age-18-25 { 
+        background-color: #ADD8E6 !important; 
+        font-weight: normal !important; 
+        font-size: 14px !important;
+    } /* Light Blue */
+    .age-26-35 { 
+        background-color: #D9EAD3 !important; 
+        font-weight: normal !important; 
+        font-size: 14px !important;
+    } /* Light Green */
+    .age-36-50 { 
+        background-color: #FCE5CD !important; 
+        font-weight: normal !important; 
+        font-size: 14px !important;
+    } /* Light Orange */
+    .age-above-50 { 
+        background-color: #FFF2CC !important; 
+        font-weight: normal !important; 
+        font-size: 14px !important;
+    } /* Light Yellow */
+
+    /* Party Colors */
+    .party-aitc { 
+        background-color: #00B050 !important; 
+        color: #fff !important; 
+        font-weight: bold !important; 
+        font-size: 14px !important;
+    } /* Green */
+    .party-bjp { 
+        background-color: #FF9900 !important; 
+        color: #000 !important; 
+        font-weight: bold !important; 
+        font-size: 14px !important;
+    } /* Orange */
+    .party-cpim { 
+        background-color: #FF0000 !important; 
+        color: #fff !important; 
+        font-weight: bold !important; 
+        font-size: 14px !important;
+    } /* Red */
+    .party-inc { 
+        background-color: #0070C0 !important; 
+        color: #000 !important; 
+        font-weight: bold !important; 
+        font-size: 14px !important;
+    } /* Blue */
+    .party-others { 
+        background-color: #D3D3D3 !important; 
+        color: #000 !important; 
+        font-weight: bold !important; 
+        font-size: 14px !important;
+    } /* Light Gray */
+
+    /* Data rows - party colors */
+    tbody tr td.party-aitc {
+        background-color: #00B050 !important;
+        color: #fff !important;
+    }
+    
+    tbody tr td.party-bjp {
+        background-color: #FF9900 !important;
+        color: #000 !important;
+    }
+    
+    tbody tr td.party-cpim {
+        background-color: #FF0000 !important;
+        color: #fff !important;
+    }
+    
+    tbody tr td.party-inc {
+        background-color: #0070C0 !important;
+        color: #000 !important;
+    }
+    
+    tbody tr td.party-others {
+        background-color: #D3D3D3 !important;
+        color: #000 !important;
+    }
+
+    .footer {
+        position: absolute;
+        bottom: 20px;
+        right: 40px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+    }
+    
+    .page-number {
+        font-size: 14px;
+        color: #000;
+        font-weight: normal;
+    }
+</style>
+<script>
+        const partyOrder = ['AITC', 'BJP', 'CPI(M)', 'INC', 'Others'];
+        const partyKeys = ['AITC', 'BJP', 'CPI(M)', 'INC', 'Others'];
+        const partyCodeToName = {
+            '1': 'AITC',
+            '2': 'BJP',
+            '3': 'CPI(M)',
+            '4': 'INC',
+            '44': 'Others'
+        };
+
+        function renderAllAgeData(result) {
+            console.log('📊 Rendering page 15 data:', result);
+            console.log('📊 Result keys:', Object.keys(result));
+            
+            const tables = document.querySelectorAll('table');
+            console.log('📊 Found tables:', tables.length);
+            
+            if (tables.length < 2) {
+                console.error('❌ Expected 2 tables, found:', tables.length);
+                return;
+            }
+            
+            // Table 1: 7DMA and 15DMA
+            const table1 = tables[0];
+            const tbody1 = table1.querySelector('tbody');
+            if (tbody1) {
+                const rows1 = Array.from(tbody1.querySelectorAll('tr'));
+                console.log('📊 Table 1 rows:', rows1.length);
+                
+                // 18-25 row (index 0)
+                if (rows1.length > 0) {
+                    const row18_25 = rows1[0];
+                    const age18_25_7dma = result.age_18_25_7dma;
+                    if (age18_25_7dma) {
+                        row18_25.children[1].textContent = age18_25_7dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = row18_25.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = age18_25_7dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const age18_25_15dma = result.age_18_25_15dma;
+                        if (age18_25_15dma) {
+                            row18_25.children[7].textContent = age18_25_15dma.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = row18_25.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = age18_25_15dma.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+                
+                // 26-35 row (index 1)
+                if (rows1.length > 1) {
+                    const row26_35 = rows1[1];
+                    const age26_35_7dma = result.age_26_35_7dma;
+                    if (age26_35_7dma) {
+                        row26_35.children[1].textContent = age26_35_7dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = row26_35.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = age26_35_7dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const age26_35_15dma = result.age_26_35_15dma;
+                        if (age26_35_15dma) {
+                            row26_35.children[7].textContent = age26_35_15dma.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = row26_35.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = age26_35_15dma.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+                
+                // 36-50 row (index 2)
+                if (rows1.length > 2) {
+                    const row36_50 = rows1[2];
+                    const age36_50_7dma = result.age_36_50_7dma;
+                    if (age36_50_7dma) {
+                        row36_50.children[1].textContent = age36_50_7dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = row36_50.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = age36_50_7dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const age36_50_15dma = result.age_36_50_15dma;
+                        if (age36_50_15dma) {
+                            row36_50.children[7].textContent = age36_50_15dma.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = row36_50.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = age36_50_15dma.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+                
+                // Above 50 row (index 3)
+                if (rows1.length > 3) {
+                    const rowAbove50 = rows1[3];
+                    const ageAbove50_7dma = result.age_above_50_7dma;
+                    if (ageAbove50_7dma) {
+                        rowAbove50.children[1].textContent = ageAbove50_7dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = rowAbove50.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = ageAbove50_7dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const ageAbove50_15dma = result.age_above_50_15dma;
+                        if (ageAbove50_15dma) {
+                            rowAbove50.children[7].textContent = ageAbove50_15dma.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = rowAbove50.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = ageAbove50_15dma.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+            }
+            
+            // Table 2: 30DMA and Overall
+            const table2 = tables[1];
+            const tbody2 = table2.querySelector('tbody');
+            if (tbody2) {
+                const rows2 = Array.from(tbody2.querySelectorAll('tr'));
+                console.log('📊 Table 2 rows:', rows2.length);
+                
+                // 18-25 row (index 0)
+                if (rows2.length > 0) {
+                    const row18_25_2 = rows2[0];
+                    const age18_25_30dma = result.age_18_25_30dma;
+                    if (age18_25_30dma) {
+                        row18_25_2.children[1].textContent = age18_25_30dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = row18_25_2.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = age18_25_30dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const age18_25_overall = result.age_18_25_overall;
+                        if (age18_25_overall) {
+                            row18_25_2.children[7].textContent = age18_25_overall.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = row18_25_2.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = age18_25_overall.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+                
+                // 26-35 row (index 1)
+                if (rows2.length > 1) {
+                    const row26_35_2 = rows2[1];
+                    const age26_35_30dma = result.age_26_35_30dma;
+                    if (age26_35_30dma) {
+                        row26_35_2.children[1].textContent = age26_35_30dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = row26_35_2.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = age26_35_30dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const age26_35_overall = result.age_26_35_overall;
+                        if (age26_35_overall) {
+                            row26_35_2.children[7].textContent = age26_35_overall.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = row26_35_2.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = age26_35_overall.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+                
+                // 36-50 row (index 2)
+                if (rows2.length > 2) {
+                    const row36_50_2 = rows2[2];
+                    const age36_50_30dma = result.age_36_50_30dma;
+                    if (age36_50_30dma) {
+                        row36_50_2.children[1].textContent = age36_50_30dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = row36_50_2.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = age36_50_30dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const age36_50_overall = result.age_36_50_overall;
+                        if (age36_50_overall) {
+                            row36_50_2.children[7].textContent = age36_50_overall.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = row36_50_2.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = age36_50_overall.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+                
+                // Above 50 row (index 3)
+                if (rows2.length > 3) {
+                    const rowAbove50_2 = rows2[3];
+                    const ageAbove50_30dma = result.age_above_50_30dma;
+                    if (ageAbove50_30dma) {
+                        rowAbove50_2.children[1].textContent = ageAbove50_30dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = rowAbove50_2.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = ageAbove50_30dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const ageAbove50_overall = result.age_above_50_overall;
+                        if (ageAbove50_overall) {
+                            rowAbove50_2.children[7].textContent = ageAbove50_overall.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = rowAbove50_2.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = ageAbove50_overall.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    }
+                }
+            }
+            
+            console.log('✅ Page 15 data rendered successfully');
+        }
+
+        async function loadPageData() {
+            try {
+                console.log('🔄 Loading page 15 data...');
+                
+                // Determine base URL
+                let baseUrl = 'http://localhost:4001';
+                if (window.location.protocol === 'file:') {
+                    baseUrl = 'http://localhost:4001';
+                } else if (window.location.hostname) {
+                    baseUrl = `${window.location.protocol}//${window.location.hostname}:${window.location.port || 4001}`;
+                }
+                
+                const url = `${baseUrl}/api/report/page/15/data`;
+                console.log('📡 Fetching from:', url);
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('✅ Data received:', result);
+                console.log('📊 Data keys:', Object.keys(result.data || {}));
+                
+                if (result.success && result.data) {
+                    // Check if data is in profile format (age_18_25_7dma, etc.) or party format (AITC, BJP, etc.)
+                    const dataKeys = Object.keys(result.data);
+                    const hasProfileFormat = dataKeys.some(key => key.includes('age_'));
+                    
+                    if (hasProfileFormat) {
+                        console.log('✅ Profile-based format detected');
+                        renderAllAgeData(result.data);
+                    } else {
+                        console.error('❌ Wrong data format! Expected profile-based format (age_18_25_7dma, etc.) but got party-based format (AITC, BJP, etc.)');
+                        console.error('❌ This means processDataForPage15 is not being called. Server may need restart.');
+                        console.error('❌ Received format:', dataKeys.slice(0, 5));
+                    }
+                } else {
+                    console.error('❌ Invalid response format:', result);
+                }
+            } catch (error) {
+                console.error('❌ Error loading page data:', error);
+            }
+        }
+
+        function initPage() {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => {
+                    setTimeout(loadPageData, 100);
+                });
+            } else {
+                setTimeout(loadPageData, 100);
+            }
+        }
+
+        initPage();
+    </script>
+</head>
+<body>
+
+    <h1>Party Vote Share: Profile-wise</h1>
+
+    <!-- Table 1: 7DMA and 15DMA -->
+    <table style="height: 30vh; min-height: 30vh; margin-bottom: 30px;">
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-profile" style="padding: 20px 6px !important;">Age</th>
+                <th colspan="6" class="header-7dma" style="padding: 15px 6px !important;">7DMA</th>
+                <th colspan="6" class="header-15dma" style="padding: 15px 6px !important;">15DMA</th>
+            </tr>
+            <tr>
+                <th class="header-samples" style="padding: 15px 6px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 15px 6px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 15px 6px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 15px 6px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 15px 6px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 15px 6px !important;">Others</th>
+                <th class="header-samples" style="padding: 15px 6px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 15px 6px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 15px 6px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 15px 6px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 15px 6px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 15px 6px !important;">Others</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="age-18-25">18-25</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="age-26-35">26-35</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="age-36-50">36-50</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="age-above-50">Above 50</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Table 2: 30DMA and Overall -->
+    <table style="height: 30vh; min-height: 30vh; margin-top: 30px;">
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-profile" style="padding: 20px 6px !important;">Age</th>
+                <th colspan="6" class="header-30dma" style="padding: 15px 6px !important;">30DMA</th>
+                <th colspan="6" class="header-overall" style="padding: 15px 6px !important;">Overall</th>
+            </tr>
+            <tr>
+                <th class="header-samples" style="padding: 15px 6px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 15px 6px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 15px 6px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 15px 6px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 15px 6px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 15px 6px !important;">Others</th>
+                <th class="header-samples" style="padding: 15px 6px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 15px 6px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 15px 6px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 15px 6px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 15px 6px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 15px 6px !important;">Others</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="age-18-25">18-25</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="age-26-35">26-35</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="age-36-50">36-50</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="age-above-50">Above 50</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="footer">
+        <div class="page-number">15</div>
+    </div>
+</body>
+</html>

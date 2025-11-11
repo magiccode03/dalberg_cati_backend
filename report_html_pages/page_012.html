@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Party Vote Share: Profile-wise</title>
+<style>
+    @page {
+        margin: 0;
+        size: A4 landscape;
+    }
+
+    body {
+        margin: 0;
+        padding: 30px 40px;
+        font-family: Arial, sans-serif;
+        background: #fff;
+        color: #000;
+        position: relative;
+    }
+
+    h1 {
+        font-size: 28px;
+        font-weight: normal;
+        margin-bottom: 60px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 30px;
+        font-size: 14px;
+        text-align: center;
+        height: 85vh;       /* increased height to fill page */
+        min-height: 85vh;   /* ensure minimum table height */
+    }
+
+    th, td {
+        border: 1px solid #000;
+        padding: 10px 8px; /* increase cell size to support taller tables */
+    }
+
+    th {
+        font-weight: bold;
+        font-size: 13px;
+    }
+
+    td {
+        background-color: #fff;
+        font-size: 14px;
+    }
+
+    /* Header Colors */
+    .header-7dma { background-color: #D9EAD3 !important; } /* Light Green */
+    .header-15dma { background-color: #FFF2CC !important; } /* Light Yellow */
+    .header-30dma { background-color: #FCE5CD !important; } /* Light Orange */
+    .header-overall { background-color: #D9EAD3 !important; } /* Light Blue */
+    .header-profile { background-color: #ADD8E6 !important; font-weight: bold !important; } /* Light Blue */
+    .header-sub { background-color: #ADD8E6 !important; } /* Light Blue for all sub-headers */
+
+    /* Party Colors */
+    .party-aitc { background-color: #6AA84F !important; color: #fff !important; font-weight: bold !important; } /* Green */
+    .party-bjp { background-color: #F9CB9C !important; color: #000 !important; font-weight: bold !important; } /* Orange */
+    .party-cpim { background-color: #CC0000 !important; color: #fff !important; font-weight: bold !important; } /* Red */
+    .party-inc { background-color: #A4C2F4 !important; color: #000 !important; font-weight: bold !important; } /* Light Blue */
+    .party-others { background-color: #E0E0E0 !important; color: #000 !important; font-weight: bold !important; } /* Light Gray */
+
+    /* Data rows - party colors */
+    tbody tr td.party-aitc {
+        background-color: #6AA84F !important;
+        color: #fff !important;
+    }
+    
+    tbody tr td.party-bjp {
+        background-color: #F9CB9C !important;
+        color: #000 !important;
+    }
+    
+    tbody tr td.party-cpim {
+        background-color: #CC0000 !important;
+        color: #fff !important;
+    }
+    
+    tbody tr td.party-inc {
+        background-color: #A4C2F4 !important;
+        color: #000 !important;
+    }
+    
+    tbody tr td.party-others {
+        background-color: #E0E0E0 !important;
+        color: #000 !important;
+    }
+
+    .footer {
+        position: absolute;
+        bottom: 20px;
+        right: 40px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+    }
+    
+    .page-number {
+        font-size: 14px;
+        color: #000;
+        font-weight: normal;
+    }
+    </style>
+    <script>
+        const partyOrder = ['AITC', 'BJP', 'CPI(M)', 'INC', 'Others'];
+        const partyKeys = ['AITC', 'BJP', 'CPI(M)', 'INC', 'Others'];
+        const partyCodeToName = {
+            '1': 'AITC',
+            '2': 'BJP',
+            '3': 'CPI(M)',
+            '4': 'INC',
+            '44': 'Others'
+        };
+
+        function calculatePercentage(count, total) {
+            if (!total || total === 0) return '0.00';
+            return ((count / total) * 100).toFixed(2);
+        }
+
+        function renderProfileData(data, rowIndex, periodIndex, partyKeys, isSamplesColumn) {
+            // Get all tables
+            const tables = document.querySelectorAll('table');
+            if (tables.length < 4) {
+                console.error('Expected 4 tables, found:', tables.length);
+                return;
+            }
+
+            // Map: rowIndex -> profile key, periodIndex -> period key
+            // rowIndex: 0 = Male, 1 = Female (for Gender tables) or 0 = Rural, 1 = Urban (for Location tables)
+            // periodIndex: 0 = 7DMA, 1 = 15DMA
+            
+            const profileKeys = [
+                ['gender_male', 'gender_female'],           // Gender tables
+                ['gender_male', 'gender_female'],           // Gender table 2
+                ['location_rural', 'location_urban'],       // Location tables
+                ['location_rural', 'location_urban']        // Location table 2
+            ];
+            
+            const periodKeys = ['7dma', '15dma'];
+            
+            // For each table
+            tables.forEach((table, tableIndex) => {
+                const tbody = table.querySelector('tbody');
+                if (!tbody) return;
+                
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                const row = rows[rowIndex];
+                if (!row) return;
+                
+                const profileKey = profileKeys[tableIndex][rowIndex];
+                const periodKey = periodKeys[periodIndex];
+                const dataKey = `${profileKey}_${periodKey}`;
+                
+                const profileData = data[dataKey];
+                if (!profileData) {
+                    console.warn(`No data found for ${dataKey}`);
+                    return;
+                }
+                
+                // Calculate column offset based on period
+                // Column structure: Samples, AITC, BJP, CPI(M), INC, Others (6 columns per period)
+                const columnOffset = periodIndex * 6;
+                
+                if (isSamplesColumn) {
+                    // Render samples count
+                    const cell = row.children[columnOffset + 1]; // First column after profile name
+                    if (cell) {
+                        cell.textContent = profileData.samples || '0';
+                    }
+                } else {
+                    // Render party percentages
+                    const partyIndex = partyKeys.indexOf(partyKeys[partyKeys.length - 1]); // Get party index
+                    partyKeys.forEach((partyKey, idx) => {
+                        const cell = row.children[columnOffset + 2 + idx]; // Skip samples column
+                        if (cell) {
+                            const percentage = profileData.parties[partyKey] || '0.00';
+                            cell.textContent = percentage;
+                            
+                            // Apply party class
+                            const partyClass = `party-${partyKey.toLowerCase().replace('(', '').replace(')', '').replace(' ', '')}`;
+                            cell.className = partyClass;
+                        }
+                    });
+                }
+            });
+        }
+
+        function renderAllProfileData(result) {
+            console.log('📊 Rendering page 12 data:', result);
+            console.log('📊 Result keys:', Object.keys(result));
+            console.log('📊 Has gender_male_30dma:', 'gender_male_30dma' in result);
+            console.log('📊 Has gender_male_overall:', 'gender_male_overall' in result);
+            console.log('📊 Has location_rural_30dma:', 'location_rural_30dma' in result);
+            console.log('📊 Has location_rural_overall:', 'location_rural_overall' in result);
+            
+            const tables = document.querySelectorAll('table');
+            console.log('📊 Found tables:', tables.length);
+            
+            // Gender table (tables[0]) has 2 tbody sections:
+            // - tbody[0] = 7DMA/15DMA
+            // - tbody[1] = 30DMA/Overall
+            const genderTable = tables[0];
+            const genderTbodies = genderTable.querySelectorAll('tbody');
+            console.log('📊 Gender table tbody sections:', genderTbodies.length);
+            
+            // Table 1: Gender - 7DMA and 15DMA (first tbody)
+            const genderRows1 = Array.from(genderTbodies[0].querySelectorAll('tr'));
+            if (genderRows1.length >= 2) {
+                // Male row - 7DMA
+                const maleRow = genderRows1[0];
+                const male7dma = result.gender_male_7dma;
+                if (male7dma) {
+                    maleRow.children[1].textContent = male7dma.samples || '0';
+                    partyKeys.forEach((party, idx) => {
+                        const cell = maleRow.children[2 + idx];
+                        if (cell) {
+                            cell.textContent = male7dma.parties[party] || '0.00';
+                            cell.className = ''; // Remove color classes, keep white
+                        }
+                    });
+                    
+                    // Male row - 15DMA
+                    const male15dma = result.gender_male_15dma;
+                    if (male15dma) {
+                        maleRow.children[7].textContent = male15dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = maleRow.children[8 + idx];
+                            if (cell) {
+                                cell.textContent = male15dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                    }
+                }
+                
+                // Female row - 7DMA
+                const femaleRow = genderRows1[1];
+                const female7dma = result.gender_female_7dma;
+                if (female7dma) {
+                    femaleRow.children[1].textContent = female7dma.samples || '0';
+                    partyKeys.forEach((party, idx) => {
+                        const cell = femaleRow.children[2 + idx];
+                        if (cell) {
+                            cell.textContent = female7dma.parties[party] || '0.00';
+                            cell.className = ''; // Remove color classes
+                        }
+                    });
+                    
+                    // Female row - 15DMA
+                    const female15dma = result.gender_female_15dma;
+                    if (female15dma) {
+                        femaleRow.children[7].textContent = female15dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = femaleRow.children[8 + idx];
+                            if (cell) {
+                                cell.textContent = female15dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                    }
+                }
+            }
+            
+            // Table 2: Gender - 30DMA and Overall (second tbody of Gender table)
+            if (genderTbodies.length >= 2) {
+                const genderRows2 = Array.from(genderTbodies[1].querySelectorAll('tr'));
+                console.log('🔍 Table 2 (Gender 30DMA/Overall) rows:', genderRows2.length);
+                if (genderRows2.length >= 2) {
+                    const maleRow2 = genderRows2[0];
+                    const male30dma = result.gender_male_30dma;
+                    console.log('🔍 gender_male_30dma:', male30dma);
+                    if (male30dma) {
+                        console.log('✅ Rendering male 30DMA data');
+                        maleRow2.children[1].textContent = male30dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = maleRow2.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = male30dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const maleOverall = result.gender_male_overall;
+                        console.log('🔍 gender_male_overall:', maleOverall);
+                        if (maleOverall) {
+                            console.log('✅ Rendering male Overall data');
+                            maleRow2.children[7].textContent = maleOverall.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = maleRow2.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = maleOverall.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    } else {
+                        console.warn('⚠️ gender_male_30dma data not found in result');
+                    }
+                    
+                    const femaleRow2 = genderRows2[1];
+                    const female30dma = result.gender_female_30dma;
+                    console.log('🔍 gender_female_30dma:', female30dma);
+                    if (female30dma) {
+                        console.log('✅ Rendering female 30DMA data');
+                        femaleRow2.children[1].textContent = female30dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = femaleRow2.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = female30dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const femaleOverall = result.gender_female_overall;
+                        console.log('🔍 gender_female_overall:', femaleOverall);
+                        if (femaleOverall) {
+                            console.log('✅ Rendering female Overall data');
+                            femaleRow2.children[7].textContent = femaleOverall.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = femaleRow2.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = femaleOverall.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    } else {
+                        console.warn('⚠️ gender_female_30dma data not found in result');
+                    }
+                } else {
+                    console.warn('⚠️ Table 2: Expected at least 2 rows, found:', genderRows2.length);
+                }
+            } else {
+                console.error('❌ Gender table second tbody (30DMA/Overall) not found!');
+            }
+            
+            // Location table (tables[1]) has 2 tbody sections:
+            // - tbody[0] = 7DMA/15DMA
+            // - tbody[1] = 30DMA/Overall
+            const locationTable = tables[1];
+            const locationTbodies = locationTable.querySelectorAll('tbody');
+            console.log('📊 Location table tbody sections:', locationTbodies.length);
+            
+            // Table 3: Location - 7DMA and 15DMA (first tbody)
+            const locationRows1 = Array.from(locationTbodies[0].querySelectorAll('tr'));
+            if (locationRows1.length >= 2) {
+                // Rural row
+                const ruralRow = locationRows1[0];
+                const rural7dma = result.location_rural_7dma;
+                if (rural7dma) {
+                    ruralRow.children[1].textContent = rural7dma.samples || '0';
+                    partyKeys.forEach((party, idx) => {
+                        const cell = ruralRow.children[2 + idx];
+                        if (cell) {
+                            cell.textContent = rural7dma.parties[party] || '0.00';
+                            cell.className = ''; // Remove color classes
+                        }
+                    });
+                    
+                    const rural15dma = result.location_rural_15dma;
+                    if (rural15dma) {
+                        ruralRow.children[7].textContent = rural15dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = ruralRow.children[8 + idx];
+                            if (cell) {
+                                cell.textContent = rural15dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                    }
+                }
+                
+                // Urban row
+                const urbanRow = locationRows1[1];
+                const urban7dma = result.location_urban_7dma;
+                if (urban7dma) {
+                    urbanRow.children[1].textContent = urban7dma.samples || '0';
+                    partyKeys.forEach((party, idx) => {
+                        const cell = urbanRow.children[2 + idx];
+                        if (cell) {
+                            cell.textContent = urban7dma.parties[party] || '0.00';
+                            cell.className = ''; // Remove color classes
+                        }
+                    });
+                    
+                    const urban15dma = result.location_urban_15dma;
+                    if (urban15dma) {
+                        urbanRow.children[7].textContent = urban15dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = urbanRow.children[8 + idx];
+                            if (cell) {
+                                cell.textContent = urban15dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                    }
+                }
+            }
+            
+            // Table 4: Location - 30DMA and Overall (second tbody of Location table)
+            if (locationTbodies.length >= 2) {
+                const locationRows2 = Array.from(locationTbodies[1].querySelectorAll('tr'));
+                console.log('🔍 Table 4 (Location 30DMA/Overall) rows:', locationRows2.length);
+                if (locationRows2.length >= 2) {
+                    const ruralRow2 = locationRows2[0];
+                    const rural30dma = result.location_rural_30dma;
+                    console.log('🔍 location_rural_30dma:', rural30dma);
+                    if (rural30dma) {
+                        console.log('✅ Rendering rural 30DMA data');
+                        ruralRow2.children[1].textContent = rural30dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = ruralRow2.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = rural30dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const ruralOverall = result.location_rural_overall;
+                        console.log('🔍 location_rural_overall:', ruralOverall);
+                        if (ruralOverall) {
+                            console.log('✅ Rendering rural Overall data');
+                            ruralRow2.children[7].textContent = ruralOverall.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = ruralRow2.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = ruralOverall.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    } else {
+                        console.warn('⚠️ location_rural_30dma data not found in result');
+                    }
+                    
+                    const urbanRow2 = locationRows2[1];
+                    const urban30dma = result.location_urban_30dma;
+                    console.log('🔍 location_urban_30dma:', urban30dma);
+                    if (urban30dma) {
+                        console.log('✅ Rendering urban 30DMA data');
+                        urbanRow2.children[1].textContent = urban30dma.samples || '0';
+                        partyKeys.forEach((party, idx) => {
+                            const cell = urbanRow2.children[2 + idx];
+                            if (cell) {
+                                cell.textContent = urban30dma.parties[party] || '0.00';
+                                cell.className = ''; // Remove color classes
+                            }
+                        });
+                        
+                        const urbanOverall = result.location_urban_overall;
+                        console.log('🔍 location_urban_overall:', urbanOverall);
+                        if (urbanOverall) {
+                            console.log('✅ Rendering urban Overall data');
+                            urbanRow2.children[7].textContent = urbanOverall.samples || '0';
+                            partyKeys.forEach((party, idx) => {
+                                const cell = urbanRow2.children[8 + idx];
+                                if (cell) {
+                                    cell.textContent = urbanOverall.parties[party] || '0.00';
+                                    cell.className = ''; // Remove color classes
+                                }
+                            });
+                        }
+                    } else {
+                        console.warn('⚠️ location_urban_30dma data not found in result');
+                    }
+                } else {
+                    console.warn('⚠️ Table 4: Expected at least 2 rows, found:', locationRows2.length);
+                }
+            } else {
+                console.error('❌ Location table second tbody (30DMA/Overall) not found!');
+            }
+            
+            console.log('✅ Page 12 data rendered successfully');
+        }
+
+        async function loadPageData() {
+            try {
+                console.log('🔄 Loading page 12 data...');
+                
+                // Determine base URL
+                let baseUrl = 'http://localhost:4001';
+                if (window.location.protocol === 'file:') {
+                    baseUrl = 'http://localhost:4001';
+                } else if (window.location.hostname) {
+                    baseUrl = `${window.location.protocol}//${window.location.hostname}:${window.location.port || 4001}`;
+                }
+                
+                const url = `${baseUrl}/api/report/page/12/data`;
+                console.log('📡 Fetching from:', url);
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('✅ Data received:', result);
+                console.log('📊 Data keys:', Object.keys(result.data || {}));
+                console.log('📊 First key structure:', result.data ? Object.keys(result.data)[0] : 'No data');
+                
+                if (result.success && result.data) {
+                    // Check if data is in profile format (gender_male_7dma, etc.) or party format (AITC, BJP, etc.)
+                    const dataKeys = Object.keys(result.data);
+                    const hasProfileFormat = dataKeys.some(key => key.includes('gender_') || key.includes('location_'));
+                    
+                    if (hasProfileFormat) {
+                        console.log('✅ Profile-based format detected');
+                        renderAllProfileData(result.data);
+                    } else {
+                        console.error('❌ Wrong data format! Expected profile-based format (gender_male_7dma, etc.) but got party-based format (AITC, BJP, etc.)');
+                        console.error('❌ This means processDataForPage12 is not being called. Server may need restart.');
+                        console.error('❌ Received format:', dataKeys.slice(0, 5));
+                    }
+                } else {
+                    console.error('❌ Invalid response format:', result);
+                }
+            } catch (error) {
+                console.error('❌ Error loading page data:', error);
+            }
+        }
+
+        function initPage() {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => {
+                    setTimeout(loadPageData, 100);
+                });
+            } else {
+                setTimeout(loadPageData, 100);
+            }
+        }
+
+        initPage();
+    </script>
+</head>
+<body>
+
+    <h1>Party Vote Share: Profile-wise</h1>
+
+    <!-- Gender Table -->
+    <table style="height: 40vh; min-height: 40vh;">
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-profile" style="padding: 16px 8px !important; vertical-align: middle; background-color: #ccc9c9 !important; font-size: 13px !important;">Gender</th>
+                <th colspan="6" class="header-7dma" style="padding: 14px 8px !important; vertical-align: middle; background-color: #D9EAD3 !important; font-size: 13px !important;">7DMA</th>
+                <th colspan="6" class="header-15dma" style="padding: 14px 8px !important; vertical-align: middle; background-color: #D9EAD3 !important; font-size: 13px !important;">15DMA</th>
+            </tr>
+            <tr>
+                <th class="header-sub" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 14px 8px !important; vertical-align: middle; background-color: #66CC66 !important; font-size: 13px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FF9933 !important; font-size: 13px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 14px 8px !important; vertical-align: middle; background-color: #CC0000 !important; font-size: 13px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 14px 8px !important; vertical-align: middle; background-color: #3399FF !important; font-size: 13px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Others</th>
+                <th class="header-sub" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 14px 8px !important; vertical-align: middle; background-color: #66CC66 !important; font-size: 13px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FF9933 !important; font-size: 13px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 14px 8px !important; vertical-align: middle; background-color: #CC0000 !important; font-size: 13px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 14px 8px !important; vertical-align: middle; background-color: #3399FF !important; font-size: 13px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Others</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="header-7dma">Male</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="header-sub">Female</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-profile" style="padding: 16px 8px !important; vertical-align: middle; background-color: #ccc9c9 !important; font-size: 13px !important;">Gender</th>
+                <th colspan="6" class="header-30dma" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FCE5CD !important; font-size: 13px !important;">30DMA</th>
+                <th colspan="6" class="header-overall" style="padding: 14px 8px !important; vertical-align: middle; background-color: #D9EAD3 !important; font-size: 13px !important;">Overall</th>
+            </tr>
+            <tr>
+                <th class="header-sub" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 14px 8px !important; vertical-align: middle; background-color: #66CC66 !important; font-size: 13px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FF9933 !important; font-size: 13px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 14px 8px !important; vertical-align: middle; background-color: #CC0000 !important; font-size: 13px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 14px 8px !important; vertical-align: middle; background-color: #3399FF !important; font-size: 13px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Others</th>
+                <th class="header-sub" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 14px 8px !important; vertical-align: middle; background-color: #66CC66 !important; font-size: 13px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FF9933 !important; font-size: 13px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 14px 8px !important; vertical-align: middle; background-color: #CC0000 !important; font-size: 13px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 14px 8px !important; vertical-align: middle; background-color: #3399FF !important; font-size: 13px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 14px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Others</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="header-30dma">Male</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="header-sub">Female</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Second Combined Table (Location) -->
+    <table style="height: 40vh; min-height: 40vh;">
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-profile" style="padding: 14px 8px !important; vertical-align: middle; background-color: #ccc9c9 !important; font-size: 13px !important;">Location</th>
+                <th colspan="6" class="header-7dma" style="padding: 12px 8px !important; vertical-align: middle; background-color: #D9EAD3 !important; font-size: 13px !important;">7DMA</th>
+                <th colspan="6" class="header-15dma" style="padding: 12px 8px !important; vertical-align: middle; background-color: #D9EAD3 !important; font-size: 13px !important;">15DMA</th>
+            </tr>
+            <tr>
+                <th class="header-sub" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 12px 8px !important; vertical-align: middle; background-color: #66CC66 !important; font-size: 13px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FF9933 !important; font-size: 13px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 12px 8px !important; vertical-align: middle; background-color: #CC0000 !important; font-size: 13px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 12px 8px !important; vertical-align: middle; background-color: #3399FF !important; font-size: 13px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Others</th>
+                <th class="header-sub" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 12px 8px !important; vertical-align: middle; background-color: #66CC66 !important; font-size: 13px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FF9933 !important; font-size: 13px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 12px 8px !important; vertical-align: middle; background-color: #CC0000 !important; font-size: 13px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 12px 8px !important; vertical-align: middle; background-color: #3399FF !important; font-size: 13px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Others</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="header-7dma">Rural</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="header-sub">Urban</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+        <thead>
+            <tr>
+                <th rowspan="2" class="header-profile" style="padding: 14px 8px !important; vertical-align: middle; background-color: #ccc9c9 !important; font-size: 13px !important;">Location</th>
+                <th colspan="6" class="header-30dma" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FCE5CD !important; font-size: 13px !important;">30DMA</th>
+                <th colspan="6" class="header-overall" style="padding: 12px 8px !important; vertical-align: middle; background-color: #D9EAD3 !important; font-size: 13px !important;">Overall</th>
+            </tr>
+            <tr>
+                <th class="header-sub" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 12px 8px !important; vertical-align: middle; background-color: #66CC66 !important; font-size: 13px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FF9933 !important; font-size: 13px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 12px 8px !important; vertical-align: middle; background-color: #CC0000 !important; font-size: 13px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 12px 8px !important; vertical-align: middle; background-color: #3399FF !important; font-size: 13px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Others</th>
+                <th class="header-sub" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Samples</th>
+                <th class="header-sub party-aitc" style="padding: 12px 8px !important; vertical-align: middle; background-color: #66CC66 !important; font-size: 13px !important;">AITC</th>
+                <th class="header-sub party-bjp" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FF9933 !important; font-size: 13px !important;">BJP</th>
+                <th class="header-sub party-cpim" style="padding: 12px 8px !important; vertical-align: middle; background-color: #CC0000 !important; font-size: 13px !important;">CPI(M)</th>
+                <th class="header-sub party-inc" style="padding: 12px 8px !important; vertical-align: middle; background-color: #3399FF !important; font-size: 13px !important;">INC</th>
+                <th class="header-sub party-others" style="padding: 12px 8px !important; vertical-align: middle; background-color: #FFFFFF !important; font-size: 13px !important;">Others</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="header-30dma">Rural</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="header-sub">Urban</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="footer">
+        <div class="page-number">12</div>
+    </div>
+</body>
+</html>

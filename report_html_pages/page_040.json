@@ -1,0 +1,49 @@
+{
+  "page": {
+    "number": 40,
+    "title": "State Government Rating",
+    "type": "state_government_rating"
+  },
+  "table": {
+    "type": "state_government_rating",
+    "structure": {
+      "columns": [
+        "SL.No.",
+        "State Government Rating",
+        "7DMA",
+        "30DMA",
+        "Overall"
+      ]
+    },
+    "data": []
+  },
+  "metadata": {
+    "databaseQuery": {
+      "type": "calculated",
+      "database": "bh202504",
+      "description": "Data will be calculated from instance and interview tables using q14 for rating codes, weight_voteshare for vote share calculation",
+      "queries": {
+        "rating_1_7dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 1 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40)",
+        "rating_1_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 1 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "rating_1_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 1 AND i.status IN (10, 40)",
+        "rating_2_7dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 2 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40)",
+        "rating_2_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 2 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "rating_2_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 2 AND i.status IN (10, 40)",
+        "rating_4_7dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 4 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40)",
+        "rating_4_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 4 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "rating_4_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 4 AND i.status IN (10, 40)",
+        "rating_5_7dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 5 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND i.status IN (10, 40)",
+        "rating_5_30dma": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 5 AND inst.survey_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND i.status IN (10, 40)",
+        "rating_5_overall": "SELECT SUM(COALESCE(CAST(inst.weight_voteshare AS DECIMAL(10,2)), 0)) as total_count FROM instance inst INNER JOIN interview i ON inst.server_id = i.server_id WHERE inst.q14 = 5 AND i.status IN (10, 40)"
+      }
+    },
+    "ratingMapping": {
+      "1": "Totally satisfied",
+      "2": "Partially satisfied",
+      "4": "Partially unsatisfied",
+      "5": "Totally unsatisfied"
+    },
+    "ratingOrder": [1, 2, 4, 5]
+  }
+}
+

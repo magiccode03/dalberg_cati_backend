@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>West Bengal Survey Report - Page 140</title>
+    <style>
+        html { margin: 0; padding: 0; width: 100%; height: 100%; }
+        @page { margin: 0; size: A4 landscape; }
+        body { margin: 0 !important; padding: 20px 0px !important; font-family: 'Arial', sans-serif; background: #ffffff; color: #000; page-break-after: always; width: 100% !important; height: 100vh !important; min-height: 100vh !important; position: relative; box-sizing: border-box; }
+        h1 { font-size: 48px; font-weight: 400; margin: 0 0 45px 0; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5px; height: 14vh; min-height: 14vh; }
+        th, td { border: 1px solid #000; padding: 1px 0.8px; vertical-align: middle; }
+        th { font-weight: bold; text-align: center; }
+        .head-basic { background: #eef4fa; }
+        .head-os { background: #00b050; color: #fff; }
+        .head-ou { background: #ff0000; color: #fff; }
+        .head-ts { background: #8fce8f; }
+        .head-ps { background: #cfe6a3; }
+        .head-pu { background: #f6b3a3; }
+        .head-tu { background: #d9534f; color: #fff; }
+        .pty-aitc { background: #00b050; color: #000; text-align: center; }
+        .pty-bjp { background: #ff9900; color: #000; text-align: center; }
+        .pty-cpim { background: #ff0000; color: #fff; text-align: center; }
+        .pty-inc { background: #0070c0; color: #fff; text-align: center; }
+        .pty-ind { background: #cccccc; color: #000; text-align: center; }
+        .pty-rsmpa { background: #ffc000; color: #000; text-align: center; }
+        .footer { position: absolute; bottom: 20px; right: 40px; color: #808080; font-size: 14px; }
+    </style>
+    <script>
+        // Get page number from footer or URL
+        function getPageNumber() {
+            const footer = document.querySelector('.footer');
+            if (footer) {
+                const pageNum = parseInt(footer.textContent.trim());
+                if (!isNaN(pageNum)) return pageNum;
+            }
+            // Fallback: try to extract from URL or default to 140
+            const urlMatch = window.location.href.match(/page[_-]?(\d+)/i);
+            if (urlMatch) {
+                return parseInt(urlMatch[1]);
+            }
+            return 140; // Default
+        }
+
+        function renderACData(result) {
+            const pageNum = getPageNumber();
+            console.log(`📊 Rendering page ${pageNum} data:`, result);
+            console.log('📊 ACs count:', result.acs ? result.acs.length : 0);
+            
+            const table = document.querySelector('table');
+            if (!table) {
+                console.error('❌ Table not found');
+                return;
+            }
+            
+            const tbody = table.querySelector('tbody');
+            if (!tbody) {
+                console.error('❌ Table body not found');
+                return;
+            }
+            
+            if (!result.acs || result.acs.length === 0) {
+                console.warn('⚠️ No AC data to render');
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px;">No AC data available</td></tr>';
+                return;
+            }
+            
+            // Clear existing rows
+            tbody.innerHTML = '';
+            
+            console.log('📊 Available ACs from API:', result.acs.map(a => a.ac_name).join(', '));
+            
+            // Calculate starting AC number for this page
+            const acNoStart = (pageNum - 140) * 30 + 1;
+            
+            // Render all ACs dynamically (max 30 rows per page)
+            const maxRows = 30;
+            const acsToRender = result.acs.slice(0, maxRows);
+            
+            acsToRender.forEach((acData, index) => {
+                // Create a new row
+                const row = document.createElement('tr');
+                
+                // AC.No
+                const acNoCell = document.createElement('td');
+                acNoCell.textContent = (acNoStart + index).toString();
+                row.appendChild(acNoCell);
+                
+                // AC Name
+                const acNameCell = document.createElement('td');
+                acNameCell.textContent = acData.ac_name || '';
+                row.appendChild(acNameCell);
+                
+                // Incumbent MLA
+                const mlaCell = document.createElement('td');
+                mlaCell.textContent = acData.mla_name || '';
+                row.appendChild(mlaCell);
+                
+                // Party
+                const partyCell = document.createElement('td');
+                const partyName = acData.party || '';
+                partyCell.textContent = partyName;
+                // Add party class for styling
+                if (partyName) {
+                    const partyClassMap = {
+                        'AITC': 'pty-aitc',
+                        'BJP': 'pty-bjp',
+                        'CPI(M)': 'pty-cpim',
+                        'INC': 'pty-inc',
+                        'IND': 'pty-ind'
+                    };
+                    const partyClass = partyClassMap[partyName] || '';
+                    if (partyClass) {
+                        partyCell.className = partyClass;
+                    }
+                }
+                row.appendChild(partyCell);
+                
+                // Samples
+                const sampleCell = document.createElement('td');
+                sampleCell.textContent = Math.round(acData.samples || 0).toString();
+                row.appendChild(sampleCell);
+                
+                // Yes (q16_b = 1, 2)
+                const yesCell = document.createElement('td');
+                yesCell.textContent = Math.round(acData.yes || 0).toString();
+                row.appendChild(yesCell);
+                
+                // No (q16_b = 4, 5)
+                const noCell = document.createElement('td');
+                noCell.textContent = Math.round(acData.no || 0).toString();
+                row.appendChild(noCell);
+                
+                // Append row to tbody
+                tbody.appendChild(row);
+            });
+            
+            console.log(`✅ Page ${pageNum} data rendered successfully. Added ${acsToRender.length} AC rows.`);
+        }
+
+        async function loadPageData() {
+            try {
+                const pageNum = getPageNumber();
+                console.log(`🔄 Loading page ${pageNum} data...`);
+                
+                // Determine base URL
+                let baseUrl = 'http://localhost:4001';
+                if (window.location.protocol === 'file:') {
+                    baseUrl = 'http://localhost:4001';
+                } else if (window.location.hostname) {
+                    baseUrl = `${window.location.protocol}//${window.location.hostname}:${window.location.port || 4001}`;
+                }
+                
+                const url = `${baseUrl}/api/report/page/${pageNum}/data`;
+                console.log('📡 Fetching from:', url);
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('✅ Data received:', result);
+                
+                if (result.success && result.data) {
+                    // Check if data is in AC format
+                    if (result.data.acs && Array.isArray(result.data.acs)) {
+                        console.log('✅ AC-based format detected');
+                        renderACData(result.data);
+                    } else {
+                        console.error('❌ Wrong data format! Expected AC-based format (acs array)');
+                        console.error('❌ Received format:', Object.keys(result.data));
+                    }
+                } else {
+                    console.error('❌ Invalid response format:', result);
+                }
+            } catch (error) {
+                console.error('❌ Error loading page data:', error);
+            }
+        }
+
+        function initPage() {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => {
+                    setTimeout(loadPageData, 100);
+                });
+            } else {
+                setTimeout(loadPageData, 100);
+            }
+        }
+
+        initPage();
+    </script>
+</head>
+<body>
+    <h1>MLA Voting Preference : AC Level</h1>
+    <table>
+        <colgroup>
+            <col style="width: 6%">
+            <col style="width: 24%">
+            <col style="width: 28%"> <!-- Incumbent MLA wider -->
+            <col style="width: 8%">  <!-- Party -->
+            <col style="width: 8%">  <!-- Samples -->
+            <col style="width: 13%"> <!-- Yes -->
+            <col style="width: 13%"> <!-- No -->
+        </colgroup>
+        <thead>
+            <tr>
+                <th class="head-basic">AC.No</th>
+                <th class="head-basic">AC Name</th>
+                <th class="head-basic">Incumbent MLA</th>
+                <th class="head-basic">Party</th>
+                <th class="head-basic">Samples</th>
+                <th class="head-basic">Yes</th>
+                <th class="head-basic">No</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- ACs will be loaded dynamically from database -->
+        </tbody>
+    </table>
+    <div class="footer">140</div>
+</body>
+</html>
+
+
