@@ -1,5 +1,5 @@
 -- Create table for CATI survey QC logs
-CREATE TABLE IF NOT EXISTS cati_survey_qc_log (
+CREATE TABLE cati_survey_qc_log (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   survey_id INT NOT NULL COMMENT 'Reference to cati_survey_calling_interview.id',
   qc_teleform_user_id INT NOT NULL COMMENT 'QC user who saved the form',
