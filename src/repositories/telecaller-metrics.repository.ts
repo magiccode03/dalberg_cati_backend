@@ -38,7 +38,7 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
     if (filters.status !== undefined) {
       joinTeleformUser = true;
       conditions.push('tu.status = ?');
-      params.push(filters.status);
+        params.push(filters.status);
     }
 
     // Date filtering

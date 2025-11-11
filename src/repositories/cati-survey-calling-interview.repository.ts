@@ -7,6 +7,7 @@ import {
   ICatiTeleformUserStatistics
 } from '@/interfaces/cati-survey-calling-interview.interfaces';
 import { ICatiSurveySaveFormLogRequest, ICatiSurveySaveFormLog } from '@/interfaces/cati-survey-save-form-log.interfaces';
+import { ICatiSurveyQcLogRequest, ICatiSurveyQcLog } from '@/interfaces/cati-survey-qc-log.interfaces';
 import { logger } from '@/utils/logger';
 import { FormConfigService } from '@/utils/form-config.service';
 
@@ -2127,6 +2128,170 @@ export class CatiSurveyCallingInterviewRepository {
       return results;
     } catch (error) {
       logger.error('Error getting form logs by user ID', { userId, limit, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Comprehensive QC log method for CATI survey calling interview
+   * Saves QC form data to cati_survey_qc_log table
+   * @param id - Interview ID
+   * @param qcData - Complete QC form data to log
+   * @param qcTeleformUserId - QC user ID
+   * @param saveType - Save type (1=onChange/onClick auto-save, 2=Submit button click)
+   * @returns Created QC log entry
+   */
+  async qclogcomprehensive(
+    id: number,
+    qcData: any,
+    qcTeleformUserId: number,
+    saveType: number
+  ): Promise<ICatiSurveyQcLog> {
+    logger.debug(`Comprehensive QC log for CATI survey calling interview ID: ${id}`, { 
+      qcTeleformUserId, 
+      saveType 
+    });
+
+    try {
+      // Validate save_type (must be 1 or 2)
+      if (saveType !== 1 && saveType !== 2) {
+        throw new Error('save_type must be 1 (onChange/onClick auto-save) or 2 (Submit button click)');
+      }
+
+      // Check if interview exists
+      const existingInterview = await this.findById(id);
+      if (!existingInterview) {
+        throw new Error(`Interview with ID ${id} not found`);
+      }
+
+      // Create QC log request
+      const qcLogRequest: ICatiSurveyQcLogRequest = {
+        survey_id: id,
+        qc_teleform_user_id: qcTeleformUserId,
+        qc_data: qcData,
+        save_type: saveType
+      };
+
+      // Save to QC log table
+      const insertQuery = `
+        INSERT INTO cati_survey_qc_log (
+          survey_id, 
+          qc_teleform_user_id, 
+          qc_data, 
+          save_type
+        ) VALUES (?, ?, ?, ?)
+      `;
+
+      const qcDataJson = JSON.stringify(qcData);
+      
+      await executeCatiQuery(insertQuery, [
+        qcLogRequest.survey_id,
+        qcLogRequest.qc_teleform_user_id,
+        qcDataJson,
+        qcLogRequest.save_type
+      ]);
+
+      // Fetch the created record
+      const selectQuery = `
+        SELECT 
+          id,
+          survey_id,
+          qc_teleform_user_id,
+          qc_data,
+          save_type,
+          created_at
+        FROM cati_survey_qc_log
+        WHERE id = LAST_INSERT_ID()
+      `;
+
+      const createdRecord = await executeCatiQueryOne<ICatiSurveyQcLog>(
+        selectQuery, 
+        []
+      );
+
+      logger.debug(`Successfully completed comprehensive QC log for interview ID: ${id}`, { 
+        logId: createdRecord?.id,
+        saveType 
+      });
+
+      return createdRecord!;
+    } catch (error) {
+      logger.error(`Error in comprehensive QC log for interview ID: ${id}`, { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get QC logs by survey ID
+   * @param surveyId - Survey ID
+   * @returns Array of QC log entries
+   */
+  async getQcLogsBySurveyId(surveyId: number): Promise<ICatiSurveyQcLog[]> {
+    logger.debug('Getting QC logs by survey ID', { surveyId });
+
+    try {
+      const query = `
+        SELECT 
+          id,
+          survey_id,
+          qc_teleform_user_id,
+          qc_data,
+          save_type,
+          created_at
+        FROM cati_survey_qc_log
+        WHERE survey_id = ?
+        ORDER BY created_at DESC
+      `;
+
+      const results = await executeCatiQuery<ICatiSurveyQcLog>(query, [surveyId]);
+
+      logger.debug('QC logs retrieved successfully', { 
+        surveyId, 
+        count: results.length 
+      });
+
+      return results;
+    } catch (error) {
+      logger.error('Error getting QC logs by survey ID', { surveyId, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get QC logs by QC user ID
+   * @param userId - QC user ID
+   * @param limit - Maximum number of records to return
+   * @returns Array of QC log entries
+   */
+  async getQcLogsByUserId(userId: number, limit: number = 50): Promise<ICatiSurveyQcLog[]> {
+    logger.debug('Getting QC logs by user ID', { userId, limit });
+
+    try {
+      const query = `
+        SELECT 
+          id,
+          survey_id,
+          qc_teleform_user_id,
+          qc_data,
+          save_type,
+          created_at
+        FROM cati_survey_qc_log
+        WHERE qc_teleform_user_id = ?
+        ORDER BY created_at DESC
+        LIMIT ?
+      `;
+
+      const results = await executeCatiQuery<ICatiSurveyQcLog>(query, [userId, limit]);
+
+      logger.debug('QC logs retrieved successfully', { 
+        userId, 
+        limit,
+        count: results.length 
+      });
+
+      return results;
+    } catch (error) {
+      logger.error('Error getting QC logs by user ID', { userId, limit, error });
       throw error;
     }
   }

@@ -32,7 +32,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
 
     if (filters.status !== undefined) {
       conditions.push('tu.status = ?');
-      params.push(filters.status);
+        params.push(filters.status);
     }
 
     // Date filtering using updated_at with FROM_UNIXTIME

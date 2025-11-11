@@ -643,6 +643,66 @@ export class CatiSurveyCallingInterviewController {
   };
 
   /**
+   * POST /api/cati/interviews/:id/qc-log/comprehensive
+   * Comprehensive QC log interview by ID - saves QC form data to cati_survey_qc_log table
+   */
+  public qclogcomprehensive = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+      const interviewId = parseInt(id, 10);
+
+      if (isNaN(interviewId) || interviewId <= 0) {
+        return ResponseHelper.badRequest(res, 'Invalid interview ID');
+      }
+
+      const { qc_teleform_user_id, save_type, qc_data } = req.body;
+
+      if (!qc_teleform_user_id) {
+        return ResponseHelper.badRequest(res, 'qc_teleform_user_id is required');
+      }
+
+      if (!save_type || (save_type !== 1 && save_type !== 2)) {
+        return ResponseHelper.badRequest(res, 'save_type must be 1 (onChange/onClick auto-save) or 2 (Submit button click)');
+      }
+
+      if (!qc_data) {
+        return ResponseHelper.badRequest(res, 'qc_data is required');
+      }
+
+      logger.info('Comprehensive QC log for CATI survey calling interview', {
+        interviewId,
+        qcTeleformUserId: qc_teleform_user_id,
+        saveType: save_type,
+        userId: req.user?.id
+      });
+
+      const qcLog = await this.service.qclogcomprehensive(
+        interviewId,
+        qc_data,
+        qc_teleform_user_id,
+        save_type
+      );
+
+      ResponseHelper.success(res, {
+        ...qcLog,
+        qc_logged: true
+      }, 'QC log saved successfully');
+    } catch (error: any) {
+      logger.error('Error in comprehensive QC log interview:', {
+        error,
+        interviewId: req.params.id,
+        userId: req.user?.id
+      });
+
+      if (error.message?.includes('not found')) {
+        return ResponseHelper.notFound(res, error.message);
+      }
+
+      ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
+    }
+  };
+
+  /**
    * GET /api/cati/interviews/teleform-user/:teleformUserId/statistics
    * Get statistics for a specific teleform user
    */

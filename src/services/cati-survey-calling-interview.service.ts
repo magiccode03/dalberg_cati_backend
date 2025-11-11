@@ -7,6 +7,7 @@ import {
   ICatiTeleformUserStatistics
 } from '@/interfaces/cati-survey-calling-interview.interfaces';
 import { ICatiSurveySaveFormLogRequest, SaveType } from '@/interfaces/cati-survey-save-form-log.interfaces';
+import { ICatiSurveyQcLog, QcSaveType } from '@/interfaces/cati-survey-qc-log.interfaces';
 import { logger } from '@/utils/logger';
 import { NotFoundError, ValidationError } from '@/utils/errors';
 import { MessageHelper } from '@/constants/messages';
@@ -359,6 +360,36 @@ export class CatiSurveyCallingInterviewService {
 
       logger.info('Interview updated successfully', { id });
 
+      // QC log: use qclogcomprehensive (save_type only 1 or 2)
+      try {
+        // Prefer save_type from payload if valid (1 or 2), else default to 1 (auto-save)
+        const payloadSaveType = (updateData as any)?.save_type;
+        const qcSaveType = payloadSaveType === 2 ? 2 : 1;
+        // Determine QC user: prefer explicit qc_teleform_user_id in payload, else updatedBy, else existing interview's qc_teleform_user_id
+        const payloadQcUserId = (updateData as any)?.qc_teleform_user_id;
+        const qcTeleformUserId = payloadQcUserId ?? updatedBy ?? (existingInterview as any)?.qc_teleform_user_id ?? 0;
+
+        await this.repository.qclogcomprehensive(
+          id,
+          updateData,
+          Number(qcTeleformUserId),
+          qcSaveType
+        );
+
+        logger.info('QC log saved via qclogcomprehensive (updateInterview)', {
+          surveyId: id,
+          qcTeleformUserId,
+          saveType: qcSaveType,
+        });
+      } catch (logError) {
+        // Log the error but don't fail the main update
+        logger.error('Error saving QC log (updateInterview)', {
+          surveyId: id,
+          userId: updatedBy,
+          error: logError,
+        });
+      }
+
       return updatedInterview;
     } catch (error) {
       logger.error('Error updating interview:', { id, error });
@@ -480,6 +511,56 @@ export class CatiSurveyCallingInterviewService {
       return updatedInterview;
     } catch (error) {
       logger.error('Error in comprehensive update for interview:', { id, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Comprehensive QC log method for CATI survey calling interview
+   * Saves QC form data to cati_survey_qc_log table
+   * @param id - Interview ID
+   * @param qcData - Complete QC form data to log
+   * @param qcTeleformUserId - QC user ID
+   * @param saveType - Save type (1=onChange/onClick auto-save, 2=Submit button click)
+   * @returns Created QC log entry
+   */
+  async qclogcomprehensive(
+    id: number,
+    qcData: any,
+    qcTeleformUserId: number,
+    saveType: QcSaveType
+  ): Promise<ICatiSurveyQcLog> {
+    try {
+      logger.info('Comprehensive QC log for CATI survey calling interview', { 
+        id, 
+        qcTeleformUserId, 
+        saveType 
+      });
+
+      // Check if interview exists
+      const existingInterview = await this.repository.findById(id);
+      if (!existingInterview) {
+        logger.warn(`Interview with ID ${id} not found for QC log`);
+        throw new NotFoundError(`Interview with ID ${id} not found`);
+      }
+
+      // Perform the QC log
+      const qcLog = await this.repository.qclogcomprehensive(
+        id,
+        qcData,
+        qcTeleformUserId,
+        saveType
+      );
+
+      logger.info('QC log completed successfully', {
+        logId: qcLog.id,
+        surveyId: id,
+        saveType
+      });
+
+      return qcLog;
+    } catch (error) {
+      logger.error('Error in comprehensive QC log for interview:', { id, error });
       throw error;
     }
   }

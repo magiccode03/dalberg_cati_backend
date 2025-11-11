@@ -5,6 +5,7 @@ import { validateQuery, validateBody } from '@/middleware/validation';
 import { CatiSurveyCallingInterviewQueryDto } from '@/dto/cati-survey-calling-interview.dto';
 import { UpdateCatiSurveyCallingInterviewDto } from '@/dto/cati-survey-calling-interview-update.dto';
 import { CatiSurveyCallingInterviewComprehensiveUpdateDto } from '@/dto/cati-survey-calling-interview-comprehensive-update.dto';
+import { CatiSurveyQcLogComprehensiveDto } from '@/dto/cati-survey-qc-log-comprehensive.dto';
 
 const router = Router();
 const catiSurveyCallingInterviewController = new CatiSurveyCallingInterviewController();
@@ -1754,6 +1755,133 @@ router.put('/:id/comprehensive',
   requireAuthMiddleware,
   validateBody(CatiSurveyCallingInterviewComprehensiveUpdateDto),
   catiSurveyCallingInterviewController.comprehensiveUpdateInterview
+);
+
+/**
+ * @swagger
+ * /api/cati/interviews/{id}/qc-log/comprehensive:
+ *   post:
+ *     summary: Comprehensive QC log interview by ID
+ *     description: |
+ *       Saves QC form data to cati_survey_qc_log table. This endpoint is used for logging QC form data
+ *       with two types of save operations:
+ *       - save_type = 1: onChange/onClick auto-save (intermediate saves)
+ *       - save_type = 2: Submit button click (final submit)
+ *       
+ *       **Features:**
+ *       - Saves complete QC form data as JSON
+ *       - Tracks QC user who saved the form
+ *       - Supports both auto-save and final submit operations
+ *       - Validates interview exists before logging
+ *     tags: [CATI Survey Calling Interview]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Interview ID
+ *         example: 1
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - qc_teleform_user_id
+ *               - save_type
+ *               - qc_data
+ *             properties:
+ *               qc_teleform_user_id:
+ *                 type: integer
+ *                 description: QC user ID who is saving the form
+ *                 example: 456
+ *               save_type:
+ *                 type: integer
+ *                 enum: [1, 2]
+ *                 description: |
+ *                   Type of save operation:
+ *                   - 1: onChange/onClick auto-save (intermediate saves)
+ *                   - 2: Submit button click (final submit)
+ *                 example: 1
+ *               qc_data:
+ *                 type: object
+ *                 description: Complete QC form data as JSON object
+ *                 example:
+ *                   qc_status: 1
+ *                   qc_q2: 1
+ *                   qc_q3: 1
+ *                   qc_q4: 1
+ *                   qc_q9: "QC remarks here"
+ *                   qc_complete_date: "2024-01-15T10:30:00Z"
+ *     responses:
+ *       200:
+ *         description: QC log saved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 1
+ *                     survey_id:
+ *                       type: integer
+ *                       example: 123
+ *                     qc_teleform_user_id:
+ *                       type: integer
+ *                       example: 456
+ *                     qc_data:
+ *                       type: object
+ *                       description: QC form data as JSON
+ *                     save_type:
+ *                       type: integer
+ *                       example: 1
+ *                     created_at:
+ *                       type: string
+ *                       format: date-time
+ *                       example: "2024-01-15T10:30:00.000Z"
+ *                     qc_logged:
+ *                       type: boolean
+ *                       example: true
+ *                 message:
+ *                   type: string
+ *                   example: "QC log saved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         description: Bad request - Invalid parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Interview not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post('/:id/qc-log/comprehensive',
+  requireAuthMiddleware,
+  validateBody(CatiSurveyQcLogComprehensiveDto),
+  catiSurveyCallingInterviewController.qclogcomprehensive
 );
 
 /**
