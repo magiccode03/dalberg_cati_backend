@@ -1,4 +1,4 @@
-import { IsOptional, IsInt, IsIn, IsString, Min, IsDateString } from 'class-validator';
+import { IsOptional, IsInt, IsIn, IsString, Min, IsDateString, IsNotEmpty } from 'class-validator';
 import { Type } from 'class-transformer';
 
 /**
@@ -67,4 +67,66 @@ export class CatiQcUnifiedUserStatisticsQueryDto {
   @Min(1)
   @Type(() => Number)
   page_size?: number;
+}
+
+
+
+/**
+ * DTO for CATI QC Unified User Statistics Details query parameters
+ */
+export class CatiQcUnifiedUserStatisticsDetailsQueryDto {
+  @IsNotEmpty({ message: 'user_id is required' })
+  @IsInt()
+  @Type(() => Number)
+  user_id: number;
+}
+export class CatiQcUnifiedUserDetailsQueryDto{
+
+  @IsInt()
+  @Type(() => Number)
+  teleform_user_id?: number;
+
+  @IsInt()
+  @Type(() => Number)
+  id?: number;
+}
+
+export class CatiQcUserDetailsResponseQueryDto{
+
+  @IsInt()
+  @Type(() => Number)
+  teleform_user_id?: number;
+
+  @IsInt()
+  @Type(() => Number)
+  mobile_number?: number;
+
+  @IsString()
+  @Type(() => String)
+  name?: string;
+
+  @IsInt()
+  @Type(() => Number)
+  agency_id?: number;
+
+  @IsInt()
+  @Type(() => Number)
+  status?: number;
+
+  @IsInt()
+  @Type(() => Number)
+  ac_code?: number;
+
+  @IsString()
+  @Type(() => String)
+  ac_name?: string;
+  
+  @IsString()
+  @Type(() => String)
+  created_at?: string;
+
+  @IsInt()
+  @Type(() => Number)
+  id?: number;
+  
 }

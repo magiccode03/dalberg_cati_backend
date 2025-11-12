@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { CatiQcUnifiedUserStatisticsController } from '@/controllers/cati-qc-unified-user-statistics.controller';
 import { requireAuthMiddleware } from '@/middleware/auth';
 import { validateQuery } from '@/middleware/validation';
-import { CatiQcUnifiedUserStatisticsQueryDto } from '@/dto/cati-qc-unified-user-statistics.dto';
+import { CatiQcUnifiedUserStatisticsQueryDto, CatiQcUnifiedUserStatisticsDetailsQueryDto } from '@/dto/cati-qc-unified-user-statistics.dto';
 
 const router = Router();
 const catiQcUnifiedUserStatisticsController = new CatiQcUnifiedUserStatisticsController();
@@ -298,6 +298,172 @@ router.get('/unified-user-statistics',
   requireAuthMiddleware,
   validateQuery(CatiQcUnifiedUserStatisticsQueryDto),
   catiQcUnifiedUserStatisticsController.getCatiQcUnifiedUserStatistics
+);
+
+/**
+ * @swagger
+ * /api/cati/qc/unified-user-statistics/details:
+ *   get:
+ *     summary: Get detailed interview list for a specific QC user
+ *     description: |
+ *       Retrieves all cati_survey_calling_interview forms filled by a specific QC user.
+ *       Returns detailed information including:
+ *       - Interview ID (server_id)
+ *       - QC user ID (teleform_user_id)
+ *       - AC code
+ *       - Phone number
+ *       - Call attempt count
+ *       - Call date
+ *       - QC status flags (qc_pass, qc_fail, qc_pending)
+ *       - Start and end times from QC log (min/max created_at from cati_survey_qc_log)
+ *       - Call recordings from call_reports
+ *       
+ *       **Database Tables:**
+ *       - cati_survey_calling_interview: Main interview data
+ *       - cati_survey_qc_log: QC log timestamps (for start_time/end_time)
+ *       - call_reports: Call recordings data
+ *     tags: [CATI QC - Unified User Statistics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: user_id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: QC user ID (teleform_user_id) to get details for
+ *         example: 998
+ *     responses:
+ *       200:
+ *         description: CATI QC unified user statistics details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       server_id:
+ *                         type: number
+ *                         description: Interview ID from cati_survey_calling_interview
+ *                         example: 12345
+ *                       teleform_user_id:
+ *                         type: number
+ *                         description: QC user ID
+ *                         example: 998
+  *                       ac_code:
+  *                         type: number
+  *                         nullable: true
+  *                         description: Assembly Constituency code
+  *                         example: 4
+ *                       ac_name:
+ *                         type: string
+ *                         nullable: true
+ *                         description: Assembly Constituency name
+ *                         example: "Valmiki Nagar"
+ *                       phone:
+ *                         type: string
+ *                         description: Phone number
+ *                         example: "9876543210"
+ *                       call_attempt:
+ *                         type: number
+ *                         nullable: true
+ *                         description: Number of call attempts
+ *                         example: 3
+ *                       call_date:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                         description: Call date
+ *                         example: "2025-11-10T10:30:00.000Z"
+ *                       qc_complete_date:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                         description: QC completion date
+ *                         example: "2025-11-10T10:30:00.000Z"
+ *                       created_at:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                         description: Created at
+ *                         example: "2025-11-10T10:30:00.000Z"
+ *                       qc_pass:
+ *                         type: number
+ *                         description: "1 if qc_status = 1 (Pass), else 0"
+ *                         example: 1
+ *                       qc_fail:
+ *                         type: number
+ *                         description: "1 if qc_status = 2 (Fail), else 0"
+ *                         example: 0
+ *                       qc_pending:
+ *                         type: number
+ *                         description: "1 if qc_status = 3 (Pending), else 0"
+ *                         example: 0
+ *                       start_time:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                         description: "Minimum created_at from cati_survey_qc_log for this interview"
+ *                         example: "2025-11-11T11:20:29.000Z"
+ *                       end_time:
+ *                         type: string
+ *                         format: date-time
+ *                         nullable: true
+ *                         description: "Maximum created_at from cati_survey_qc_log for this interview"
+ *                         example: "2025-11-11T15:16:37.000Z"
+ *                       talk_duration:
+ *                         type: number
+ *                         nullable: true
+ *                         description: "Talk duration in seconds"
+ *                         example: 120
+ *                       recordings:
+ *                         type: object
+ *                         nullable: true
+ *                         description: "Call recordings JSON from call_reports table"
+ *                         example: [{"file": "recording.mp3", "duration": 120}]
+ *                 message:
+ *                   type: string
+ *                   example: "CATI QC unified user statistics details retrieved successfully"
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *             example:
+ *               success: true
+ *               data:
+ *                 - server_id: 12345
+ *                   teleform_user_id: 998
+ *                   ac_code: 4
+ *                   phone: "9876543210"
+ *                   call_attempt: 3
+ *                   call_date: "2025-11-10T10:30:00.000Z"
+ *                   qc_pass: 1
+ *                   qc_fail: 0
+ *                   qc_pending: 0
+ *                   start_time: "2025-11-11T11:20:29.000Z"
+ *                   end_time: "2025-11-11T15:16:37.000Z"
+ *                   recordings:
+ *                     - file: "recording.mp3"
+ *                       duration: 120
+ *               message: "CATI QC unified user statistics details retrieved successfully"
+ *               timestamp: "2025-11-10T10:00:00.000Z"
+ *       400:
+ *         description: Bad request - validation error
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/unified-user-statistics/details',
+  requireAuthMiddleware,
+  validateQuery(CatiQcUnifiedUserStatisticsDetailsQueryDto),
+  catiQcUnifiedUserStatisticsController.getCatiQcUnifiedUserStatisticsDetails
 );
 
 export default router;
