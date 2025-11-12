@@ -8,7 +8,8 @@ import {
   ICatiQcUnifiedAcStatistics,
   IPagination,
   ICatiQcUnifiedUserStatisticsDetailsResponse,
-  ICatiQcUnifiedUserStatisticsDetailsItem
+  ICatiQcUnifiedUserStatisticsDetailsItem,
+  ICatiQcUnifiedUserStatisticsDetailsFilters
 } from '@/interfaces/cati-qc-unified-user-statistics.interfaces';
 
 export class CatiQcUnifiedUserStatisticsRepository {
@@ -396,99 +397,126 @@ export class CatiQcUnifiedUserStatisticsRepository {
    * Get detailed interview list for a specific QC user
    * Returns all cati_survey_calling_interview forms filled by the QC user
    */
-  async getCatiQcUnifiedUserStatisticsDetails(userId: number): Promise<ICatiQcUnifiedUserStatisticsDetailsResponse> {
-    logger.debug('CatiQcUnifiedUserStatisticsRepository: Getting unified user statistics details', { userId });
+  async getCatiQcUnifiedUserStatisticsDetails(
+    filters: ICatiQcUnifiedUserStatisticsDetailsFilters
+  ): Promise<ICatiQcUnifiedUserStatisticsDetailsResponse> {
+    logger.debug('CatiQcUnifiedUserStatisticsRepository: Getting unified user statistics details', { filters });
 
     try {
-      // First, get min/max created_at from cati_survey_qc_log per interview
-      const qcLogTimeWindowQuery = `
-        SELECT
-          survey_id,
-          MIN(created_at) as start_time,
-          MAX(created_at) as end_time
-        FROM cati_survey_qc_log
-        WHERE qc_teleform_user_id = ?
-        GROUP BY survey_id
+      const page = filters.page || 1;
+      let limit = filters.limit || 20;
+      limit = Math.min(Number(limit), 1000);
+      limit = Math.max(1, Math.floor(limit));
+      const offset = Math.max(0, Math.floor((page - 1) * limit));
+
+      const totalQuery = `
+        SELECT COUNT(*) AS total
+        FROM (
+          SELECT csci.id
+          FROM cati_survey_calling_interview csci
+          INNER JOIN (
+            SELECT survey_id
+            FROM cati_survey_qc_log
+            WHERE qc_teleform_user_id = ?
+            GROUP BY survey_id
+          ) qc_log ON qc_log.survey_id = csci.id
+          WHERE csci.qc_teleform_user_id = ?
+        ) AS sub
       `;
 
-      const qcLogTimeWindows = await executeCatiQuery<{ survey_id: number; start_time: string | null; end_time: string | null }>(
-        qcLogTimeWindowQuery,
-        [userId]
-      );
+      const totalResults = await executeCatiQuery<{ total: number }>(totalQuery, [filters.user_id, filters.user_id]);
+      const totalCount = totalResults[0]?.total || 0;
 
-      const timeWindowMap = new Map<number, { start_time: string | null; end_time: string | null }>();
-      qcLogTimeWindows.forEach(row => {
-        timeWindowMap.set(row.survey_id, {
-          start_time: row.start_time ? new Date(row.start_time).toISOString() : null,
-          end_time: row.end_time ? new Date(row.end_time).toISOString() : null,
-        });
-      });
+      if (totalCount === 0) {
+        return {
+          data: [],
+          pagination: {
+            current_page: page,
+            total_pages: Math.ceil(totalCount / limit),
+            total_count: totalCount,
+            page_size: limit,
+            has_next: false,
+            has_previous: page > 1
+          }
+        };
+      }
 
-      // Get all interviews assigned to this QC user
-      const query = `
-        SELECT 
-          csci.id as server_id,
-          csci.qc_teleform_user_id as teleform_user_id,
+      const totalPages = Math.ceil(totalCount / limit);
+
+      const dataQuery = `
+        SELECT
+          csci.id AS server_id,
+          csci.qc_teleform_user_id AS teleform_user_id,
           csci.ac_code,
+          sma.ac_name,
           csci.phone,
           csci.call_attempt,
           csci.call_date,
           csci.qc_complete_date,
-          csql.created_at,
+          CASE WHEN csci.qc_status = 1 THEN 1 ELSE 0 END AS qc_pass,
+          CASE WHEN csci.qc_status = 2 THEN 1 ELSE 0 END AS qc_fail,
+          CASE WHEN csci.qc_status = 3 THEN 1 ELSE 0 END AS qc_pending,
+          qc_log.start_time,
+          qc_log.end_time,
           cr.talk_duration,
-          CASE WHEN csci.qc_status = 1 THEN 1 ELSE 0 END as qc_pass,
-          CASE WHEN csci.qc_status = 2 THEN 1 ELSE 0 END as qc_fail,
-          CASE WHEN csci.qc_status = 3 THEN 1 ELSE 0 END as qc_pending,
           cr.recordings
         FROM cati_survey_calling_interview csci
-        LEFT JOIN call_reports cr ON cr.call_id = csci.callid
-        LEFT JOIN survey_master_ac sma ON csci.ac_code = sma.ac_code
         INNER JOIN (
-         SELECT 
-          survey_id,
-          MAX(created_at) AS created_at
+          SELECT
+            survey_id,
+            MIN(created_at) AS start_time,
+            MAX(created_at) AS end_time
           FROM cati_survey_qc_log
-           GROUP BY survey_id
-         ) csql ON csql.survey_id = csci.id
-           WHERE csci.qc_teleform_user_id = ?
+          WHERE qc_teleform_user_id = ?
+          GROUP BY survey_id
+        ) qc_log ON qc_log.survey_id = csci.id
+        LEFT JOIN survey_master_ac sma ON csci.ac_code = sma.ac_code
+        LEFT JOIN call_reports cr ON cr.call_id = csci.callid
+        WHERE csci.qc_teleform_user_id = ?
         ORDER BY csci.id DESC
+        LIMIT ${limit} OFFSET ${offset}
       `;
 
-      const results = await executeCatiQuery<any>(query, [userId]);
+      const results = await executeCatiQuery<any>(dataQuery, [filters.user_id, filters.user_id]);
 
-      // Format results with time windows
-      const formattedResults: ICatiQcUnifiedUserStatisticsDetailsItem[] = results.map((row: any) => {
-        const timeWindow = timeWindowMap.get(row.server_id);
-        return {
-          server_id: row.server_id,
-          teleform_user_id: row.teleform_user_id,
-          ac_code: row.ac_code,
-          ac_name: row.ac_name || null,
-          phone: row.phone || '',
-          call_attempt: row.call_attempt,
-          call_date: row.call_date ? new Date(row.call_date) : null,
-          qc_complete_date: row.qc_complete_date ? new Date(row.qc_complete_date) : null,
-          created_at: row.created_at ? new Date(row.created_at) : null,
-          qc_pass: row.qc_pass || 0,
-          qc_fail: row.qc_fail || 0,
-          qc_pending: row.qc_pending || 0,
-          start_time: timeWindow?.start_time || null,
-          end_time: timeWindow?.end_time || null,
-          talk_duration: row.talk_duration || null,
-          recordings: row.recordings || null
-        };
-      });
+      const formattedResults: ICatiQcUnifiedUserStatisticsDetailsItem[] = results.map((row: any) => ({
+        server_id: row.server_id,
+        teleform_user_id: row.teleform_user_id,
+        ac_code: row.ac_code,
+        ac_name: row.ac_name || null,
+        phone: row.phone || '',
+        call_attempt: row.call_attempt,
+        call_date: row.call_date ? new Date(row.call_date) : null,
+        qc_complete_date: row.qc_complete_date ? new Date(row.qc_complete_date) : null,
+        qc_pass: row.qc_pass || 0,
+        qc_fail: row.qc_fail || 0,
+        qc_pending: row.qc_pending || 0,
+        start_time: row.start_time ? new Date(row.start_time).toISOString() : null,
+        end_time: row.end_time ? new Date(row.end_time).toISOString() : null,
+        talk_duration: row.talk_duration !== undefined && row.talk_duration !== null ? Number(row.talk_duration) : null,
+        recordings: row.recordings || null
+      }));
 
       logger.info('CatiQcUnifiedUserStatisticsRepository: Details retrieved successfully', {
-        userId,
-        count: formattedResults.length
+        user_id: filters.user_id,
+        count: formattedResults.length,
+        page,
+        limit
       });
 
       return {
-        data: formattedResults
+        data: formattedResults,
+        pagination: {
+          current_page: page,
+          total_pages: totalPages,
+          total_count: totalCount,
+          page_size: limit,
+          has_next: page < totalPages,
+          has_previous: page > 1
+        }
       };
     } catch (error) {
-      logger.error('CatiQcUnifiedUserStatisticsRepository: Error getting unified user statistics details', { error, userId });
+      logger.error('CatiQcUnifiedUserStatisticsRepository: Error getting unified user statistics details', { error, filters });
       throw error;
     }
   }

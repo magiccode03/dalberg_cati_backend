@@ -79,6 +79,18 @@ export class CatiQcUnifiedUserStatisticsDetailsQueryDto {
   @IsInt()
   @Type(() => Number)
   user_id: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Type(() => Number)
+  page?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Type(() => Number)
+  limit?: number;
 }
 export class CatiQcUnifiedUserDetailsQueryDto{
 

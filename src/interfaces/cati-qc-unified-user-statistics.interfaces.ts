@@ -73,10 +73,20 @@ export interface ICatiQcUnifiedUserStatisticsFilters {
 }
 
 /**
+ * CATI QC Unified user statistics details filters
+ */
+export interface ICatiQcUnifiedUserStatisticsDetailsFilters {
+  user_id: number;
+  page?: number;
+  limit?: number;
+}
+
+/**
  * Repository interface
  */
 export interface ICatiQcUnifiedUserStatisticsRepository {
   getCatiQcUnifiedUserStatistics(filters: ICatiQcUnifiedUserStatisticsFilters): Promise<ICatiQcUnifiedUserStatisticsResponse>;
+  getCatiQcUnifiedUserStatisticsDetails(filters: ICatiQcUnifiedUserStatisticsDetailsFilters): Promise<ICatiQcUnifiedUserStatisticsDetailsResponse>;
 }
 
 /**
@@ -84,6 +94,7 @@ export interface ICatiQcUnifiedUserStatisticsRepository {
  */
 export interface ICatiQcUnifiedUserStatisticsService {
   getCatiQcUnifiedUserStatistics(filters: ICatiQcUnifiedUserStatisticsFilters): Promise<ICatiQcUnifiedUserStatisticsResponse>;
+  getCatiQcUnifiedUserStatisticsDetails(filters: ICatiQcUnifiedUserStatisticsDetailsFilters): Promise<ICatiQcUnifiedUserStatisticsDetailsResponse>;
 }
 
 /**
@@ -99,7 +110,6 @@ export interface ICatiQcUnifiedUserStatisticsDetailsItem {
   call_attempt: number | null;
   call_date: Date | null;
   qc_complete_date: Date | null; // qc_complete_date from cati_survey_qc_log
-  created_at: Date | null; // created_at from cati_survey_calling_interview
   qc_pass: number; // 1 if qc_status = 1, else 0
   qc_fail: number; // 1 if qc_status = 2, else 0
   qc_pending: number; // 1 if qc_status = 3, else 0
@@ -114,4 +124,5 @@ export interface ICatiQcUnifiedUserStatisticsDetailsItem {
  */
 export interface ICatiQcUnifiedUserStatisticsDetailsResponse {
   data: ICatiQcUnifiedUserStatisticsDetailsItem[];
+  pagination: IPagination;
 }

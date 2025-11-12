@@ -106,15 +106,30 @@ export class CatiQcUnifiedUserStatisticsController {
         return;
       }
 
-      const response = await this.catiQcUnifiedUserStatisticsService.getCatiQcUnifiedUserStatisticsDetails(dto.user_id);
+      const response = await this.catiQcUnifiedUserStatisticsService.getCatiQcUnifiedUserStatisticsDetails({
+        user_id: dto.user_id,
+        page: dto.page,
+        limit: dto.limit
+      });
 
       logger.info('CatiQcUnifiedUserStatisticsController: Details retrieved successfully', {
         user_id: dto.user_id,
         count: response.data.length,
+        page: response.pagination.current_page,
+        limit: response.pagination.page_size,
         userId: req.user?.id
       });
 
-      ResponseHelper.success(res, response.data, 'CATI QC unified user statistics details retrieved successfully');
+      ResponseHelper.successWithPagination(
+        res,
+        response.data,
+        {
+          page: response.pagination.current_page,
+          limit: response.pagination.page_size,
+          total: response.pagination.total_count
+        },
+        'CATI QC unified user statistics details retrieved successfully'
+      );
     } catch (error) {
       logger.error('CatiQcUnifiedUserStatisticsController: Error getting unified user statistics details', {
         error,

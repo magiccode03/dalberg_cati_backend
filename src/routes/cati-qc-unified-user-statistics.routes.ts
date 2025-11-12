@@ -317,11 +317,8 @@ router.get('/unified-user-statistics',
  *       - QC status flags (qc_pass, qc_fail, qc_pending)
  *       - Start and end times from QC log (min/max created_at from cati_survey_qc_log)
  *       - Call recordings from call_reports
- *       
- *       **Database Tables:**
- *       - cati_survey_calling_interview: Main interview data
- *       - cati_survey_qc_log: QC log timestamps (for start_time/end_time)
- *       - call_reports: Call recordings data
+ *
+ *       Only interviews that have QC log entries (cati_survey_qc_log) are returned.
  *     tags: [CATI QC - Unified User Statistics]
  *     security:
  *       - bearerAuth: []
@@ -333,6 +330,22 @@ router.get('/unified-user-statistics',
  *           type: integer
  *         description: QC user ID (teleform_user_id) to get details for
  *         example: 998
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 20
+ *         description: Number of records per page
+ *         example: 20
  *     responses:
  *       200:
  *         description: CATI QC unified user statistics details retrieved successfully
@@ -357,11 +370,11 @@ router.get('/unified-user-statistics',
  *                         type: number
  *                         description: QC user ID
  *                         example: 998
-  *                       ac_code:
-  *                         type: number
-  *                         nullable: true
-  *                         description: Assembly Constituency code
-  *                         example: 4
+ *                       ac_code:
+ *                         type: number
+ *                         nullable: true
+ *                         description: Assembly Constituency code
+ *                         example: 4
  *                       ac_name:
  *                         type: string
  *                         nullable: true
@@ -387,12 +400,6 @@ router.get('/unified-user-statistics',
  *                         format: date-time
  *                         nullable: true
  *                         description: QC completion date
- *                         example: "2025-11-10T10:30:00.000Z"
- *                       created_at:
- *                         type: string
- *                         format: date-time
- *                         nullable: true
- *                         description: Created at
  *                         example: "2025-11-10T10:30:00.000Z"
  *                       qc_pass:
  *                         type: number
@@ -428,6 +435,18 @@ router.get('/unified-user-statistics',
  *                         nullable: true
  *                         description: "Call recordings JSON from call_reports table"
  *                         example: [{"file": "recording.mp3", "duration": 120}]
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: number
+ *                       example: 1
+ *                     limit:
+ *                       type: number
+ *                       example: 20
+ *                     total:
+ *                       type: number
+ *                       example: 250
  *                 message:
  *                   type: string
  *                   example: "CATI QC unified user statistics details retrieved successfully"
@@ -440,17 +459,25 @@ router.get('/unified-user-statistics',
  *                 - server_id: 12345
  *                   teleform_user_id: 998
  *                   ac_code: 4
+ *                   ac_name: "Valmiki Nagar"
  *                   phone: "9876543210"
  *                   call_attempt: 3
  *                   call_date: "2025-11-10T10:30:00.000Z"
+ *                   qc_complete_date: "2025-11-10T11:00:00.000Z"
+ *                   created_at: "2025-11-10T09:45:00.000Z"
  *                   qc_pass: 1
  *                   qc_fail: 0
  *                   qc_pending: 0
  *                   start_time: "2025-11-11T11:20:29.000Z"
  *                   end_time: "2025-11-11T15:16:37.000Z"
+ *                   talk_duration: 180
  *                   recordings:
  *                     - file: "recording.mp3"
  *                       duration: 120
+ *               pagination:
+ *                 page: 1
+ *                 limit: 20
+ *                 total: 250
  *               message: "CATI QC unified user statistics details retrieved successfully"
  *               timestamp: "2025-11-10T10:00:00.000Z"
  *       400:

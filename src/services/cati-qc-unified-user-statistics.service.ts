@@ -4,7 +4,8 @@ import {
   ICatiQcUnifiedUserStatisticsFilters,
   ICatiQcUnifiedUserStatisticsResponse,
   ICatiQcUnifiedUserStatisticsService,
-  ICatiQcUnifiedUserStatisticsDetailsResponse
+  ICatiQcUnifiedUserStatisticsDetailsResponse,
+  ICatiQcUnifiedUserStatisticsDetailsFilters
 } from '@/interfaces/cati-qc-unified-user-statistics.interfaces';
 
 export class CatiQcUnifiedUserStatisticsService implements ICatiQcUnifiedUserStatisticsService {
@@ -71,25 +72,44 @@ export class CatiQcUnifiedUserStatisticsService implements ICatiQcUnifiedUserSta
   /**
    * Get detailed interview list for a specific QC user
    */
-  async getCatiQcUnifiedUserStatisticsDetails(userId: number): Promise<ICatiQcUnifiedUserStatisticsDetailsResponse> {
-    logger.debug('CatiQcUnifiedUserStatisticsService: Getting unified user statistics details', { userId });
+  async getCatiQcUnifiedUserStatisticsDetails(
+    filters: ICatiQcUnifiedUserStatisticsDetailsFilters
+  ): Promise<ICatiQcUnifiedUserStatisticsDetailsResponse> {
+    logger.debug('CatiQcUnifiedUserStatisticsService: Getting unified user statistics details', { filters });
 
     try {
-      if (!userId || userId <= 0) {
-        throw new Error('User ID must be a positive integer');
-      }
+      this.validateDetailsFilters(filters);
 
-      const response = await this.catiQcUnifiedUserStatisticsRepository.getCatiQcUnifiedUserStatisticsDetails(userId);
+      const response = await this.catiQcUnifiedUserStatisticsRepository.getCatiQcUnifiedUserStatisticsDetails(filters);
 
       logger.info('CatiQcUnifiedUserStatisticsService: Details retrieved successfully', {
-        userId,
-        count: response.data.length
+        user_id: filters.user_id,
+        count: response.data.length,
+        page: response.pagination.current_page,
+        limit: response.pagination.page_size
       });
 
       return response;
     } catch (error) {
-      logger.error('CatiQcUnifiedUserStatisticsService: Error getting unified user statistics details', { error, userId });
+      logger.error('CatiQcUnifiedUserStatisticsService: Error getting unified user statistics details', { error, filters });
       throw error;
+    }
+  }
+
+  /**
+   * Validate details filters
+   */
+  private validateDetailsFilters(filters: ICatiQcUnifiedUserStatisticsDetailsFilters): void {
+    if (!filters.user_id || filters.user_id <= 0) {
+      throw new Error('User ID must be a positive integer');
+    }
+
+    if (filters.page !== undefined && filters.page < 1) {
+      throw new Error('Page must be greater than 0');
+    }
+
+    if (filters.limit !== undefined && filters.limit < 1) {
+      throw new Error('Limit must be greater than 0');
     }
   }
 }
