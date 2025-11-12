@@ -6,7 +6,8 @@
 import { 
   IQcAgencyProgressDetailService,
   IQcAgencyProgressDetailResponse,
-  IQcAgencyProgressDetailFilterOptionsResponse
+  IQcAgencyProgressDetailFilterOptionsResponse,
+  IQcAgencyProgressDetailDownloadResult
 } from '@/interfaces/qc-agency-progress-detail.interfaces';
 import { QcAgencyProgressDetailRepository } from '@/repositories/qc-agency-progress-detail.repository';
 import { BaseService } from './base.service';
@@ -21,6 +22,38 @@ import {
 
 export class QcAgencyProgressDetailService extends BaseService implements IQcAgencyProgressDetailService {
   private qcAgencyProgressDetailRepository: QcAgencyProgressDetailRepository;
+
+  private static readonly AUDIO_FAIL_REASON_MAP: Record<string, string> = {
+    '2-1': 'Survey Conversation can be heard | Gender Rejection',
+    '3-1': 'Survey Conversation can be heard | Upcoming Election Rejection',
+    '4-1': 'Survey Conversation can be heard | 2021 AE Rejection',
+    '5-1': 'Survey Conversation can be heard | 2024 Election Rejection',
+    '1-2': 'No Conversation',
+    '1-3': 'Irrelevant Conversation',
+    '2-4': 'Can hear the interviewer more than the respondent | Gender Rejection',
+    '3-4': 'Can hear the interviewer more than the respondent | Upcoming Election Rejection',
+    '4-4': 'Can hear the interviewer more than the respondent | 2021 AE Rejection',
+    '5-4': 'Can hear the interviewer more than the respondent | 2024 Election Rejection',
+    '2-7': 'Cannot hear the response clearly | Gender Rejection',
+    '3-7': 'Cannot hear the response clearly | Upcoming Election Rejection',
+    '4-7': 'Cannot hear the response clearly | 2021 AE Rejection',
+    '5-7': 'Cannot hear the response clearly | 2024 Election Rejection',
+    '1-8': 'Duplicate Audio',
+    '1-9': 'Interviewer acting as respondent',
+    '1-10': 'Same respondent as before'
+  };
+
+  private static readonly GENDER_MAP: Record<number, string> = {
+    1: 'Male',
+    2: 'Female',
+    3: 'Other'
+  };
+
+  private static readonly QC_STATUS_MAP: Record<number, string> = {
+    1: 'Pass',
+    2: 'Fail',
+    3: 'Pending'
+  };
 
   constructor() {
     super();
@@ -40,6 +73,8 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
       const searchFilters: QcAgencyProgressDetailSearchDto = {
         server_id: filters.server_id,
         interview_date: filters.interview_date,
+        custom_date: filters.custom_date,
+        custom_date_end: filters.custom_date_end,
         ac_code: filters.ac_code,
         interviewer_id: filters.interviewer_id,
         qc_date: filters.qc_date,
@@ -114,6 +149,48 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
     } catch (error) {
       this.logError('QcAgencyProgressDetailService: Error getting progress detail', error);
       throw this.handleServiceError(error, 'getProgressDetail');
+    }
+  }
+
+  async getProgressDetailForDownload(filters: QcAgencyProgressDetailFiltersDto, agencyId?: number): Promise<IQcAgencyProgressDetailDownloadResult> {
+    try {
+      this.logInfo('QcAgencyProgressDetailService: Getting progress detail for download', { filters, agencyId });
+
+      const searchFilters: QcAgencyProgressDetailSearchDto = {
+        server_id: filters.server_id,
+        interview_date: filters.interview_date,
+        custom_date: filters.custom_date,
+        custom_date_end: filters.custom_date_end,
+        ac_code: filters.ac_code,
+        interviewer_id: filters.interviewer_id,
+        qc_date: filters.qc_date,
+        qc_id: filters.qc_id,
+        qc_status: filters.qc_status,
+        audio1_status: filters.audio1_status,
+        qc_scenario_color: filters.qc_scenario_color,
+        audio_fail_reason: filters.audio_fail_reason,
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder
+      };
+
+      const interviews = await this.qcAgencyProgressDetailRepository.getProgressDetailForDownload(searchFilters, agencyId);
+
+      const csvContent = this.buildDownloadCsv(interviews);
+      const filename = this.buildDownloadFilename();
+
+      this.logInfo('QcAgencyProgressDetailService: Download data prepared', {
+        records: interviews.length,
+        filename
+      });
+
+      return {
+        filename,
+        csvContent,
+        totalCount: interviews.length
+      };
+    } catch (error) {
+      this.logError('QcAgencyProgressDetailService: Error preparing download data', error);
+      throw this.handleServiceError(error, 'getProgressDetailForDownload');
     }
   }
 
@@ -277,5 +354,82 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
     }
     
     throw new Error(`${method}: ${error.message || 'Unknown error occurred'}`);
+  }
+
+  private buildDownloadCsv(interviews: any[]): string {
+    const headers = [
+      'S.No',
+      'Server ID',
+      'Interview Date',
+      'AC Name',
+      'Interviewer ID',
+      'Gender',
+      'Audio QC Date',
+      'Audio QC',
+      'Audio QC ID',
+      'Audio Fail Reason'
+    ];
+
+    const rows = interviews.map((row, index) => [
+      index + 1,
+      row.server_id ?? '',
+      row.call_date ? this.formatDate(row.call_date) : '',
+      row.ac_name ?? '',
+      row.teleform_user_id ?? '',
+      this.getGenderLabel(row.resp_gender),
+      row.qc_complete_date ? this.formatDate(row.qc_complete_date) : '',
+      this.getQcStatusLabel(row.qc_status),
+      row.qc_teleform_user_id ?? '',
+      this.getAudioFailReason(row.qc_rejection_level, row.qc_audio_status)
+    ]);
+
+    const csvLines = [
+      headers.map(value => this.escapeCsvValue(value)).join(','),
+      ...rows.map(row => row.map(value => this.escapeCsvValue(value)).join(','))
+    ];
+
+    return csvLines.join('\n');
+  }
+
+  private buildDownloadFilename(): string {
+    const datePart = new Date().toISOString().split('T')[0];
+    return `qc-agency-progress-detail-${datePart}.csv`;
+  }
+
+  private getGenderLabel(value: number | null | undefined): string {
+    if (value === null || value === undefined) {
+      return '';
+    }
+
+    return QcAgencyProgressDetailService.GENDER_MAP[value] || '';
+  }
+
+  private getQcStatusLabel(value: number | null | undefined): string {
+    if (value === null || value === undefined) {
+      return '';
+    }
+
+    return QcAgencyProgressDetailService.QC_STATUS_MAP[value] || '';
+  }
+
+  private getAudioFailReason(level: number | null | undefined, status: number | null | undefined): string {
+    if (level === null || level === undefined || status === null || status === undefined) {
+      return '';
+    }
+
+    return QcAgencyProgressDetailService.AUDIO_FAIL_REASON_MAP[`${level}-${status}`] || '';
+  }
+
+  private escapeCsvValue(value: any): string {
+    if (value === null || value === undefined) {
+      return '';
+    }
+
+    const stringValue = String(value);
+    if (/["\n,]/.test(stringValue)) {
+      return `"${stringValue.replace(/"/g, '""')}"`;
+    }
+
+    return stringValue;
   }
 }

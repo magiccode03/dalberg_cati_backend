@@ -7,7 +7,8 @@ import { Router } from 'express';
 import { requireAuthMiddleware } from '@/middleware/auth';
 import { 
   getQcAgencyProgressDetail, 
-  getQcAgencyProgressDetailFilterOptions 
+  getQcAgencyProgressDetailFilterOptions,
+  downloadQcAgencyProgressDetail 
 } from '@/controllers/qc-agency-progress-detail.controller';
 
 const router = Router();
@@ -27,6 +28,12 @@ router.use(requireAuthMiddleware);
  * Get QC Agency Progress Detail with filtering, pagination, and sorting
  */
 router.get('/detail', getQcAgencyProgressDetail);
+
+/**
+ * GET /api/cati/ppm/qc/agency/progress/detail/download
+ * Download QC Agency Progress Detail as CSV
+ */
+router.get('/detail/download', downloadQcAgencyProgressDetail);
 
 /**
  * GET /api/cati/ppm/qc/agency/progress/detail/filter-options

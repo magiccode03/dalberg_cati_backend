@@ -26,23 +26,31 @@ export interface IQcAgencyProgressDetailFilterOptionsResponse {
 
 // Service Interfaces
 export interface IQcAgencyProgressDetailService {
-  getProgressDetail(filters: QcAgencyProgressDetailFiltersDto, agencyId: number): Promise<IQcAgencyProgressDetailResponse>;
-  getFilterOptions(agencyId: number, acCode?: number): Promise<IQcAgencyProgressDetailFilterOptionsResponse>;
+  getProgressDetail(filters: QcAgencyProgressDetailFiltersDto, agencyId?: number): Promise<IQcAgencyProgressDetailResponse>;
+  getFilterOptions(agencyId?: number, acCode?: number): Promise<IQcAgencyProgressDetailFilterOptionsResponse>;
+  getProgressDetailForDownload(filters: QcAgencyProgressDetailFiltersDto, agencyId?: number): Promise<IQcAgencyProgressDetailDownloadResult>;
 }
 
 // Repository Interfaces
 export interface IQcAgencyProgressDetailRepository {
-  getProgressDetail(filters: QcAgencyProgressDetailSearchDto, agencyId: number): Promise<{
+  getProgressDetail(filters: QcAgencyProgressDetailSearchDto, agencyId?: number): Promise<{
     interviews: any[];
     totalCount: number;
   }>;
-  getFilterOptions(agencyId: number, acCode?: number): Promise<QcAgencyProgressDetailFilterOptionsDto>;
-  getQcUserIds(agencyId: number): Promise<number[]>;
-  getInterviewDates(agencyId: number): Promise<string[]>;
-  getAcCodes(agencyId: number): Promise<Array<{ ac_code: number; ac_name: string }>>;
-  getInterviewerIds(agencyId: number, acCode?: number): Promise<Array<{ interviewer_id: string; interviewer_name: string }>>;
-  getQcDates(agencyId: number): Promise<string[]>;
-  getQcUsers(agencyId: number): Promise<Array<{ qc_id: number; qc_name: string }>>;
+  getProgressDetailForDownload(filters: QcAgencyProgressDetailSearchDto, agencyId?: number): Promise<any[]>;
+  getFilterOptions(agencyId?: number, acCode?: number): Promise<QcAgencyProgressDetailFilterOptionsDto>;
+  getQcUserIds(agencyId?: number): Promise<number[]>;
+  getInterviewDates(agencyId?: number): Promise<string[]>;
+  getAcCodes(agencyId?: number): Promise<Array<{ ac_code: number; ac_name: string }>>;
+  getInterviewerIds(agencyId?: number, acCode?: number): Promise<Array<{ interviewer_id: string; interviewer_name: string }>>;
+  getQcDates(agencyId?: number): Promise<string[]>;
+  getQcUsers(agencyId?: number): Promise<Array<{ qc_id: number; qc_name: string }>>;
+}
+
+export interface IQcAgencyProgressDetailDownloadResult {
+  filename: string;
+  csvContent: string;
+  totalCount: number;
 }
 
 // Database Result Interfaces

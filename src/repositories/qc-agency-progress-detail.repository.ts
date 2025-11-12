@@ -141,6 +141,24 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     }
   }
 
+  async getProgressDetailForDownload(filters: QcAgencyProgressDetailSearchDto, agencyId?: number): Promise<any[]> {
+    try {
+      const qcUserIds = await this.getQcUserIds(agencyId);
+
+      if (qcUserIds.length === 0) {
+        return [];
+      }
+
+      const query = this.buildProgressDetailQuery(filters, qcUserIds);
+      const results = await executeCatiQuery(query);
+
+      return results.map((row: IQcAgencyProgressDetailInterviewResult) => this.mapInterviewResult(row));
+    } catch (error) {
+      this.logError('getProgressDetailForDownload', error);
+      throw error;
+    }
+  }
+
   async getFilterOptions(agencyId?: number, acCode?: number): Promise<IQcAgencyProgressDetailFilterOptions> {
     try {
       const [
