@@ -32,7 +32,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
 
     if (filters.status !== undefined) {
       conditions.push('tu.status = ?');
-        params.push(filters.status);
+      params.push(filters.status);
     }
 
     // Date filtering using updated_at with FROM_UNIXTIME
@@ -151,6 +151,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           COUNT(CASE WHEN csci.qc_status = 2 AND csci.status = 2 THEN 1 END) as qc_rejected,
           MAX(DATE(csci.call_date)) as call_date
         FROM cati_survey_calling_interview csci
+        LEFT JOIN call_reports cr ON cr.call_id = csci.callid
         INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id
         WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
         ${metricsClause ? metricsClause.replace('WHERE', 'AND') : ''}
@@ -162,11 +163,11 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
       // Step 3: Get short_interview count (requires join with call_reports)
       const shortInterviewConditions: string[] = [];
       const shortInterviewQueryParams: any[] = [];
-      
+
       // Add telecaller filter
       shortInterviewConditions.push(`csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})`);
       shortInterviewQueryParams.push(...telecallerIdList);
-      
+
       // Apply same filters as main query
       if (filters.ac_code) {
         shortInterviewConditions.push('csci.ac_code = ?');
@@ -198,7 +199,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
         shortInterviewConditions.push('DATE(csci.call_date_time) <= ?');
         shortInterviewQueryParams.push(filters.date_to);
       }
-      
+
       // Add specific conditions for short interview
       // Dynamic talk_duration based on call_date
       // If call_date < '2025-10-07': talk_duration <= 180, else talk_duration <= 60
@@ -207,11 +208,11 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
         OR (csci.call_date >= '2025-11-07' AND cr.talk_duration <= 60)
       )`);
       shortInterviewConditions.push('csci.status = 2');
-      
-      const shortInterviewWhere = shortInterviewConditions.length > 0 
-        ? `WHERE ${shortInterviewConditions.join(' AND ')}` 
+
+      const shortInterviewWhere = shortInterviewConditions.length > 0
+        ? `WHERE ${shortInterviewConditions.join(' AND ')}`
         : '';
-      
+
       const shortInterviewQuery = `
         SELECT 
           csci.teleform_user_id,
@@ -305,11 +306,11 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
         };
       });
 
-      logger.info('Telecaller summary list retrieved successfully', { 
+      logger.info('Telecaller summary list retrieved successfully', {
         count: data.length,
         total,
         page,
-        filters 
+        filters
       });
 
       return {
