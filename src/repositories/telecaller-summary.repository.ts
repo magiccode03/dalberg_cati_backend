@@ -147,7 +147,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           
           -- Final Status Metrics
           COUNT(CASE WHEN csci.qc_status = 1 AND csci.status = 2 THEN 1 END) as pass,
-          COUNT(CASE WHEN (csci.qc_status = 3 OR csci.qc_status IS NULL) AND csci.status = 2 THEN 1 END) as under_qc,
+          COUNT(CASE WHEN (csci.qc_status = 3 OR csci.qc_status IS NULL) AND csci.status = 2 AND csci.q_call_status=1 AND cr.talk_duration > 60 THEN 1 END) as under_qc,
           COUNT(CASE WHEN csci.qc_status = 2 AND csci.status = 2 THEN 1 END) as qc_rejected,
           MAX(DATE(csci.call_date)) as call_date
         FROM cati_survey_calling_interview csci
@@ -203,8 +203,8 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
       // Dynamic talk_duration based on call_date
       // If call_date < '2025-10-07': talk_duration <= 180, else talk_duration <= 60
       shortInterviewConditions.push(`(
-        (csci.call_date < '2025-10-07' AND cr.talk_duration <= 180)
-        OR (csci.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+        (csci.call_date < '2025-11-07' AND cr.talk_duration <= 180)
+        OR (csci.call_date >= '2025-11-07' AND cr.talk_duration <= 60)
       )`);
       shortInterviewConditions.push('csci.status = 2');
       
