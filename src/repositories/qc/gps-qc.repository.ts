@@ -350,9 +350,11 @@ export class GpsQcRepository extends BaseRepository {
           i.ps_code,
           mps.polling_station_name,
           i.status,
+          i.status_reason_reject,
           i.gps,
           i.gps_lat,
-          i.gps_lng
+          i.gps_lng,
+          i.qc_id
         FROM ${this.INTERVIEW_TABLE} i
         LEFT JOIN master_ac ma ON i.ac_code = ma.ac_code
         LEFT JOIN master_polling_station mps ON i.ac_code = mps.ac_code AND i.ps_code = mps.polling_station_no

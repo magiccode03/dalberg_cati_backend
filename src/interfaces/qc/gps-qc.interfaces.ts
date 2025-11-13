@@ -96,9 +96,11 @@ export interface IInterviewDetail {
   ps_code: number;
   polling_station_name: string | null;
   status: number;
+  status_reason_rejected: number | null;
   gps: string;
   gps_lat: number | null;
   gps_lng: number | null;
+  qc_id: number | null;
 }
 
 export interface IRejectInterviewParams {
