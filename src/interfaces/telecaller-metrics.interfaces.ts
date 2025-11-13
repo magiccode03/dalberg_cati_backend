@@ -95,6 +95,16 @@ export interface IFinalStatusMetrics {
 }
 
 /**
+ * IVR metrics from call_reports table
+ */
+export interface IIvrMetrics {
+  total: number;                  // Total records from call_reports
+  agent_unanswered: number;      // call_status = 7
+  both_answered: number;          // call_status = 3
+  cust_unans_agent_ans: number;   // call_status = 6
+}
+
+/**
  * Complete telecaller metrics response
  */
 export interface ITelecallerMetrics {
@@ -106,6 +116,7 @@ export interface ITelecallerMetrics {
   caller_performance: ICallerPerformanceMetrics;
   interview_metrics: IInterviewMetrics;
   final_status: IFinalStatusMetrics;
+  ivr_metrics: IIvrMetrics;
 }
 
 /**

@@ -124,10 +124,17 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
 
           -- Final Status Metrics
           COUNT(CASE WHEN csci.qc_status = 1 AND csci.status = 2 THEN 1 END) as pass,
-          COUNT(CASE WHEN (csci.qc_status = 3 OR csci.qc_status IS NULL) AND csci.status = 2 THEN 1 END) as under_qc,
-          COUNT(CASE WHEN csci.qc_status = 2 AND csci.status = 2 THEN 1 END) as qc_rejected
+          COUNT(CASE WHEN (csci.qc_status = 3 OR csci.qc_status IS NULL) AND csci.status = 2 AND csci.q_call_status=1 AND cr.talk_duration > 60 THEN 1 END) as under_qc,
+          COUNT(CASE WHEN csci.qc_status = 2 AND csci.status = 2 THEN 1 END) as qc_rejected,
+
+          -- IVR Metrics from call_reports
+          COUNT(CASE WHEN cr.id IS NOT NULL THEN 1 END) as ivr_total,
+          COUNT(CASE WHEN cr.call_status = 7 THEN 1 END) as agent_unanswered,
+          COUNT(CASE WHEN cr.call_status = 3 THEN 1 END) as both_answered,
+          COUNT(CASE WHEN cr.call_status = 6 THEN 1 END) as cust_unans_agent_ans
           
           FROM cati_survey_calling_interview csci
+          LEFT JOIN call_reports cr ON cr.call_id = csci.callid
           ${joinClause}
         ${clause}
       `;
@@ -143,9 +150,9 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
       const shortInterviewParams: any[] = [...params];
 
       const shortInterviewAdditionalCondition = `(
-        (csci.call_date < '2025-10-07' AND cr.talk_duration <= 180)
-        OR (csci.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
-      ) AND csci.status = 2`;
+        (csci.call_date < '2025-11-07' AND cr.talk_duration <= 180)
+        OR (csci.call_date >= '2025-11-07' AND cr.talk_duration <= 60)
+      ) AND csci.status = 2 AND csci.q_call_status=1`;
 
       const shortInterviewClause = clause
         ? `${clause} AND ${shortInterviewAdditionalCondition}`
@@ -210,6 +217,12 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
           under_qc: parseInt(result.under_qc) || 0,
           qc_rejected: parseInt(result.qc_rejected) || 0,
           short_interview: shortInterviewResult?.short_interview || 0,
+        },
+        ivr_metrics: {
+          total: parseInt(result.ivr_total) || 0,
+          agent_unanswered: parseInt(result.agent_unanswered) || 0,
+          both_answered: parseInt(result.both_answered) || 0,
+          cust_unans_agent_ans: parseInt(result.cust_unans_agent_ans) || 0,
         },
       };
 
