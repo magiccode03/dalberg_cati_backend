@@ -113,6 +113,7 @@ export interface ICatiQcUnifiedUserStatisticsDetailsItem {
   qc_pass: number; // 1 if qc_status = 1, else 0
   qc_fail: number; // 1 if qc_status = 2, else 0
   qc_pending: number; // 1 if qc_status = 3, else 0
+  qc_status: number; // qc_status from cati_survey_qc_log
   start_time: string | null; // MIN(created_at) from cati_survey_qc_log
   end_time: string | null; // MAX(created_at) from cati_survey_qc_log
   talk_duration: number | null; // talk duration in seconds
