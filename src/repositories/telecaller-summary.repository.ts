@@ -183,9 +183,9 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
       }
       if (filters.status !== undefined) {
         if (filters.status === 2) {
-          shortInterviewConditions.push('csci.status < 2');
+          shortInterviewConditions.push('tu.status = ?');
         } else {
-          shortInterviewConditions.push('csci.status = ?');
+          shortInterviewConditions.push('tu.status = ?');
           shortInterviewQueryParams.push(filters.status);
         }
       }
