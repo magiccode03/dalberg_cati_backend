@@ -207,7 +207,7 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
         (csci.call_date < '2025-11-07' AND cr.talk_duration <= 180)
         OR (csci.call_date >= '2025-11-07' AND cr.talk_duration <= 60)
       )`);
-      shortInterviewConditions.push('csci.status = 2');
+      shortInterviewConditions.push('csci.status = 2 AND csci.q_call_status = 1');
 
       const shortInterviewWhere = shortInterviewConditions.length > 0
         ? `WHERE ${shortInterviewConditions.join(' AND ')}`
