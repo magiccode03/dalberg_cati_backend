@@ -1097,9 +1097,9 @@ export class CatiSurveyCallingInterviewRepository {
     'q_religion', 'q_religion_other', 'q_social_category', 'q_caste_jati', 'q_caste_jati_other',
     'q_female_education', 'resp_education', 'q_occupation', 'q_future_contact', 'q_interview_status',
     'resp_religion', 'resp_religion_oth', 'resp_social_cat', 'resp_caste_jati', 'resp_caste_jati_oth', 'resp_female_edu', 'resp_male_edu', 'resp_occupation', 'resp_name', 'thanks_future',
-    'cloud_api_id', 'calling_request_id', 'invalid_phone', 'invalid_phone_verify_by',
-    'invalid_phone_verify_date', 'reject_reason', 'reject_date', 'recomplete', 'recomplete_date',
-    'recomplete_by', 'pre_survey_calling_id', 're_sent_for_calling',
+  'cloud_api_id', 'calling_request_id', 'invalid_phone', 'invalid_phone_verify_by',
+  'invalid_phone_verify_date', 'reject_reason', 'reject_date', 'recomplete', 'recomplete_date',
+  'recomplete_by', 'pre_survey_calling_id', 're_sent_for_calling', 'data_entry_status',
     'qc_teleform_user_id', 'qc', 'qc_assign_date', 'qc_q_intro', 'qc_q12', 'qc_q11',
     'qc_q16', 'qc_q14', 'qc_q28', 'qc_remark', 'qc_complete_date', 'qc_status', 'qc_q9', 'qc_rejection_level',
     'qc_audio_status', 'qc_q2', 'qc_q3', 'qc_q4', 'qc_q5', 'qc_q6', 'qc_q7', 'qc_q8',
@@ -1348,6 +1348,9 @@ export class CatiSurveyCallingInterviewRepository {
         ),
         language
       });
+
+      // Always set data_entry_status = 1 for this API
+      dataWithConditionalClearing.data_entry_status = 1;
 
       // Build SET clause dynamically based on provided fields (including conditionally cleared fields)
       updateFields = [];

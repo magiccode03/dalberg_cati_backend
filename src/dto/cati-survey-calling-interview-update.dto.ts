@@ -59,6 +59,10 @@ function TransformArrayToSingle() {
  * - track, priority, call_received, invalid_phone, non_weight (have defaults)
  */
 export class UpdateCatiSurveyCallingInterviewDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  data_entry_status?: number;
   // Core Fields (optional for updates)
   
   @IsOptional()
