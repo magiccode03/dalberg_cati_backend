@@ -77,9 +77,10 @@ export class CatiDashboardRepository {
           SUM(CASE WHEN csci.call_ring_status = 1 AND csci.q_call_status = 0 THEN 1 ELSE 0 END) as ringing_no_response,
           SUM(CASE WHEN csci.call_not_ring = 2 THEN 1 ELSE 0 END) as number_not_reachable,
           SUM(CASE WHEN csci.qc_status = 1 AND csci.status = 2 THEN 1 ELSE 0 END) as pass,
-          SUM(CASE WHEN (csci.qc_status = 3 OR csci.qc_status IS NULL) AND csci.status = 2 THEN 1 ELSE 0 END) as under_qc,
+          SUM(CASE WHEN (csci.qc_status = 3 OR csci.qc_status IS NULL) AND csci.status = 2 AND csci.q_call_status=1 AND cr.talk_duration > 60  THEN 1 ELSE 0 END) as under_qc,
           SUM(CASE WHEN csci.qc_status = 2 AND csci.status = 2 THEN 1 ELSE 0 END) as qc_rejected
         FROM ${this.TABLE_NAME} csci
+        LEFT JOIN call_reports cr ON cr.call_id = csci.callid
         ${whereClause}
       `;
 
@@ -190,7 +191,7 @@ export class CatiDashboardRepository {
       // Get total caller data and available caller data
       let callerDataWhere = '1=1';
       const callerDataParams: any[] = [];
-      
+
       if (acCode !== undefined) {
         callerDataWhere = 'CAST(ac_code AS UNSIGNED) = ?';
         callerDataParams.push(acCode);
