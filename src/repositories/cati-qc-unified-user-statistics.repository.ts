@@ -173,45 +173,95 @@ export class CatiQcUnifiedUserStatisticsRepository {
 
   /**
    * Get QC user statistics
+   * Note: total_assigned and qc_pending are calculated WITHOUT date filters
+   *       qc_pass and qc_fail are calculated WITH date filters
    */
   private async getQcUserStatistics(filters: ICatiQcUnifiedUserStatisticsFilters, userIds: number[]): Promise<any[]> {
     if (userIds.length === 0) return [];
 
-    const conditions: string[] = [];
-    const params: any[] = [];
+    // Build base conditions (without date filters) for total_assigned and qc_pending
+    const baseConditions: string[] = [];
+    const baseParams: any[] = [];
 
     // Add user ID filter
     const userIdPlaceholders = userIds.map(() => '?').join(',');
-    conditions.push(`csci.qc_teleform_user_id IN (${userIdPlaceholders})`);
-    params.push(...userIds);
+    baseConditions.push(`csci.qc_teleform_user_id IN (${userIdPlaceholders})`);
+    baseParams.push(...userIds);
 
-    // Add other filters
-    this.buildCatiWhereConditions(filters, conditions, params);
+    // Add other filters (but NOT date filters)
+    this.buildCatiWhereConditionsWithoutDate(filters, baseConditions, baseParams);
 
-    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    // Build conditions WITH date filters for qc_pass and qc_fail
+    const dateFilteredConditions: string[] = [...baseConditions];
+    const dateFilteredParams: any[] = [...baseParams];
 
+    // Add date filters for pass/fail counts
+    if (filters.qc_complete_start_date) {
+      dateFilteredConditions.push('DATE(csci.qc_complete_date) >= ?');
+      dateFilteredParams.push(filters.qc_complete_start_date);
+    }
+
+    if (filters.qc_complete_end_date) {
+      dateFilteredConditions.push('DATE(csci.qc_complete_date) <= ?');
+      dateFilteredParams.push(filters.qc_complete_end_date);
+    }
+
+    const baseWhereClause = baseConditions.length > 0 ? `WHERE ${baseConditions.join(' AND ')}` : '';
+    const dateFilteredWhereClause = dateFilteredConditions.length > 0 ? `WHERE ${dateFilteredConditions.join(' AND ')}` : '';
+
+    // Use a subquery approach: calculate total_assigned and qc_pending from base query,
+    // and qc_pass/qc_fail from date-filtered query, then join them
     const query = `
       SELECT 
-        csci.qc_teleform_user_id as user_id,
-        tu.name as user_name,
-        tu.mobile_number,
-        tu.agency_id,
-        tu.status,
-        csci.ac_code,
-        sma.ac_name,
-        COUNT(*) as total_assigned,
-        COUNT(CASE WHEN csci.qc_status = 1 THEN 1 END) as qc_pass,
-        COUNT(CASE WHEN csci.qc_status = 2 THEN 1 END) as qc_fail,
-        COUNT(CASE WHEN csci.qc_status = 3 THEN 1 END) as qc_pending
-      FROM cati_survey_calling_interview csci
-      LEFT JOIN teleform_user tu ON csci.qc_teleform_user_id = tu.teleform_user_id
-      LEFT JOIN survey_master_ac sma ON csci.ac_code = sma.ac_code
-      ${whereClause}
-      GROUP BY csci.qc_teleform_user_id, tu.name, tu.mobile_number, tu.agency_id, tu.status, csci.ac_code, sma.ac_name
-      ORDER BY csci.qc_teleform_user_id, csci.ac_code
+        base.user_id,
+        base.user_name,
+        base.mobile_number,
+        base.agency_id,
+        base.status,
+        base.ac_code,
+        base.ac_name,
+        base.total_assigned,
+        base.qc_pending,
+        COALESCE(filtered.qc_pass, 0) as qc_pass,
+        COALESCE(filtered.qc_fail, 0) as qc_fail
+      FROM (
+        SELECT 
+          csci.qc_teleform_user_id as user_id,
+          tu.name as user_name,
+          tu.mobile_number,
+          tu.agency_id,
+          tu.status,
+          csci.ac_code,
+          sma.ac_name,
+          COUNT(*) as total_assigned,
+          COUNT(CASE WHEN csci.qc_status = 3 THEN 1 END) as qc_pending
+        FROM cati_survey_calling_interview csci
+        LEFT JOIN teleform_user tu ON csci.qc_teleform_user_id = tu.teleform_user_id
+        LEFT JOIN survey_master_ac sma ON csci.ac_code = sma.ac_code
+        ${baseWhereClause}
+        GROUP BY csci.qc_teleform_user_id, tu.name, tu.mobile_number, tu.agency_id, tu.status, csci.ac_code, sma.ac_name
+      ) base
+      LEFT JOIN (
+        SELECT 
+          csci.qc_teleform_user_id as user_id,
+          csci.ac_code,
+          COUNT(CASE WHEN csci.qc_status = 1 THEN 1 END) as qc_pass,
+          COUNT(CASE WHEN csci.qc_status = 2 THEN 1 END) as qc_fail
+        FROM cati_survey_calling_interview csci
+        LEFT JOIN teleform_user tu ON csci.qc_teleform_user_id = tu.teleform_user_id
+        LEFT JOIN survey_master_ac sma ON csci.ac_code = sma.ac_code
+        ${dateFilteredWhereClause}
+        GROUP BY csci.qc_teleform_user_id, csci.ac_code
+      ) filtered ON base.user_id = filtered.user_id AND base.ac_code = filtered.ac_code
+      ORDER BY base.user_id, base.ac_code
     `;
 
-    return await executeCatiQuery(query, params);
+    // Combine params: base params for first subquery, then date-filtered params (which includes base + date filters) for second subquery
+    // Since dateFilteredParams already includes baseParams, we need to pass them separately
+    // First subquery uses baseParams, second subquery uses dateFilteredParams
+    const allParams = [...baseParams, ...dateFilteredParams];
+
+    return await executeCatiQuery(query, allParams);
   }
 
   /**
@@ -321,6 +371,25 @@ export class CatiQcUnifiedUserStatisticsRepository {
       conditions.push('DATE(csci.qc_complete_date) <= ?');
       params.push(filters.qc_complete_end_date);
     }
+  }
+
+  /**
+   * Build where conditions for cati_survey_calling_interview table WITHOUT date filters
+   * Used for calculating total_assigned and qc_pending
+   */
+  private buildCatiWhereConditionsWithoutDate(filters: ICatiQcUnifiedUserStatisticsFilters, conditions: string[], params: any[]): void {
+    if (filters.ac_code !== undefined) {
+      conditions.push('csci.ac_code = ?');
+      params.push(filters.ac_code);
+    }
+
+    if (filters.status !== undefined) {
+      conditions.push('tu.status = ?');
+      params.push(filters.status);
+    }
+
+    // Note: Date filters are intentionally NOT included here
+    // They are applied separately for qc_pass and qc_fail calculations
   }
 
   /**
