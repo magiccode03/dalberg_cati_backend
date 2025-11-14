@@ -147,8 +147,8 @@ export class CatiDashboardRepository {
         FROM ${this.CALL_REPORTS_TABLE} cr
         ${pickedContinueJoin}
         WHERE (
-          (csci.call_date < '2025-10-07' AND cr.talk_duration > 180)
-          OR (csci.call_date >= '2025-10-07' AND cr.talk_duration > 60)
+          (csci.call_date < '2025-11-07' AND cr.talk_duration > 180)
+          OR (csci.call_date >= '2025-11-07' AND cr.talk_duration > 60)
         )
           AND ${callReportsFilter}
       `;
@@ -162,8 +162,8 @@ export class CatiDashboardRepository {
         FROM ${this.CALL_REPORTS_TABLE} cr
         ${rejectedJoin}
         WHERE (
-          (csci.call_date < '2025-10-07' AND cr.talk_duration < 180)
-          OR (csci.call_date >= '2025-10-07' AND cr.talk_duration < 60)
+          (csci.call_date < '2025-11-07' AND cr.talk_duration < 180)
+          OR (csci.call_date >= '2025-11-07' AND cr.talk_duration < 60)
         )
           AND ${callReportsFilter}
       `;
@@ -178,8 +178,8 @@ export class CatiDashboardRepository {
         FROM ${this.CALL_REPORTS_TABLE} cr
         ${shortInterviewJoin}
         WHERE (
-          (csci.call_date < '2025-10-07' AND cr.talk_duration <= 180)
-          OR (csci.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+          (csci.call_date < '2025-11-07' AND cr.talk_duration <= 180)
+          OR (csci.call_date >= '2025-11-07' AND cr.talk_duration <= 60)
         )
           AND csci.status = 2
           AND ${callReportsFilter}
