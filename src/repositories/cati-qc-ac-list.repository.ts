@@ -94,6 +94,7 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
                 AND csci.consent = 1
                 AND csci.thanks_future > 0
                 AND (csci.qc_status IS NULL OR csci.qc_status = 0)
+                AND csci.assign_qc = 1
                 AND csci.q5 IS NOT NULL
                 AND csci.q6 IS NOT NULL
                 AND csci.q8 IS NOT NULL

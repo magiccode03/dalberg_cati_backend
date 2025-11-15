@@ -32,6 +32,7 @@ export class QcAssignAcRepository {
         AND ac_code = ?
         AND ((audio = 1 AND audio_duration > 180) or audio > 1)
         AND (qc_id IS NULL OR qc_id = 0)
+        AND assign_qc = 1
       `;
 
       const countResult = await executeAnalyticsQueryOne<{ available_count: number }>(
@@ -58,6 +59,7 @@ export class QcAssignAcRepository {
         AND ac_code = ?
         AND ((audio = 1 AND audio_duration > 180) or audio > 1)
         AND (qc_id IS NULL OR qc_id = 0)
+        AND assign_qc = 1
         ORDER BY RAND()
         LIMIT ?
       `;
