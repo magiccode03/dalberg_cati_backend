@@ -164,3 +164,6 @@ mysql_data/
 clickhouse_data/
 valkey_data/
 api_for_demographic/
+
+.env-dev
+.env-prod
