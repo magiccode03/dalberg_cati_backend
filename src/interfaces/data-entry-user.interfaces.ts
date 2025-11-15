@@ -20,6 +20,7 @@ export interface IDataEntryUser {
   agency_id?: number;
   data_entry_group_id: number; // This maps to telecalling_group_id in database
   under_training: number;
+  data_entry?: number; // Data entry flag from teleform_user table
   created_at?: number;
   created_by?: number;
   updated_at?: number;
@@ -39,6 +40,7 @@ export interface ICreateDataEntryUserData {
   form_data?: number;
   qc?: number;
   qc_recheck?: number;
+  data_entry?: number;
   supervisor_id?: number;
   agency_id?: number;
   data_entry_group_id?: number;
@@ -59,6 +61,7 @@ export interface IUpdateDataEntryUserData {
   form_data?: number;
   qc?: number;
   qc_recheck?: number;
+  data_entry?: number;
   supervisor_id?: number;
   agency_id?: number;
   data_entry_group_id?: number;
@@ -79,6 +82,7 @@ export interface IDataEntryUserFilters {
   qc?: number;
   supervisor_id?: number;
   agency_id?: number;
+  data_entry?: number;
   data_entry_group_id?: number;
   under_training?: number;
   status?: number;

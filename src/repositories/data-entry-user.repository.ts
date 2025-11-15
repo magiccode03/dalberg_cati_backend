@@ -31,6 +31,7 @@ export class DataEntryUserRepository extends BaseRepository implements IDataEntr
       agency_id: dbResult.agency_id,
       data_entry_group_id: dbResult.telecalling_group_id, // Map telecalling_group_id to data_entry_group_id
       under_training: dbResult.under_training,
+      data_entry: dbResult.data_entry,
       created_at: dbResult.created_at,
       created_by: dbResult.created_by,
       updated_at: dbResult.updated_at,

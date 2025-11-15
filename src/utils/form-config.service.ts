@@ -301,11 +301,8 @@ export class FormConfigService {
 
       // IMPORTANT: If the field is explicitly provided in the payload with a non-null value,
       // DO NOT clear it - respect the user's input
-      // EXCEPTION: For q8, if it's being cleared because q9 or q10 are cleared, we should clear it
-      // even if it has a value (since q9/q10 depend on q8)
-      const isQ8Dependency = field === 'q8' && (q9ShouldBeCleared || q10ShouldBeCleared);
-      
-      if (!isQ8Dependency && field in data && data[field] !== null && data[field] !== undefined) {
+      // This applies to ALL fields including q8 - if user explicitly provides q8, respect it
+      if (field in data && data[field] !== null && data[field] !== undefined) {
         // Field is explicitly provided with a non-null value - do not clear
         logger.debug(`Skipping clear for field with explicit value: ${field}`, {
           value: data[field]
