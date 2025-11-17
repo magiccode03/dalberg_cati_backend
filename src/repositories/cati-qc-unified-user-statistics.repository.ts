@@ -11,6 +11,8 @@ import {
   ICatiQcUnifiedUserStatisticsDetailsItem,
   ICatiQcUnifiedUserStatisticsDetailsFilters
 } from '@/interfaces/cati-qc-unified-user-statistics.interfaces';
+import { externalApiConfig } from '@/config/environment';
+
 
 export class CatiQcUnifiedUserStatisticsRepository {
   /**
@@ -157,7 +159,7 @@ export class CatiQcUnifiedUserStatisticsRepository {
 
     const results = await executeCatiQuery<any>(query, userIds);
     const userMap = new Map<number, any>();
-    
+
     results.forEach((row: any) => {
       userMap.set(row.user_id, {
         user_id: row.user_id,
@@ -347,6 +349,23 @@ export class CatiQcUnifiedUserStatisticsRepository {
     }
   }
 
+  private generateAudioUrl(audioFile: string | null): string | null {
+    if (!audioFile) {
+      return null;
+    }
+
+    const { baseUrl, userId, token } = externalApiConfig.sarvCtc;
+    const trimmedBase = (baseUrl || '').replace(/\/$/, '');
+    const normalizedBase = trimmedBase.includes('/Audio/v1')
+      ? trimmedBase
+      : trimmedBase.includes('/v2')
+        ? trimmedBase.replace(/\/v2$/, '/Audio/v1')
+        : `${trimmedBase}/Audio/v1`;
+
+    const audioData = JSON.stringify({ userId, token, file: audioFile });
+    return `${normalizedBase}/recording?data=${audioData}`;
+  }
+
   /**
    * Build where conditions for cati_survey_calling_interview table
    */
@@ -529,7 +548,8 @@ export class CatiQcUnifiedUserStatisticsRepository {
           qc_log.start_time,
           qc_log.end_time,
           cr.talk_duration,
-          cr.recordings
+          cr.recordings,
+          JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
         FROM cati_survey_calling_interview csci
         INNER JOIN (
           SELECT
@@ -561,11 +581,12 @@ export class CatiQcUnifiedUserStatisticsRepository {
         qc_pass: row.qc_pass || 0,
         qc_fail: row.qc_fail || 0,
         qc_pending: row.qc_pending || 0,
-        qc_status: row.qc_status, 
+        qc_status: row.qc_status,
         start_time: row.start_time ? new Date(row.start_time).toISOString() : null,
         end_time: row.end_time ? new Date(row.end_time).toISOString() : null,
         talk_duration: row.talk_duration !== undefined && row.talk_duration !== null ? Number(row.talk_duration) : null,
-        recordings: row.recordings || null
+        recordings: row.recordings || null,
+        audio_file: this.generateAudioUrl(row.audio_file)
       }));
 
       logger.info('CatiQcUnifiedUserStatisticsRepository: Details retrieved successfully', {

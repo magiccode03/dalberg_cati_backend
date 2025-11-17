@@ -118,6 +118,7 @@ export interface ICatiQcUnifiedUserStatisticsDetailsItem {
   end_time: string | null; // MAX(created_at) from cati_survey_qc_log
   talk_duration: number | null; // talk duration in seconds
   recordings: any; // JSON from call_reports.recordings
+  audio_file: string | null; // audio file URL
 }
 
 /**

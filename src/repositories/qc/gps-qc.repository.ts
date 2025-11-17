@@ -435,7 +435,9 @@ export class GpsQcRepository extends BaseRepository {
       const today = new Date().toISOString().split('T')[0];
       const { whereClause, queryParams } = this.buildRejectAllWhereClause(params);
 
-      // Update interviews: GPS pass, but reject if no mobile and no audio
+      // Always set status to UNDERQC (40), as in PHP logic
+      // Set qc_agency_id = 1 (since we don't have qcuser context here)
+      // Set audio_qc = 1, audio_qc_date = today, audio_qc_status = 0 (pending)
       const query = `
         UPDATE ${this.INTERVIEW_TABLE}
         SET 
@@ -443,19 +445,17 @@ export class GpsQcRepository extends BaseRepository {
           gps_qc_date = ?,
           gps_qc_id = ?,
           gps_qc_status = 1,
-          status = CASE 
-            WHEN mobile_no = '' AND audio = 0 THEN 20
-            ELSE 50
-          END,
-          status_reason_reject = CASE 
-            WHEN mobile_no = '' AND audio = 0 THEN 24
-            ELSE status_reason_reject
-          END,
+          status = 40,
+          qc_agency_id = 1,
+          audio_qc = 1,
+          audio_qc_date = ?,
+          audio_qc_status = 0,
           updated_at = UNIX_TIMESTAMP()
         ${whereClause}
       `;
 
-      const result = await executeAnalyticsUpdate(query, [today, String(qc_id), ...queryParams]);
+      // today for gps_qc_date, qc_id, today for audio_qc_date
+      const result = await executeAnalyticsUpdate(query, [today, String(qc_id), today, ...queryParams]);
       return result.affectedRows;
     } catch (error) {
       this.logError('passToNextStage', error, { params, qc_id });
