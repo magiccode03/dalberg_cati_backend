@@ -198,13 +198,23 @@ export class CatiSurveyAssignmentRepository {
             AND phone IN (${phonesPlaceholder})
             AND status IN (1, 2)
         `;
-
+        const updateCountinAC = `
+          UPDATE survey_master_ac
+          SET pending_data = pending_data - ?   
+          WHERE ac_code = ?
+        `;
         const updateResult = await executeCatiUpdate(batchUpdateQuery, [acCode, ...assignedPhones]);
+        const updateCountinACResult = await executeCatiUpdate(updateCountinAC, [assignedPhones.length, acCode]);
+
         
         logger.info('Caller master data status updated', {
           acCode,
           phonesUpdated: assignedPhones.length,
           affectedRows: updateResult.affectedRows
+        });
+        logger.info('Pending data updated in AC', {
+          acCode,
+          pendingDataUpdated: updateCountinACResult.affectedRows
         });
       }
 
@@ -360,13 +370,25 @@ export class CatiSurveyAssignmentRepository {
         AND ac_code = ?
       `;
 
+      const updateCountinAC = `
+        UPDATE survey_master_ac
+        SET pending_data = pending_data + ?
+        WHERE ac_code = ?
+      `;
+
       const updateResult = await executeCatiUpdate(
         updateQuery,
         [...phoneNumbers, request.ac_code.toString()]
       );
 
+      const updateCountinACResult = await executeCatiUpdate(updateCountinAC, [phoneNumbers.length, request.ac_code]);
+
       logger.info('Updated caller_master_data status', {
         affectedRows: updateResult.affectedRows
+      });
+      logger.info('Pending data updated in AC', {
+        acCode: request.ac_code,
+        pendingDataUpdated: updateCountinACResult.affectedRows
       });
 
       // Step 3: Delete records from cati_survey_calling_interview

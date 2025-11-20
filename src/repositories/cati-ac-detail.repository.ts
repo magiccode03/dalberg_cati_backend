@@ -260,7 +260,7 @@ export class CatiAcDetailRepository {
           sma.calling_data,
           sma.total_data,
           sma.assigned_data,
-          sma.pending_data,
+          sma.pending_data as pending_for_assign,
           sma.complete_data,
           sma.call_status1,
           sma.call_status2,
@@ -279,10 +279,8 @@ export class CatiAcDetailRepository {
           sma.tdp_margin_weight,
           sma.tdp_margin_nonweight,
           sma.tdp_margin_weight_2019,
-          sma.tdp_margin_nonweight_2019,
-          COALESCE(COUNT(cmd.phone), 0) as pending_for_assign
+          sma.tdp_margin_nonweight_2019
         FROM ${this.tableName} sma
-        LEFT JOIN caller_master_data cmd ON sma.ac_code = cmd.ac_code AND cmd.status = 1
         ${whereClause}
         GROUP BY sma.ac_code, sma.zone_code_custom, sma.zone_name_custom, sma.zone_code, sma.zone_name, sma.district_code, sma.district_name, sma.pc_code, sma.pc_name, sma.ac_name, sma.mla_name, sma.electorate, sma.winner_2014, sma.tdp_2014, sma.bjp_2014, sma.ysrcp_2014, sma.inc_2014, sma.jsp_2014, sma.others_2014, sma.nota_2014, sma.total_count, sma.winner_2019_ae, sma.tdp_margin_2019_ae, sma.tdp_2019_ae, sma.ysrcp_2019_ae, sma.inc_2019_ae, sma.jsp_2019_ae, sma.bjp_2019_ae, sma.others_2019_ae, sma.nota_2019_ae, sma.agency_id, sma.calling_data, sma.total_data, sma.assigned_data, sma.pending_data, sma.complete_data, sma.call_status1, sma.call_status2, sma.call_status3, sma.call_status4, sma.data_maharastra1, sma.data_maharastra2, sma.reject_call, sma.incomplete_call, sma.success_interview, sma.success_interview_below_18, sma.data_in_file, sma.data_available, sma.date_of_election, sma.last_date_of_cati, sma.tdp_margin_weight, sma.tdp_margin_nonweight, sma.tdp_margin_weight_2019, sma.tdp_margin_nonweight_2019
         ORDER BY ${sortBy} ${sortOrder}
