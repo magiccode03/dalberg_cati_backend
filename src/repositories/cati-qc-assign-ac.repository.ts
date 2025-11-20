@@ -22,7 +22,6 @@ export class CatiQcAssignAcRepository implements ICatiQcAssignAcRepository {
         WHERE i.status = 2
           AND i.ac_code = ?
           AND (i.qc_teleform_user_id = 0 OR i.qc_teleform_user_id IS NULL)
-          AND i.thanks_future > 0
           AND i.consent = 1
           AND i.assign_qc = 1
           AND i.resp_age >= 18
@@ -63,15 +62,12 @@ export class CatiQcAssignAcRepository implements ICatiQcAssignAcRepository {
         WHERE i.status = 2
           AND i.ac_code = ?
           AND (i.qc_teleform_user_id = 0 OR i.qc_teleform_user_id IS NULL)
-          AND i.thanks_future > 0
           AND i.consent = 1
           AND i.resp_age >= 18
           AND i.resp_registered_voter = 1
           AND i.callid IS NOT NULL
           AND i.callid != ''
           AND cr.talk_duration > 60
-          AND i.q5 IS NOT NULL
-          AND i.q6 IS NOT NULL
           AND i.q8 IS NOT NULL
           AND i.resp_gender IS NOT NULL
           AND i.resp_age IS NOT NULL

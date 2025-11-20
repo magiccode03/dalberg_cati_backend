@@ -74,22 +74,7 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
             csci.ac_code,
             COUNT(CASE WHEN csci.q5 IS NOT NULL AND csci.q6 IS NOT NULL THEN 1 END) as total_interviews,
             COUNT(CASE WHEN csci.qc_teleform_user_id > 0 THEN 1 END) as total_assigned,
-            COUNT(
-              CASE 
-                WHEN (csci.qc_status IS NULL OR csci.qc_status = 0)
-                  AND csci.assign_qc = 1
-                  AND csci.q5 IS NOT NULL
-                  AND csci.q6 IS NOT NULL
-                  AND csci.q8 IS NOT NULL
-                  AND csci.resp_gender IS NOT NULL
-                  AND csci.resp_age IS NOT NULL
-                  AND (
-                    (csci.q5 IS NOT NULL AND csci.resp_age >= 22)
-                    OR (csci.q6 IS NOT NULL AND csci.resp_age >= 19)
-                  )
-                THEN 1 
-              END
-            ) AS total_not_assigned,
+            COUNT(CASE WHEN csci.status = 2 AND csci.q_call_status=1 AND csci.assign_qc = 1 AND (csci.qc_teleform_user_id = 0 OR csci.qc_teleform_user_id IS NULL) THEN 1 END) AS total_not_assigned,
             COUNT(CASE WHEN csci.qc_status = 1 THEN 1 END) as total_pass,
             COUNT(CASE WHEN csci.qc_status = 2 THEN 1 END) as total_fail,
             COUNT(CASE WHEN csci.qc_status = 3 THEN 1 END) as total_pending
