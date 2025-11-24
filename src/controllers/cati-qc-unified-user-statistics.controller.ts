@@ -113,8 +113,8 @@ export class CatiQcUnifiedUserStatisticsController {
         teleform_user_id: dto.teleform_user_id,
         status: dto.status,
         search: dto.search,
-        qc_complete_start_date: dto.qc_complete_start_date,
-        qc_complete_end_date: dto.qc_complete_end_date,
+        data_entry_start_date: dto.qc_complete_start_date,
+        data_entry_end_date: dto.data_entry_end_date,
         page: dto.page,
         limit: dto.limit,
         page_size: dto.page_size

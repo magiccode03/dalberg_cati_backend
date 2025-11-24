@@ -583,7 +583,7 @@ export class CatiQcUnifiedUserStatisticsRepository {
     baseConditions.push(`csci.data_entry_user IN (${userIdPlaceholders})`);
     baseParams.push(...userIds);
 
-    this.buildCatiWhereConditionsForDataEntryWithoutDate(filters, baseConditions, baseParams);
+    this.buildCatiWhereConditionsForDataEntry(filters, baseConditions, baseParams);
 
     // Build conditions WITH date filters for completion counts
     const dateFilteredConditions: string[] = [...baseConditions];
