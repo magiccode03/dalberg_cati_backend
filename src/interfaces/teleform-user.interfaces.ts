@@ -15,6 +15,7 @@ export interface ITeleformUser {
   fill_form: number;
   form_data: number;
   qc?: number;
+  data_entry?: number;
   qc_recheck?: number;
   supervisor_id: number;
   agency_id?: number;
@@ -76,6 +77,7 @@ export interface ITeleformUserFilters {
   form_id?: number;
   fill_form?: number;
   qc?: number;
+  data_entry?: number;
   supervisor_id?: number;
   agency_id?: number;
   telecalling_group_id?: number;

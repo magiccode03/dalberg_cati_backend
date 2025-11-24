@@ -190,6 +190,11 @@ router.post('/', requireAuthMiddleware, validateBody(CreateTeleformUserDto), tel
  *           type: integer
  *         description: Filter by QC status
  *       - in: query
+ *         name: data_entry
+ *         schema:
+ *           type: integer
+ *         description: Filter by data_entry status
+ *       - in: query
  *         name: supervisor_id
  *         schema:
  *           type: integer
