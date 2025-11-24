@@ -87,6 +87,103 @@ export class CatiQcUnifiedUserStatisticsRepository {
   }
 
   /**
+   * Get unified user statistics for Data Entry users
+   */
+  async getCatiDataEntryUserStatistics(filters: ICatiQcUnifiedUserStatisticsFilters): Promise<any> {
+    logger.debug('CatiQcUnifiedUserStatisticsRepository: Getting data-entry user statistics', { filters });
+
+    try {
+      const page = filters.page || 1;
+      let pageSize = filters.limit || filters.page_size || 20;
+      pageSize = Math.min(Number(pageSize), 1000);
+      pageSize = Math.max(1, Math.floor(pageSize));
+      const offset = Math.max(0, Math.floor((page - 1) * pageSize));
+
+      const totalCount = await this.getTotalDataEntryUserCount(filters);
+      const userIds = await this.getPaginatedDataEntryUserIds(filters, pageSize, offset);
+
+      if (userIds.length === 0) {
+        return {
+          data: [],
+          pagination: {
+            current_page: page,
+            total_pages: Math.ceil(totalCount / pageSize),
+            total_count: totalCount,
+            page_size: pageSize,
+            has_next: page < Math.ceil(totalCount / pageSize),
+            has_previous: page > 1
+          }
+        };
+      }
+
+      const userDetails = await this.getUserDetails(userIds);
+
+      const dataEntryStats = await this.getDataEntryUserStatistics(filters, userIds);
+
+      // Format results similar to QC formatting but for data-entry
+      const userMap = new Map<number, any>();
+      userIds.forEach(userId => {
+        const detail = userDetails.get(userId);
+        if (detail) {
+          userMap.set(userId, {
+            user_id: userId,
+            user_name: detail.user_name || '',
+            mobile_number: detail.mobile_number || '',
+            user_type: 'data_entry_user',
+            agency_id: detail.agency_id,
+            agency_name: null,
+            status: detail.status,
+            total_assigned: 0,
+            total_complete: 0,
+            total_pending: 0,
+            ac_wise_statistics: []
+          });
+        }
+      });
+
+      dataEntryStats.forEach((stat: any) => {
+        const userId = stat.user_id;
+        if (!userMap.has(userId)) return;
+        const user = userMap.get(userId);
+        user.total_assigned += stat.total_assigned;
+        user.total_complete += stat.total_complete;
+        user.total_pending += stat.total_pending;
+        user.ac_wise_statistics.push({
+          ac_code: stat.ac_code,
+          ac_name: stat.ac_name || '',
+          total_assigned: stat.total_assigned,
+          total_complete: stat.total_complete,
+          total_pending: stat.total_pending
+        });
+      });
+
+      const combinedResults = userIds.map(id => userMap.get(id)).filter(Boolean);
+
+      logger.info('CatiQcUnifiedUserStatisticsRepository: Data-entry data retrieved successfully', {
+        totalCount,
+        userIdsCount: userIds.length,
+        dataEntryCount: dataEntryStats.length,
+        combinedCount: combinedResults.length
+      });
+
+      return {
+        data: combinedResults,
+        pagination: {
+          current_page: page,
+          total_pages: Math.ceil(totalCount / pageSize),
+          total_count: totalCount,
+          page_size: pageSize,
+          has_next: page < Math.ceil(totalCount / pageSize),
+          has_previous: page > 1
+        }
+      };
+    } catch (error) {
+      logger.error('CatiQcUnifiedUserStatisticsRepository: Error getting data-entry user statistics', { error, filters });
+      throw error;
+    }
+  }
+
+  /**
    * Get total count of users matching filters
    */
   private async getTotalUserCount(filters: ICatiQcUnifiedUserStatisticsFilters): Promise<number> {
@@ -95,6 +192,27 @@ export class CatiQcUnifiedUserStatisticsRepository {
 
     // Build where conditions
     this.buildWhereConditions(filters, conditions, params);
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const query = `
+      SELECT COUNT(DISTINCT tu.teleform_user_id) as total
+      FROM teleform_user tu
+      ${whereClause}
+    `;
+
+    const result = await executeCatiQuery<{ total: number }>(query, params);
+    return result[0]?.total || 0;
+  }
+
+  /**
+   * Get total count of data-entry users matching filters
+   */
+  private async getTotalDataEntryUserCount(filters: ICatiQcUnifiedUserStatisticsFilters): Promise<number> {
+    const conditions: string[] = [];
+    const params: any[] = [];
+
+    this.buildWhereConditionsForDataEntry(filters, conditions, params);
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
@@ -134,6 +252,32 @@ export class CatiQcUnifiedUserStatisticsRepository {
 
     // Use limit/offset directly in query string since MySQL requires them as literals
     // Parameters are already sanitized as integers above
+    const result = await executeCatiQuery<{ teleform_user_id: number }>(query, params);
+    return result.map(row => row.teleform_user_id);
+  }
+
+  /**
+   * Get paginated user IDs for data-entry users
+   */
+  private async getPaginatedDataEntryUserIds(filters: ICatiQcUnifiedUserStatisticsFilters, limit: number, offset: number): Promise<number[]> {
+    const conditions: string[] = [];
+    const params: any[] = [];
+
+    this.buildWhereConditionsForDataEntry(filters, conditions, params);
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const limitInt = Math.floor(Math.max(1, limit));
+    const offsetInt = Math.floor(Math.max(0, offset));
+
+    const query = `
+      SELECT DISTINCT tu.teleform_user_id
+      FROM teleform_user tu
+      ${whereClause}
+      ORDER BY tu.teleform_user_id ASC
+      LIMIT ${limitInt} OFFSET ${offsetInt}
+    `;
+
     const result = await executeCatiQuery<{ teleform_user_id: number }>(query, params);
     return result.map(row => row.teleform_user_id);
   }
@@ -347,6 +491,164 @@ export class CatiQcUnifiedUserStatisticsRepository {
       conditions.push('(tu.name LIKE ? OR tu.mobile_number LIKE ?)');
       params.push(`%${filters.search}%`, `%${filters.search}%`);
     }
+  }
+
+  /**
+   * Build where conditions specifically for data-entry user listing (teleform_user table)
+   * Defaults to data_entry=1 (only active data-entry users)
+   */
+  private buildWhereConditionsForDataEntry(filters: ICatiQcUnifiedUserStatisticsFilters, conditions: string[], params: any[]): void {
+    // Always default to data_entry=1 unless explicitly set to 0
+    // This ensures data-entry endpoint only shows data-entry users
+    const dataEntry = filters.fill_form !== undefined ? filters.fill_form : 1;
+    conditions.push('tu.data_entry = ?');
+    params.push(dataEntry);
+
+    if (filters.agency_id !== undefined) {
+      conditions.push('tu.agency_id = ?');
+      params.push(filters.agency_id);
+    }
+
+    if (filters.teleform_user_id !== undefined) {
+      conditions.push('tu.teleform_user_id = ?');
+      params.push(filters.teleform_user_id);
+    }
+
+    if (filters.status !== undefined) {
+      conditions.push('tu.status = ?');
+      params.push(filters.status);
+    }
+
+    if (filters.search) {
+      conditions.push('(tu.name LIKE ? OR tu.mobile_number LIKE ?)');
+      params.push(`%${filters.search}%`, `%${filters.search}%`);
+    }
+  }
+
+  /**
+   * Build where conditions for cati_survey_calling_interview table for data-entry stats
+   */
+  private buildCatiWhereConditionsForDataEntry(filters: ICatiQcUnifiedUserStatisticsFilters, conditions: string[], params: any[]): void {
+    if (filters.ac_code !== undefined) {
+      conditions.push('csci.ac_code = ?');
+      params.push(filters.ac_code);
+    }
+
+    if (filters.status !== undefined) {
+      conditions.push('tu.status = ?');
+      params.push(filters.status);
+    }
+
+    // Add data-entry completion date filtering (same as qc_complete_date for QC)
+    if (filters.data_entry_start_date) {
+      conditions.push('DATE(csci.data_entry_complete_date) >= ?');
+      params.push(filters.data_entry_start_date);
+    }
+
+    if (filters.data_entry_end_date) {
+      conditions.push('DATE(csci.data_entry_complete_date) <= ?');
+      params.push(filters.data_entry_end_date);
+    }
+  }
+
+  /**
+   * Build where conditions for cati_survey_calling_interview table WITHOUT date filters for data-entry
+   */
+  private buildCatiWhereConditionsForDataEntryWithoutDate(filters: ICatiQcUnifiedUserStatisticsFilters, conditions: string[], params: any[]): void {
+    if (filters.ac_code !== undefined) {
+      conditions.push('csci.ac_code = ?');
+      params.push(filters.ac_code);
+    }
+
+    if (filters.status !== undefined) {
+      conditions.push('tu.status = ?');
+      params.push(filters.status);
+    }
+
+    // Note: Date filters intentionally NOT included here
+    // They are applied separately if provided
+  }
+
+  /**
+   * Get data-entry user statistics aggregated per user and AC
+   * Applies date filters if provided (data_entry_start_date, data_entry_end_date)
+   */
+  private async getDataEntryUserStatistics(filters: ICatiQcUnifiedUserStatisticsFilters, userIds: number[]): Promise<any[]> {
+    if (userIds.length === 0) return [];
+
+    const userIdPlaceholders = userIds.map(() => '?').join(',');
+    const baseConditions: string[] = [];
+    const baseParams: any[] = [];
+
+    baseConditions.push(`csci.data_entry_user IN (${userIdPlaceholders})`);
+    baseParams.push(...userIds);
+
+    this.buildCatiWhereConditionsForDataEntryWithoutDate(filters, baseConditions, baseParams);
+
+    // Build conditions WITH date filters for completion counts
+    const dateFilteredConditions: string[] = [...baseConditions];
+    const dateFilteredParams: any[] = [...baseParams];
+
+    // Add date filters if provided
+    if (filters.data_entry_start_date) {
+      dateFilteredConditions.push('DATE(csci.data_entry_complete_date) >= ?');
+      dateFilteredParams.push(filters.data_entry_start_date);
+    }
+
+    if (filters.data_entry_end_date) {
+      dateFilteredConditions.push('DATE(csci.data_entry_complete_date) <= ?');
+      dateFilteredParams.push(filters.data_entry_end_date);
+    }
+
+    const baseWhereClause = baseConditions.length > 0 ? `WHERE ${baseConditions.join(' AND ')}` : '';
+    const dateFilteredWhereClause = dateFilteredConditions.length > 0 ? `WHERE ${dateFilteredConditions.join(' AND ')}` : '';
+
+    const query = `
+      SELECT
+        base.user_id,
+        base.user_name,
+        base.mobile_number,
+        base.agency_id,
+        base.status,
+        base.ac_code,
+        base.ac_name,
+        base.total_assigned,
+        COALESCE(filtered.total_complete, 0) as total_complete,
+        COALESCE(filtered.total_pending, 0) as total_pending
+      FROM (
+        SELECT
+          csci.data_entry_user as user_id,
+          tu.name as user_name,
+          tu.mobile_number,
+          tu.agency_id,
+          tu.status,
+          csci.ac_code,
+          sma.ac_name,
+          COUNT(*) as total_assigned
+        FROM cati_survey_calling_interview csci
+        LEFT JOIN teleform_user tu ON csci.data_entry_user = tu.teleform_user_id
+        LEFT JOIN survey_master_ac sma ON csci.ac_code = sma.ac_code
+        ${baseWhereClause}
+        GROUP BY csci.data_entry_user, csci.ac_code
+      ) base
+      LEFT JOIN (
+        SELECT
+          csci.data_entry_user as user_id,
+          csci.ac_code,
+          COUNT(CASE WHEN csci.data_entry_status = 1 THEN 1 END) as total_complete,
+          COUNT(CASE WHEN csci.data_entry_status = 0 THEN 1 END) as total_pending
+        FROM cati_survey_calling_interview csci
+        LEFT JOIN teleform_user tu ON csci.data_entry_user = tu.teleform_user_id
+        LEFT JOIN survey_master_ac sma ON csci.ac_code = sma.ac_code
+        ${dateFilteredWhereClause}
+        GROUP BY csci.data_entry_user, csci.ac_code
+      ) filtered ON base.user_id = filtered.user_id AND base.ac_code = filtered.ac_code
+      ORDER BY base.user_id, base.ac_code
+    `;
+
+    const allParams = [...baseParams, ...dateFilteredParams];
+    const result = await executeCatiQuery<any>(query, allParams);
+    return result;
   }
 
   private generateAudioUrl(audioFile: string | null): string | null {

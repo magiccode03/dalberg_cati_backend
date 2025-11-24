@@ -23,7 +23,7 @@ export interface ICatiQcUnifiedUserItem {
   user_id: number;
   user_name: string;
   mobile_number: string;
-  user_type: 'qc_user';
+  user_type: 'qc_user' | 'data_entry_user';
   agency_id: number | null;
   agency_name: string | null;
   status: number;
@@ -32,6 +32,39 @@ export interface ICatiQcUnifiedUserItem {
   total_qc_fail: number; // Total QC fail
   total_qc_pending: number; // Total QC pending
   ac_wise_statistics: ICatiQcUnifiedAcStatistics[];
+}
+
+/**
+ * AC-wise statistics for Data Entry users
+ */
+export interface ICatiDataEntryAcStatistics {
+  ac_code: number;
+  ac_name: string;
+  total_assigned: number; // Total data-entry assignments for this AC
+  total_complete: number; // data_entry_status = 1
+  total_pending: number; // data_entry_status = 0
+}
+
+/**
+ * Data Entry user item
+ */
+export interface ICatiDataEntryUserItem {
+  user_id: number;
+  user_name: string;
+  mobile_number: string;
+  user_type: 'data_entry_user';
+  agency_id: number | null;
+  agency_name: string | null;
+  status: number;
+  total_assigned: number; // Total data-entry assignments
+  total_complete: number; // Completed count
+  total_pending: number; // Pending count
+  ac_wise_statistics: ICatiDataEntryAcStatistics[];
+}
+
+export interface ICatiDataEntryUserStatisticsResponse {
+  data: ICatiDataEntryUserItem[];
+  pagination: IPagination;
 }
 
 /**
@@ -67,6 +100,8 @@ export interface ICatiQcUnifiedUserStatisticsFilters {
   search?: string;
   qc_complete_start_date?: string; // Filter by QC completion date range start
   qc_complete_end_date?: string; // Filter by QC completion date range end
+  data_entry_start_date?: string; // Filter by data-entry completion date range start
+  data_entry_end_date?: string; // Filter by data-entry completion date range end
   page?: number;
   limit?: number;
   page_size?: number;
