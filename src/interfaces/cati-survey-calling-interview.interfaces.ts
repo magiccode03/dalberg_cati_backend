@@ -433,6 +433,11 @@ export interface ICatiSurveyCallingInterview {
 
   /** Generated audio URL */
   audio_url?: string | null;
+  
+
+  // data entry assign and update date fields
+  data_entry_assign_date?: Date | null;
+  data_entry_complete_date?: Date | null;
 }
 
 // Note: ICatiSurveyCallingInterviewWithAC interface removed - all AC fields now included in main ICatiSurveyCallingInterview interface
