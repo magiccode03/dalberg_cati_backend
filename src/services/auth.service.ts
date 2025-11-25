@@ -44,6 +44,8 @@ export class AuthService extends BaseService implements IAuthService {
       throw new AppError('Invalid credentials', 401);
     }
 
+    // Password comparison with bcrypt (12 rounds for security)
+    // Note: This is intentionally slow (200-500ms) to prevent brute force attacks
     const bcrypt = require('bcrypt');
     const isValidPassword = await bcrypt.compare(credentials.password, user.password);
     
@@ -51,8 +53,12 @@ export class AuthService extends BaseService implements IAuthService {
       throw new AppError('Invalid credentials', 401);
     }
 
-    // Update last login
-    await this.userRepository.updateLastLogin(user.id);
+    // Update last login asynchronously (don't wait for it)
+    // This improves login response time
+    this.userRepository.updateLastLogin(user.id).catch((error) => {
+      // Log error but don't block login
+      this.logError('Failed to update last login (non-blocking)', { error, userId: user.id });
+    });
 
     // Generate tokens
     const tokenPayload = {

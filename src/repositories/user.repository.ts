@@ -180,6 +180,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
           u.agency,
           u.is_active as isActive,
           u.last_login_at as lastLoginAt,
+          u.password_changed_at as passwordChangedAt,
           u.created_at as createdAt,
           u.updated_at as updatedAt,
           r.name as roleName,
@@ -188,6 +189,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         FROM user u
         LEFT JOIN roles r ON u.role_id = r.id
         WHERE u.unique_id = ? AND u.is_active = true
+        LIMIT 1
       `, [uniqueId]);
 
       return user as IUserWithRole | null;
