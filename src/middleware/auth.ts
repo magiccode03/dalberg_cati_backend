@@ -25,9 +25,38 @@ const extractToken = (req: Request): string | null => {
  */
 const verifyToken = (token: string): JWTPayload => {
   try {
-    return jwt.verify(token, jwtConfig.secret) as JWTPayload;
+    const decoded = jwt.verify(token, jwtConfig.secret) as JWTPayload;
+    return decoded;
   } catch (error) {
     throw new AuthenticationError('Invalid or expired token');
+  }
+};
+
+/**
+ * Check if token was issued before password change
+ * This invalidates tokens for users whose passwords were changed
+ */
+const isTokenInvalidatedByPasswordChange = (token: string, passwordChangedAt: Date | null | undefined): boolean => {
+  if (!passwordChangedAt) {
+    return false; // No password change recorded, token is valid
+  }
+
+  try {
+    // Decode token without verification to get iat (issued at) claim
+    const decoded = jwt.decode(token) as { iat?: number } | null;
+    
+    if (!decoded || !decoded.iat) {
+      return false; // No iat claim, can't verify
+    }
+
+    // Convert iat (seconds since epoch) to Date
+    const tokenIssuedAt = new Date(decoded.iat * 1000);
+    
+    // If token was issued before password change, it's invalid
+    return tokenIssuedAt < passwordChangedAt;
+  } catch (error) {
+    logger.error('Error checking token invalidation by password change', { error });
+    return false; // On error, allow token (fail open for safety)
   }
 };
 
@@ -104,6 +133,13 @@ export const authenticateMiddleware = async (
     const payload = verifyToken(token);
     const user = await getUserById(payload.userId);
     
+    // Check if token was issued before password change
+    if (user && isTokenInvalidatedByPasswordChange(token, user.password_changed_at)) {
+      logger.info('Token invalidated by password change', { userId: user.id, uniqueId: user.unique_id });
+      // Don't set user, effectively logging them out
+      return next();
+    }
+    
     req.user = user;
     next();
   } catch (error) {
@@ -135,6 +171,26 @@ export const requireAuthMiddleware = async (
     const payload = verifyToken(token);
     const user = await getUserById(payload.userId);
     
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        error: 'User not found or inactive',
+        timestamp: new Date().toISOString(),
+      });
+      return;
+    }
+
+    // Check if token was issued before password change
+    if (isTokenInvalidatedByPasswordChange(token, user.password_changed_at)) {
+      logger.info('Token invalidated by password change', { userId: user.id, uniqueId: user.unique_id });
+      res.status(401).json({
+        success: false,
+        error: 'Session expired. Please login again.',
+        timestamp: new Date().toISOString(),
+      });
+      return;
+    }
+    
     req.user = user;
     next();
   } catch (error) {
@@ -159,7 +215,14 @@ export const createGraphQLContext = async (req: Request, res: Response): Promise
 
     if (token) {
       const payload = verifyToken(token);
-      user = await getUserById(payload.userId) || undefined;
+      const fetchedUser = await getUserById(payload.userId);
+      
+      // Check if token was issued before password change
+      if (fetchedUser && !isTokenInvalidatedByPasswordChange(token, fetchedUser.password_changed_at)) {
+        user = fetchedUser;
+      } else if (fetchedUser) {
+        logger.info('Token invalidated by password change in GraphQL context', { userId: fetchedUser.id, uniqueId: fetchedUser.unique_id });
+      }
     }
 
     return {
