@@ -4,6 +4,7 @@
  */
 
 import { BaseRepository } from './base.repository';
+import { logger } from '@/utils/logger';
 import { 
   IUserRepository, 
   IUserWithRole, 
@@ -378,9 +379,22 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         'UPDATE user SET last_login_at = NOW() WHERE id = ?',
         [userId]
       );
-    } catch (error) {
-      this.logError('Error updating last login', { error, userId });
-      throw error;
+    } catch (error: any) {
+      // Log the actual database error for debugging
+      this.logError('Error updating last login', { 
+        error: {
+          message: error?.message,
+          code: error?.code,
+          sqlState: error?.sqlState,
+          sqlMessage: error?.sqlMessage,
+          sql: error?.sql,
+          originalError: error
+        }, 
+        userId 
+      });
+      // Don't throw error - last login update failure shouldn't block login
+      // Just log it and continue
+      logger.warn('Failed to update last_login_at, but login will continue', { userId, error: error?.message });
     }
   }
 }

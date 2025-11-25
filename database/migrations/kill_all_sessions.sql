@@ -1,7 +1,7 @@
 -- Kill All User Sessions Script
 -- This script invalidates all user sessions by:
--- 1. Clearing all refresh tokens from database
--- 2. Clearing all user sessions from database
+-- 1. Clearing all refresh tokens from database (if table exists)
+-- 2. Clearing all user sessions from database (if table exists)
 -- 3. Updating password_changed_at for all users to force token invalidation
 -- 
 -- IMPORTANT: Since JWT tokens are stateless, existing access tokens will still work
@@ -12,10 +12,39 @@
 BEGIN;
 
 -- Step 1: Delete all refresh tokens (prevents token refresh)
-DELETE FROM refresh_tokens;
+-- Note: If table doesn't exist, this will fail silently or you can comment it out
+-- Check if table exists first (MySQL 5.7+)
+SET @refresh_tokens_exists = (
+  SELECT COUNT(*) 
+  FROM information_schema.tables 
+  WHERE table_schema = DATABASE() 
+  AND table_name = 'refresh_tokens'
+);
+
+SET @sql = IF(@refresh_tokens_exists > 0, 
+  'DELETE FROM refresh_tokens', 
+  'SELECT 1 as refresh_tokens_skipped'
+);
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- Step 2: Delete all user sessions (clears session data)
-DELETE FROM user_sessions;
+-- Note: If table doesn't exist, this will fail silently or you can comment it out
+SET @user_sessions_exists = (
+  SELECT COUNT(*) 
+  FROM information_schema.tables 
+  WHERE table_schema = DATABASE() 
+  AND table_name = 'user_sessions'
+);
+
+SET @sql = IF(@user_sessions_exists > 0, 
+  'DELETE FROM user_sessions', 
+  'SELECT 1 as user_sessions_skipped'
+);
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- Step 3: Update password_changed_at for ALL users to current timestamp
 -- This ensures middleware can check if tokens were issued before password change

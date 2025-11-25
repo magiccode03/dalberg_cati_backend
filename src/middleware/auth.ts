@@ -35,6 +35,9 @@ const verifyToken = (token: string): JWTPayload => {
 /**
  * Check if token was issued before password change
  * This invalidates tokens for users whose passwords were changed
+ * 
+ * Note: We use a 2 second buffer to account for timing differences between
+ * token issuance and password_changed_at timestamp updates in the database
  */
 const isTokenInvalidatedByPasswordChange = (token: string, passwordChangedAt: Date | null | undefined): boolean => {
   if (!passwordChangedAt) {
@@ -49,11 +52,39 @@ const isTokenInvalidatedByPasswordChange = (token: string, passwordChangedAt: Da
       return false; // No iat claim, can't verify
     }
 
-    // Convert iat (seconds since epoch) to Date
-    const tokenIssuedAt = new Date(decoded.iat * 1000);
+    // Convert iat (seconds since epoch) to milliseconds for Date comparison
+    const tokenIssuedAtMs = decoded.iat * 1000;
+    const passwordChangedAtMs = passwordChangedAt.getTime();
+    const nowMs = Date.now();
     
-    // If token was issued before password change, it's invalid
-    return tokenIssuedAt < passwordChangedAt;
+    // If password_changed_at is in the future (clock skew), allow token
+    if (passwordChangedAtMs > nowMs + 5000) {
+      logger.warn('password_changed_at is in the future, allowing token', {
+        passwordChangedAt: passwordChangedAt.toISOString(),
+        now: new Date(nowMs).toISOString()
+      });
+      return false;
+    }
+    
+    // Add 2 second buffer (2000ms) to account for timing differences
+    // This ensures tokens issued immediately after password change are still valid
+    // Only invalidate tokens that were clearly issued BEFORE the password change
+    const bufferMs = 2000;
+    const isInvalid = tokenIssuedAtMs < (passwordChangedAtMs - bufferMs);
+    
+    // Log for debugging (only if token would be invalidated)
+    if (isInvalid) {
+      logger.debug('Token invalidation check', {
+        tokenIssuedAt: new Date(tokenIssuedAtMs).toISOString(),
+        passwordChangedAt: passwordChangedAt.toISOString(),
+        timeDifference: passwordChangedAtMs - tokenIssuedAtMs,
+        bufferMs,
+        isInvalid
+      });
+    }
+    
+    // Token is invalid only if it was issued more than 2 seconds BEFORE password change
+    return isInvalid;
   } catch (error) {
     logger.error('Error checking token invalidation by password change', { error });
     return false; // On error, allow token (fail open for safety)
