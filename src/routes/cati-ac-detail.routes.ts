@@ -270,6 +270,52 @@ const catiSurveyAssignmentController = new CatiSurveyAssignmentController();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
+
+/**
+ * @swagger
+ * /api/cati/ac-details/data-entry:
+ *   get:
+ *     summary: Get AC details with data-entry specific statistics
+ *     description: Retrieve Assembly Constituency details with aggregated data-entry statistics per AC
+ *     tags: [CATI AC Details]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code
+ *       - in: query
+ *         name: pc_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by PC code
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency id
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *     responses:
+ *       200:
+ *         description: AC details (data-entry) retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/CatiAcDetailListResponse'
+ */
+router.get('/data-entry', requireAuthMiddleware, catiAcDetailController.getAcDetailsWithDataEntry);
+
 router.get('/:acCode', requireAuthMiddleware, catiAcDetailController.getAcDetailByCode);
 
 /**
@@ -850,6 +896,8 @@ router.get('/search', requireAuthMiddleware, catiAcDetailController.searchAcDeta
  *               $ref: '#/components/schemas/Error'
  */
 router.get('/interview-stats', requireAuthMiddleware, catiAcDetailController.getAcDetailsWithInterviewStats);
+
+ 
 
 // =============================================================================
 // CATI SURVEY ASSIGNMENT ROUTES

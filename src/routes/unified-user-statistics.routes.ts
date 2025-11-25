@@ -61,6 +61,13 @@ const unifiedUserStatisticsController = new UnifiedUserStatisticsController();
  *         description: "Filter QC users by qc status (1=active QC user, 0=inactive)"
  *         example: 1
  *       - in: query
+ *         name: data_entry
+ *         schema:
+ *           type: integer
+ *           enum: [0, 1]
+ *         description: "Filter Data Entry users by data entry status (1=active data entry user, 0=inactive)"
+ *         example: 1
+ *       - in: query
  *         name: agency_id
  *         schema:
  *           type: integer

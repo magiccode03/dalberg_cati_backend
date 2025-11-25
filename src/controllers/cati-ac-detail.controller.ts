@@ -524,4 +524,78 @@ export class CatiAcDetailController {
       ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
     }
   };
+
+  /**
+   * Get AC details with data-entry specific statistics
+   * GET /api/cati/ac-details/data-entry
+   */
+  getAcDetailsWithDataEntry = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const {
+        zone_code_custom,
+        zone_name_custom,
+        zone_code,
+        zone_name,
+        district_code,
+        district_name,
+        pc_code,
+        pc_name,
+        ac_code,
+        ac_name,
+        mla_name,
+        winner_2014,
+        winner_2019_ae,
+        agency_id,
+        page = 1,
+        limit = 10,
+        sort_by = 'ac_name',
+        sort_order = 'ASC'
+      } = req.query;
+
+      logger.info('Getting AC details (data-entry) request', { query: req.query, userId: req.user?.id });
+
+      const filters: ICatiAcDetailFilters = {};
+      if (zone_code_custom) filters.zone_code_custom = parseInt(zone_code_custom as string);
+      if (zone_name_custom) filters.zone_name_custom = zone_name_custom as string;
+      if (zone_code) filters.zone_code = parseInt(zone_code as string);
+      if (zone_name) filters.zone_name = zone_name as string;
+      if (district_code) filters.district_code = parseInt(district_code as string);
+      if (district_name) filters.district_name = district_name as string;
+      if (pc_code) filters.pc_code = parseInt(pc_code as string);
+      if (pc_name) filters.pc_name = pc_name as string;
+      if (ac_code) filters.ac_code = parseInt(ac_code as string);
+      if (ac_name) filters.ac_name = ac_name as string;
+      if (mla_name) filters.mla_name = mla_name as string;
+      if (winner_2014) filters.winner_2014 = winner_2014 as string;
+      if (winner_2019_ae) filters.winner_2019_ae = winner_2019_ae as string;
+      if (agency_id) filters.agency_id = parseInt(agency_id as string);
+
+      const pagination: ICatiAcDetailPagination = {
+        page: parseInt(page as string) || 1,
+        limit: parseInt(limit as string) || 10,
+        offset: 0
+      };
+
+      if (pagination.page < 1) pagination.page = 1;
+      if (pagination.limit < 1 || pagination.limit > 1000) pagination.limit = 10;
+      pagination.offset = (pagination.page - 1) * pagination.limit;
+
+      const result = await this.service.getAcDetailsWithDataEntry(filters, pagination, sort_by as string, sort_order as 'ASC' | 'DESC');
+
+      const response = {
+        data: result.data,
+        pagination: {
+          page: pagination.page,
+          limit: pagination.limit,
+          total: result.total,
+          totalPages: result.totalPages
+        }
+      };
+
+      ResponseHelper.success(res, response, 'AC details (data-entry) retrieved successfully');
+    } catch (error) {
+      logger.error('Error in getAcDetailsWithDataEntry:', { error, query: req.query, userId: req.user?.id });
+      ResponseHelper.internalError(res, MessageHelper.getError('CATI', 'INTERNAL_ERROR'));
+    }
+  };
 }

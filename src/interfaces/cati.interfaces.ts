@@ -110,6 +110,12 @@ export interface ICatiAcDetail {
   
   /** Complete data */
   complete_data: number | null;
+  /** Data entry total data (computed) */
+  data_entry_total_data?: number | null;
+  /** Data entry assigned data (computed) */
+  data_entry_assigned_data?: number | null;
+  /** Data entry complete data (computed) */
+  data_entry_complete_data?: number | null;
   
   /** Call status 1 */
   call_status1: number | null;

@@ -197,6 +197,18 @@ export class CatiAcDetailDto {
   data_available!: number | null;
 
   @IsOptional()
+  @IsNumber()
+  data_entry_total_data!: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  data_entry_assigned_data!: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  data_entry_complete_data!: number | null;
+
+  @IsOptional()
   @IsDateString()
   date_of_election!: string | null;
 

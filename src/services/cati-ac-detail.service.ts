@@ -288,4 +288,44 @@ export class CatiAcDetailService {
       throw error;
     }
   }
+
+  /**
+   * Get AC details with data-entry-specific statistics
+   * GET /api/cati/ac-details/data-entry
+   */
+  async getAcDetailsWithDataEntry(
+    filters: ICatiAcDetailFilters = {},
+    pagination: ICatiAcDetailPagination = { page: 1, limit: 10, offset: 0 },
+    sortBy: string = 'ac_name',
+    sortOrder: 'ASC' | 'DESC' = 'ASC'
+  ): Promise<{ data: ICatiAcDetail[]; total: number; totalPages: number }> {
+    try {
+      logger.info('Getting AC details with data-entry stats', { filters, pagination });
+
+      // Validate pagination
+      if (pagination.page < 1) pagination.page = 1;
+      if (pagination.limit < 1 || pagination.limit > 1000) pagination.limit = 10;
+
+      pagination.offset = (pagination.page - 1) * pagination.limit;
+
+      const result = await this.repository.findAllWithDataEntry(filters, pagination, sortBy, sortOrder);
+      const totalPages = Math.ceil(result.total / pagination.limit);
+
+      logger.info('AC details (data-entry) retrieved successfully', {
+        total: result.total,
+        returned: result.data.length,
+        page: pagination.page,
+        totalPages
+      });
+
+      return {
+        data: result.data,
+        total: result.total,
+        totalPages
+      };
+    } catch (error) {
+      logger.error('Error getting AC details with data-entry stats:', { filters, pagination, error });
+      throw error;
+    }
+  }
 }

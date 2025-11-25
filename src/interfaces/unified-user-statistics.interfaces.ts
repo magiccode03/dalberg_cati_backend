@@ -24,7 +24,7 @@ export interface IUnifiedUserItem {
   user_id: number;
   user_name: string;
   mobile_number: string;
-  user_type: 'telecaller' | 'qc_user' | 'both';
+  user_type: 'telecaller' | 'qc_user' | 'data_entry' |'both';
   agency_id: number | null;
   agency_name: string | null;
   status: number;
@@ -63,6 +63,7 @@ export interface IUnifiedUserStatisticsResponse {
 export interface IUnifiedUserStatisticsFilters {
   fill_form?: number; // 0 or 1 - include telecallers
   qc?: number; // 0 or 1 - include QC users
+  data_entry?: number; // 0 or 1 - include Data Entry users
   agency_id?: number;
   ac_code?: number;
   teleform_user_id?: number;
