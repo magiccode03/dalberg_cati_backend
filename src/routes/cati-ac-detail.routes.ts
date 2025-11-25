@@ -316,6 +316,67 @@ const catiSurveyAssignmentController = new CatiSurveyAssignmentController();
  */
 router.get('/data-entry', requireAuthMiddleware, catiAcDetailController.getAcDetailsWithDataEntry);
 
+// -----------------------------------------------------------------------------
+// Data-Entry Assignment Routes
+// -----------------------------------------------------------------------------
+import { assignAcToDataEntry, unassignDataEntryFromAc } from '@/controllers/cati-data-entry-assign-ac.controller';
+
+/**
+ * @swagger
+ * /api/cati/ac-details/data-entry/assign-data:
+ *   post:
+ *     summary: Assign interviews to a Data-Entry user
+ *     tags: [CATI AC Details]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - teleform_user_id
+ *               - ac_code
+ *             properties:
+ *               teleform_user_id:
+ *                 type: integer
+ *               ac_code:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Data-entry interviews assigned successfully
+ */
+router.post('/data-entry/assign-data', requireAuthMiddleware, assignAcToDataEntry);
+
+/**
+ * @swagger
+ * /api/cati/ac-details/data-entry/unassign-data:
+ *   post:
+ *     summary: Unassign Data-Entry user from interviews
+ *     tags: [CATI AC Details]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - teleform_user_id
+ *               - ac_code
+ *             properties:
+ *               teleform_user_id:
+ *                 type: integer
+ *               ac_code:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Data-entry interviews unassigned successfully
+ */
+router.post('/data-entry/unassign-data', requireAuthMiddleware, unassignDataEntryFromAc);
+
 router.get('/:acCode', requireAuthMiddleware, catiAcDetailController.getAcDetailByCode);
 
 /**
