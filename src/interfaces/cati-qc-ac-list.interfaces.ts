@@ -49,10 +49,30 @@ export interface IPagination {
  * CATI QC AC List filters
  */
 export interface ICatiQcAcListFilters {
+  zone_code_custom?: number;
+  zone_name_custom?: string;
+  zone_code?: number;
+  zone_name?: string;
+  district_code?: number;
+  district_name?: string;
+  pc_code?: number;
+  pc_name?: string;
   ac_code?: number;
+  ac_name?: string;
+  mla_name?: string;
+  agency_id?: number;
   page?: number;
   pageSize?: number;
   limit?: number;
+  sort_by?: string;
+  sort_order?: 'ASC' | 'DESC';
+}
+
+export interface ICatiQcAcListItemSort {
+  /** Field to sort by */
+  field: keyof ICatiQcAcListItem;
+  /** Sort direction */
+  direction: 'ASC' | 'DESC';
 }
 /**
  * CATI Total qc record List filters

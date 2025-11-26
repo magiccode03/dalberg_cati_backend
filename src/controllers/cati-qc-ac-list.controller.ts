@@ -42,7 +42,50 @@ const catiQcAcListService = new CatiQcAcListService();
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
+ *         name: zone_code_custom
+ *         schema:
+ *           type: integer
+ *         description: Filter by custom zone code
+ *       - in: query
+ *         name: zone_name_custom
+ *         schema:
+ *           type: string
+ *         description: Filter by custom zone name
+ *       - in: query
+ *         name: zone_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by zone code
+ *       - in: query
+ *         name: zone_name
+ *         schema:
+ *           type: string
+ *         description: Filter by zone name
+ *       - in: query
+ *         name: district_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by district code
+ *       - in: query
+ *         name: district_name
+ *         schema:
+ *           type: string
+ *         description: Filter by district name
+ *       - in: query
+ *         name: pc_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by PC code
+ *       - in: query
+ *         name: pc_name
+ *         schema:
+ *           type: string
+ *         description: Filter by PC name
+ *       - in: query
  *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by specific AC code
  *         schema:
  *           type: integer
  *         description: Filter by specific AC code
@@ -57,6 +100,18 @@ const catiQcAcListService = new CatiQcAcListService();
  *         example: 1
  *       - in: query
  *         name: limit
+ *       - in: query
+ *         name: sort_by
+ *         schema:
+ *           type: string
+ *           enum: [ac_code, ac_name, total_interviews, total_assigned, total_not_assigned, total_pass, total_fail, total_pending]
+ *         description: Field to sort by
+ *       - in: query
+ *         name: sort_order
+ *         schema:
+ *           type: string
+ *           enum: [ASC, DESC]
+ *         description: Sort direction
  *         schema:
  *           type: integer
  *           minimum: 1
@@ -165,12 +220,25 @@ export const getCatiQcAcList = async (req: AuthenticatedRequest, res: Response, 
   try {
     logger.info('Fetching CATI QC AC list', { userId: req.user?.id });
 
-    // Extract query parameters as filters
+    // Extract query parameters as filters (mirrors AC details filters)
     const filters = {
+      zone_code_custom: req.query.zone_code_custom ? Number(req.query.zone_code_custom) : undefined,
+      zone_name_custom: req.query.zone_name_custom ? String(req.query.zone_name_custom) : undefined,
+      zone_code: req.query.zone_code ? Number(req.query.zone_code) : undefined,
+      zone_name: req.query.zone_name ? String(req.query.zone_name) : undefined,
+      district_code: req.query.district_code ? Number(req.query.district_code) : undefined,
+      district_name: req.query.district_name ? String(req.query.district_name) : undefined,
+      pc_code: req.query.pc_code ? Number(req.query.pc_code) : undefined,
+      pc_name: req.query.pc_name ? String(req.query.pc_name) : undefined,
       ac_code: req.query.ac_code ? Number(req.query.ac_code) : undefined,
+      ac_name: req.query.ac_name ? String(req.query.ac_name) : undefined,
+      mla_name: req.query.mla_name ? String(req.query.mla_name) : undefined,
+      agency_id: req.query.agency_id ? Number(req.query.agency_id) : undefined,
       page: req.query.page ? Number(req.query.page) : undefined,
       pageSize: req.query.pageSize ? Number(req.query.pageSize) : undefined,
       limit: req.query.limit ? Number(req.query.limit) : undefined,
+      sort_by: req.query.sort_by ? String(req.query.sort_by) : undefined,
+      sort_order: (req.query.sort_order === 'DESC' ? 'DESC' : 'ASC') as 'ASC' | 'DESC'
     };
 
     const response = await catiQcAcListService.getAcList(filters);
