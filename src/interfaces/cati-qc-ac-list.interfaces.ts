@@ -16,6 +16,23 @@ export interface ICatiQcAcListItem {
   total_pending: number;      // Count of qc_status = 3
 }
 
+
+/**
+ * Total records QC aggregated across all ACs
+ */
+export interface ICatiTotalQcRecordsItem {
+  total_interviews: number;
+  total_assigned: number;
+  total_unassigned: number;
+  total_pass: number;
+  total_fail: number;
+  total_pending: number;
+}
+
+export interface ICatiTotalQcRecordsResponse {
+  data: ICatiTotalQcRecordsItem;
+}
+
 /**
  * Pagination interface
  */
@@ -37,6 +54,15 @@ export interface ICatiQcAcListFilters {
   pageSize?: number;
   limit?: number;
 }
+/**
+ * CATI Total qc record List filters
+ */
+export interface ICatiTotalQcListFilters {
+  ac_code?: number;
+  page?: number;
+  pageSize?: number;
+  limit?: number;
+}
 
 /**
  * CATI QC AC List response
@@ -46,11 +72,15 @@ export interface ICatiQcAcListResponse {
   pagination: IPagination;
 }
 
+
+
+
 /**
  * CATI QC AC List repository interface
  */
 export interface ICatiQcAcListRepository {
   getAcList(filters: ICatiQcAcListFilters): Promise<ICatiQcAcListResponse>;
+  getTotalRecordsQc(filters: ICatiTotalQcListFilters): Promise<ICatiTotalQcRecordsResponse>;
 }
 
 /**
@@ -58,5 +88,6 @@ export interface ICatiQcAcListRepository {
  */
 export interface ICatiQcAcListService {
   getAcList(filters: ICatiQcAcListFilters): Promise<ICatiQcAcListResponse>;
+  getTotalRecordsQc(filters: ICatiTotalQcListFilters): Promise<ICatiTotalQcRecordsResponse>;
 }
 

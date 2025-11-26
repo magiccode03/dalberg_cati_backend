@@ -197,3 +197,24 @@ export const getCatiQcAcList = async (req: AuthenticatedRequest, res: Response, 
   }
 };
 
+/**
+ * GET /api/cati/qc/totalrecordsqc
+ * Returns total QC records aggregated across all interviews (not AC-wise)
+ */
+export const getTotalRecordsQc = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Fetching total QC records (aggregate)', { userId: req.user?.id });
+
+    const filters = {
+      ac_code: req.query.ac_code ? Number(req.query.ac_code) : undefined
+    };
+
+    const result = await catiQcAcListService.getTotalRecordsQc(filters);
+
+    return ResponseHelper.success(res, result.data, 'Total QC records retrieved successfully');
+  } catch (error) {
+    logger.error('Error fetching total QC records:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+

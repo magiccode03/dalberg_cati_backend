@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticateMiddleware } from '@/middleware/auth';
-import { getCatiQcAcList } from '@/controllers/cati-qc-ac-list.controller';
+import { getCatiQcAcList, getTotalRecordsQc } from '@/controllers/cati-qc-ac-list.controller';
 import { assignAcToQc } from '@/controllers/cati-qc-assign-ac.controller';
 import { getQcUserStatistics } from '@/controllers/cati-qc-user-statistics.controller';
 import { CatiSurveyAssignmentController } from '@/controllers/cati-survey-assignment.controller';
@@ -26,6 +26,13 @@ router.get('/ac-list', authenticateMiddleware, getCatiQcAcList);
  * Assign interviews to QC user
  */
 router.post('/assign-ac', authenticateMiddleware, assignAcToQc);
+
+/**
+ * @swagger
+ * GET /api/cati/qc/totalrecordsqc
+ * Get totals across all QC records (not AC-wise)
+ */
+router.get('/totalrecordsqc', authenticateMiddleware, getTotalRecordsQc);
 
 /**
  * GET /api/cati/qc/teleform-user/:teleformUserId/statistics
