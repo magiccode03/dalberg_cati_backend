@@ -61,6 +61,7 @@ export interface ICatiQcAcListFilters {
   ac_name?: string;
   mla_name?: string;
   agency_id?: number;
+  teleform_user_id?: number;
   page?: number;
   pageSize?: number;
   limit?: number;

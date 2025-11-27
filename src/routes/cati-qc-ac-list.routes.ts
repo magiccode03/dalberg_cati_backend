@@ -42,6 +42,11 @@ const catiSurveyAssignmentController = new CatiSurveyAssignmentController();
  *         description: Filter by PC code
  *         example: 18
  *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by QC teleform user ID (qc_teleform_user_id)
+ *       - in: query
  *         name: agency_id
  *         schema:
  *           type: integer

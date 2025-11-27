@@ -97,6 +97,7 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
           INNER JOIN call_reports cr ON csci.callid = cr.call_id
           WHERE ${baseFilterConditions}
             ${filters.ac_code ? 'AND csci.ac_code = ?' : ''}
+            ${filters.teleform_user_id ? 'AND csci.qc_teleform_user_id = ?' : ''}
           GROUP BY csci.ac_code
         ) stats ON sma.ac_code = stats.ac_code
         ${masterWhere.length ? `WHERE ${masterWhere.join(' AND ')}` : ''}
@@ -108,6 +109,7 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
         // Build subquery WHERE clause params if needed
         const csciParams: any[] = [];
         if (filters.ac_code !== undefined) { csciParams.push(filters.ac_code); }
+        if (filters.teleform_user_id !== undefined) { csciParams.push(filters.teleform_user_id); }
 
         // Determine sort field
         const allowedSortFields: { [key: string]: string } = {
