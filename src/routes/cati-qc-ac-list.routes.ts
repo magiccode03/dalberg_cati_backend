@@ -84,8 +84,24 @@ router.post('/assign-ac', authenticateMiddleware, assignAcToQc);
 
 /**
  * @swagger
- * GET /api/cati/qc/totalrecordsqc
- * Get totals across all QC records (not AC-wise)
+ * /api/cati/qc/totalrecordsqc:
+ *   get:
+ *     summary: Get totals across all QC records (not AC-wise)
+ *     description: Retrieve aggregated QC totals across all interviews with optional filters (ac_code and teleform_user_id)
+ *     tags: [CATI QC Management]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter totals by AC code
+ *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter totals by QC teleform user ID
  */
 router.get('/totalrecordsqc', authenticateMiddleware, getTotalRecordsQc);
 

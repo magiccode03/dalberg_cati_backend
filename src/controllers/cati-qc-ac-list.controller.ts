@@ -266,15 +266,36 @@ export const getCatiQcAcList = async (req: AuthenticatedRequest, res: Response, 
 };
 
 /**
- * GET /api/cati/qc/totalrecordsqc
- * Returns total QC records aggregated across all interviews (not AC-wise)
+ * @swagger
+ * /api/cati/qc/totalrecordsqc:
+ *   get:
+ *     summary: Get aggregated QC totals across all interviews
+ *     description: Retrieve aggregate QC metrics across all interviews. Optionally filtered by AC code or QC user.
+ *     tags: [CATI QC Management]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter aggregate metrics by AC code
+ *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter aggregate metrics by QC teleform user ID (qc_teleform_user_id)
+ *     responses:
+ *       200:
+ *         description: QC totals aggregated across interviews
  */
 export const getTotalRecordsQc = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
     logger.info('Fetching total QC records (aggregate)', { userId: req.user?.id });
 
     const filters = {
-      ac_code: req.query.ac_code ? Number(req.query.ac_code) : undefined
+      ac_code: req.query.ac_code ? Number(req.query.ac_code) : undefined,
+      teleform_user_id: req.query.teleform_user_id ? Number(req.query.teleform_user_id) : undefined
     };
 
     const result = await catiQcAcListService.getTotalRecordsQc(filters);

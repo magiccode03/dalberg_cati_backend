@@ -224,7 +224,10 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
         AND cr.talk_duration > 60
       `;
 
-      const whereClause = filters.ac_code ? 'WHERE csci.ac_code = ?' : '';
+        const extraWhereParts: string[] = [];
+        if (filters.ac_code !== undefined) extraWhereParts.push('csci.ac_code = ?');
+        if (filters.teleform_user_id !== undefined) extraWhereParts.push('csci.qc_teleform_user_id = ?');
+        const extraWhereClause = extraWhereParts.length ? `AND ${extraWhereParts.join(' AND ')}` : '';
 
       const query = `
         SELECT
@@ -237,11 +240,12 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
         FROM cati_survey_calling_interview csci
         INNER JOIN call_reports cr ON csci.callid = cr.call_id
         WHERE ${baseFilterConditions}
-        ${filters.ac_code ? 'AND csci.ac_code = ?' : ''}
+          ${extraWhereClause}
       `;
 
       const params: any[] = [];
-      if (filters.ac_code) params.push(filters.ac_code);
+        if (filters.ac_code !== undefined) params.push(filters.ac_code);
+        if (filters.teleform_user_id !== undefined) params.push(filters.teleform_user_id);
 
       const row = await executeCatiQueryOne<any>(query, params);
 

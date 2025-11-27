@@ -79,6 +79,7 @@ export interface ICatiQcAcListItemSort {
  */
 export interface ICatiTotalQcListFilters {
   ac_code?: number;
+  teleform_user_id?: number;
   page?: number;
   pageSize?: number;
   limit?: number;
