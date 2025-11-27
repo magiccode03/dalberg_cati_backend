@@ -277,6 +277,18 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
       params.push(`%${filters.search}%`, `%${filters.search}%`);
     }
 
+     // Apply AC code filter to user list
+    if (filters.ac_code) {
+      conditions.push(`
+      EXISTS (
+        SELECT 1 FROM cati_survey_calling_interview i
+        WHERE i.teleform_user_id = tu.teleform_user_id
+        AND i.ac_code = ?
+      )
+    `);
+      params.push(filters.ac_code);
+    }
+
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const limitClause = limit !== undefined ? `LIMIT ${limit} OFFSET ${offset || 0}` : '';
 
@@ -409,6 +421,17 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
     if (filters.search) {
       conditions.push('(tu.name LIKE ? OR tu.mobile_number LIKE ?)');
       params.push(`%${filters.search}%`, `%${filters.search}%`);
+    }
+    // Apply AC code filter to user list
+    if (filters.ac_code) {
+      conditions.push(`
+      EXISTS (
+        SELECT 1 FROM cati_survey_calling_interview i
+        WHERE i.qc_teleform_user_id = tu.teleform_user_id
+        AND i.ac_code = ?
+      )
+    `);
+      params.push(filters.ac_code);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -549,6 +572,18 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
       params.push(`%${filters.search}%`, `%${filters.search}%`);
     }
 
+     // Apply AC code filter to user list
+    if (filters.ac_code) {
+      conditions.push(`
+      EXISTS (
+        SELECT 1 FROM cati_survey_calling_interview i
+        WHERE i.data_entry_user = tu.teleform_user_id
+        AND i.ac_code = ?
+      )
+    `);
+      params.push(filters.ac_code);
+    }
+
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const limitClause = limit !== undefined ? `LIMIT ${limit} OFFSET ${offset || 0}` : '';
 
@@ -642,6 +677,7 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
   private async getTotalUserCount(filters: IUnifiedUserStatisticsFilters): Promise<number> {
     const includeTelecallers = filters.fill_form !== undefined;
     const includeQcUsers = filters.qc !== undefined;
+    const includeDataEntryUsers = filters.data_entry !== undefined;
     let totalCount = 0;
 
     if (includeTelecallers) {
@@ -667,6 +703,17 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
         telecallerConditions.push('(name LIKE ? OR mobile_number LIKE ?)');
         telecallerParams.push(`%${filters.search}%`, `%${filters.search}%`);
       }
+       // Apply AC code filter to user list
+      if (filters.ac_code) {
+         telecallerConditions.push(`
+       EXISTS (
+         SELECT 1 FROM cati_survey_calling_interview i
+         WHERE i.teleform_user_id = teleform_user.teleform_user_id
+         AND i.ac_code = ?
+       )
+     `);
+         telecallerParams.push(filters.ac_code);
+       }
 
       const telecallerWhereClause = `WHERE ${telecallerConditions.join(' AND ')}`;
       const telecallerCountQuery = `SELECT COUNT(*) as count FROM teleform_user ${telecallerWhereClause}`;
@@ -697,11 +744,62 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
         qcConditions.push('(name LIKE ? OR mobile_number LIKE ?)');
         qcParams.push(`%${filters.search}%`, `%${filters.search}%`);
       }
+      // Apply AC code filter to user list
+      if (filters.ac_code) {
+         qcConditions.push(`
+       EXISTS (
+         SELECT 1 FROM cati_survey_calling_interview i
+         WHERE i.qc_teleform_user_id = teleform_user.teleform_user_id
+         AND i.ac_code = ?
+       )
+     `);
+         qcParams.push(filters.ac_code);
+       }
 
       const qcWhereClause = `WHERE ${qcConditions.join(' AND ')}`;
       const qcCountQuery = `SELECT COUNT(*) as count FROM teleform_user ${qcWhereClause}`;
       const qcCount = await executeCatiQueryOne<{ count: number }>(qcCountQuery, qcParams);
       totalCount += qcCount?.count || 0;
+    }
+     if (includeDataEntryUsers) {
+      const dataentryConditions: string[] = [];
+      const dataentryParams: any[] = [];
+
+      dataentryConditions.push('fill_form = ?');
+      dataentryParams.push(filters.fill_form);
+
+      if (filters.agency_id) {
+        dataentryConditions.push('agency_id = ?');
+        dataentryParams.push(filters.agency_id);
+      }
+      if (filters.telecalling_group_id) {
+        dataentryConditions.push('telecalling_group_id = ?');
+        dataentryParams.push(filters.telecalling_group_id);
+      }
+      if (filters.status !== undefined) {
+        dataentryConditions.push('status = ?');
+        dataentryParams.push(filters.status);
+      }
+      if (filters.search) {
+        dataentryConditions.push('(name LIKE ? OR mobile_number LIKE ?)');
+        dataentryParams.push(`%${filters.search}%`, `%${filters.search}%`);
+      }
+       // Apply AC code filter to user list
+      if (filters.ac_code) {
+         dataentryConditions.push(`
+       EXISTS (
+         SELECT 1 FROM cati_survey_calling_interview i
+         WHERE i.data_entry_user = teleform_user.teleform_user_id
+         AND i.ac_code = ?
+       )
+     `);
+         dataentryParams.push(filters.ac_code);
+       }
+
+      const dataentryWhereClause = `WHERE ${dataentryConditions.join(' AND ')}`;
+      const dataentryCountQuery = `SELECT COUNT(*) as count FROM teleform_user ${dataentryWhereClause}`;
+      const dataentryCount = await executeCatiQueryOne<{ count: number }>(dataentryCountQuery, dataentryParams);
+      totalCount += dataentryCount?.count || 0;
     }
 
     return totalCount;
