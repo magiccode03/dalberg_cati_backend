@@ -184,6 +184,7 @@ export class TeleformUserController {
         name: dto.name,
         form_id: dto.form_id,
         fill_form: dto.fill_form,
+        data_entry: dto.data_entry,
         qc: dto.qc,
         supervisor_id: dto.supervisor_id,
         agency_id: dto.agency_id,

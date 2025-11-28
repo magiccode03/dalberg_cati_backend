@@ -53,10 +53,17 @@ export class CreateTeleformUserDto {
   @Min(0, { message: 'QC must be non-negative' })
   qc?: number = 0;
 
+  
   @IsOptional()
   @IsInt({ message: 'QC recheck must be an integer' })
   @Min(0, { message: 'QC recheck must be non-negative' })
   qc_recheck?: number = 0;
+
+
+  @IsOptional()
+  @IsInt({ message: 'QC must be an integer' })
+  @Min(0, { message: 'QC must be non-negative' })
+  data_entry?: number = 0;
 
   @IsOptional()
   @IsInt({ message: 'Supervisor ID must be an integer' })
@@ -127,6 +134,11 @@ export class UpdateTeleformUserDto {
   qc_recheck?: number;
 
   @IsOptional()
+  @IsInt({ message: 'QC must be an integer' })
+  @Min(0, { message: 'QC must be non-negative' })
+  data_entry?: number;
+
+  @IsOptional()
   @IsInt({ message: 'Supervisor ID must be an integer' })
   @Min(1, { message: 'Supervisor ID must be a positive number' })
   supervisor_id?: number;
@@ -180,6 +192,11 @@ export class TeleformUserQueryDto {
   @Transform(({ value }) => value ? parseInt(value) : undefined)
   @IsInt({ message: 'Fill form must be an integer' })
   fill_form?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
+  @IsInt({ message: 'Data entry must be an integer' })
+  data_entry?: number;
 
   @IsOptional()
   @Transform(({ value }) => value ? parseInt(value) : undefined)

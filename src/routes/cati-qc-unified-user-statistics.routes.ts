@@ -300,6 +300,8 @@ router.get('/unified-user-statistics',
   catiQcUnifiedUserStatisticsController.getCatiQcUnifiedUserStatistics
 );
 
+
+
 /**
  * @swagger
  * /api/cati/qc/unified-user-statistics/details:
@@ -492,5 +494,193 @@ router.get('/unified-user-statistics/details',
   validateQuery(CatiQcUnifiedUserStatisticsDetailsQueryDto),
   catiQcUnifiedUserStatisticsController.getCatiQcUnifiedUserStatisticsDetails
 );
+
+router.get('/data-entry-user-statistics',
+  requireAuthMiddleware,
+  validateQuery(CatiQcUnifiedUserStatisticsQueryDto),
+  catiQcUnifiedUserStatisticsController.getCatiDataEntryUserStatistics
+);
+
+/**
+ * @swagger
+ * /api/cati/qc/data-entry-user-statistics:
+ *   get:
+ *     summary: Get data-entry user statistics for CATI (per user and AC-wise)
+ *     description: |
+ *       Retrieves aggregated statistics for Data Entry users using `cati_survey_calling_interview`.
+ *       Defaults to showing only active data-entry users (`data_entry=1`).
+ *       Aggregates counts by `csci.data_entry_user` and AC-code. Fields:
+ *         - `total_assigned`: COUNT(*) for the user (all data-entry assignments)
+ *         - `total_complete`: COUNT where `data_entry_status = 1` (complete)
+ *         - `total_pending`: COUNT where `data_entry_status = 0` (pending)
+ *       Supports filtering by teleform user fields and date range on data-entry completion date.
+ *     tags: [CATI QC - Data Entry Statistics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency ID
+ *         example: 1
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter statistics by specific AC code
+ *         example: 1
+ *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by specific teleform user ID (data-entry user)
+ *         example: 998
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: integer
+ *           enum: [0, 1]
+ *         description: "Filter by user status (1=active, 0=inactive)"
+ *         example: 1
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by name or mobile number
+ *         example: "Jane"
+ *       - in: query
+ *         name: data_entry_start_date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: "Filter by data-entry completion date range start (YYYY-MM-DD)"
+ *         example: "2025-01-01"
+ *       - in: query
+ *         name: data_entry_end_date
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: "Filter by data-entry completion date range end (YYYY-MM-DD)"
+ *         example: "2025-01-31"
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *         example: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 20
+ *         description: "Number of users per page"
+ *         example: 20
+ *       - in: query
+ *         name: page_size
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 20
+ *         description: "Number of users per page (alternative to limit)"
+ *         example: 20
+ *     responses:
+ *       200:
+ *         description: Data-entry user statistics retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     current_page:
+ *                       type: number
+ *                       example: 1
+ *                     total_pages:
+ *                       type: number
+ *                       example: 5
+ *                     total_count:
+ *                       type: number
+ *                       example: 100
+ *                     page_size:
+ *                       type: number
+ *                       example: 20
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       user_id:
+ *                         type: number
+ *                         example: 998
+ *                       user_name:
+ *                         type: string
+ *                         example: "Jane Smith"
+ *                       mobile_number:
+ *                         type: string
+ *                         example: "9876543211"
+ *                       user_type:
+ *                         type: string
+ *                         enum: [data_entry_user]
+ *                         example: data_entry_user
+ *                       agency_id:
+ *                         type: number
+ *                         nullable: true
+ *                         example: 1
+ *                       agency_name:
+ *                         type: string
+ *                         nullable: true
+ *                         example: "Parbhat"
+ *                       status:
+ *                         type: number
+ *                         example: 1
+ *                       total_assigned:
+ *                         type: number
+ *                         description: "Total data-entry assignments (COUNT(*))"
+ *                         example: 200
+ *                       total_complete:
+ *                         type: number
+ *                         description: "Count where data_entry_status = 1 (completed)"
+ *                         example: 150
+ *                       total_pending:
+ *                         type: number
+ *                         description: "Count where data_entry_status = 0 (pending)"
+ *                         example: 50
+ *                       ac_wise_statistics:
+ *                         type: array
+ *                         items:
+ *                           type: object
+ *                           properties:
+ *                             ac_code:
+ *                               type: number
+ *                               example: 1
+ *                             ac_name:
+ *                               type: string
+ *                               example: "Valmiki Nagar"
+ *                             total_assigned:
+ *                               type: number
+ *                               example: 100
+ *                             total_complete:
+ *                               type: number
+ *                               example: 75
+ *                             total_pending:
+ *                               type: number
+ *                               example: 25
+ *                 message:
+ *                   type: string
+ *                   example: "CATI data-entry user statistics retrieved successfully"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 
 export default router;

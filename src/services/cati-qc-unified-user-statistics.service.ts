@@ -6,6 +6,7 @@ import {
   ICatiQcUnifiedUserStatisticsService,
   ICatiQcUnifiedUserStatisticsDetailsResponse,
   ICatiQcUnifiedUserStatisticsDetailsFilters
+  , ICatiDataEntryUserStatisticsResponse
 } from '@/interfaces/cati-qc-unified-user-statistics.interfaces';
 
 export class CatiQcUnifiedUserStatisticsService implements ICatiQcUnifiedUserStatisticsService {
@@ -37,6 +38,32 @@ export class CatiQcUnifiedUserStatisticsService implements ICatiQcUnifiedUserSta
       return response;
     } catch (error) {
       logger.error('CatiQcUnifiedUserStatisticsService: Error getting unified user statistics', { error, filters });
+      throw error;
+    }
+  }
+
+  /**
+   * Get data-entry user statistics
+   */
+  async getCatiDataEntryUserStatistics(filters: ICatiQcUnifiedUserStatisticsFilters): Promise<ICatiDataEntryUserStatisticsResponse> {
+    logger.debug('CatiQcUnifiedUserStatisticsService: Getting data-entry user statistics', { filters });
+
+    try {
+      // Validate pagination filters (reuse validateFilters)
+      this.validateFilters(filters);
+
+      const response = await this.catiQcUnifiedUserStatisticsRepository.getCatiDataEntryUserStatistics(filters);
+
+      logger.info('CatiQcUnifiedUserStatisticsService: Data-entry data retrieved successfully', {
+        totalUsers: response.data.length,
+        totalCount: response.pagination.total_count,
+        currentPage: response.pagination.current_page,
+        filters
+      });
+
+      return response;
+    } catch (error) {
+      logger.error('CatiQcUnifiedUserStatisticsService: Error getting data-entry user statistics', { error, filters });
       throw error;
     }
   }

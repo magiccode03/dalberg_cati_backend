@@ -140,9 +140,9 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           COUNT(CASE WHEN csci.q_call_status = 4 THEN 1 END) as call_back_later,
           
           -- Interview Metrics
-          COUNT(CASE WHEN csci.status = 2 and csci.q_call_status=1 THEN 1 END) as successful,
+          COUNT(CASE WHEN csci.status = 2 and csci.q_call_status=1 and data_entry_status=0 and data_entry_user is null THEN 1 END) as successful,
           COUNT(CASE WHEN (csci.status = 6 OR csci.status = 7) AND csci.q_call_status=1 THEN 1 END) as terminated_count,
-          COUNT(CASE WHEN csci.status = 4 AND csci.q_call_status=1 THEN 1 END) as incompleted,
+          COUNT(CASE WHEN (csci.status = 4 OR (csci.status = 2 AND csci.data_entry_status = 1) ) AND csci.q_call_status=1 THEN 1 END) as incompleted,
           COUNT(CASE WHEN csci.status = 5 AND csci.q_call_status=1 THEN 1 END) as ineligible,
           
           -- Final Status Metrics

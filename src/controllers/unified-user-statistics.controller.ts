@@ -19,6 +19,7 @@ export class UnifiedUserStatisticsController {
       const filters: IUnifiedUserStatisticsFilters = {
         fill_form: req.query.fill_form !== undefined ? parseInt(req.query.fill_form as string, 10) : undefined,
         qc: req.query.qc !== undefined ? parseInt(req.query.qc as string, 10) : undefined,
+        data_entry: req.query.data_entry !== undefined ? parseInt(req.query.data_entry as string, 10) : undefined,
         agency_id: req.query.agency_id ? parseInt(req.query.agency_id as string, 10) : undefined,
         ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string, 10) : undefined,
         teleform_user_id: req.query.teleform_user_id ? parseInt(req.query.teleform_user_id as string, 10) : undefined,

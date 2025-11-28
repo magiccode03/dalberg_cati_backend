@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticateMiddleware } from '@/middleware/auth';
-import { getCatiQcAcList } from '@/controllers/cati-qc-ac-list.controller';
+import { getCatiQcAcList, getTotalRecordsQc } from '@/controllers/cati-qc-ac-list.controller';
 import { assignAcToQc } from '@/controllers/cati-qc-assign-ac.controller';
 import { getQcUserStatistics } from '@/controllers/cati-qc-user-statistics.controller';
 import { CatiSurveyAssignmentController } from '@/controllers/cati-survey-assignment.controller';
@@ -19,6 +19,66 @@ const catiSurveyAssignmentController = new CatiSurveyAssignmentController();
  * GET /api/cati/qc/ac-list
  * Get CATI QC AC list with statistics
  */
+/**
+ * @swagger
+ * /api/cati/qc/ac-list:
+ *   get:
+ *     summary: Get CATI QC AC list with statistics
+ *     description: Retrieve AC statistics for QC (AC-wise) with optional filters and sorting
+ *     tags: [CATI QC Management]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by specific AC code
+ *         example: 105
+ *       - in: query
+ *         name: pc_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by PC code
+ *         example: 18
+ *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by QC teleform user ID (qc_teleform_user_id)
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency id
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         description: Items per page
+ *       - in: query
+ *         name: sort_by
+ *         schema:
+ *           type: string
+ *           enum: [ac_code, ac_name, total_interviews, total_assigned, total_not_assigned, total_pass, total_fail, total_pending]
+ *         description: Field to sort by
+ *       - in: query
+ *         name: sort_order
+ *         schema:
+ *           type: string
+ *           enum: [ASC, DESC]
+ *         description: Sort direction
+ *     responses:
+ *       200:
+ *         description: AC list retrieved successfully
+ */
 router.get('/ac-list', authenticateMiddleware, getCatiQcAcList);
 
 /**
@@ -26,6 +86,29 @@ router.get('/ac-list', authenticateMiddleware, getCatiQcAcList);
  * Assign interviews to QC user
  */
 router.post('/assign-ac', authenticateMiddleware, assignAcToQc);
+
+/**
+ * @swagger
+ * /api/cati/qc/totalrecordsqc:
+ *   get:
+ *     summary: Get totals across all QC records (not AC-wise)
+ *     description: Retrieve aggregated QC totals across all interviews with optional filters (ac_code and teleform_user_id)
+ *     tags: [CATI QC Management]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter totals by AC code
+ *       - in: query
+ *         name: teleform_user_id
+ *         schema:
+ *           type: integer
+ *         description: Filter totals by QC teleform user ID
+ */
+router.get('/totalrecordsqc', authenticateMiddleware, getTotalRecordsQc);
 
 /**
  * GET /api/cati/qc/teleform-user/:teleformUserId/statistics

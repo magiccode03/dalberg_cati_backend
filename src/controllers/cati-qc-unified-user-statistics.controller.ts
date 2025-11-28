@@ -87,6 +87,74 @@ export class CatiQcUnifiedUserStatisticsController {
   };
 
   /**
+   * Get data-entry user statistics
+   * GET /api/cati/qc/data-entry-user-statistics
+   */
+  getCatiDataEntryUserStatistics = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      logger.info('CatiQcUnifiedUserStatisticsController: Getting data-entry user statistics', {
+        query: req.query,
+        userId: req.user?.id
+      });
+
+      const dto = plainToInstance(CatiQcUnifiedUserStatisticsQueryDto, req.query);
+      const errors = await validate(dto);
+
+      if (errors.length > 0) {
+        ResponseHelper.validationError(res, 'Query validation failed', errors);
+        return;
+      }
+
+      const filters: ICatiQcUnifiedUserStatisticsFilters = {
+        fill_form: dto.fill_form,
+        qc: dto.qc,
+        agency_id: dto.agency_id,
+        ac_code: dto.ac_code,
+        teleform_user_id: dto.teleform_user_id,
+        status: dto.status,
+        search: dto.search,
+        data_entry_start_date: dto.qc_complete_start_date,
+        data_entry_end_date: dto.data_entry_end_date,
+        page: dto.page,
+        limit: dto.limit,
+        page_size: dto.page_size
+      };
+
+      const response = await this.catiQcUnifiedUserStatisticsService.getCatiDataEntryUserStatistics(filters);
+
+      logger.info('CatiQcUnifiedUserStatisticsController: Data-entry data retrieved successfully', {
+        totalUsers: response.data.length,
+        totalCount: response.pagination.total_count,
+        currentPage: response.pagination.current_page,
+        userId: req.user?.id
+      });
+
+      ResponseHelper.successWithPagination(
+        res,
+        response.data,
+        {
+          page: response.pagination.current_page,
+          limit: response.pagination.page_size,
+          total: response.pagination.total_count
+        },
+        'CATI data-entry user statistics retrieved successfully'
+      );
+    } catch (error) {
+      logger.error('CatiQcUnifiedUserStatisticsController: Error getting data-entry user statistics', {
+        error,
+        query: req.query,
+        userId: req.user?.id
+      });
+
+      if (error instanceof ValidationError) {
+        return ResponseHelper.badRequest(res, error.message);
+      }
+
+      ResponseHelper.error(res, error);
+    }
+  };
+
+  /**
    * Get detailed interview list for a specific QC user
    * GET /api/cati/qc/unified-user-statistics/details
    */

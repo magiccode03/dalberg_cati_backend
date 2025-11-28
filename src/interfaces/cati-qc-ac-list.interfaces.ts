@@ -16,6 +16,23 @@ export interface ICatiQcAcListItem {
   total_pending: number;      // Count of qc_status = 3
 }
 
+
+/**
+ * Total records QC aggregated across all ACs
+ */
+export interface ICatiTotalQcRecordsItem {
+  total_interviews: number;
+  total_assigned: number;
+  total_unassigned: number;
+  total_pass: number;
+  total_fail: number;
+  total_pending: number;
+}
+
+export interface ICatiTotalQcRecordsResponse {
+  data: ICatiTotalQcRecordsItem;
+}
+
 /**
  * Pagination interface
  */
@@ -32,7 +49,38 @@ export interface IPagination {
  * CATI QC AC List filters
  */
 export interface ICatiQcAcListFilters {
+  zone_code_custom?: number;
+  zone_name_custom?: string;
+  zone_code?: number;
+  zone_name?: string;
+  district_code?: number;
+  district_name?: string;
+  pc_code?: number;
+  pc_name?: string;
   ac_code?: number;
+  ac_name?: string;
+  mla_name?: string;
+  agency_id?: number;
+  teleform_user_id?: number;
+  page?: number;
+  pageSize?: number;
+  limit?: number;
+  sort_by?: string;
+  sort_order?: 'ASC' | 'DESC';
+}
+
+export interface ICatiQcAcListItemSort {
+  /** Field to sort by */
+  field: keyof ICatiQcAcListItem;
+  /** Sort direction */
+  direction: 'ASC' | 'DESC';
+}
+/**
+ * CATI Total qc record List filters
+ */
+export interface ICatiTotalQcListFilters {
+  ac_code?: number;
+  teleform_user_id?: number;
   page?: number;
   pageSize?: number;
   limit?: number;
@@ -46,11 +94,15 @@ export interface ICatiQcAcListResponse {
   pagination: IPagination;
 }
 
+
+
+
 /**
  * CATI QC AC List repository interface
  */
 export interface ICatiQcAcListRepository {
   getAcList(filters: ICatiQcAcListFilters): Promise<ICatiQcAcListResponse>;
+  getTotalRecordsQc(filters: ICatiTotalQcListFilters): Promise<ICatiTotalQcRecordsResponse>;
 }
 
 /**
@@ -58,5 +110,6 @@ export interface ICatiQcAcListRepository {
  */
 export interface ICatiQcAcListService {
   getAcList(filters: ICatiQcAcListFilters): Promise<ICatiQcAcListResponse>;
+  getTotalRecordsQc(filters: ICatiTotalQcListFilters): Promise<ICatiTotalQcRecordsResponse>;
 }
 

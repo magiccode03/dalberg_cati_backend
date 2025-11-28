@@ -51,6 +51,14 @@ export class CatiQcUnifiedUserStatisticsQueryDto {
   qc_complete_end_date?: string;
 
   @IsOptional()
+  @IsDateString()
+  data_entry_start_date?: string;
+
+  @IsOptional()
+  @IsDateString()
+  data_entry_end_date?: string;
+
+  @IsOptional()
   @IsInt()
   @Min(1)
   @Type(() => Number)

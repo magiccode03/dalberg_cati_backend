@@ -270,6 +270,113 @@ const catiSurveyAssignmentController = new CatiSurveyAssignmentController();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
+
+/**
+ * @swagger
+ * /api/cati/ac-details/data-entry:
+ *   get:
+ *     summary: Get AC details with data-entry specific statistics
+ *     description: Retrieve Assembly Constituency details with aggregated data-entry statistics per AC
+ *     tags: [CATI AC Details]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: ac_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by AC code
+ *       - in: query
+ *         name: pc_code
+ *         schema:
+ *           type: integer
+ *         description: Filter by PC code
+ *       - in: query
+ *         name: agency_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by agency id
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *     responses:
+ *       200:
+ *         description: AC details (data-entry) retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/CatiAcDetailListResponse'
+ */
+router.get('/data-entry', requireAuthMiddleware, catiAcDetailController.getAcDetailsWithDataEntry);
+
+// -----------------------------------------------------------------------------
+// Data-Entry Assignment Routes
+// -----------------------------------------------------------------------------
+import { assignAcToDataEntry, unassignDataEntryFromAc } from '@/controllers/cati-data-entry-assign-ac.controller';
+
+/**
+ * @swagger
+ * /api/cati/ac-details/data-entry/assign-data:
+ *   post:
+ *     summary: Assign interviews to a Data-Entry user
+ *     tags: [CATI AC Details]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - teleform_user_id
+ *               - ac_code
+ *             properties:
+ *               teleform_user_id:
+ *                 type: integer
+ *               ac_code:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Data-entry interviews assigned successfully
+ */
+router.post('/data-entry/assign-data', requireAuthMiddleware, assignAcToDataEntry);
+
+/**
+ * @swagger
+ * /api/cati/ac-details/data-entry/unassign-data:
+ *   post:
+ *     summary: Unassign Data-Entry user from interviews
+ *     tags: [CATI AC Details]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - teleform_user_id
+ *               - ac_code
+ *             properties:
+ *               teleform_user_id:
+ *                 type: integer
+ *               ac_code:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Data-entry interviews unassigned successfully
+ */
+router.post('/data-entry/unassign-data', requireAuthMiddleware, unassignDataEntryFromAc);
+
 router.get('/:acCode', requireAuthMiddleware, catiAcDetailController.getAcDetailByCode);
 
 /**
@@ -850,6 +957,8 @@ router.get('/search', requireAuthMiddleware, catiAcDetailController.searchAcDeta
  *               $ref: '#/components/schemas/Error'
  */
 router.get('/interview-stats', requireAuthMiddleware, catiAcDetailController.getAcDetailsWithInterviewStats);
+
+ 
 
 // =============================================================================
 // CATI SURVEY ASSIGNMENT ROUTES

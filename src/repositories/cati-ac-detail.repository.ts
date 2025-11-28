@@ -73,7 +73,7 @@ export class CatiAcDetailRepository {
         FROM ${this.tableName} sma
         LEFT JOIN caller_master_data cmd ON sma.ac_code = cmd.ac_code AND cmd.status = 0
         WHERE sma.ac_code = ?
-        GROUP BY sma.ac_code
+        GROUP BY sma.ac_code, sma.zone_code_custom, sma.zone_name_custom, sma.zone_code, sma.zone_name, sma.district_code, sma.district_name, sma.pc_code, sma.pc_name, sma.ac_name, sma.mla_name, sma.electorate, sma.winner_2014, sma.tdp_2014, sma.bjp_2014, sma.ysrcp_2014, sma.inc_2014, sma.jsp_2014, sma.others_2014, sma.nota_2014, sma.total_count, sma.winner_2019_ae, sma.tdp_margin_2019_ae, sma.tdp_2019_ae, sma.ysrcp_2019_ae, sma.inc_2019_ae, sma.jsp_2019_ae, sma.bjp_2019_ae, sma.others_2019_ae, sma.nota_2019_ae, sma.agency_id, sma.calling_data, sma.total_data, sma.assigned_data, sma.pending_data, sma.complete_data, sma.call_status1, sma.call_status2, sma.call_status3, sma.call_status4, sma.data_maharastra1, sma.data_maharastra2, sma.reject_call, sma.incomplete_call, sma.success_interview, sma.success_interview_below_18, sma.data_in_file, sma.data_available, sma.date_of_election, sma.last_date_of_cati, sma.tdp_margin_weight, sma.tdp_margin_nonweight, sma.tdp_margin_weight_2019, sma.tdp_margin_nonweight_2019
         LIMIT 1
       `;
 
@@ -300,6 +300,172 @@ export class CatiAcDetailRepository {
       return { data, total };
     } catch (error) {
       logger.error('Error finding AC details:', { filters, pagination, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get AC details with data-entry specific statistics
+   * Aggregates data_entry_total_data, data_entry_assigned_data, data_entry_complete_data per AC
+   */
+  async findAllWithDataEntry(
+    filters: ICatiAcDetailFilters = {},
+    pagination: ICatiAcDetailPagination = { page: 1, limit: 10, offset: 0 },
+    sortBy: string = 'ac_name',
+    sortOrder: 'ASC' | 'DESC' = 'ASC'
+  ): Promise<{ data: ICatiAcDetail[]; total: number }> {
+    try {
+      // Build WHERE clause for survey_master_ac (same filters as findAll)
+      const whereConditions: string[] = [];
+      const queryParams: unknown[] = [];
+
+      if (filters.zone_code_custom !== undefined) {
+        whereConditions.push('zone_code_custom = ?');
+        queryParams.push(filters.zone_code_custom);
+      }
+      if (filters.zone_name_custom) {
+        whereConditions.push('zone_name_custom LIKE ?');
+        queryParams.push(`%${filters.zone_name_custom}%`);
+      }
+      if (filters.zone_code !== undefined) {
+        whereConditions.push('zone_code = ?');
+        queryParams.push(filters.zone_code);
+      }
+      if (filters.zone_name) {
+        whereConditions.push('zone_name LIKE ?');
+        queryParams.push(`%${filters.zone_name}%`);
+      }
+      if (filters.district_code !== undefined) {
+        whereConditions.push('district_code = ?');
+        queryParams.push(filters.district_code);
+      }
+      if (filters.district_name) {
+        whereConditions.push('district_name LIKE ?');
+        queryParams.push(`%${filters.district_name}%`);
+      }
+      if (filters.pc_code !== undefined) {
+        whereConditions.push('pc_code = ?');
+        queryParams.push(filters.pc_code);
+      }
+      if (filters.pc_name) {
+        whereConditions.push('pc_name LIKE ?');
+        queryParams.push(`%${filters.pc_name}%`);
+      }
+      if (filters.ac_code !== undefined) {
+        whereConditions.push('sma.ac_code = ?');
+        queryParams.push(filters.ac_code);
+      }
+      if (filters.ac_name) {
+        whereConditions.push('ac_name LIKE ?');
+        queryParams.push(`%${filters.ac_name}%`);
+      }
+      if (filters.mla_name) {
+        whereConditions.push('mla_name LIKE ?');
+        queryParams.push(`%${filters.mla_name}%`);
+      }
+      if (filters.winner_2014) {
+        whereConditions.push('winner_2014 = ?');
+        queryParams.push(filters.winner_2014);
+      }
+      if (filters.winner_2019_ae) {
+        whereConditions.push('winner_2019_ae = ?');
+        queryParams.push(filters.winner_2019_ae);
+      }
+      if (filters.agency_id !== undefined) {
+        whereConditions.push('agency_id = ?');
+        queryParams.push(filters.agency_id);
+      }
+
+      const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+
+      // Count total ACs matching filters
+      const countQuery = `SELECT COUNT(*) as total FROM ${this.tableName} sma ${whereClause}`;
+      const countResult = await executeCatiQueryOne<{ total: number }>(countQuery, queryParams);
+      const total = countResult?.total || 0;
+
+      // Data query: left join cati_survey_calling_interview and call_reports for aggregation
+      const query = `
+        SELECT
+          sma.zone_code_custom,
+          sma.zone_name_custom,
+          sma.zone_code,
+          sma.zone_name,
+          sma.district_code,
+          sma.district_name,
+          sma.pc_code,
+          sma.pc_name,
+          sma.ac_code,
+          sma.ac_name,
+          sma.mla_name,
+          sma.electorate,
+          sma.winner_2014,
+          sma.tdp_2014,
+          sma.bjp_2014,
+          sma.ysrcp_2014,
+          sma.inc_2014,
+          sma.jsp_2014,
+          sma.others_2014,
+          sma.nota_2014,
+          sma.total_count,
+          sma.winner_2019_ae,
+          sma.tdp_margin_2019_ae,
+          sma.tdp_2019_ae,
+          sma.ysrcp_2019_ae,
+          sma.inc_2019_ae,
+          sma.jsp_2019_ae,
+          sma.bjp_2019_ae,
+          sma.others_2019_ae,
+          sma.nota_2019_ae,
+          sma.agency_id,
+          sma.calling_data,
+          sma.total_data,
+          sma.assigned_data,
+          sma.pending_data,
+          sma.complete_data,
+          sma.call_status1,
+          sma.call_status2,
+          sma.call_status3,
+          sma.call_status4,
+          sma.data_maharastra1,
+          sma.data_maharastra2,
+          sma.reject_call,
+          sma.incomplete_call,
+          sma.success_interview,
+          sma.success_interview_below_18,
+          sma.data_in_file,
+          sma.data_available,
+          sma.date_of_election,
+          sma.last_date_of_cati,
+          sma.tdp_margin_weight,
+          sma.tdp_margin_nonweight,
+          sma.tdp_margin_weight_2019,
+          sma.tdp_margin_nonweight_2019,
+          -- Data-entry specific aggregates
+          COALESCE(SUM(CASE WHEN csci.status = 4 AND ((cr.talk_duration > 180 AND DATE(csci.call_date) <= '2025-11-05') OR (cr.talk_duration > 60 AND DATE(csci.call_date) > '2025-11-05')) THEN 1 ELSE 0 END), 0) AS data_entry_total_data,
+          COALESCE(SUM(CASE WHEN csci.status = 4 AND csci.data_entry_user IS NOT NULL AND csci.data_entry_assign_date IS NOT NULL THEN 1 ELSE 0 END), 0) AS data_entry_assigned_data,
+          COALESCE(SUM(CASE WHEN csci.status = 2 AND csci.data_entry_status = 1 AND csci.data_entry_user IS NOT NULL AND csci.data_entry_complete_date IS NOT NULL THEN 1 ELSE 0 END), 0) AS data_entry_complete_data
+        FROM ${this.tableName} sma
+        LEFT JOIN cati_survey_calling_interview csci ON csci.ac_code = sma.ac_code
+        LEFT JOIN call_reports cr ON cr.call_id = csci.callid
+        ${whereClause}
+        GROUP BY sma.ac_code
+        ORDER BY ${sortBy} ${sortOrder}
+        LIMIT ? OFFSET ?
+      `;
+
+      const dataQueryParams = [...queryParams, pagination.limit, pagination.offset];
+      const data = await executeCatiQuery<ICatiAcDetail>(query, dataQueryParams);
+
+      logger.info('AC details (data-entry) retrieved with filters', {
+        filters,
+        pagination,
+        total,
+        returnedCount: data.length
+      });
+
+      return { data, total };
+    } catch (error) {
+      logger.error('Error finding AC details (data-entry):', { filters, pagination, error });
       throw error;
     }
   }

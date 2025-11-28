@@ -23,9 +23,9 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
       const query = `
         INSERT INTO ${this.TABLE_NAME} (
           teleform_user_id, name, mobile_number, form_id, fill_form, form_data,
-          qc, qc_recheck, supervisor_id, agency_id, telecalling_group_id,
+          qc, qc_recheck, data_entry, supervisor_id, agency_id, telecalling_group_id,
           under_training, created_at, created_by, updated_at, updated_by, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
       const params = [
@@ -37,6 +37,7 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
         data.form_data || 0,
         data.qc || 0,
         data.qc_recheck || 0,
+        data.data_entry || 0,
         data.supervisor_id || 1,
         data.agency_id || 1,
         data.telecalling_group_id || 1,
@@ -149,6 +150,10 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
         if (filters.qc !== undefined) {
           conditions.push('qc = ?');
           params.push(filters.qc);
+        }
+         if (filters.data_entry !== undefined) {
+          conditions.push('data_entry = ?');
+          params.push(filters.data_entry);
         }
 
         if (filters.supervisor_id) {
@@ -304,6 +309,10 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
         if (filters.qc !== undefined) {
           conditions.push('qc = ?');
           params.push(filters.qc);
+        }
+        if (filters.data_entry !== undefined) {
+          conditions.push('data_entry = ?');
+          params.push(filters.data_entry);
         }
 
         if (filters.supervisor_id) {
