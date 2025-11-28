@@ -45,13 +45,16 @@ export const testAnalyticsConnection = async (): Promise<boolean> => {
 
 /**
  * Execute a query and return results
+ * Uses query() instead of execute() to avoid prepared statement limit issues
  */
 export const executeAnalyticsQuery = async <T = unknown>(
   query: string,
   params: unknown[] = []
 ): Promise<T[]> => {
   try {
-    const [results] = await analyticsPool.execute(query, params);
+    // Use query() instead of execute() to avoid max_prepared_stmt_count limit
+    // query() doesn't create prepared statements, so it won't hit the limit
+    const [results] = await analyticsPool.query(query, params);
     return results as T[];
   } catch (error) {
     logger.error('Analytics query execution failed:', { query, params, error });
@@ -94,13 +97,16 @@ export const executeAnalyticsQueryOne = async <T = unknown>(
 
 /**
  * Execute an insert query and return the insert ID and affected rows
+ * Uses query() to avoid prepared statement limit, but still parameterized for safety
  */
 export const executeAnalyticsInsert = async (
   query: string,
   params: unknown[] = []
 ): Promise<{ insertId: number; affectedRows: number }> => {
   try {
-    const [result] = await analyticsPool.execute(query, params) as any;
+    // Use query() instead of execute() to avoid prepared statement limit
+    // query() still uses parameterized queries for SQL injection protection
+    const [result] = await analyticsPool.query(query, params) as any;
     return {
       insertId: result.insertId,
       affectedRows: result.affectedRows
@@ -113,13 +119,16 @@ export const executeAnalyticsInsert = async (
 
 /**
  * Execute an update query and return the affected rows
+ * Uses query() to avoid prepared statement limit, but still parameterized for safety
  */
 export const executeAnalyticsUpdate = async (
   query: string,
   params: unknown[] = []
 ): Promise<{ affectedRows: number }> => {
   try {
-    const [result] = await analyticsPool.execute(query, params) as any;
+    // Use query() instead of execute() to avoid prepared statement limit
+    // query() still uses parameterized queries for SQL injection protection
+    const [result] = await analyticsPool.query(query, params) as any;
     return {
       affectedRows: result.affectedRows
     };
