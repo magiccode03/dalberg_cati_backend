@@ -153,44 +153,33 @@ export class CatiAcProgressReportRepository {
     try {
       const { clause, params } = this.buildWhereClause(filters);
 
-      // Optimized query: Use LEFT JOIN with subqueries instead of correlated subqueries
-      // This is much faster as it executes the aggregations once per AC instead of per row
       const query = `
-        SELECT 
-          sma.ac_code,
-          sma.ac_name,
-          sma.district_name,
-          COALESCE(SUM(CASE WHEN csi.status > 0 THEN 1 END), 0) as call_attempt,
-          COALESCE(SUM(CASE WHEN csi.call_ring_status = 1 THEN 1 END), 0) as call_connected,
-          COALESCE(SUM(CASE WHEN csi.status = 2 THEN 1 END), 0) as completed,
-          COALESCE(COUNT(cr.id), 0) as total_records,
-          COALESCE(SUM(CASE WHEN csi.qc_status = 1 AND csi.status = 2 THEN 1 END), 0) as pass,
-          COALESCE(SUM(CASE WHEN (csi.qc_status = 3 OR csi.qc_status IS NULL) AND csi.status = 2 THEN 1 END), 0) as under_qc,
-          COALESCE(SUM(CASE WHEN csi.qc_status = 2 AND csi.status = 2 THEN 1 END), 0) as qc_rejected,
-          COALESCE(SUM(CASE WHEN (
-            (csi.call_date < '2025-10-07' AND cr.talk_duration <= 180)
-            OR (csi.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
-          ) AND csi.status = 2 THEN 1 END), 0) as short_interview,
-          COALESCE(cmd_stats.total_caller_data, 0) as total_caller_data,
-          COALESCE(cmd_stats.total_caller_available, 0) as total_caller_available
-        FROM ${this.SURVEY_MASTER_AC_TABLE} sma
-        LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
-        LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON cr.call_id = csi.callid
-        LEFT JOIN (
-          SELECT 
-            ac_code,
-            COUNT(DISTINCT CASE WHEN status IN (0, 1) THEN phone END) as total_caller_data,
-            COUNT(DISTINCT CASE WHEN status = 1 THEN phone END) as total_caller_available
-          FROM ${this.CALLER_MASTER_DATA_TABLE}
-          GROUP BY ac_code
-        ) cmd_stats ON cmd_stats.ac_code = sma.ac_code
-        ${clause}
-        GROUP BY sma.ac_code, sma.ac_name, sma.district_name, cmd_stats.total_caller_data, cmd_stats.total_caller_available
-        ORDER BY sma.ac_code
-      `;
+      SELECT 
+        sma.ac_code,
+        sma.ac_name,
+        sma.district_name,
+        COALESCE(SUM(CASE WHEN csi.status > 0 THEN 1 END), 0) as call_attempt,
+        COALESCE(SUM(CASE WHEN csi.call_ring_status = 1 THEN 1 END), 0) as call_connected,
+        COALESCE(SUM(CASE WHEN csi.status = 2 THEN 1 END), 0) as completed,
+        COALESCE(COUNT(cr.id), 0) as total_records,
+        COALESCE(SUM(CASE WHEN csi.qc_status = 1 AND csi.status = 2 THEN 1 END), 0) as pass,
+        COALESCE(SUM(CASE WHEN (csi.qc_status = 3 OR csi.qc_status IS NULL) AND csi.status = 2 THEN 1 END), 0) as under_qc,
+        COALESCE(SUM(CASE WHEN csi.qc_status = 2 AND csi.status = 2 THEN 1 END), 0) as qc_rejected,
+        COALESCE(SUM(CASE WHEN csi.qc_teleform_user_id IS NOT NULL THEN 1 END), 0) as assigned_to_qc_user,
+        COALESCE(SUM(CASE WHEN csi.qc_teleform_user_id IS NULL THEN 1 END), 0) as pending_for_assignment,
+        COALESCE(SUM(CASE WHEN (
+          (csi.call_date < '2025-10-07' AND cr.talk_duration <= 180)
+          OR (csi.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+        ) AND csi.status = 2 THEN 1 END), 0) as short_interview
+      FROM ${this.SURVEY_MASTER_AC_TABLE} sma
+      LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
+      LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON cr.call_id = csi.callid
+      ${clause}
+      GROUP BY sma.ac_code, sma.ac_name, sma.district_name
+      ORDER BY sma.ac_code
+    `;
 
       const results = await executeCatiQuery<any>(query, params);
-
 
       const data = results.map((row: any) => ({
         ac_code: Number(row.ac_code),
@@ -204,22 +193,21 @@ export class CatiAcProgressReportRepository {
         under_qc: Number(row.under_qc),
         qc_rejected: Number(row.qc_rejected),
         short_interview: Number(row.short_interview),
-        total_caller_data: Number(row.total_caller_data),
-        total_caller_available: Number(row.total_caller_available),
+        assigned_to_qc_user: Number(row.assigned_to_qc_user),
+        pending_for_assignment: Number(row.pending_for_assignment),
       }));
 
-      // ---- SUMMARY CALCULATION ----
       const summary = {
-        total_call_attempt: data.reduce((acc, r) => acc + r.call_attempt, 0),
-        total_call_connected: data.reduce((acc, r) => acc + r.call_connected, 0),
-        total_success: data.reduce((acc, r) => acc + r.success, 0),
-        total_records: data.reduce((acc, r) => acc + r.total_records, 0),
-        total_pass: data.reduce((acc, r) => acc + r.pass, 0),
-        total_under_qc: data.reduce((acc, r) => acc + r.under_qc, 0),
-        total_qc_rejected: data.reduce((acc, r) => acc + r.qc_rejected, 0),
-        total_short_interview: data.reduce((acc, r) => acc + r.short_interview, 0),
-        total_caller_data: data.reduce((acc, r) => acc + r.total_caller_data, 0),
-        total_caller_available: data.reduce((acc, r) => acc + r.total_caller_available, 0),
+        total_call_attempt: data.reduce((a, r) => a + r.call_attempt, 0),
+        total_call_connected: data.reduce((a, r) => a + r.call_connected, 0),
+        total_success: data.reduce((a, r) => a + r.success, 0),
+        total_records: data.reduce((a, r) => a + r.total_records, 0),
+        total_pass: data.reduce((a, r) => a + r.pass, 0),
+        total_under_qc: data.reduce((a, r) => a + r.under_qc, 0),
+        total_qc_rejected: data.reduce((a, r) => a + r.qc_rejected, 0),
+        total_short_interview: data.reduce((a, r) => a + r.short_interview, 0),
+        total_assigned_to_qc_user: data.reduce((a, r) => a + r.assigned_to_qc_user, 0),
+        total_pending_for_assignment: data.reduce((a, r) => a + r.pending_for_assignment, 0),
       };
 
       logger.debug('CATI DQM AC progress report calculated successfully', {
@@ -227,11 +215,13 @@ export class CatiAcProgressReportRepository {
       });
 
       return { summary, data };
+
     } catch (error) {
       logger.error('Error fetching CATI AC progress report', { filters, error });
       throw error;
     }
   }
+
 
   /**
    * Get CATI AC progress report without parameters (all ACs)
