@@ -47,17 +47,17 @@ export class CatiAcProgressReportService {
 
   async getCatiDqmAcProgressReports(
     filters: ICatiAcProgressReportFilters = {}
-  ): Promise<ICatiDqmAcProgressReport[]> {
+  ): Promise<ICatiDqmAcProgressReport> {
     try {
       logger.info('Getting CATI Dqm AC progress report', { filters });
 
       const progressReports = await this.repository.getCatiDqmAcProgressReport(filters);
 
-      logger.info('CATI Dqm AC progress report retrieved successfully', {
-        total_ac: progressReports.length,
-        total_call_attempts: progressReports.reduce((sum, report) => sum + report.call_attempt, 0),
-        total_call_connected: progressReports.reduce((sum, report) => sum + report.call_connected, 0)
-      });
+      // logger.info('CATI Dqm AC progress report retrieved successfully', {
+      //   total_ac: progressReports.length,
+      //   total_call_attempts: progressReports.reduce((sum, report) => sum + report.call_attempt, 0),
+      //   total_call_connected: progressReports.reduce((sum, report) => sum + report.call_connected, 0)
+      // });
 
       return progressReports;
     } catch (error) {

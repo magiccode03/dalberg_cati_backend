@@ -18,7 +18,7 @@ export interface ICatiAcProgressReport {
   total_caller_available: number; // Count from caller_master_data where status = 1
 }
 
-export interface ICatiDqmAcProgressReport {
+export interface ICatiDqmProgressReport {
   ac_code: number;
   ac_name: string;
   district_name: string; // District name
@@ -32,6 +32,24 @@ export interface ICatiDqmAcProgressReport {
   short_interview: number; // Count where call_reports.talk_duration <= 180 and status = 2
   total_caller_data: number; // Count from caller_master_data where status IN (0, 1)
   total_caller_available: number; // Count from caller_master_data where status = 1
+}
+
+export interface ICatiDqmAcProgressReportSummary {
+  total_call_attempt: number,
+  total_call_connected: number,
+  total_success: number,
+  total_records: number,
+  total_pass: number,
+  total_under_qc: number,
+  total_qc_rejected: number,
+  total_short_interview: number,
+  total_caller_data: number,
+  total_caller_available: number
+}
+
+export interface ICatiDqmAcProgressReport {
+  summary: ICatiDqmAcProgressReportSummary;
+  data: ICatiDqmProgressReport[];
 }
 
 /**

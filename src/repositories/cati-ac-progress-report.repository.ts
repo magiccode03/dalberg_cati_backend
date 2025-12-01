@@ -53,15 +53,15 @@ export class CatiAcProgressReportRepository {
    */
   private normalizePhoneNumber(phone: string): string {
     if (!phone) return '';
-    
+
     // Remove any non-digit characters
     const cleanPhone = phone.replace(/\D/g, '');
-    
+
     // If 12 digits, remove first 2 digits
     if (cleanPhone.length === 12) {
       return cleanPhone.substring(2);
     }
-    
+
     // For all other lengths (10 digits, 11 digits, etc.), keep as is
     return cleanPhone;
   }
@@ -147,7 +147,7 @@ export class CatiAcProgressReportRepository {
    */
   async getCatiDqmAcProgressReport(
     filters: ICatiAcProgressReportFilters = {}
-  ): Promise<ICatiDqmAcProgressReport[]> {
+  ): Promise<ICatiDqmAcProgressReport> {
     logger.debug('Fetching CATI AC progress report', { filters });
 
     try {
@@ -191,27 +191,42 @@ export class CatiAcProgressReportRepository {
 
       const results = await executeCatiQuery<any>(query, params);
 
-      const progressReports: ICatiDqmAcProgressReport[] = results.map((row: any) => ({
-        ac_code: parseInt(row.ac_code) || 0,
+
+      const data = results.map((row: any) => ({
+        ac_code: Number(row.ac_code),
         ac_name: row.ac_name || '',
         district_name: row.district_name || '',
-        call_attempt: parseInt(row.call_attempt) || 0,
-        call_connected: parseInt(row.call_connected) || 0,
-        success: parseInt(row.completed) || 0,
-        total_records: parseInt(row.total_records) || 0,
-        pass: parseInt(row.pass) || 0,
-        under_qc: parseInt(row.under_qc) || 0,
-        qc_rejected: parseInt(row.qc_rejected) || 0,
-        short_interview: parseInt(row.short_interview) || 0,
-        total_caller_data: parseInt(row.total_caller_data) || 0,
-        total_caller_available: parseInt(row.total_caller_available) || 0,
+        call_attempt: Number(row.call_attempt),
+        call_connected: Number(row.call_connected),
+        success: Number(row.completed),
+        total_records: Number(row.total_records),
+        pass: Number(row.pass),
+        under_qc: Number(row.under_qc),
+        qc_rejected: Number(row.qc_rejected),
+        short_interview: Number(row.short_interview),
+        total_caller_data: Number(row.total_caller_data),
+        total_caller_available: Number(row.total_caller_available),
       }));
 
-      logger.debug('CATI AC progress report calculated successfully', {
-        total_ac: progressReports.length
+      // ---- SUMMARY CALCULATION ----
+      const summary = {
+        total_call_attempt: data.reduce((acc, r) => acc + r.call_attempt, 0),
+        total_call_connected: data.reduce((acc, r) => acc + r.call_connected, 0),
+        total_success: data.reduce((acc, r) => acc + r.success, 0),
+        total_records: data.reduce((acc, r) => acc + r.total_records, 0),
+        total_pass: data.reduce((acc, r) => acc + r.pass, 0),
+        total_under_qc: data.reduce((acc, r) => acc + r.under_qc, 0),
+        total_qc_rejected: data.reduce((acc, r) => acc + r.qc_rejected, 0),
+        total_short_interview: data.reduce((acc, r) => acc + r.short_interview, 0),
+        total_caller_data: data.reduce((acc, r) => acc + r.total_caller_data, 0),
+        total_caller_available: data.reduce((acc, r) => acc + r.total_caller_available, 0),
+      };
+
+      logger.debug('CATI DQM AC progress report calculated successfully', {
+        total_ac: data.length
       });
 
-      return progressReports;
+      return { summary, data };
     } catch (error) {
       logger.error('Error fetching CATI AC progress report', { filters, error });
       throw error;
