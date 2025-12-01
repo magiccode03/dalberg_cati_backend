@@ -1,7 +1,8 @@
 import { executeCatiQuery } from '@/database/cati';
 import {
   ICatiAcProgressReport,
-  ICatiAcProgressReportFilters
+  ICatiAcProgressReportFilters,
+  ICatiDqmAcProgressReport
 } from '@/interfaces/cati-ac-progress-report.interfaces';
 import { logger } from '@/utils/logger';
 
@@ -115,6 +116,82 @@ export class CatiAcProgressReportRepository {
       const results = await executeCatiQuery<any>(query, params);
 
       const progressReports: ICatiAcProgressReport[] = results.map((row: any) => ({
+        ac_code: parseInt(row.ac_code) || 0,
+        ac_name: row.ac_name || '',
+        district_name: row.district_name || '',
+        call_attempt: parseInt(row.call_attempt) || 0,
+        call_connected: parseInt(row.call_connected) || 0,
+        success: parseInt(row.completed) || 0,
+        total_records: parseInt(row.total_records) || 0,
+        pass: parseInt(row.pass) || 0,
+        under_qc: parseInt(row.under_qc) || 0,
+        qc_rejected: parseInt(row.qc_rejected) || 0,
+        short_interview: parseInt(row.short_interview) || 0,
+        total_caller_data: parseInt(row.total_caller_data) || 0,
+        total_caller_available: parseInt(row.total_caller_available) || 0,
+      }));
+
+      logger.debug('CATI AC progress report calculated successfully', {
+        total_ac: progressReports.length
+      });
+
+      return progressReports;
+    } catch (error) {
+      logger.error('Error fetching CATI AC progress report', { filters, error });
+      throw error;
+    }
+  }
+
+  /**
+   * Get CATI Dqm AC progress report (no pagination)
+   */
+  async getCatiDqmAcProgressReport(
+    filters: ICatiAcProgressReportFilters = {}
+  ): Promise<ICatiDqmAcProgressReport[]> {
+    logger.debug('Fetching CATI AC progress report', { filters });
+
+    try {
+      const { clause, params } = this.buildWhereClause(filters);
+
+      // Optimized query: Use LEFT JOIN with subqueries instead of correlated subqueries
+      // This is much faster as it executes the aggregations once per AC instead of per row
+      const query = `
+        SELECT 
+          sma.ac_code,
+          sma.ac_name,
+          sma.district_name,
+          COALESCE(SUM(CASE WHEN csi.status > 0 THEN 1 END), 0) as call_attempt,
+          COALESCE(SUM(CASE WHEN csi.call_ring_status = 1 THEN 1 END), 0) as call_connected,
+          COALESCE(SUM(CASE WHEN csi.status = 2 THEN 1 END), 0) as completed,
+          COALESCE(COUNT(cr.id), 0) as total_records,
+          COALESCE(SUM(CASE WHEN csi.qc_status = 1 AND csi.status = 2 THEN 1 END), 0) as pass,
+          COALESCE(SUM(CASE WHEN (csi.qc_status = 3 OR csi.qc_status IS NULL) AND csi.status = 2 THEN 1 END), 0) as under_qc,
+          COALESCE(SUM(CASE WHEN csi.qc_status = 2 AND csi.status = 2 THEN 1 END), 0) as qc_rejected,
+          COALESCE(SUM(CASE WHEN (
+            (csi.call_date < '2025-10-07' AND cr.talk_duration <= 180)
+            OR (csi.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+          ) AND csi.status = 2 THEN 1 END), 0) as short_interview,
+          COALESCE(cmd_stats.total_caller_data, 0) as total_caller_data,
+          COALESCE(cmd_stats.total_caller_available, 0) as total_caller_available
+        FROM ${this.SURVEY_MASTER_AC_TABLE} sma
+        LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
+        LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON cr.call_id = csi.callid
+        LEFT JOIN (
+          SELECT 
+            ac_code,
+            COUNT(DISTINCT CASE WHEN status IN (0, 1) THEN phone END) as total_caller_data,
+            COUNT(DISTINCT CASE WHEN status = 1 THEN phone END) as total_caller_available
+          FROM ${this.CALLER_MASTER_DATA_TABLE}
+          GROUP BY ac_code
+        ) cmd_stats ON cmd_stats.ac_code = sma.ac_code
+        ${clause}
+        GROUP BY sma.ac_code, sma.ac_name, sma.district_name, cmd_stats.total_caller_data, cmd_stats.total_caller_available
+        ORDER BY sma.ac_code
+      `;
+
+      const results = await executeCatiQuery<any>(query, params);
+
+      const progressReports: ICatiDqmAcProgressReport[] = results.map((row: any) => ({
         ac_code: parseInt(row.ac_code) || 0,
         ac_name: row.ac_name || '',
         district_name: row.district_name || '',
