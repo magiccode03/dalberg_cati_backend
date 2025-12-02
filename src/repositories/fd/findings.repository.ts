@@ -432,7 +432,6 @@ export class FindingsRepository implements IFindingsRepository {
               const count = data[`o${index}`] || 0;
               let percentage = (count / data.server_id) * 100;
               
-              // Special logic for NOTA: 100 - running_total (like PHP)
               if (partyOption.label_short === 'NOTA') {
                 percentage = 100 - runningTotal;
               }
@@ -1023,11 +1022,11 @@ export class FindingsRepository implements IFindingsRepository {
         acResults.map(async (ac) => {
           const satisfactionQuery = `
             SELECT 
-              COUNT(CASE WHEN q16_b = '5' THEN 1 END) as highly_satisfied,
-              COUNT(CASE WHEN q16_b = '4' THEN 1 END) as somewhat_satisfied,
+              COUNT(CASE WHEN q16_b = '1' THEN 1 END) as highly_satisfied,
+              COUNT(CASE WHEN q16_b = '2' THEN 1 END) as somewhat_satisfied,
               COUNT(CASE WHEN q16_b = '3' THEN 1 END) as neither,
-              COUNT(CASE WHEN q16_b = '2' THEN 1 END) as somewhat_dissatisfied,
-              COUNT(CASE WHEN q16_b = '1' THEN 1 END) as highly_dissatisfied,
+              COUNT(CASE WHEN q16_b = '4' THEN 1 END) as somewhat_dissatisfied,
+              COUNT(CASE WHEN q16_b = '5' THEN 1 END) as highly_dissatisfied,
               COUNT(*) as total
             FROM instance i
             LEFT JOIN interview intv ON i.server_id = intv.server_id

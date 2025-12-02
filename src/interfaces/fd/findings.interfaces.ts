@@ -244,7 +244,7 @@ export interface ChartConfigs {
 export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
   'state_level_party': {
     chart_type: 'bar',
-    question_id: 'q6',
+    question_id: 'q8',
     options: [
       { label_short: 'AITC', label: 'AITC (Trinamool Congress)', code: '1', text_color: 'white', color: '#00b0f0' },
       { label_short: 'BJP', label: 'BJP', code: '2', text_color: 'black', color: '#e97132' },
@@ -258,7 +258,7 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
   },
   'party_2020': {
     chart_type: 'bar',
-    question_id: 'q9',
+    question_id: 'q5',
     options: [
       { label_short: 'AITC', label: 'AITC (Trinamool Congress)', code: '1', text_color: 'white', color: '#00b0f0' },
       { label_short: 'BJP', label: 'BJP', code: '2', text_color: 'black', color: '#e97132' },
@@ -272,13 +272,13 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
   },
   'satisfaction_with_state_govt': {
     chart_type: 'pie',
-    question_id: 'q12',
+    question_id: 'q16_b',
     options: [
-      { label_short: 'Highly<br> Satisfied', label: 'Highly Satisfied', code: '5', text_color: 'black', color: '#61c296' },
-      { label_short: 'Somewhat<br> satisfied', label: 'Somewhat satisfied', code: '4', text_color: 'black', color: '#9bdb4a' },
+      { label_short: 'Highly<br> Satisfied', label: 'Highly Satisfied', code: '1', text_color: 'black', color: '#61c296' },
+      { label_short: 'Somewhat<br> satisfied', label: 'Somewhat satisfied', code: '2', text_color: 'black', color: '#9bdb4a' },
       { label_short: 'Neither satisfied <br>nor dissatisfied', label: 'Neither satisfied nor dissatisfied', code: '3', text_color: 'black', color: '#a3a9a9' },
-      { label_short: 'Somewhat <br>dissatisfied', label: 'Somewhat dissatisfied', code: '2', text_color: 'black', color: '#c79e96' },
-      { label_short: 'Highly <br>Dissatisfied', label: 'Highly Dissatisfied', code: '1', text_color: 'black', color: '#c02453' }
+      { label_short: 'Somewhat <br>dissatisfied', label: 'Somewhat dissatisfied', code: '4', text_color: 'black', color: '#c79e96' },
+      { label_short: 'Highly <br>Dissatisfied', label: 'Highly Dissatisfied', code: '5', text_color: 'black', color: '#c02453' }
     ]
   },
   'preferred_cm': {
