@@ -63,6 +63,8 @@ import enumeratorsRoutes from '@/routes/capi/enumerators.routes';
 import { InterviewDownloadCronService } from '@/services/interview-download-cron.service';
 import reportPageDataRoutes from '@/routes/wbpdf/report-page-data.routes';
 import pdfGenerationRoutes from '@/routes/wbpdf/pdf-generation.routes';
+import cronJobRoutes from '@/routes/cron-job.routes';
+import { CronJobSchedulerService } from '@/services/cron-job-scheduler.service';
 
 /**
  * Create Express app
@@ -185,6 +187,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/qc/qcchecking/gps-qc', gpsQcRoutes); // GPS QC Management - GPS Quality Control for interviews
     app.use('/api/report', reportPageDataRoutes); // West Bengal Report - Dynamic page data for report pages
     app.use('/api/wbpdf', pdfGenerationRoutes); // West Bengal PDF - PDF generation and download
+    app.use('/api/cron-jobs', cronJobRoutes); // CRON Job Manager - Scheduled job management
     app.use('/api/debug', debugRoutes); // Debug routes for testing
     app.use('/', systemRoutes);
 
@@ -234,6 +237,11 @@ const startServer = async (): Promise<void> => {
     setCronServiceInstance(interviewDownloadCronService); // Set instance for routes
     // interviewDownloadCronService.start();
     logger.info('Interview download cron job initialized (not started by default)');
+
+    // Start CRON Job Scheduler
+    const cronScheduler = new CronJobSchedulerService();
+    await cronScheduler.start();
+    logger.info('CRON Job Scheduler started');
 
     // Start HTTP server
     httpServer.listen(env.PORT, env.HOST, () => {

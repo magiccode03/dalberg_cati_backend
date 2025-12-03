@@ -47,7 +47,7 @@ export class CatiDataEntryAssignAcRepository implements ICatiDataEntryAssignAcRe
         };
       }
 
-      const limitCount = Math.min(150, availableCount);
+      const limitCount = Math.min(500, availableCount);
       const selectQuery = `
         SELECT i.id
         FROM cati_survey_calling_interview i

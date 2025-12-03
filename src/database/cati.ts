@@ -5,27 +5,33 @@ import { logger } from '@/utils/logger';
 /**
  * CATI database connection pool configuration
  */
-const catiConfig = {
+// Connection options (passed to each connection)
+const catiConnectionConfig = {
   host: databaseConfig.cati.host,
   port: databaseConfig.cati.port,
   user: databaseConfig.cati.username,
   password: databaseConfig.cati.password,
   database: databaseConfig.cati.database,
   ssl: databaseConfig.cati.ssl ? { rejectUnauthorized: false } : undefined,
+  charset: 'utf8mb4',
+  timezone: 'Z',
+};
+
+// Pool options (pool-specific, not passed to connections)
+const catiPoolOptions = {
   waitForConnections: true,
   connectionLimit: 20,
   queueLimit: 0,
-  acquireTimeout: 60000,
-  timeout: 60000,
-  reconnect: true,
-  charset: 'utf8mb4',
-  timezone: 'Z',
+  idleTimeout: 60000,
 };
 
 /**
  * CATI database connection pool
  */
-export const catiPool = mysql.createPool(catiConfig);
+export const catiPool = mysql.createPool({
+  ...catiConnectionConfig,
+  ...catiPoolOptions
+});
 
 /**
  * Test CATI database connection

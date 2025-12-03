@@ -5,30 +5,33 @@ import { logger } from '@/utils/logger';
 /**
  * MySQL connection pool configuration
  */
-const mysqlConfig = {
+// Connection options (passed to each connection)
+const mysqlConnectionConfig = {
   host: databaseConfig.mysql.host,
   port: databaseConfig.mysql.port,
   user: databaseConfig.mysql.username,
   password: databaseConfig.mysql.password,
   database: databaseConfig.mysql.database,
   ssl: databaseConfig.mysql.ssl ? { rejectUnauthorized: false } : false,
+  charset: 'utf8mb4',
+  timezone: 'Z',
+};
+
+// Pool options (pool-specific, not passed to connections)
+const mysqlPoolOptions = {
   waitForConnections: true,
   connectionLimit: 5,
   queueLimit: 0,
-  acquireTimeout: 30000,
-  timeout: 30000,
-  charset: 'utf8mb4',
-  timezone: 'Z',
   idleTimeout: 60000,
-  reconnect: true,
 };
 
 /**
  * MySQL connection pool
  */
 export const mysqlPool = mysql.createPool({
-  ...mysqlConfig,
-  ssl: mysqlConfig.ssl ? { rejectUnauthorized: false } : undefined
+  ...mysqlConnectionConfig,
+  ...mysqlPoolOptions,
+  ssl: mysqlConnectionConfig.ssl ? { rejectUnauthorized: false } : undefined
 });
 
 // Add connection event handlers for better monitoring
