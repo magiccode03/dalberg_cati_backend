@@ -723,6 +723,7 @@ export class FindingsRepository implements IFindingsRepository {
   private async getStateLevelSecondChoiceData(): Promise<any> {
     try {
       // Get party options from state_level_party configuration
+     
       const partyOptions = [
         { code: '1', label_short: 'AITC' },
         { code: '2', label_short: 'BJP' },
@@ -771,14 +772,15 @@ export class FindingsRepository implements IFindingsRepository {
               const count = secondResult[0]?.count || 0;
 
               let percentage = (count / totalCount) * 100;
+              console.log("totalCount", totalCount);
+              console.log("count",count);
+              console.log("count",percentage);
 
-              // Special logic for NOTA: 100 - running_total (like PHP)
-              if (secondParty.label_short === 'NOTA') {
-                percentage = 100 - runningTotal;
-              }
-
+             
               breakdown[secondParty.label_short] = Math.round(percentage);
               runningTotal += percentage;
+              console.log("runningTotal",runningTotal)
+              console.log("breakdown",breakdown)
             }
 
             stateLevelData.push({
