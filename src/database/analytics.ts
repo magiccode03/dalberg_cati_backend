@@ -5,27 +5,33 @@ import { logger } from '@/utils/logger';
 /**
  * Analytics database connection pool configuration
  */
-const analyticsConfig = {
+// Connection options (passed to each connection)
+const analyticsConnectionConfig = {
   host: databaseConfig.analytics.host,
   port: databaseConfig.analytics.port,
   user: databaseConfig.analytics.username,
   password: databaseConfig.analytics.password,
   database: databaseConfig.analytics.database,
   ssl: databaseConfig.analytics.ssl ? { rejectUnauthorized: false } : undefined,
+  charset: 'utf8mb4',
+  timezone: 'Z',
+};
+
+// Pool options (pool-specific, not passed to connections)
+const analyticsPoolOptions = {
   waitForConnections: true,
   connectionLimit: 20,
   queueLimit: 0,
-  acquireTimeout: 60000,
-  timeout: 60000,
-  reconnect: true,
-  charset: 'utf8mb4',
-  timezone: 'Z',
+  idleTimeout: 60000,
 };
 
 /**
  * Analytics database connection pool
  */
-export const analyticsPool = mysql.createPool(analyticsConfig);
+export const analyticsPool = mysql.createPool({
+  ...analyticsConnectionConfig,
+  ...analyticsPoolOptions
+});
 
 /**
  * Test analytics database connection

@@ -1,0 +1,408 @@
+/**
+ * CRON Job Service
+ * Business logic layer for CRON job management operations
+ */
+
+import { BaseService } from './base.service';
+import { CronJobRepository } from '@/repositories/cron-job.repository';
+import {
+  ICronJobService,
+  ICronJob,
+  ICronJobExecution,
+  ICronJobLog,
+  ICronJobFilters,
+  IPaginationParams,
+  IPaginatedResponse,
+  ExecutionStatus,
+  TriggeredBy
+} from '@/interfaces/cron-job.interfaces';
+import { AppError } from '@/utils/errors';
+import { v4 as uuidv4 } from 'uuid';
+import * as cronParser from 'cron-parser';
+import { logger } from '@/utils/logger';
+
+export class CronJobService extends BaseService implements ICronJobService {
+  private cronJobRepository: CronJobRepository;
+
+  constructor(cronJobRepository?: CronJobRepository) {
+    super();
+    this.cronJobRepository = cronJobRepository || new CronJobRepository();
+  }
+
+  /**
+   * List jobs with filters and pagination
+   */
+  async listJobs(filters: ICronJobFilters, pagination: IPaginationParams): Promise<IPaginatedResponse<ICronJob>> {
+    try {
+      this.logInfo('Listing CRON jobs', { filters, pagination });
+      return await this.cronJobRepository.findAll(filters, pagination);
+    } catch (error) {
+      this.handleServiceError(error, 'Error listing CRON jobs', { filters, pagination });
+    }
+  }
+
+  /**
+   * Get job by ID
+   */
+  async getJobById(id: string): Promise<ICronJob> {
+    try {
+      this.logInfo('Getting CRON job by ID', { id });
+      const job = await this.cronJobRepository.findById(id);
+      
+      if (!job) {
+        throw new AppError('Job not found', 404);
+      }
+
+      return job;
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error;
+      }
+      this.handleServiceError(error, 'Error getting CRON job', { id });
+    }
+  }
+
+  /**
+   * Create new job
+   */
+  async createJob(jobData: Omit<ICronJob, 'id' | 'createdAt' | 'updatedAt' | 'createdBy'>, userId: string): Promise<ICronJob> {
+    try {
+      this.logInfo('Creating CRON job', { name: jobData.name, userId });
+
+      // Validate cron expression
+      this.validateCronExpression(jobData.cronExpression, jobData.timezone);
+
+      // Create job
+      const job = await this.cronJobRepository.create({
+        ...jobData,
+        createdBy: userId
+      });
+
+      // Calculate and store next run times
+      await this.calculateAndStoreNextRuns(job.id, job.cronExpression, job.timezone);
+
+      // Create audit log
+      await this.cronJobRepository.createAuditLog({
+        jobId: job.id,
+        action: 'create',
+        performedBy: userId,
+        changes: { created: job }
+      });
+
+      this.logInfo('CRON job created successfully', { jobId: job.id });
+      return job;
+    } catch (error) {
+      this.handleServiceError(error, 'Error creating CRON job', { jobData, userId });
+    }
+  }
+
+  /**
+   * Update job
+   */
+  async updateJob(id: string, updates: Partial<ICronJob>, userId: string): Promise<ICronJob> {
+    try {
+      this.logInfo('Updating CRON job', { id, userId });
+
+      // Get existing job
+      const existingJob = await this.getJobById(id);
+
+      // Validate cron expression if it's being updated
+      if (updates.cronExpression) {
+        this.validateCronExpression(updates.cronExpression, updates.timezone || existingJob.timezone);
+      }
+
+      // Update job
+      const updatedJob = await this.cronJobRepository.update(id, updates);
+
+      // Recalculate next runs if cron expression or timezone changed
+      if (updates.cronExpression || updates.timezone) {
+        await this.calculateAndStoreNextRuns(
+          id,
+          updates.cronExpression || existingJob.cronExpression,
+          updates.timezone || existingJob.timezone
+        );
+      }
+
+      // Create audit log
+      await this.cronJobRepository.createAuditLog({
+        jobId: id,
+        action: 'update',
+        performedBy: userId,
+        changes: {
+          before: existingJob,
+          after: updatedJob
+        }
+      });
+
+      this.logInfo('CRON job updated successfully', { jobId: id });
+      return updatedJob;
+    } catch (error) {
+      this.handleServiceError(error, 'Error updating CRON job', { id, updates, userId });
+    }
+  }
+
+  /**
+   * Delete job
+   */
+  async deleteJob(id: string, userId: string): Promise<void> {
+    try {
+      this.logInfo('Deleting CRON job', { id, userId });
+
+      // Get existing job for audit log
+      const existingJob = await this.getJobById(id);
+
+      // Soft delete
+      await this.cronJobRepository.delete(id);
+
+      // Create audit log
+      await this.cronJobRepository.createAuditLog({
+        jobId: id,
+        action: 'delete',
+        performedBy: userId,
+        changes: { deleted: existingJob }
+      });
+
+      this.logInfo('CRON job deleted successfully', { jobId: id });
+    } catch (error) {
+      this.handleServiceError(error, 'Error deleting CRON job', { id, userId });
+    }
+  }
+
+  /**
+   * Toggle job enabled status
+   */
+  async toggleJob(id: string, enabled: boolean, userId: string): Promise<ICronJob> {
+    try {
+      this.logInfo('Toggling CRON job', { id, enabled, userId });
+
+      const updatedJob = await this.cronJobRepository.toggleEnabled(id, enabled);
+
+      // Create audit log
+      await this.cronJobRepository.createAuditLog({
+        jobId: id,
+        action: enabled ? 'enable' : 'disable',
+        performedBy: userId,
+        changes: { enabled }
+      });
+
+      this.logInfo('CRON job toggled successfully', { jobId: id, enabled });
+      return updatedJob;
+    } catch (error) {
+      this.handleServiceError(error, 'Error toggling CRON job', { id, enabled, userId });
+    }
+  }
+
+  /**
+   * Run job now (manual trigger)
+   */
+  async runJobNow(id: string, userId: string): Promise<{ executionId: string; status: ExecutionStatus }> {
+    try {
+      this.logInfo('Running CRON job now', { id, userId });
+
+      const job = await this.getJobById(id);
+
+      if (!job.enabled) {
+        throw new AppError('Job is disabled', 400);
+      }
+
+      // Create execution record
+      const executionId = uuidv4();
+      const execution = await this.cronJobRepository.createExecution({
+        jobId: id,
+        executionId,
+        triggeredBy: 'manual',
+        status: 'pending',
+        startTime: new Date(),
+        retryCount: 0
+      });
+
+      // Create audit log
+      await this.cronJobRepository.createAuditLog({
+        jobId: id,
+        action: 'run_now',
+        performedBy: userId
+      });
+
+      // TODO: Queue job execution in background worker
+      // For now, we'll just return the execution ID
+      // In production, this should trigger actual job execution
+
+      this.logInfo('CRON job execution triggered', { jobId: id, executionId });
+      return {
+        executionId,
+        status: 'pending'
+      };
+    } catch (error) {
+      this.handleServiceError(error, 'Error running CRON job', { id, userId });
+    }
+  }
+
+  /**
+   * Pause job
+   */
+  async pauseJob(id: string, userId: string): Promise<void> {
+    try {
+      this.logInfo('Pausing CRON job', { id, userId });
+
+      await this.cronJobRepository.toggleEnabled(id, false);
+
+      // Create audit log
+      await this.cronJobRepository.createAuditLog({
+        jobId: id,
+        action: 'pause',
+        performedBy: userId
+      });
+
+      this.logInfo('CRON job paused successfully', { jobId: id });
+    } catch (error) {
+      this.handleServiceError(error, 'Error pausing CRON job', { id, userId });
+    }
+  }
+
+  /**
+   * Resume job
+   */
+  async resumeJob(id: string, userId: string): Promise<void> {
+    try {
+      this.logInfo('Resuming CRON job', { id, userId });
+
+      await this.cronJobRepository.toggleEnabled(id, true);
+
+      // Create audit log
+      await this.cronJobRepository.createAuditLog({
+        jobId: id,
+        action: 'resume',
+        performedBy: userId
+      });
+
+      this.logInfo('CRON job resumed successfully', { jobId: id });
+    } catch (error) {
+      this.handleServiceError(error, 'Error resuming CRON job', { id, userId });
+    }
+  }
+
+  /**
+   * Get job logs
+   */
+  async getJobLogs(
+    id: string,
+    pagination: IPaginationParams,
+    filters?: { status?: ExecutionStatus; dateFrom?: Date; dateTo?: Date }
+  ): Promise<IPaginatedResponse<ICronJobExecution>> {
+    try {
+      this.logInfo('Getting CRON job logs', { id, pagination, filters });
+
+      // Get executions with filters
+      let executions = await this.cronJobRepository.getExecutions(id, pagination);
+
+      // Apply additional filters
+      if (filters?.status) {
+        executions.data = executions.data.filter(e => e.status === filters.status);
+      }
+      if (filters?.dateFrom) {
+        executions.data = executions.data.filter(e => e.startTime >= filters.dateFrom!);
+      }
+      if (filters?.dateTo) {
+        executions.data = executions.data.filter(e => e.startTime <= filters.dateTo!);
+      }
+
+      return executions;
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting CRON job logs', { id, pagination, filters });
+    }
+  }
+
+  /**
+   * Get execution history
+   */
+  async getExecutionHistory(id: string, pagination: IPaginationParams): Promise<IPaginatedResponse<ICronJobExecution>> {
+    try {
+      this.logInfo('Getting CRON job execution history', { id, pagination });
+      return await this.cronJobRepository.getExecutions(id, pagination);
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting execution history', { id, pagination });
+    }
+  }
+
+  /**
+   * Get logs for a specific execution
+   */
+  async getExecutionLogs(executionId: string, pagination: IPaginationParams): Promise<IPaginatedResponse<ICronJobLog>> {
+    try {
+      this.logInfo('Getting execution logs', { executionId, pagination });
+      return await this.cronJobRepository.getLogs(executionId, pagination);
+    } catch (error) {
+      this.handleServiceError(error, 'Error getting execution logs', { executionId, pagination });
+    }
+  }
+
+  /**
+   * Get next runs preview
+   */
+  async getNextRuns(id: string, count: number = 10): Promise<{ scheduledAt: Date; timezone: string }[]> {
+    try {
+      this.logInfo('Calculating next runs', { id, count });
+
+      const job = await this.getJobById(id);
+
+      const runs = this.calculateNextRuns(job.cronExpression, job.timezone, count);
+
+      return runs.map(run => ({
+        scheduledAt: run,
+        timezone: job.timezone
+      }));
+    } catch (error) {
+      this.handleServiceError(error, 'Error calculating next runs', { id, count });
+    }
+  }
+
+  /**
+   * Validate cron expression
+   */
+  private validateCronExpression(expression: string, timezone: string): void {
+    try {
+      cronParser.parseExpression(expression, {
+        tz: timezone
+      });
+    } catch (error: any) {
+      throw new AppError(`Invalid cron expression: ${error.message}`, 400);
+    }
+  }
+
+  /**
+   * Calculate next run times
+   */
+  calculateNextRuns(cronExpression: string, timezone: string, count: number = 10): Date[] {
+    try {
+      const interval = cronParser.parseExpression(cronExpression, {
+        tz: timezone
+      });
+
+      const runs: Date[] = [];
+      for (let i = 0; i < count; i++) {
+        runs.push(interval.next().toDate());
+      }
+
+      return runs;
+    } catch (error: any) {
+      logger.error('Error calculating next runs', { error, cronExpression, timezone });
+      throw new AppError(`Error calculating next runs: ${error.message}`, 400);
+    }
+  }
+
+  /**
+   * Calculate and store next run times
+   */
+  private async calculateAndStoreNextRuns(jobId: string, cronExpression: string, timezone: string): Promise<void> {
+    try {
+      const runs = this.calculateNextRuns(cronExpression, timezone, 10);
+      const nextRun = runs[0];
+
+      await this.cronJobRepository.updateSchedule(jobId, nextRun, runs);
+    } catch (error) {
+      logger.error('Error storing next runs', { error, jobId, cronExpression, timezone });
+      // Don't throw - this is not critical
+    }
+  }
+}
+
