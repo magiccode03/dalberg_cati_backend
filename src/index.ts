@@ -60,10 +60,13 @@ import interviewDownloadRoutes, { setCronServiceInstance } from '@/routes/interv
 import qcAgencyProgressDetailRoutes from '@/routes/qc-agency-progress-detail.routes';
 import gpsQcRoutes from '@/routes/qc/gps-qc.routes';
 import enumeratorsRoutes from '@/routes/capi/enumerators.routes';
+import capiInterviewDownloadRoutes from '@/routes/capi-interview-download.routes';
+import catiInterviewDownloadRoutes from '@/routes/cati-interview-download.routes';
 import { InterviewDownloadCronService } from '@/services/interview-download-cron.service';
 import reportPageDataRoutes from '@/routes/wbpdf/report-page-data.routes';
 import pdfGenerationRoutes from '@/routes/wbpdf/pdf-generation.routes';
 import cronJobRoutes from '@/routes/cron-job.routes';
+import downloadItemRoutes from '@/routes/download-item.routes';
 import { CronJobSchedulerService } from '@/services/cron-job-scheduler.service';
 
 /**
@@ -174,6 +177,8 @@ const startServer = async (): Promise<void> => {
     app.use('/api/capi', qcUserAssignmentRoutes); // QC User Assignments - QC User to AC and Interviewer Mapping
     app.use('/api/capi', acQcStatisticsRoutes); // AC QC Statistics - AC-wise QC Report with Checker IDs
     app.use('/api/capi', enumeratorsRoutes); // CAPI Enumerators - Enumerator list management
+    app.use('/api/capi/interview', capiInterviewDownloadRoutes); // CAPI Interview Download - Download CAPI interview data as CSV
+    app.use('/api/cati/interview', catiInterviewDownloadRoutes); // CATI Interview Download - Download CATI interview data as CSV
     app.use('/api/cati', unifiedUserStatisticsRoutes); // Unified User Statistics - Combined Telecaller and QC User Data
     app.use('/api/cati/qc', catiQcAcListRoutes); // CATI QC Management - AC List with QC Statistics
     app.use('/api/cati/qc', qcPendingInterviewsRoutes); // CATI QC Management - QC Pending Interviews List
@@ -188,6 +193,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/report', reportPageDataRoutes); // West Bengal Report - Dynamic page data for report pages
     app.use('/api/wbpdf', pdfGenerationRoutes); // West Bengal PDF - PDF generation and download
     app.use('/api/cron-jobs', cronJobRoutes); // CRON Job Manager - Scheduled job management
+    app.use('/api/download-items', downloadItemRoutes); // Download Items - API-based download items management
     app.use('/api/debug', debugRoutes); // Debug routes for testing
     app.use('/', systemRoutes);
 
