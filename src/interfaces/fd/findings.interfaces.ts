@@ -244,9 +244,9 @@ export interface ChartConfigs {
 export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
   'state_level_party': {
     chart_type: 'bar',
-    question_id: 'q6',
+    question_id: 'q8',
     options: [
-      { label_short: 'AITC', label: 'AITC (Trinamool Congress)', code: '1', text_color: 'white', color: '#00b0f0' },
+      { label_short: 'AITC', label: 'AITC (Trinamool Congress)', code: '1', text_color: 'white', color: '#6189e6ff' },
       { label_short: 'BJP', label: 'BJP', code: '2', text_color: 'black', color: '#e97132' },
       { label_short: 'INC', label: 'INC (Congress)', code: '3', text_color: 'black', color: '#00b0f0' },
       { label_short: 'Left Front', label: 'Left Front', code: '4', text_color: 'black', color: '#ff0000' },
@@ -258,9 +258,9 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
   },
   'party_2020': {
     chart_type: 'bar',
-    question_id: 'q9',
+    question_id: 'q5',
     options: [
-      { label_short: 'AITC', label: 'AITC (Trinamool Congress)', code: '1', text_color: 'white', color: '#00b0f0' },
+      { label_short: 'AITC', label: 'AITC (Trinamool Congress)', code: '1', text_color: 'white', color: '#6189e6ff' },
       { label_short: 'BJP', label: 'BJP', code: '2', text_color: 'black', color: '#e97132' },
       { label_short: 'INC', label: 'INC (Congress)', code: '3', text_color: 'black', color: '#00b0f0' },
       { label_short: 'Left Front', label: 'Left Front', code: '4', text_color: 'black', color: '#ff0000' },
@@ -272,13 +272,13 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
   },
   'satisfaction_with_state_govt': {
     chart_type: 'pie',
-    question_id: 'q12',
+    question_id: 'q16_b',
     options: [
-      { label_short: 'Highly<br> Satisfied', label: 'Highly Satisfied', code: '5', text_color: 'black', color: '#61c296' },
-      { label_short: 'Somewhat<br> satisfied', label: 'Somewhat satisfied', code: '4', text_color: 'black', color: '#9bdb4a' },
+      { label_short: 'Highly<br> Satisfied', label: 'Highly Satisfied', code: '1', text_color: 'black', color: '#61c296' },
+      { label_short: 'Somewhat<br> satisfied', label: 'Somewhat satisfied', code: '2', text_color: 'black', color: '#9bdb4a' },
       { label_short: 'Neither satisfied <br>nor dissatisfied', label: 'Neither satisfied nor dissatisfied', code: '3', text_color: 'black', color: '#a3a9a9' },
-      { label_short: 'Somewhat <br>dissatisfied', label: 'Somewhat dissatisfied', code: '2', text_color: 'black', color: '#c79e96' },
-      { label_short: 'Highly <br>Dissatisfied', label: 'Highly Dissatisfied', code: '1', text_color: 'black', color: '#c02453' }
+      { label_short: 'Somewhat <br>dissatisfied', label: 'Somewhat dissatisfied', code: '4', text_color: 'black', color: '#c79e96' },
+      { label_short: 'Highly <br>Dissatisfied', label: 'Highly Dissatisfied', code: '5', text_color: 'black', color: '#c02453' }
     ]
   },
   'preferred_cm': {
@@ -312,7 +312,7 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
     chart_type: 'pie',
     question_id: 'q19',
     options: [
-      { label_short: 'AITC', label: 'AITC (Trinamool Congress)', code: '1', text_color: 'white', color: '#00b0f0' },
+      { label_short: 'AITC', label: 'AITC (Trinamool Congress)', code: '1', text_color: 'white', color: '#6189e6ff' },
       { label_short: 'BJP', label: 'BJP', code: '2', text_color: 'black', color: '#e97132' },
       { label_short: 'INC', label: 'INC (Congress)', code: '3', text_color: 'black', color: '#00b0f0' },
       { label_short: 'Left Front', label: 'Left Front', code: '4', text_color: 'black', color: '#ff0000' },
@@ -343,9 +343,9 @@ export const DEFAULT_DEMOGRAPHIC_OPTIONS: DemographicOptions = {
   'social_category': {
     label: 'Social Category',
     options: [
-      { label: 'General+OBC', color: 'red', query: '(resp_social_cat IN (1,2))' },
-      { label: 'SC', color: 'blue', query: '(resp_social_cat IN (3,4,5))' },
-      { label: 'ST', color: 'blue', query: '(resp_social_cat IN (6))' }
+      { label: 'General+OBC', color: 'red', query: '(resp_social_cat IN (1))' },
+      { label: 'SC', color: 'blue', query: '(resp_social_cat IN (2))' },
+      { label: 'ST', color: 'blue', query: '(resp_social_cat IN (3))' }
     ]
   },
   'age_group': {
@@ -363,7 +363,7 @@ export const DEFAULT_DEMOGRAPHIC_OPTIONS: DemographicOptions = {
       { label: 'Hindu', color: '#4CAF50', query: '(religion=1)' },
       { label: 'Muslim', color: '#4CAF50', query: '(religion=2)' },
       { label: 'Christian', color: '#4CAF50', query: '(religion=3)' },
-      { label: 'Others', color: '#4CAF50', query: '(religion IN (3,4,5,6,99))' }
+      { label: 'Others', color: '#4CAF50', query: '(religion IN (44))' }
     ]
   }
 };

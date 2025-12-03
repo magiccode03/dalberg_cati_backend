@@ -5,10 +5,10 @@
 
 import { executeQuery } from '@/database/mysql';
 import { executeAnalyticsQuery } from '@/database/analytics';
-import { 
-  IACProgressRecord, 
-  IPCProgressRecord, 
-  IDistrictProgressRecord, 
+import {
+  IACProgressRecord,
+  IPCProgressRecord,
+  IDistrictProgressRecord,
   IZoneProgressRecord,
   IPollingStationProgressRecord,
   IDailyProgressData,
@@ -16,7 +16,7 @@ import {
 } from '@/interfaces/fd/fieldwork-progress.interfaces';
 
 export class FieldworkProgressRepository {
-  
+
   /**
    * Get state-level progress (AC with code 0)
    */
@@ -37,41 +37,81 @@ export class FieldworkProgressRepository {
   /**
    * Get AC progress counts by status
    */
+  // async getACProgressCounts(): Promise<IProgressStatus> {
+  //   const query = `
+  //     SELECT 
+  //       progress_status,
+  //       COUNT(*) as count
+  //     FROM master_ac 
+  //     WHERE ac_code != 0
+  //     GROUP BY progress_status
+  //   `;
+  //   const result = await executeAnalyticsQuery(query) as any[];
+
+  //   const statusCounts: IProgressStatus = {
+  //     completed: 0,
+  //     in_progress: 0,
+  //     yet_to_begin: 0,
+  //     total: 0
+  //   };
+
+  //   result.forEach(row => {
+  //     statusCounts.total += row.count;
+  //     switch (row.progress_status) {
+  //       case 1:
+  //         statusCounts.completed = row.count;
+  //         break;
+  //       case 2:
+  //         statusCounts.in_progress = row.count;
+  //         break;
+  //       case 3:
+  //         statusCounts.yet_to_begin = row.count;
+  //         break;
+  //     }
+  //   });
+
+  //   return statusCounts;
+  // }
   async getACProgressCounts(): Promise<IProgressStatus> {
     const query = `
+    WITH ac_progress AS (
       SELECT 
-        progress_status,
-        COUNT(*) as count
-      FROM master_ac 
-      WHERE ac_code != 0
-      GROUP BY progress_status
-    `;
+        ma.ac_code,
+        ma.ac_name,
+        ma.agency_id,
+        COALESCE(ma.sample_target, 0) AS target_sample,
+        COUNT(i.server_id) AS achieved_sample
+      FROM master_ac ma
+      LEFT JOIN interview i 
+        ON ma.ac_code = i.ac_code
+       AND i.status IN (10,30,40,50,60,70,80)
+      WHERE ma.ac_code != 0
+        AND ma.ac_code != 999
+        AND (ma.ac_closed = 0 OR ma.ac_closed IS NULL)
+      GROUP BY ma.ac_code, ma.ac_name, ma.agency_id, ma.sample_target
+    )
+    SELECT
+      SUM(CASE WHEN achieved_sample >= target_sample THEN 1 ELSE 0 END) AS completed,
+      SUM(CASE WHEN achieved_sample >= 10 AND achieved_sample < target_sample THEN 1 ELSE 0 END) AS in_progress,
+      SUM(CASE WHEN achieved_sample < 10 THEN 1 ELSE 0 END) AS yet_to_begin
+    FROM ac_progress
+  `;
+
     const result = await executeAnalyticsQuery(query) as any[];
-    
-    const statusCounts: IProgressStatus = {
-      completed: 0,
-      in_progress: 0,
-      yet_to_begin: 0,
-      total: 0
+
+    // coerce DB-returned strings to numbers (avoid concatenation)
+    const completed = Number(result[0]?.completed) || 0;
+    const in_progress = Number(result[0]?.in_progress) || 0;
+    const yet_to_begin = Number(result[0]?.yet_to_begin) || 0;
+
+    return {
+      completed,
+      in_progress,
+      yet_to_begin,
+      total: completed + in_progress + yet_to_begin
     };
-
-    result.forEach(row => {
-      statusCounts.total += row.count;
-      switch (row.progress_status) {
-        case 1:
-          statusCounts.completed = row.count;
-          break;
-        case 2:
-          statusCounts.in_progress = row.count;
-          break;
-        case 3:
-          statusCounts.yet_to_begin = row.count;
-          break;
-      }
-    });
-
-    return statusCounts;
   }
+
 
   /**
    * Get individual AC progress details
@@ -167,7 +207,7 @@ export class FieldworkProgressRepository {
       GROUP BY progress_status
     `;
     const result = await executeAnalyticsQuery(query) as any[];
-    
+
     const statusCounts: IProgressStatus = {
       completed: 0,
       in_progress: 0,
@@ -256,7 +296,7 @@ export class FieldworkProgressRepository {
       GROUP BY progress_status
     `;
     const result = await executeAnalyticsQuery(query) as any[];
-    
+
     const statusCounts: IProgressStatus = {
       completed: 0,
       in_progress: 0,
@@ -375,7 +415,7 @@ export class FieldworkProgressRepository {
       GROUP BY progress_status
     `;
     const result = await executeAnalyticsQuery(query) as any[];
-    
+
     const statusCounts: IProgressStatus = {
       completed: 0,
       in_progress: 0,
@@ -520,10 +560,14 @@ export class FieldworkProgressRepository {
    * Get total interviews attempted
    */
   async getTotalInterviewsAttempted(): Promise<number> {
+    // const query = `
+    //   SELECT SUM(interviews_attempted) as total_attempted
+    //   FROM master_ac 
+    //   WHERE ac_code != 0
+    // `;
     const query = `
-      SELECT SUM(interviews_attempted) as total_attempted
-      FROM master_ac 
-      WHERE ac_code != 0
+      SELECT Count(server_id) as total_attempted
+      FROM interview 
     `;
     const result = await executeAnalyticsQuery(query) as any[];
     return result[0]?.total_attempted || 0;
@@ -533,10 +577,15 @@ export class FieldworkProgressRepository {
    * Get total valid under QC interviews achieved
    */
   async getTotalValidUnderQCInterviews(): Promise<number> {
+    // const query = `
+    //   SELECT SUM(valid_underqc_achived) as total_achieved
+    //   FROM master_ac 
+    //   WHERE ac_code != 0
+    // `;
     const query = `
-      SELECT SUM(valid_underqc_achived) as total_achieved
-      FROM master_ac 
-      WHERE ac_code != 0
+      SELECT count(*) as total_achieved
+      FROM interview
+      WHERE status in (10,40)
     `;
     const result = await executeAnalyticsQuery(query) as any[];
     return result[0]?.total_achieved || 0;

@@ -1,7 +1,8 @@
 import { executeCatiQuery } from '@/database/cati';
 import {
   ICatiAcProgressReport,
-  ICatiAcProgressReportFilters
+  ICatiAcProgressReportFilters,
+  ICatiDqmAcProgressReport
 } from '@/interfaces/cati-ac-progress-report.interfaces';
 import { logger } from '@/utils/logger';
 
@@ -52,15 +53,15 @@ export class CatiAcProgressReportRepository {
    */
   private normalizePhoneNumber(phone: string): string {
     if (!phone) return '';
-    
+
     // Remove any non-digit characters
     const cleanPhone = phone.replace(/\D/g, '');
-    
+
     // If 12 digits, remove first 2 digits
     if (cleanPhone.length === 12) {
       return cleanPhone.substring(2);
     }
-    
+
     // For all other lengths (10 digits, 11 digits, etc.), keep as is
     return cleanPhone;
   }
@@ -140,6 +141,87 @@ export class CatiAcProgressReportRepository {
       throw error;
     }
   }
+
+  /**
+   * Get CATI Dqm AC progress report (no pagination)
+   */
+  async getCatiDqmAcProgressReport(
+    filters: ICatiAcProgressReportFilters = {}
+  ): Promise<ICatiDqmAcProgressReport> {
+    logger.debug('Fetching CATI AC progress report', { filters });
+
+    try {
+      const { clause, params } = this.buildWhereClause(filters);
+
+      const query = `
+      SELECT 
+        sma.ac_code,
+        sma.ac_name,
+        sma.district_name,
+        COALESCE(SUM(CASE WHEN csi.status > 0 THEN 1 END), 0) as call_attempt,
+        COALESCE(SUM(CASE WHEN csi.call_ring_status = 1 THEN 1 END), 0) as call_connected,
+        COALESCE(SUM(CASE WHEN csi.status = 2 THEN 1 END), 0) as completed,
+        COALESCE(COUNT(cr.id), 0) as total_records,
+        COALESCE(SUM(CASE WHEN csi.qc_status = 1 AND csi.status = 2 THEN 1 END), 0) as pass,
+        COALESCE(SUM(CASE WHEN (csi.qc_status = 3 OR csi.qc_status IS NULL) AND csi.status = 2 THEN 1 END), 0) as under_qc,
+        COALESCE(SUM(CASE WHEN csi.qc_status = 2 AND csi.status = 2 THEN 1 END), 0) as qc_rejected,
+        COALESCE(SUM(CASE WHEN csi.qc_teleform_user_id IS NOT NULL THEN 1 END), 0) as assigned_to_qc_user,
+        COALESCE(SUM(CASE WHEN csi.qc_teleform_user_id IS NULL THEN 1 END), 0) as pending_for_assignment,
+        COALESCE(SUM(CASE WHEN (
+          (csi.call_date < '2025-10-07' AND cr.talk_duration <= 180)
+          OR (csi.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+        ) AND csi.status = 2 THEN 1 END), 0) as short_interview
+      FROM ${this.SURVEY_MASTER_AC_TABLE} sma
+      LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
+      LEFT JOIN ${this.CALL_REPORTS_TABLE} cr ON cr.call_id = csi.callid
+      ${clause}
+      GROUP BY sma.ac_code, sma.ac_name, sma.district_name
+      ORDER BY sma.ac_code
+    `;
+
+      const results = await executeCatiQuery<any>(query, params);
+
+      const data = results.map((row: any) => ({
+        ac_code: Number(row.ac_code),
+        ac_name: row.ac_name || '',
+        district_name: row.district_name || '',
+        call_attempt: Number(row.call_attempt),
+        call_connected: Number(row.call_connected),
+        success: Number(row.completed),
+        total_records: Number(row.total_records),
+        pass: Number(row.pass),
+        under_qc: Number(row.under_qc),
+        qc_rejected: Number(row.qc_rejected),
+        short_interview: Number(row.short_interview),
+        assigned_to_qc_user: Number(row.assigned_to_qc_user),
+        pending_for_assignment: Number(row.pending_for_assignment),
+      }));
+
+      const summary = {
+        total_call_attempt: data.reduce((a, r) => a + r.call_attempt, 0),
+        total_call_connected: data.reduce((a, r) => a + r.call_connected, 0),
+        total_success: data.reduce((a, r) => a + r.success, 0),
+        total_records: data.reduce((a, r) => a + r.total_records, 0),
+        total_pass: data.reduce((a, r) => a + r.pass, 0),
+        total_under_qc: data.reduce((a, r) => a + r.under_qc, 0),
+        total_qc_rejected: data.reduce((a, r) => a + r.qc_rejected, 0),
+        total_short_interview: data.reduce((a, r) => a + r.short_interview, 0),
+        total_assigned_to_qc_user: data.reduce((a, r) => a + r.assigned_to_qc_user, 0),
+        total_pending_for_assignment: data.reduce((a, r) => a + r.pending_for_assignment, 0),
+      };
+
+      logger.debug('CATI DQM AC progress report calculated successfully', {
+        total_ac: data.length
+      });
+
+      return { summary, data };
+
+    } catch (error) {
+      logger.error('Error fetching CATI AC progress report', { filters, error });
+      throw error;
+    }
+  }
+
 
   /**
    * Get CATI AC progress report without parameters (all ACs)

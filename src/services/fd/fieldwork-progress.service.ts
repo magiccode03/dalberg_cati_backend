@@ -151,6 +151,7 @@ export class FieldworkProgressService {
           progress_sub_type_code: progressSubTypeCode,
           progress_page: progressPage,
           progress_label: `${PROGRESS_TYPE_LABELS[progressType]} (${progressSubTypeCode} - ${pcDetails.pc_name})`,
+          sub_progress_label: `${PROGRESS_TYPE_LABELS[progressType]} ${progressSubTypeLabel}`,
           sub_model: pcDetails,
           subdata_provider: acsInPC
         };
@@ -179,6 +180,7 @@ export class FieldworkProgressService {
         progress_sub_type: progressSubType,
         progress_page: progressPage,
         progress_label: progressLabel,
+        sub_progress_label: progressLabel,
         progress_sub_type_label: progressSubTypeLabel,
         progress_bg_color_label: progressBgColorLabel,
         progress_charts: progressCharts,
@@ -225,6 +227,7 @@ export class FieldworkProgressService {
           progress_sub_type_code: progressSubTypeCode,
           progress_page: progressPage,
           progress_label: `${PROGRESS_TYPE_LABELS[progressType]} (${progressSubTypeCode} - ${districtDetails.district})`,
+          sub_progress_label: `${PROGRESS_TYPE_LABELS[progressType]} ${progressSubTypeLabel}`,
           sub_model: districtDetails,
           subdata_provider: acsInDistrict
         };
@@ -253,6 +256,7 @@ export class FieldworkProgressService {
         progress_sub_type: progressSubType,
         progress_page: progressPage,
         progress_label: progressLabel,
+        sub_progress_label: progressLabel,
         progress_sub_type_label: progressSubTypeLabel,
         progress_bg_color_label: progressBgColorLabel,
         progress_charts: progressCharts,
@@ -299,6 +303,7 @@ export class FieldworkProgressService {
           progress_sub_type_code: progressSubTypeCode,
           progress_page: progressPage,
           progress_label: `${PROGRESS_TYPE_LABELS[progressType]} (${progressSubTypeCode} - ${zoneDetails.region_name})`,
+          sub_progress_label: `${PROGRESS_TYPE_LABELS[progressType]} ${progressSubTypeLabel}`,
           sub_model: zoneDetails,
           subdata_provider: districtsInZone
         };
@@ -327,6 +332,7 @@ export class FieldworkProgressService {
         progress_sub_type: progressSubType,
         progress_page: progressPage,
         progress_label: progressLabel,
+        sub_progress_label: progressLabel,
         progress_sub_type_label: progressSubTypeLabel,
         progress_bg_color_label: progressBgColorLabel,
         progress_charts: progressCharts,
@@ -373,6 +379,7 @@ export class FieldworkProgressService {
           progress_sub_type_code: progressSubTypeCode,
           progress_page: progressPage,
           progress_label: `${PROGRESS_TYPE_LABELS[progressType]} (${progressSubTypeCode} - ${acDetails.ac_name})`,
+          sub_progress_label: `${PROGRESS_TYPE_LABELS[progressType]} ${progressSubTypeLabel}`,
           sub_model: acDetails,
           subdata_provider: pollingStationsInAC
         };
@@ -401,6 +408,7 @@ export class FieldworkProgressService {
         progress_sub_type: progressSubType,
         progress_page: progressPage,
         progress_label: progressLabel,
+        sub_progress_label: progressLabel,
         progress_sub_type_label: progressSubTypeLabel,
         progress_bg_color_label: progressBgColorLabel,
         progress_charts: progressCharts,

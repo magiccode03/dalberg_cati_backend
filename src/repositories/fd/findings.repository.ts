@@ -21,14 +21,14 @@ import {
 } from '@/interfaces/fd/findings.interfaces';
 
 export class FindingsRepository implements IFindingsRepository {
-  
+
   /**
    * Get chart data for specific question and chart
    */
   async getChartData(params: ChartDataQueryParams): Promise<ChartData> {
     try {
       const { question_id, chart_id, weight_type = 'nonweight', demographic_filter, ac_code } = params;
-      
+
       // Get chart configuration
       const chartConfig = DEFAULT_CHART_CONFIGS[chart_id];
       if (!chartConfig) {
@@ -47,7 +47,7 @@ export class FindingsRepository implements IFindingsRepository {
       options.forEach((option, index) => {
         const codes = option.code.split(',').map(code => code.trim());
         optionCodes = optionCodes.concat(codes);
-        
+
         const whenClause = codes.map(code => `\`${question_id}\` = '${code}'`).join(' OR ');
         selectClause += `count(CASE WHEN (${whenClause}) THEN \`${weight_type}\` END) as o${index},`;
       });
@@ -105,6 +105,16 @@ export class FindingsRepository implements IFindingsRepository {
         colors.push(option.color);
       });
 
+      logger.info('Chart Configuration Options:', {
+        chartId: chart_id,
+        optionCount: chartConfig.options.length,
+        options: chartConfig.options.map((o, i) => ({
+          index: i,
+          code: o.code,
+          label_short: o.label_short
+        }))
+      });
+
       return {
         chart_type: chartConfig.chart_type,
         chart_id,
@@ -146,7 +156,7 @@ export class FindingsRepository implements IFindingsRepository {
   async getACData(filters: FindingsQueryParams): Promise<ACData[]> {
     try {
       const { progress_type = 'ac', weight_type = 'nonweight' } = filters;
-      
+
       let query = '';
       let countQuery = '';
 
@@ -241,12 +251,12 @@ export class FindingsRepository implements IFindingsRepository {
 
       // Transform results to ACData format with real data
       const acData: ACData[] = [];
-      
+
       for (const row of results) {
         // Get the appropriate code and name based on progress_type
         let code: number;
         let name: string;
-        
+
         if (progress_type === 'pc') {
           code = row.pc_code;
           name = row.pc_name;
@@ -261,13 +271,13 @@ export class FindingsRepository implements IFindingsRepository {
           code = row.ac_code;
           name = row.ac_name;
         }
-        
+
         // Get 2020 AE data for this AC/PC/District/Zone
         const data2020 = await this.getACVoteShareData(code, 'q5', 'party_2020', progress_type);
-        
+
         // Get 2025 preference data for this AC/PC/District/Zone
         const data2025 = await this.getACVoteShareData(code, 'q8', 'state_level_party', progress_type);
-        
+
         // Create response object with appropriate field names based on progress_type
         const responseData: any = {
           sample: `${row.sample_achieved}/${row.sample_target}`,
@@ -310,7 +320,7 @@ export class FindingsRepository implements IFindingsRepository {
   async getDemographicBreakdown(filters: FindingsQueryParams): Promise<any> {
     try {
       const { weight_type = 'nonweight', question_id = 'q8', chart_id = 'state_level_party' } = filters;
-      
+
       const chartConfig = DEFAULT_CHART_CONFIGS[chart_id];
       if (!chartConfig) {
         throw new Error(`Chart configuration not found for chart_id: ${chart_id}`);
@@ -343,6 +353,15 @@ export class FindingsRepository implements IFindingsRepository {
           breakdown[demographicKey][demographicOption.label] = partyData;
         }
       }
+      logger.info('Chart Configuration Options twooooooo: ', {
+        chartId: chart_id,
+        optionCount: chartConfig.options.length,
+        options: chartConfig.options.map((o, i) => ({
+          index: i,
+          code: o.code,
+          label_short: o.label_short
+        }))
+      });
 
       return breakdown;
 
@@ -359,7 +378,7 @@ export class FindingsRepository implements IFindingsRepository {
     try {
       // Get state level gain and losses data
       const stateLevelData = await this.getStateLevelGainAndLossesData();
-      
+
       // Get zone breakdown data (no pagination)
       const zoneBreakdownData = await this.getZoneGainAndLossesData(filters);
 
@@ -430,13 +449,16 @@ export class FindingsRepository implements IFindingsRepository {
 
             partyOptions.forEach((partyOption, index) => {
               const count = data[`o${index}`] || 0;
+              console.log("count is  : - ", count);
+              console.log("data.server_id is  : - ", data.server_id);
               let percentage = (count / data.server_id) * 100;
-              
-              // Special logic for NOTA: 100 - running_total (like PHP)
+
+              console.log("percentage is  : - ", percentage);
+              console.log("runningTotal is  : - ", runningTotal);
               if (partyOption.label_short === 'NOTA') {
                 percentage = 100 - runningTotal;
               }
-              
+
               breakdown[partyOption.label_short] = Math.round(percentage);
               runningTotal += percentage;
             });
@@ -461,9 +483,12 @@ export class FindingsRepository implements IFindingsRepository {
               WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80))
             `;
 
+
             const totalSampleResult = await executeAnalyticsQuery(totalSampleQuery) as any[];
             const totalSample = totalSampleResult[0]?.total_sample || 1;
             const voteSharePercentage = (voteShareCount / totalSample) * 100;
+            console.log("vote share count", voteShareCount);
+            console.log("total sample", totalSample);
 
             stateLevelData.push({
               '2021_party': party2020Option.label_short,
@@ -515,7 +540,7 @@ export class FindingsRepository implements IFindingsRepository {
    */
   private async getZoneGainAndLossesData(filters: FindingsQueryParams): Promise<any> {
     try {
-      // Get all zones from master_region table (no pagination)
+      // Get all zones from master_region table
       const zoneQuery = `
         SELECT DISTINCT mr.region_code, mr.region_name
         FROM master_region mr
@@ -525,7 +550,6 @@ export class FindingsRepository implements IFindingsRepository {
 
       const zones = await executeAnalyticsQuery(zoneQuery) as any[];
 
-      // Get party options from party_2020 configuration (rows) and state_level_party (columns)
       const party2020Options = [
         { code: '1', label_short: 'AITC' },
         { code: '2', label_short: 'BJP' },
@@ -556,7 +580,6 @@ export class FindingsRepository implements IFindingsRepository {
 
           for (const party2020Option of party2020Options) {
             try {
-              // Build dynamic query like PHP with region_code filter
               let selectClause = '';
               partyOptions.forEach((_, index) => {
                 selectClause += `count(CASE WHEN \`instance\`.\`q8\` IN (${partyOptions[index].code}) THEN 1 END) as o${index},`;
@@ -566,10 +589,10 @@ export class FindingsRepository implements IFindingsRepository {
               const query = `
                 SELECT ${selectClause}
                 FROM \`instance\` 
-                LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+                LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\`
                 WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
                   AND \`q5\` IN (${party2020Option.code})
-                  AND region_code = ${zone.region_code}
+                  AND \`interview\`.\`region_code\` = ${zone.region_code}
               `;
 
               const result = await executeAnalyticsQuery(query) as any[];
@@ -582,36 +605,33 @@ export class FindingsRepository implements IFindingsRepository {
                 partyOptions.forEach((partyOption, index) => {
                   const count = data[`o${index}`] || 0;
                   let percentage = (count / data.server_id) * 100;
-                  
-                  // Special logic for NWR: 100 - running_total (like PHP)
-                  if (partyOption.label_short === 'NWR') {
+
+                  if (partyOption.label_short === 'NOTA') {
                     percentage = 100 - runningTotal;
                   }
-                  
+
                   breakdown[partyOption.label_short] = Math.round(percentage);
                   runningTotal += percentage;
                 });
 
-                // Get 2020 vote share for this party in this zone
                 const voteShareQuery = `
                   SELECT COUNT(*) as count
                   FROM \`instance\` 
-                  LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+                  LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\`
                   WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
                     AND \`q5\` IN (${party2020Option.code})
-                    AND region_code = ${zone.region_code}
+                    AND \`interview\`.\`region_code\` = ${zone.region_code}
                 `;
 
                 const voteShareResult = await executeAnalyticsQuery(voteShareQuery) as any[];
                 const voteShareCount = voteShareResult[0]?.count || 0;
 
-                // Get total sample for this zone for percentage calculation
                 const totalSampleQuery = `
                   SELECT COUNT(*) as total_sample
                   FROM \`instance\` 
-                  LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+                  LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\`
                   WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80))
-                    AND region_code = ${zone.region_code}
+                    AND \`interview\`.\`region_code\` = ${zone.region_code}
                 `;
 
                 const totalSampleResult = await executeAnalyticsQuery(totalSampleQuery) as any[];
@@ -624,7 +644,6 @@ export class FindingsRepository implements IFindingsRepository {
                   'upcoming': breakdown
                 });
               } else {
-                // Return zero breakdown if no data
                 const zeroBreakdown: { [key: string]: number } = {};
                 partyOptions.forEach(partyOption => {
                   zeroBreakdown[partyOption.label_short] = 0.0;
@@ -638,7 +657,6 @@ export class FindingsRepository implements IFindingsRepository {
               }
             } catch (error) {
               logger.error(`Error processing 2020 party ${party2020Option.label_short} in zone ${zone.region_code}:`, error);
-              // Add zero breakdown on error
               const zeroBreakdown: { [key: string]: number } = {};
               partyOptions.forEach(partyOption => {
                 zeroBreakdown[partyOption.label_short] = 0.0;
@@ -684,7 +702,7 @@ export class FindingsRepository implements IFindingsRepository {
     try {
       // Get state level second choice data
       const stateLevelData = await this.getStateLevelSecondChoiceData();
-      
+
       // Get zone breakdown data (no pagination)
       const zoneBreakdownData = await this.getZoneSecondChoiceData(filters);
 
@@ -705,6 +723,7 @@ export class FindingsRepository implements IFindingsRepository {
   private async getStateLevelSecondChoiceData(): Promise<any> {
     try {
       // Get party options from state_level_party configuration
+     
       const partyOptions = [
         { code: '1', label_short: 'AITC' },
         { code: '2', label_short: 'BJP' },
@@ -739,7 +758,7 @@ export class FindingsRepository implements IFindingsRepository {
             // Get second choice breakdown for each party
             for (let i = 0; i < partyOptions.length; i++) {
               const secondParty = partyOptions[i];
-              
+
               const secondChoiceQuery = `
                 SELECT COUNT(*) as count
                 FROM \`instance\` 
@@ -751,16 +770,17 @@ export class FindingsRepository implements IFindingsRepository {
 
               const secondResult = await executeAnalyticsQuery(secondChoiceQuery) as any[];
               const count = secondResult[0]?.count || 0;
-              
+
               let percentage = (count / totalCount) * 100;
-              
-              // Special logic for NOTA: 100 - running_total (like PHP)
-              if (secondParty.label_short === 'NOTA') {
-                percentage = 100 - runningTotal;
-              }
-              
+              console.log("totalCount", totalCount);
+              console.log("count",count);
+              console.log("count",percentage);
+
+             
               breakdown[secondParty.label_short] = Math.round(percentage);
               runningTotal += percentage;
+              console.log("runningTotal",runningTotal)
+              console.log("breakdown",breakdown)
             }
 
             stateLevelData.push({
@@ -847,7 +867,7 @@ export class FindingsRepository implements IFindingsRepository {
                 LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
                 WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
                   AND \`q8\` IN (${partyOption.code})
-                  AND region_code = ${zone.region_code}
+                  AND interview.region_code = ${zone.region_code}
               `;
 
               const totalResult = await executeAnalyticsQuery(totalQuery) as any[];
@@ -860,7 +880,7 @@ export class FindingsRepository implements IFindingsRepository {
                 // Get second choice breakdown for each party
                 for (let i = 0; i < partyOptions.length; i++) {
                   const secondParty = partyOptions[i];
-                  
+
                   const secondChoiceQuery = `
                     SELECT COUNT(*) as count
                     FROM \`instance\` 
@@ -868,19 +888,19 @@ export class FindingsRepository implements IFindingsRepository {
                     WHERE (\`interview\`.\`status\` IN (10, 30, 50, 40, 60, 70, 80)) 
                       AND \`q8\` IN (${partyOption.code})
                       AND \`q9\` IN (${secondParty.code})
-                      AND region_code = ${zone.region_code}
+                      AND interview.region_code = ${zone.region_code}
                   `;
 
                   const secondResult = await executeAnalyticsQuery(secondChoiceQuery) as any[];
                   const count = secondResult[0]?.count || 0;
-                  
+
                   let percentage = (count / totalCount) * 100;
-                  
+
                   // Special logic for NWR: 100 - running_total (like PHP)
                   if (secondParty.label_short === 'NWR') {
                     percentage = 100 - runningTotal;
                   }
-                  
+
                   breakdown[secondParty.label_short] = Math.round(percentage);
                   runningTotal += percentage;
                 }
@@ -947,7 +967,7 @@ export class FindingsRepository implements IFindingsRepository {
   private getPartyName(code: number): string {
     const partyNames: { [key: number]: string } = {
       1: 'AITC',
-      2: 'BJP', 
+      2: 'BJP',
       3: 'INC',
       4: 'Left Front',
       12: 'Independent',
@@ -1023,11 +1043,11 @@ export class FindingsRepository implements IFindingsRepository {
         acResults.map(async (ac) => {
           const satisfactionQuery = `
             SELECT 
-              COUNT(CASE WHEN q16_b = '5' THEN 1 END) as highly_satisfied,
-              COUNT(CASE WHEN q16_b = '4' THEN 1 END) as somewhat_satisfied,
+              COUNT(CASE WHEN q16_b = '1' THEN 1 END) as highly_satisfied,
+              COUNT(CASE WHEN q16_b = '2' THEN 1 END) as somewhat_satisfied,
               COUNT(CASE WHEN q16_b = '3' THEN 1 END) as neither,
-              COUNT(CASE WHEN q16_b = '2' THEN 1 END) as somewhat_dissatisfied,
-              COUNT(CASE WHEN q16_b = '1' THEN 1 END) as highly_dissatisfied,
+              COUNT(CASE WHEN q16_b = '4' THEN 1 END) as somewhat_dissatisfied,
+              COUNT(CASE WHEN q16_b = '5' THEN 1 END) as highly_dissatisfied,
               COUNT(*) as total
             FROM instance i
             LEFT JOIN interview intv ON i.server_id = intv.server_id
@@ -1129,7 +1149,7 @@ export class FindingsRepository implements IFindingsRepository {
       options.forEach((option, index) => {
         const codes = option.code.split(',').map(code => code.trim());
         optionCodes = optionCodes.concat(codes);
-        
+
         const whenClause = codes.map(code => `\`${questionId}\` = '${code}'`).join(' OR ');
         selectClause += `count(CASE WHEN (${whenClause}) THEN \`${weightType}\` END) as o${index},`;
       });
@@ -1145,7 +1165,7 @@ export class FindingsRepository implements IFindingsRepository {
       } else if (progressType === 'zone') {
         codeColumn = 'region_code';
       }
-      
+
       const whereConditions = [
         `interview.\`${codeColumn}\` = ${acCode}`,
         `(\`${questionId}\`!='' AND \`${questionId}\` IS NOT NULL)`,
