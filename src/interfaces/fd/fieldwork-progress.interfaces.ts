@@ -128,6 +128,7 @@ export interface IPCProgressResponse {
   progress_sub_type: number;
   progress_page: string;
   progress_label: string;
+  sub_progress_label: string;
   progress_sub_type_label: string;
   progress_bg_color_label: string;
   progress_charts: IPCProgressCharts;
@@ -142,6 +143,7 @@ export interface IPCDrillDownResponse {
   progress_sub_type_code: string;
   progress_page: string;
   progress_label: string;
+  sub_progress_label: string;
   sub_model: IPCProgressRecord;
   subdata_provider: IACProgressRecord[];
 }
@@ -153,6 +155,7 @@ export interface IDistrictProgressResponse {
   progress_sub_type: number;
   progress_page: string;
   progress_label: string;
+  sub_progress_label: string;
   progress_sub_type_label: string;
   progress_bg_color_label: string;
   progress_charts: IDistrictProgressCharts;
@@ -167,6 +170,7 @@ export interface IDistrictDrillDownResponse {
   progress_sub_type_code: string;
   progress_page: string;
   progress_label: string;
+  sub_progress_label: string;
   sub_model: IDistrictProgressRecord;
   subdata_provider: IACProgressRecord[];
 }
@@ -178,6 +182,7 @@ export interface IZoneProgressResponse {
   progress_sub_type: number;
   progress_page: string;
   progress_label: string;
+  sub_progress_label: string;
   progress_sub_type_label: string;
   progress_bg_color_label: string;
   progress_charts: IZoneProgressCharts;
@@ -192,6 +197,7 @@ export interface IZoneDrillDownResponse {
   progress_sub_type_code: string;
   progress_page: string;
   progress_label: string;
+  sub_progress_label: string;
   sub_model: IZoneProgressRecord;
   subdata_provider: IDistrictProgressRecord[];
 }
@@ -203,6 +209,7 @@ export interface IACProgressResponse {
   progress_sub_type: number;
   progress_page: string;
   progress_label: string;
+  sub_progress_label: string;
   progress_sub_type_label: string;
   progress_bg_color_label: string;
   progress_charts: IACProgressCharts;
@@ -217,6 +224,7 @@ export interface IACDrillDownResponse {
   progress_sub_type_code: string;
   progress_page: string;
   progress_label: string;
+  sub_progress_label: string;
   sub_model: IACProgressRecord;
   subdata_provider: IPollingStationProgressRecord[];
 }
@@ -285,7 +293,7 @@ export const PROGRESS_SUB_TYPE_LABELS = {
   1: 'Completed',
   2: 'InProgress', 
   3: 'Yet to begin',
-  4: 'All'
+  4: 'Progress'
 } as const;
 
 // Progress sub-type color mapping
