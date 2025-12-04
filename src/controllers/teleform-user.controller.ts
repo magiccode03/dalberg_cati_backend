@@ -164,9 +164,13 @@ export class TeleformUserController {
    */
   getAllTeleformUsers = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // Get group ID from logged-in user
+      const groupId = (req as any).user?.group ?? null;
+
       logger.info('Get all teleform users request received', {
         query: req.query,
-        userId: req.user?.id
+        userId: req.user?.id,
+        groupId
       });
 
       // Validate query parameters
@@ -196,8 +200,8 @@ export class TeleformUserController {
         search: dto.search
       };
 
-      const users = await this.service.getAllTeleformUsers(filters);
-      const total = await this.service.countTeleformUsers(filters);
+      const users = await this.service.getAllTeleformUsers(filters, groupId);
+      const total = await this.service.countTeleformUsers(filters, groupId);
       const totalPages = Math.ceil(total / (filters.limit || 10));
 
       logger.info('Teleform users retrieved successfully', {

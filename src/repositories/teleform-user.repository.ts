@@ -114,11 +114,17 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
   /**
    * Find all teleform users with filters
    */
-  async findAll(filters?: ITeleformUserFilters): Promise<ITeleformUser[]> {
+  async findAll(filters?: ITeleformUserFilters, groupId?: number | null): Promise<ITeleformUser[]> {
     try {
       let query = `SELECT * FROM ${this.TABLE_NAME}`;
       const params: any[] = [];
       const conditions: string[] = [];
+
+      // Build group filter: if groupId is provided, filter by it
+      if (groupId !== undefined && groupId !== null) {
+        conditions.push('telecalling_group_id = ?');
+        params.push(groupId);
+      }
 
       // Apply filters
       if (filters) {
@@ -206,12 +212,13 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
       
       this.logInfo('findAll', 'Teleform users found', { 
         count: results.length, 
-        filters: filters 
+        filters: filters,
+        groupId
       });
       
       return results as ITeleformUser[];
     } catch (error) {
-      this.logError('Error finding teleform users', { error, filters });
+      this.logError('Error finding teleform users', { error, filters, groupId });
       throw error;
     }
   }
@@ -273,11 +280,17 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
   /**
    * Count teleform users with filters
    */
-  async count(filters?: ITeleformUserFilters): Promise<number> {
+  async count(filters?: ITeleformUserFilters, groupId?: number | null): Promise<number> {
     try {
       let query = `SELECT COUNT(*) as count FROM ${this.TABLE_NAME}`;
       const params: any[] = [];
       const conditions: string[] = [];
+
+      // Build group filter: if groupId is provided, filter by it
+      if (groupId !== undefined && groupId !== null) {
+        conditions.push('telecalling_group_id = ?');
+        params.push(groupId);
+      }
 
       // Apply same filters as findAll
       if (filters) {
@@ -353,10 +366,10 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
       const result = await executeCatiQueryOne(query, params) as any;
       const count = result?.count || 0;
       
-      this.logInfo('count', 'Teleform users counted', { count, filters });
+      this.logInfo('count', 'Teleform users counted', { count, filters, groupId });
       return count;
     } catch (error) {
-      this.logError('Error counting teleform users', { error, filters });
+      this.logError('Error counting teleform users', { error, filters, groupId });
       throw error;
     }
   }

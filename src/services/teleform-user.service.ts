@@ -138,20 +138,21 @@ export class TeleformUserService extends BaseService implements ITeleformUserSer
   /**
    * Get all teleform users with filters
    */
-  async getAllTeleformUsers(filters?: ITeleformUserFilters): Promise<ITeleformUser[]> {
+  async getAllTeleformUsers(filters?: ITeleformUserFilters, groupId?: number | null): Promise<ITeleformUser[]> {
     try {
-      this.logInfo('Getting all teleform users', { filters });
+      this.logInfo('Getting all teleform users', { filters, groupId });
 
-      const users = await this.teleformUserRepository.findAll(filters);
+      const users = await this.teleformUserRepository.findAll(filters, groupId);
 
       this.logInfo('Teleform users retrieved successfully', { 
         count: users.length,
-        filters 
+        filters,
+        groupId
       });
 
       return users;
     } catch (error) {
-      this.logError('Error getting all teleform users', { error, filters });
+      this.logError('Error getting all teleform users', { error, filters, groupId });
       throw error;
     }
   }
@@ -254,16 +255,16 @@ export class TeleformUserService extends BaseService implements ITeleformUserSer
   /**
    * Count teleform users with filters
    */
-  async countTeleformUsers(filters?: ITeleformUserFilters): Promise<number> {
+  async countTeleformUsers(filters?: ITeleformUserFilters, groupId?: number | null): Promise<number> {
     try {
-      this.logInfo('Counting teleform users', { filters });
+      this.logInfo('Counting teleform users', { filters, groupId });
 
-      const count = await this.teleformUserRepository.count(filters);
+      const count = await this.teleformUserRepository.count(filters, groupId);
 
-      this.logInfo('Teleform users counted successfully', { count, filters });
+      this.logInfo('Teleform users counted successfully', { count, filters, groupId });
       return count;
     } catch (error) {
-      this.logError('Error counting teleform users', { error, filters });
+      this.logError('Error counting teleform users', { error, filters, groupId });
       throw error;
     }
   }
