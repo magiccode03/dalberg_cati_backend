@@ -13,7 +13,7 @@ interface UpdateResult {
 }
 
 // Date filter for updates - can be changed via environment variable
-const qdate = process.env.UPDATE_DATE || '2025-11-24';
+const qdate = process.env.UPDATE_DATE || '2025-12-02';
 
 async function updateCatiStatus(): Promise<void> {
   const startTime = Date.now();
