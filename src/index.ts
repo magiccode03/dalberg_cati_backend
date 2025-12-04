@@ -62,6 +62,7 @@ import gpsQcRoutes from '@/routes/qc/gps-qc.routes';
 import enumeratorsRoutes from '@/routes/capi/enumerators.routes';
 import capiInterviewDownloadRoutes from '@/routes/capi-interview-download.routes';
 import catiInterviewDownloadRoutes from '@/routes/cati-interview-download.routes';
+import catiTeamsRoutes from '@/routes/cati-teams.routes';
 import { InterviewDownloadCronService } from '@/services/interview-download-cron.service';
 import reportPageDataRoutes from '@/routes/wbpdf/report-page-data.routes';
 import pdfGenerationRoutes from '@/routes/wbpdf/pdf-generation.routes';
@@ -186,6 +187,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/cati/qc', catiQcTeleformUserReportRoutes); // CATI QC Management - Detailed QC Teleform User Reports
     app.use('/api/cati/qc', catiQcUnifiedUserStatisticsRoutes); // CATI QC Management - Unified User Statistics with Date Filtering
     app.use('/api/cati', catiAcQcStatisticsRoutes); // CATI AC QC Statistics - AC-wise QC Report with Checker IDs
+    app.use('/api/cati', catiTeamsRoutes); // CATI Teams management (list, create, get, update)
     app.use('/api/interview', interviewRoutes); // Interview Table - Advanced filtering and pagination with dynamic joins
     app.use('/api/interview', interviewDownloadRoutes); // Interview Download - Download interview table as CSV (cron job runs every 5 minutes)
     app.use('/api/cati/ppm/qc/agency/progress', qcAgencyProgressDetailRoutes); // QC Agency Progress Detail - Comprehensive QC agency progress management
