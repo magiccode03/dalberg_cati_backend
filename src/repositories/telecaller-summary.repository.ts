@@ -65,14 +65,22 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
    * Get telecaller summary list
    * Uses 3-step optimized approach like telecaller-wise-data
    */
-  async getTelecallerSummary(filters: ITelecallerSummaryFilters = {}): Promise<ITelecallerSummaryResponse> {
-    logger.info('Fetching telecaller summary list', { filters });
+  async getTelecallerSummary(filters: ITelecallerSummaryFilters = {}, groupId?: number | null): Promise<ITelecallerSummaryResponse> {
+    logger.info('Fetching telecaller summary list', { filters, groupId });
 
     try {
       const { clause, params } = this.buildWhereClause(filters);
       const page = filters.page || 1;
       const limit = filters.limit || 20;
       const offset = (page - 1) * limit;
+
+      // Build group filter: if groupId is provided, filter by it; otherwise show all
+      let groupFilterClause = '';
+      let groupFilterParams: any[] = [];
+      if (groupId !== undefined && groupId !== null) {
+        groupFilterClause = ' AND tu.telecalling_group_id = ?';
+        groupFilterParams = [groupId];
+      }
 
       // Step 1: Get telecaller IDs with pagination
       const telecallerIdsQuery = `
@@ -85,13 +93,13 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
         FROM cati_survey_calling_interview csci
         INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id
         LEFT JOIN telecalling_group tg ON tu.telecalling_group_id = tg.id
-        ${clause}
+        ${clause}${groupFilterClause}
         GROUP BY tu.teleform_user_id, tu.name, tu.mobile_number, tu.telecalling_group_id, tg.telecalling_group_name
         ORDER BY tu.teleform_user_id
         LIMIT ? OFFSET ?
       `;
 
-      const telecallerParams = [...params, limit, offset];
+      const telecallerParams = [...params, ...groupFilterParams, limit, offset];
       const telecallerIds = await executeCatiQuery<any>(telecallerIdsQuery, telecallerParams);
 
       if (telecallerIds.length === 0) {
@@ -154,11 +162,11 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
         LEFT JOIN call_reports cr ON cr.call_id = csci.callid
         INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id
         WHERE csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})
-        ${metricsClause ? metricsClause.replace('WHERE', 'AND') : ''}
+        ${metricsClause ? metricsClause.replace('WHERE', 'AND') : ''}${groupFilterClause}
         GROUP BY csci.teleform_user_id
       `;
 
-      const metricsResults = await executeCatiQuery<any>(metricsQuery, [...telecallerIdList, ...metricsParams]);
+      const metricsResults = await executeCatiQuery<any>(metricsQuery, [...telecallerIdList, ...metricsParams, ...groupFilterParams]);
 
       // Step 3: Get short_interview count (requires join with call_reports)
       const shortInterviewConditions: string[] = [];
@@ -167,6 +175,12 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
       // Add telecaller filter
       shortInterviewConditions.push(`csci.teleform_user_id IN (${telecallerIdList.map(() => '?').join(',')})`);
       shortInterviewQueryParams.push(...telecallerIdList);
+
+      // Add group filter if groupId is provided
+      if (groupId !== undefined && groupId !== null) {
+        shortInterviewConditions.push('tu.telecalling_group_id = ?');
+        shortInterviewQueryParams.push(groupId);
+      }
 
       // Apply same filters as main query
       if (filters.ac_code) {
@@ -258,10 +272,10 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
         SELECT COUNT(DISTINCT csci.teleform_user_id) as total
         FROM cati_survey_calling_interview csci
         INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id
-        ${countClause}
+        ${countClause}${groupFilterClause}
       `;
 
-      const countResult = await executeCatiQueryOne<{ total: number }>(countQuery, countParams);
+      const countResult = await executeCatiQueryOne<{ total: number }>(countQuery, [...countParams, ...groupFilterParams]);
       const total = countResult?.total || 0;
 
       // Step 5: Merge all data

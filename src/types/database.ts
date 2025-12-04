@@ -14,6 +14,7 @@ export interface UserDBResult {
   portal_slug?: string;
   mobile?: string | null;
   agency?: number | null;
+  group?: number | null;
   phone?: string;
   avatar_url?: string;
   timezone?: string;

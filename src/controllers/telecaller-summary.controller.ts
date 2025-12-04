@@ -27,6 +27,10 @@ export class TelecallerSummaryController {
         userId: req.user?.id
       });
 
+      // Get group ID from logged-in user or query param
+      // If user has a group, use it; otherwise show all (PPM behavior)
+      const groupId = (req as any).user?.group ?? null;
+
       const filters: ITelecallerSummaryFilters = {
         ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined,
         teleform_user_id: req.query.teleform_user_id ? parseInt(req.query.teleform_user_id as string) : undefined,
@@ -37,8 +41,7 @@ export class TelecallerSummaryController {
         page: req.query.page ? parseInt(req.query.page as string) : 1,
         limit: req.query.limit ? parseInt(req.query.limit as string) : 20,
       };
-
-      const summary = await this.service.getTelecallerSummary(filters);
+      const summary = await this.service.getTelecallerSummary(filters, groupId);
 
       logger.info('Telecaller summary list retrieved successfully', {
         count: summary.data.length,

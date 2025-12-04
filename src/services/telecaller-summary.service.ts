@@ -16,8 +16,8 @@ export class TelecallerSummaryService implements ITelecallerSummaryService {
   /**
    * Get telecaller summary list with validation
    */
-  async getTelecallerSummary(filters: ITelecallerSummaryFilters): Promise<ITelecallerSummaryResponse> {
-    logger.debug('Service: Getting telecaller summary list', { filters });
+  async getTelecallerSummary(filters: ITelecallerSummaryFilters, groupId?: number | null): Promise<ITelecallerSummaryResponse> {
+    logger.debug('Service: Getting telecaller summary list', { filters, groupId });
 
     try {
       // Validate date range
@@ -30,7 +30,7 @@ export class TelecallerSummaryService implements ITelecallerSummaryService {
         }
       }
 
-      const summary = await this.repository.getTelecallerSummary(filters);
+      const summary = await this.repository.getTelecallerSummary(filters, groupId);
       
       logger.debug('Service: Telecaller summary list retrieved', { 
         count: summary.data.length,

@@ -17,6 +17,7 @@ export interface User {
   password?: string;
   mobile?: string | null;
   agency?: number | null;
+  group?: number | null;
   role?: {
     id: number;
     name: string;

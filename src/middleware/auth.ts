@@ -125,6 +125,7 @@ const getUserById = async (userId: string): Promise<User | null> => {
       password: user.password,
       mobile: user.mobile,
       agency: user.agency,
+      group: (user as any).group ?? null,
       role: user.role_name ? {
         id: user.role_id,
         name: user.role_name,
