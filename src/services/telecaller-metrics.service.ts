@@ -16,8 +16,8 @@ export class TelecallerMetricsService implements ITelecallerMetricsService {
   /**
    * Get telecaller metrics with validation
    */
-  async getTelecallerMetrics(filters: ITelecallerMetricsFilters): Promise<ITelecallerMetrics> {
-    logger.debug('Service: Getting telecaller metrics', { filters });
+  async getTelecallerMetrics(filters: ITelecallerMetricsFilters, groupId?: number | null): Promise<ITelecallerMetrics> {
+    logger.debug('Service: Getting telecaller metrics', { filters, groupId });
 
     try {
       // Validate date range
@@ -30,7 +30,7 @@ export class TelecallerMetricsService implements ITelecallerMetricsService {
         }
       }
 
-      const metrics = await this.repository.getTelecallerMetrics(filters);
+      const metrics = await this.repository.getTelecallerMetrics(filters, groupId);
       
       logger.debug('Service: Telecaller metrics retrieved', { 
         total_callers: metrics.caller_performance.total_callers 

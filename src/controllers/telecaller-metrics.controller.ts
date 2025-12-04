@@ -22,9 +22,13 @@ export class TelecallerMetricsController {
     next: NextFunction
   ): Promise<void> => {
     try {
+      // Get group ID from logged-in user
+      const groupId = (req as any).user?.group ?? null;
+
       logger.info('Get telecaller metrics request received', {
         query: req.query,
-        userId: req.user?.id
+        userId: req.user?.id,
+        groupId
       });
 
       const startDate = (req.query.date_from as string) || (req.query.start_date as string);
@@ -41,7 +45,7 @@ export class TelecallerMetricsController {
         limit: req.query.limit ? parseInt(req.query.limit as string) : 20,
       };
 
-      const metrics = await this.service.getTelecallerMetrics(filters);
+      const metrics = await this.service.getTelecallerMetrics(filters, groupId);
 
       logger.info('Telecaller metrics retrieved successfully', {
         total_callers: metrics.caller_performance.total_callers,

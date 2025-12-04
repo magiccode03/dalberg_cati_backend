@@ -70,12 +70,21 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
   /**
    * Get telecaller metrics
    */
-  async getTelecallerMetrics(filters: ITelecallerMetricsFilters = {}): Promise<ITelecallerMetrics> {
-    logger.info('Fetching telecaller metrics', { filters });
+  async getTelecallerMetrics(filters: ITelecallerMetricsFilters = {}, groupId?: number | null): Promise<ITelecallerMetrics> {
+    logger.info('Fetching telecaller metrics', { filters, groupId });
 
     try {
       const { clause, params, joinTeleformUser } = this.buildWhereClause(filters);
-      const joinClause = joinTeleformUser
+      
+      // Build group filter: if groupId is provided, filter by it
+      let groupFilterClause = '';
+      let groupFilterParams: any[] = [];
+      if (groupId !== undefined && groupId !== null) {
+        groupFilterClause = ' AND tu.telecalling_group_id = ?';
+        groupFilterParams = [groupId];
+      }
+      
+      const joinClause = joinTeleformUser || (groupId !== undefined && groupId !== null)
         ? 'INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id'
         : '';
 
@@ -136,29 +145,33 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
           FROM cati_survey_calling_interview csci
           LEFT JOIN call_reports cr ON cr.call_id = csci.callid
           ${joinClause}
-        ${clause}
+        ${clause}${groupFilterClause}
       `;
 
       logger.debug('Executing telecaller metrics query', { query, params });
-      const result = await executeCatiQueryOne<any>(query, params);
+      const result = await executeCatiQueryOne<any>(query, [...params, ...groupFilterParams]);
 
       if (!result) {
         throw new Error('No data returned from telecaller metrics query');
       }
 
       // Get short interview count (requires join with call_reports)
-      const shortInterviewParams: any[] = [...params];
+      const shortInterviewParams: any[] = [...params, ...groupFilterParams];
 
       const shortInterviewAdditionalCondition = `(
         (csci.call_date < '2025-11-07' AND cr.talk_duration <= 180)
         OR (csci.call_date >= '2025-11-07' AND cr.talk_duration <= 60)
       ) AND csci.status = 2 AND csci.q_call_status=1`;
 
-      const shortInterviewClause = clause
+      const shortInterviewClause = clause && groupFilterClause
+        ? `${clause}${groupFilterClause} AND ${shortInterviewAdditionalCondition}`
+        : clause
         ? `${clause} AND ${shortInterviewAdditionalCondition}`
+        : groupFilterClause
+        ? `WHERE tu.telecalling_group_id = ?${groupFilterClause.substring(5)} AND ${shortInterviewAdditionalCondition}`
         : `WHERE ${shortInterviewAdditionalCondition}`;
 
-      const shortInterviewJoinClause = joinClause || (joinTeleformUser
+      const shortInterviewJoinClause = joinClause || (groupId !== undefined && groupId !== null
         ? 'INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id'
         : '');
 
