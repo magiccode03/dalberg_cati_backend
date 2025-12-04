@@ -61,6 +61,7 @@
     "pdf-lib": "^1.17.1",
     "prisma": "^5.7.1",
     "puppeteer": "^24.22.3",
+    "redis": "^5.10.0",
     "reflect-metadata": "^0.2.2",
     "socket.io": "^4.7.5",
     "swagger-jsdoc": "^6.2.8",
