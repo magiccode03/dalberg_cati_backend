@@ -144,11 +144,8 @@ export class CatiTeamsRepository extends BaseRepository implements ICatiTeamsRep
   /**
    * Create new team (user)
    *
-   * Pattern reference: user.repository.ts line 221, qc-team-registration.repository.ts line 126
    * - Use executeInsert() which returns { insertId, affectedRows }
-   * - Password must be hashed BEFORE calling this (done in service)
    * - unique_id serves as the "username"
-   * - portal_slug should typically match unique_id or be a slug version
    */
   async create(
     data: ICreateCatiTeam,
@@ -209,7 +206,6 @@ export class CatiTeamsRepository extends BaseRepository implements ICatiTeamsRep
   /**
    * Update team
    *
-   * Pattern reference: user.repository.ts line 262
    * - Build SET clause dynamically
    * - Use executeUpdate() which returns { affectedRows }
    * - Always update updated_at

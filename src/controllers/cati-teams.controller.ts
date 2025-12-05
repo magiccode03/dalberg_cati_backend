@@ -9,7 +9,7 @@ import { CreateCatiTeamDto, UpdateCatiTeamDto, CatiTeamListQueryDto } from '@/dt
 import { logger } from '@/utils/logger';
 
 export class CatiTeamsController {
-  private service: ICatiTeamsService;
+  private service: CatiTeamsService;
 
   constructor() {
     this.service = new CatiTeamsService();
@@ -28,7 +28,7 @@ export class CatiTeamsController {
       const search = (dto as any).search;
 
       const result = await this.service.list(search, page, limit);
-      return ResponseHelper.success(res, result, MessageHelper.getGeneralSuccess('DATA_RETRIEVED'));
+      return ResponseHelper.success(res, result, 'cati team records retrieved successfully');
     } catch (error: any) {
       logger.error('Error listing CATI teams', { error });
       return ResponseHelper.internalError(res, error.message);
