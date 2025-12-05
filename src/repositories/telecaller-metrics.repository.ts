@@ -163,13 +163,40 @@ export class TelecallerMetricsRepository implements ITelecallerMetricsRepository
         OR (csci.call_date >= '2025-11-07' AND cr.talk_duration <= 60)
       ) AND csci.status = 2 AND csci.q_call_status=1`;
 
-      const shortInterviewClause = clause && groupFilterClause
-        ? `${clause}${groupFilterClause} AND ${shortInterviewAdditionalCondition}`
-        : clause
-        ? `${clause} AND ${shortInterviewAdditionalCondition}`
-        : groupFilterClause
-        ? `WHERE tu.telecalling_group_id = ?${groupFilterClause.substring(5)} AND ${shortInterviewAdditionalCondition}`
-        : `WHERE ${shortInterviewAdditionalCondition}`;
+      // short interview query optimization multiple where conditions
+      const shortInterviewConditions: string[] = [];
+      
+      if (filters.ac_code) {
+        shortInterviewConditions.push('csci.ac_code = ?');
+      }
+      if (filters.teleform_user_id) {
+        shortInterviewConditions.push('csci.teleform_user_id = ?');
+      }
+      if (filters.telecalling_group_id) {
+        shortInterviewConditions.push('tu.telecalling_group_id = ?');
+      }
+      if (filters.status !== undefined) {
+        shortInterviewConditions.push('tu.status = ?');
+      }
+      if (filters.date_from && filters.date_to) {
+        shortInterviewConditions.push('DATE(csci.call_date) BETWEEN ? AND ?');
+      } else if (filters.date_from) {
+        shortInterviewConditions.push('DATE(csci.call_date) >= ?');
+      } else if (filters.date_to) {
+        shortInterviewConditions.push('DATE(csci.call_date) <= ?');
+      }
+      
+      // Add group filter if group user
+      if (groupId !== undefined && groupId !== null) {
+        shortInterviewConditions.push('tu.telecalling_group_id = ?');
+      }
+      
+      // Add the short interview specific condition
+      shortInterviewConditions.push(shortInterviewAdditionalCondition);
+      
+      const shortInterviewClause = shortInterviewConditions.length > 0 
+        ? `WHERE ${shortInterviewConditions.join(' AND ')}`
+        : '';
 
       const shortInterviewJoinClause = joinClause || (groupId !== undefined && groupId !== null
         ? 'INNER JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id'
