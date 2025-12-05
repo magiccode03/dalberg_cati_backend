@@ -67,6 +67,9 @@ const environmentSchema = z.object({
   // Rate Limiting
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900000), // 15 minutes
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(100),
+
+  // Cache Configuration
+  CACHE_TTL_SECONDS: z.coerce.number().min(1).default(900), // 15 minutes in seconds
 });
 
 /**
@@ -171,4 +174,11 @@ export const corsConfig = {
 export const rateLimitConfig = {
   windowMs: env.RATE_LIMIT_WINDOW_MS,
   maxRequests: env.RATE_LIMIT_MAX_REQUESTS,
+} as const;
+
+/**
+ * Cache configuration
+ */
+export const cacheConfig = {
+  ttlSeconds: env.CACHE_TTL_SECONDS,
 } as const;

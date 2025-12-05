@@ -369,18 +369,19 @@ export class CatiSurveyCallingInterviewService {
         const payloadQcUserId = (updateData as any)?.qc_teleform_user_id;
         const qcTeleformUserId = payloadQcUserId ?? updatedBy ?? (existingInterview as any)?.qc_teleform_user_id ?? 0;
 
-        await this.repository.qclogcomprehensive(
-          id,
-          updateData,
-          Number(qcTeleformUserId),
-          qcSaveType
-        );
+        // COMMENTED OUT: Stopped saving to cati_survey_qc_log
+        // await this.repository.qclogcomprehensive(
+        //   id,
+        //   updateData,
+        //   Number(qcTeleformUserId),
+        //   qcSaveType
+        // );
 
-        logger.info('QC log saved via qclogcomprehensive (updateInterview)', {
-          surveyId: id,
-          qcTeleformUserId,
-          saveType: qcSaveType,
-        });
+        // logger.info('QC log saved via qclogcomprehensive (updateInterview)', {
+        //   surveyId: id,
+        //   qcTeleformUserId,
+        //   saveType: qcSaveType,
+        // });
       } catch (logError) {
         // Log the error but don't fail the main update
         logger.error('Error saving QC log (updateInterview)', {

@@ -2190,49 +2190,64 @@ export class CatiSurveyCallingInterviewRepository {
         save_type: saveType
       };
 
-      // Save to QC log table
-      const insertQuery = `
-        INSERT INTO cati_survey_qc_log (
-          survey_id, 
-          qc_teleform_user_id, 
-          qc_data, 
-          save_type
-        ) VALUES (?, ?, ?, ?)
-      `;
+      // Save to QC log table - COMMENTED OUT: Stopped saving to cati_survey_qc_log
+      // const insertQuery = `
+      //   INSERT INTO cati_survey_qc_log (
+      //     survey_id, 
+      //     qc_teleform_user_id, 
+      //     qc_data, 
+      //     save_type
+      //   ) VALUES (?, ?, ?, ?)
+      // `;
 
-      const qcDataJson = JSON.stringify(qcData);
+      // const qcDataJson = JSON.stringify(qcData);
       
-      await executeCatiQuery(insertQuery, [
-        qcLogRequest.survey_id,
-        qcLogRequest.qc_teleform_user_id,
-        qcDataJson,
-        qcLogRequest.save_type
-      ]);
+      // await executeCatiQuery(insertQuery, [
+      //   qcLogRequest.survey_id,
+      //   qcLogRequest.qc_teleform_user_id,
+      //   qcDataJson,
+      //   qcLogRequest.save_type
+      // ]);
 
-      // Fetch the created record
-      const selectQuery = `
-        SELECT 
-          id,
-          survey_id,
-          qc_teleform_user_id,
-          qc_data,
-          save_type,
-          created_at
-        FROM cati_survey_qc_log
-        WHERE id = LAST_INSERT_ID()
-      `;
+      // Fetch the created record - COMMENTED OUT: Stopped saving to cati_survey_qc_log
+      // const selectQuery = `
+      //   SELECT 
+      //     id,
+      //     survey_id,
+      //     qc_teleform_user_id,
+      //     qc_data,
+      //     save_type,
+      //     created_at
+      //   FROM cati_survey_qc_log
+      //   WHERE id = LAST_INSERT_ID()
+      // `;
 
-      const createdRecord = await executeCatiQueryOne<ICatiSurveyQcLog>(
-        selectQuery, 
-        []
-      );
+      // const createdRecord = await executeCatiQueryOne<ICatiSurveyQcLog>(
+      //   selectQuery, 
+      //   []
+      // );
 
-      logger.debug(`Successfully completed comprehensive QC log for interview ID: ${id}`, { 
-        logId: createdRecord?.id,
+      // logger.debug(`Successfully completed comprehensive QC log for interview ID: ${id}`, { 
+      //   logId: createdRecord?.id,
+      //   saveType 
+      // });
+
+      // return createdRecord!;
+
+      // Return a mock record since we're not saving anymore
+      logger.debug(`QC log skipped for interview ID: ${id} (saving to cati_survey_qc_log is disabled)`, { 
         saveType 
       });
 
-      return createdRecord!;
+      // Return a mock record to maintain interface compatibility
+      return {
+        id: 0,
+        survey_id: id,
+        qc_teleform_user_id: qcTeleformUserId,
+        qc_data: qcData,
+        save_type: saveType,
+        created_at: new Date()
+      } as ICatiSurveyQcLog;
     } catch (error) {
       logger.error(`Error in comprehensive QC log for interview ID: ${id}`, { error });
       throw error;

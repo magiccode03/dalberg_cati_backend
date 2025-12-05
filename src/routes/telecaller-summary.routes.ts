@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { TelecallerSummaryController } from '@/controllers/telecaller-summary.controller';
 import { requireAuthMiddleware } from '@/middleware/auth';
 import { validateQuery } from '@/middleware/validation';
+import { cacheMiddleware } from '@/middleware/cache';
 import { TelecallerSummaryQueryDto } from '@/dto/telecaller-summary.dto';
 
 const router = Router();
@@ -255,6 +256,7 @@ const telecallerSummaryController = new TelecallerSummaryController();
 router.get(
   '/',
   requireAuthMiddleware,
+  cacheMiddleware({ prefix: 'cati' }), // 15 minutes cache (from CACHE_TTL_SECONDS env variable)
   validateQuery(TelecallerSummaryQueryDto),
   telecallerSummaryController.getTelecallerSummary
 );
