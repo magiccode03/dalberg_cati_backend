@@ -8,6 +8,7 @@ export interface ICreateCatiTeam {
   password: string;
   role_id?: number;
   group?: number | null;
+  is_active?: number | boolean;
 }
 
 /**
@@ -20,6 +21,7 @@ export interface IUpdateCatiTeam {
   password?: string;
   role_id?: number;
   group?: number | null;
+  is_active?: number | boolean;
 }
 
 /**

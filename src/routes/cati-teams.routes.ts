@@ -26,7 +26,9 @@ const router = Router();
  *         role_id:
  *           type: integer
  *         group:
- *           type: string
+ *           type: integer
+ *         is_active:
+ *           type: integer
  *     UpdateCatiTeamDto:
  *       type: object
  *       properties:
@@ -39,7 +41,9 @@ const router = Router();
  *         role_id:
  *           type: integer
  *         group:
- *           type: string
+ *           type: integer
+ *         is_active:
+ *           type: integer
  *     CatiTeamResponse:
  *       type: object
  *       properties:

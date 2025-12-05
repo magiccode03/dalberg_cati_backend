@@ -41,6 +41,11 @@ export class CreateCatiTeamDto {
   @Type(() => Number)
   @IsNumber()
   group?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  is_active?: number;
 }
 
 export class UpdateCatiTeamDto {
@@ -65,4 +70,9 @@ export class UpdateCatiTeamDto {
   @Type(() => Number)
   @IsNumber()
   group?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  is_active?: number;
 }

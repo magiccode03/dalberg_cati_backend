@@ -64,6 +64,7 @@ export class CatiTeamsController {
         password: dto.password,
         role_id: dto.role_id,
         group: dto.group,
+        is_active: dto.is_active,
       };
       const created = await this.service.create(payload, createdBy);
 
@@ -96,6 +97,7 @@ export class CatiTeamsController {
         password: dto.password,
         role_id: dto.role_id,
         group: dto.group,
+        is_active: dto.is_active,
       };
       const updated = await this.service.update(parsed, payload);
       return ResponseHelper.success(res, updated, MessageHelper.getGeneralSuccess('OPERATION_COMPLETED'));

@@ -158,7 +158,7 @@ export class CatiTeamsRepository extends BaseRepository implements ICatiTeamsRep
       // Use the provided username as unique_id
       const uniqueId = data.username;
       // Generate unique email using username
-      const email = `${data.username}@examplecom`;
+      const email = `${data.username}@example.com`;
 
       const result = await this.executeInsert(
         `INSERT INTO user (
@@ -184,7 +184,7 @@ export class CatiTeamsRepository extends BaseRepository implements ICatiTeamsRep
           data.name, // last_name — use first_name as fallback
           uniqueId, // portal_slug = unique_id
           data.role_id || 19, // role_id for CATI team (default to 19)
-          1, // is_active
+          data.is_active || 1, // default to active
           createdBy,
           data.group !== undefined && data.group !== null ? data.group : null
         ]
@@ -236,9 +236,12 @@ export class CatiTeamsRepository extends BaseRepository implements ICatiTeamsRep
         params.push(data.role_id);
       }
       if (data.group !== undefined) {
-        // `group` is a reserved word in SQL; use backticks when referencing the column
         fields.push('`group` = ?');
         params.push(data.group);
+      }
+      if (data.is_active !== undefined) {
+        fields.push('is_active = ?');
+        params.push(data.is_active);
       }
 
       if (fields.length === 0) {
