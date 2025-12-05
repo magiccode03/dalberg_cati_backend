@@ -1800,7 +1800,8 @@ export class CatiSurveyCallingInterviewRepository {
     dateFrom?: string,
     dateTo?: string,
     limit: number = 100,
-    offset: number = 0
+    offset: number = 0,
+    groupId?: number | null
   ): Promise<Array<{
     id: number;
     caller_id: number;
@@ -1841,6 +1842,11 @@ export class CatiSurveyCallingInterviewRepository {
         params.push(callReceived);
       }
 
+      // Apply group filtering when groupId is provided
+      if (groupId !== undefined && groupId !== null) {
+        conditions.push('tu.telecalling_group_id = ?');
+        params.push(groupId);
+      }
 
       // Date filtering logic - use call_date from cati_survey_calling_interview
       // call_date is a DATETIME column in the format "2025-10-06 10:38:48"
@@ -1929,7 +1935,8 @@ export class CatiSurveyCallingInterviewRepository {
     filter?: 'today' | 'week',
     date?: string,
     dateFrom?: string,
-    dateTo?: string
+    dateTo?: string,
+    groupId?: number | null
   ): Promise<number> {
     try {
       const conditions: string[] = [];
@@ -1955,6 +1962,11 @@ export class CatiSurveyCallingInterviewRepository {
         params.push(callReceived);
       }
 
+      // Apply group filtering when groupId is provided
+      if (groupId !== undefined && groupId !== null) {
+        conditions.push('tu.telecalling_group_id = ?');
+        params.push(groupId);
+      }
 
       // Date filtering logic - use call_date from cati_survey_calling_interview
       // call_date is a DATETIME column in the format "2025-10-06 10:38:48"
@@ -1994,7 +2006,7 @@ export class CatiSurveyCallingInterviewRepository {
       const result = await executeCatiQuery<{ total: number }>(query, params);
       return result[0]?.total || 0;
     } catch (error) {
-      logger.error('Error fetching call details count', { error, teleformUserId, acCode, callReceived });
+      logger.error('Error fetching call details count', { error, teleformUserId, acCode, callReceived, groupId });
       throw error;
     }
   }

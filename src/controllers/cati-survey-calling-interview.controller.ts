@@ -768,6 +768,9 @@ export class CatiSurveyCallingInterviewController {
       const finalDateFrom = date_from || start_date;
       const finalDateTo = date_to || end_date;
 
+      // Extract group filter from authenticated user
+      const groupId = (req as any).user?.group ?? null;
+
       logger.info('Getting call details', {
         teleform_user_id,
         ac_code,
@@ -782,7 +785,8 @@ export class CatiSurveyCallingInterviewController {
         end_date,
         page,
         limit,
-        userId: req.user?.id
+        userId: req.user?.id,
+        groupId
       });
 
       const result = await this.service.getCallDetails(
@@ -796,7 +800,8 @@ export class CatiSurveyCallingInterviewController {
         finalDateFrom as string | undefined,
         finalDateTo as string | undefined,
         page ? parseInt(String(page), 10) : 1,
-        limit ? parseInt(String(limit), 10) : 100
+        limit ? parseInt(String(limit), 10) : 100,
+        groupId
       );
 
       ResponseHelper.success(res, result, 'Call details retrieved successfully');

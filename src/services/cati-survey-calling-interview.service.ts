@@ -655,7 +655,8 @@ export class CatiSurveyCallingInterviewService {
     dateFrom?: string,
     dateTo?: string,
     page: number = 1,
-    limit: number = 100
+    limit: number = 100,
+    groupId?: number | null
   ): Promise<{
     data: Array<{
       id: number;
@@ -685,8 +686,8 @@ export class CatiSurveyCallingInterviewService {
     try {
       const offset = (page - 1) * limit;
       const [callDetails, total] = await Promise.all([
-        this.repository.findCallDetails(teleformUserId, acCode, callReceived, duration, telecallingGroupId, filter, date, dateFrom, dateTo, limit, offset),
-        this.repository.getCallDetailsCount(teleformUserId, acCode, callReceived, duration, telecallingGroupId, filter, date, dateFrom, dateTo)
+        this.repository.findCallDetails(teleformUserId, acCode, callReceived, duration, telecallingGroupId, filter, date, dateFrom, dateTo, limit, offset, groupId),
+        this.repository.getCallDetailsCount(teleformUserId, acCode, callReceived, duration, telecallingGroupId, filter, date, dateFrom, dateTo, groupId)
       ]);
 
       const { baseUrl, userId, token } = externalApiConfig.sarvCtc;
