@@ -202,7 +202,7 @@ export class CatiTeamsRepository extends BaseRepository implements ICatiTeamsRep
           data.name,
           data.name, // last_name — use first_name as fallback
           uniqueId, // portal_slug = unique_id
-          data.role_id || 19, // role_id for CATI team (default to 19)
+          data.role_id || 17, // role_id for CATI team (default to 17)
           data.is_active || 1, // default to active
           createdBy,
           groupIdToUse
