@@ -38,7 +38,7 @@ export class TelecallerMetricsService implements ITelecallerMetricsService {
       
       return metrics;
     } catch (error) {
-      logger.error('Service: Error getting telecaller metrics', { filters, error });
+      logger.error('Service: Error getting telecaller metrics', { filters, groupId, error });
       throw error;
     }
   }
