@@ -51,7 +51,8 @@ export class CatiAcDetailService {
     filters: ICatiAcDetailFilters = {},
     pagination: ICatiAcDetailPagination = { page: 1, limit: 10, offset: 0 },
     sortBy: string = 'ac_name',
-    sortOrder: 'ASC' | 'DESC' = 'ASC'
+    sortOrder: 'ASC' | 'DESC' = 'ASC',
+    groupId?: number | null
   ): Promise<{ data: ICatiAcDetail[]; total: number; totalPages: number }> {
     try {
       logger.info('Getting all AC details', { 
@@ -88,7 +89,7 @@ export class CatiAcDetailService {
         sortOrder = 'ASC';
       }
 
-      const result = await this.repository.findAll(filters, pagination, sortBy, sortOrder);
+      const result = await this.repository.findAll(filters, pagination, sortBy, sortOrder, groupId);
       const totalPages = Math.ceil(result.total / pagination.limit);
 
       logger.info('AC details retrieved successfully', {
@@ -112,11 +113,11 @@ export class CatiAcDetailService {
   /**
    * Get AC detail summary statistics
    */
-  async getAcDetailSummary(): Promise<ICatiAcDetailSummary> {
+  async getAcDetailSummary(groupId?: number | null): Promise<ICatiAcDetailSummary> {
     try {
       logger.info('Getting AC detail summary');
 
-      const summary = await this.repository.getSummary();
+      const summary = await this.repository.getSummary(groupId);
 
       logger.info('AC detail summary retrieved successfully', {
         totalAc: summary.total_ac,
@@ -161,7 +162,7 @@ export class CatiAcDetailService {
   /**
    * Get AC details by district
    */
-  async getAcDetailsByDistrict(districtCode: number): Promise<ICatiAcDetail[]> {
+  async getAcDetailsByDistrict(districtCode: number, groupId?: number | null): Promise<ICatiAcDetail[]> {
     try {
       logger.info('Getting AC details by district', { districtCode });
 
@@ -169,7 +170,7 @@ export class CatiAcDetailService {
         throw new Error('District code is required and must be a valid number');
       }
 
-      const acDetails = await this.repository.findByDistrict(districtCode);
+      const acDetails = await this.repository.findByDistrict(districtCode, groupId);
 
       logger.info('AC details by district retrieved successfully', {
         districtCode,
@@ -186,7 +187,7 @@ export class CatiAcDetailService {
   /**
    * Get AC details by zone
    */
-  async getAcDetailsByZone(zoneCode: number): Promise<ICatiAcDetail[]> {
+  async getAcDetailsByZone(zoneCode: number, groupId?: number | null): Promise<ICatiAcDetail[]> {
     try {
       logger.info('Getting AC details by zone', { zoneCode });
 
@@ -194,7 +195,7 @@ export class CatiAcDetailService {
         throw new Error('Zone code is required and must be a valid number');
       }
 
-      const acDetails = await this.repository.findByZone(zoneCode);
+      const acDetails = await this.repository.findByZone(zoneCode, groupId);
 
       logger.info('AC details by zone retrieved successfully', {
         zoneCode,
@@ -214,14 +215,15 @@ export class CatiAcDetailService {
   async searchAcDetails(
     searchTerm: string,
     filters: ICatiAcDetailFilters = {},
-    pagination: ICatiAcDetailPagination = { page: 1, limit: 10, offset: 0 }
+    pagination: ICatiAcDetailPagination = { page: 1, limit: 10, offset: 0 },
+    groupId?: number | null
   ): Promise<{ data: ICatiAcDetail[]; total: number; totalPages: number }> {
     try {
       logger.info('Searching AC details', { searchTerm, filters, pagination });
 
       if (!searchTerm || searchTerm.trim() === '') {
         // If no search term, return regular filtered results
-        return this.getAllAcDetails(filters, pagination);
+        return this.getAllAcDetails(filters, pagination, 'ac_name', 'ASC', groupId);
       }
 
       // Add search term to filters (search in AC name, district name, MLA name)
@@ -230,7 +232,7 @@ export class CatiAcDetailService {
         ac_name: searchTerm.trim()
       };
 
-      const result = await this.getAllAcDetails(searchFilters, pagination);
+      const result = await this.getAllAcDetails(searchFilters, pagination, 'ac_name', 'ASC', groupId);
 
       logger.info('AC details search completed', {
         searchTerm,
@@ -250,12 +252,13 @@ export class CatiAcDetailService {
    */
   async getAcDetailsWithInterviewStats(
     filters: ICatiAcDetailFilters = {},
-    pagination: ICatiAcDetailPagination = { page: 1, limit: 10, offset: 0 }
+    pagination: ICatiAcDetailPagination = { page: 1, limit: 10, offset: 0 },
+    groupId?: number | null
   ): Promise<{ data: ICatiAcDetail[]; total: number; totalPages: number; interviewStats: any }> {
     try {
       logger.info('Getting AC details with interview statistics', { filters, pagination });
 
-      const result = await this.getAllAcDetails(filters, pagination, 'success_interview', 'DESC');
+      const result = await this.getAllAcDetails(filters, pagination, 'success_interview', 'DESC', groupId);
 
       // Calculate interview statistics
       const interviewStats = {
@@ -297,7 +300,8 @@ export class CatiAcDetailService {
     filters: ICatiAcDetailFilters = {},
     pagination: ICatiAcDetailPagination = { page: 1, limit: 10, offset: 0 },
     sortBy: string = 'ac_name',
-    sortOrder: 'ASC' | 'DESC' = 'ASC'
+    sortOrder: 'ASC' | 'DESC' = 'ASC',
+    groupId?: number | null
   ): Promise<{ data: ICatiAcDetail[]; total: number; totalPages: number }> {
     try {
       logger.info('Getting AC details with data-entry stats', { filters, pagination });
@@ -308,7 +312,7 @@ export class CatiAcDetailService {
 
       pagination.offset = (pagination.page - 1) * pagination.limit;
 
-      const result = await this.repository.findAllWithDataEntry(filters, pagination, sortBy, sortOrder);
+      const result = await this.repository.findAllWithDataEntry(filters, pagination, sortBy, sortOrder, groupId);
       const totalPages = Math.ceil(result.total / pagination.limit);
 
       logger.info('AC details (data-entry) retrieved successfully', {

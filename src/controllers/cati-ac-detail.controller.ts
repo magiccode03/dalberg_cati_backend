@@ -93,9 +93,13 @@ export class CatiAcDetailController {
         sort_order = 'ASC'
       } = req.query;
 
+      // Extract group filter from authenticated user
+      const groupId = (req as any).user?.group ?? null;
+
       logger.info('Getting all AC details request', { 
         query: req.query,
-        userId: req.user?.id 
+        userId: req.user?.id,
+        groupId
       });
 
       // Build filters
@@ -150,7 +154,8 @@ export class CatiAcDetailController {
         filters,
         pagination,
         sort_by as string,
-        sort_order as 'ASC' | 'DESC'
+        sort_order as 'ASC' | 'DESC',
+        groupId
       );
 
       const response = {
@@ -180,11 +185,14 @@ export class CatiAcDetailController {
    */
   getAcDetailSummary = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
+      const groupId = (req as any).user?.group ?? null;
+
       logger.info('Getting AC detail summary request', { 
-        userId: req.user?.id 
+        userId: req.user?.id,
+        groupId
       });
 
-      const summary = await this.service.getAcDetailSummary();
+      const summary = await this.service.getAcDetailSummary(groupId);
 
       ResponseHelper.success(res, summary, MessageHelper.getSuccess('CATI', 'AC_DETAIL_SUMMARY_RETRIEVED'));
     } catch (error) {
@@ -245,10 +253,12 @@ export class CatiAcDetailController {
   getAcDetailsByDistrict = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
       const { districtCode } = req.params;
+      const groupId = (req as any).user?.group ?? null;
 
       logger.info('Getting AC details by district request', { 
-        districtCode, 
-        userId: req.user?.id 
+        districtCode,
+        userId: req.user?.id,
+        groupId
       });
 
       if (!districtCode) {
@@ -262,7 +272,7 @@ export class CatiAcDetailController {
         return;
       }
 
-      const acDetails = await this.service.getAcDetailsByDistrict(districtCodeNumber);
+      const acDetails = await this.service.getAcDetailsByDistrict(districtCodeNumber, groupId);
 
       ResponseHelper.success(res, acDetails, MessageHelper.getSuccess('CATI', 'AC_DETAILS_BY_DISTRICT_RETRIEVED'));
     } catch (error) {
@@ -282,10 +292,12 @@ export class CatiAcDetailController {
   getAcDetailsByZone = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
       const { zoneCode } = req.params;
+      const groupId = (req as any).user?.group ?? null;
 
       logger.info('Getting AC details by zone request', { 
-        zoneCode, 
-        userId: req.user?.id 
+        zoneCode,
+        userId: req.user?.id,
+        groupId
       });
 
       if (!zoneCode) {
@@ -299,7 +311,7 @@ export class CatiAcDetailController {
         return;
       }
 
-      const acDetails = await this.service.getAcDetailsByZone(zoneCodeNumber);
+      const acDetails = await this.service.getAcDetailsByZone(zoneCodeNumber, groupId);
 
       ResponseHelper.success(res, acDetails, 'AC details by zone retrieved successfully');
     } catch (error) {
@@ -346,10 +358,13 @@ export class CatiAcDetailController {
         limit = 10
       } = req.query;
 
+      const groupId = (req as any).user?.group ?? null;
+
       logger.info('Searching AC details request', { 
         searchTerm,
         query: req.query,
-        userId: req.user?.id 
+        userId: req.user?.id,
+        groupId
       });
 
       if (!searchTerm) {
@@ -399,7 +414,8 @@ export class CatiAcDetailController {
       const result = await this.service.searchAcDetails(
         searchTerm as string,
         filters,
-        pagination
+        pagination,
+        groupId
       );
 
       const response = {
@@ -457,9 +473,12 @@ export class CatiAcDetailController {
         limit = 10
       } = req.query;
 
+      const groupId = (req as any).user?.group ?? null;
+
       logger.info('Getting AC details with interview stats request', { 
         query: req.query,
-        userId: req.user?.id 
+        userId: req.user?.id,
+        groupId
       });
 
       // Build filters
@@ -501,7 +520,7 @@ export class CatiAcDetailController {
 
       pagination.offset = (pagination.page - 1) * pagination.limit;
 
-      const result = await this.service.getAcDetailsWithInterviewStats(filters, pagination);
+      const result = await this.service.getAcDetailsWithInterviewStats(filters, pagination, groupId);
 
       const response = {
         data: result.data,
@@ -552,7 +571,9 @@ export class CatiAcDetailController {
         sort_order = 'ASC'
       } = req.query;
 
-      logger.info('Getting AC details (data-entry) request', { query: req.query, userId: req.user?.id });
+      const groupId = (req as any).user?.group ?? null;
+
+      logger.info('Getting AC details (data-entry) request', { query: req.query, userId: req.user?.id, groupId });
 
       const filters: ICatiAcDetailFilters = {};
       if (zone_code_custom) filters.zone_code_custom = parseInt(zone_code_custom as string);
@@ -580,7 +601,7 @@ export class CatiAcDetailController {
       if (pagination.limit < 1 || pagination.limit > 1000) pagination.limit = 10;
       pagination.offset = (pagination.page - 1) * pagination.limit;
 
-      const result = await this.service.getAcDetailsWithDataEntry(filters, pagination, sort_by as string, sort_order as 'ASC' | 'DESC');
+      const result = await this.service.getAcDetailsWithDataEntry(filters, pagination, sort_by as string, sort_order as 'ASC' | 'DESC', groupId);
 
       const response = {
         data: result.data,

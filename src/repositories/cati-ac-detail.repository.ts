@@ -99,7 +99,8 @@ export class CatiAcDetailRepository {
     filters: ICatiAcDetailFilters = {},
     pagination: ICatiAcDetailPagination = { page: 1, limit: 10, offset: 0 },
     sortBy: string = 'ac_name',
-    sortOrder: 'ASC' | 'DESC' = 'ASC'
+    sortOrder: 'ASC' | 'DESC' = 'ASC',
+    groupId?: number | null
   ): Promise<{ data: ICatiAcDetail[]; total: number }> {
     try {
       // Build WHERE clause
@@ -174,6 +175,18 @@ export class CatiAcDetailRepository {
       if (filters.agency_id !== undefined) {
         whereConditions.push('agency_id = ?');
         queryParams.push(filters.agency_id);
+      }
+
+      // Apply group filtering when groupId is provided
+      // Group users can only see AC details for their assigned group
+      if (groupId !== undefined && groupId !== null) {
+        whereConditions.push(`ac_code IN (
+          SELECT DISTINCT csci.ac_code 
+          FROM cati_survey_calling_interview csci 
+          JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id 
+          WHERE tu.telecalling_group_id = ?
+        )`);
+        queryParams.push(groupId);
       }
 
       if (filters.min_electorate !== undefined) {
@@ -312,7 +325,8 @@ export class CatiAcDetailRepository {
     filters: ICatiAcDetailFilters = {},
     pagination: ICatiAcDetailPagination = { page: 1, limit: 10, offset: 0 },
     sortBy: string = 'ac_name',
-    sortOrder: 'ASC' | 'DESC' = 'ASC'
+    sortOrder: 'ASC' | 'DESC' = 'ASC',
+    groupId?: number | null
   ): Promise<{ data: ICatiAcDetail[]; total: number }> {
     try {
       // Build WHERE clause for survey_master_ac (same filters as findAll)
@@ -374,6 +388,18 @@ export class CatiAcDetailRepository {
       if (filters.agency_id !== undefined) {
         whereConditions.push('agency_id = ?');
         queryParams.push(filters.agency_id);
+      }
+
+      // Apply group filtering when groupId is provided
+      // Group users can only see AC details for their assigned group
+      if (groupId !== undefined && groupId !== null) {
+        whereConditions.push(`sma.ac_code IN (
+          SELECT DISTINCT csci.ac_code 
+          FROM cati_survey_calling_interview csci 
+          JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id 
+          WHERE tu.telecalling_group_id = ?
+        )`);
+        queryParams.push(groupId);
       }
 
       const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
@@ -473,8 +499,18 @@ export class CatiAcDetailRepository {
   /**
    * Get AC detail summary statistics
    */
-  async getSummary(): Promise<ICatiAcDetailSummary> {
+  async getSummary(groupId?: number | null): Promise<ICatiAcDetailSummary> {
     try {
+      // Build group filter condition if groupId is provided
+      const groupFilterClause = (groupId !== undefined && groupId !== null)
+        ? ` WHERE ac_code IN (
+            SELECT DISTINCT csci.ac_code 
+            FROM cati_survey_calling_interview csci 
+            JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id 
+            WHERE tu.telecalling_group_id = ${groupId}
+          )`
+        : '';
+
       // Get basic counts
       const basicStatsQuery = `
         SELECT 
@@ -484,6 +520,7 @@ export class CatiAcDetailRepository {
           SUM(COALESCE(complete_data, 0)) as total_complete_data,
           SUM(COALESCE(success_interview, 0)) as total_success_interview
         FROM ${this.tableName}
+        ${groupFilterClause}
       `;
 
       const basicStats = await executeCatiQueryOne<{
@@ -501,6 +538,12 @@ export class CatiAcDetailRepository {
           COUNT(*) as count
         FROM ${this.tableName}
         WHERE winner_2014 IS NOT NULL
+        ${groupFilterClause ? `AND ac_code IN (
+          SELECT DISTINCT csci.ac_code 
+          FROM cati_survey_calling_interview csci 
+          JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id 
+          WHERE tu.telecalling_group_id = ${groupId}
+        )` : ''}
         GROUP BY winner_2014
         ORDER BY count DESC
       `;
@@ -514,6 +557,12 @@ export class CatiAcDetailRepository {
           COUNT(*) as count
         FROM ${this.tableName}
         WHERE winner_2019_ae IS NOT NULL
+        ${groupFilterClause ? `AND ac_code IN (
+          SELECT DISTINCT csci.ac_code 
+          FROM cati_survey_calling_interview csci 
+          JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id 
+          WHERE tu.telecalling_group_id = ${groupId}
+        )` : ''}
         GROUP BY winner_2019_ae
         ORDER BY count DESC
       `;
@@ -527,6 +576,12 @@ export class CatiAcDetailRepository {
           COUNT(*) as count
         FROM ${this.tableName}
         WHERE agency_id IS NOT NULL
+        ${groupFilterClause ? `AND ac_code IN (
+          SELECT DISTINCT csci.ac_code 
+          FROM cati_survey_calling_interview csci 
+          JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id 
+          WHERE tu.telecalling_group_id = ${groupId}
+        )` : ''}
         GROUP BY agency_id
         ORDER BY count DESC
       `;
@@ -541,6 +596,12 @@ export class CatiAcDetailRepository {
           electorate
         FROM ${this.tableName}
         WHERE electorate IS NOT NULL
+        ${groupFilterClause ? `AND ac_code IN (
+          SELECT DISTINCT csci.ac_code 
+          FROM cati_survey_calling_interview csci 
+          JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id 
+          WHERE tu.telecalling_group_id = ${groupId}
+        )` : ''}
         ORDER BY electorate DESC
         LIMIT 10
       `;
@@ -559,6 +620,12 @@ export class CatiAcDetailRepository {
           success_interview
         FROM ${this.tableName}
         WHERE success_interview IS NOT NULL
+        ${groupFilterClause ? `AND ac_code IN (
+          SELECT DISTINCT csci.ac_code 
+          FROM cati_survey_calling_interview csci 
+          JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id 
+          WHERE tu.telecalling_group_id = ${groupId}
+        )` : ''}
         ORDER BY success_interview DESC
         LIMIT 10
       `;
@@ -628,7 +695,7 @@ export class CatiAcDetailRepository {
   /**
    * Get AC details by district code
    */
-  async findByDistrict(districtCode: number): Promise<ICatiAcDetail[]> {
+  async findByDistrict(districtCode: number, groupId?: number | null): Promise<ICatiAcDetail[]> {
     try {
       const query = `
         SELECT 
@@ -688,10 +755,21 @@ export class CatiAcDetailRepository {
           tdp_margin_nonweight_2019
         FROM ${this.tableName}
         WHERE district_code = ?
+        ${groupId !== undefined && groupId !== null ? `AND ac_code IN (
+          SELECT DISTINCT csci.ac_code 
+          FROM cati_survey_calling_interview csci 
+          JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id 
+          WHERE tu.telecalling_group_id = ?
+        )` : ''}
         ORDER BY ac_name ASC
       `;
 
-      const data = await executeCatiQuery<ICatiAcDetail>(query, [districtCode]);
+      const params = [districtCode];
+      if (groupId !== undefined && groupId !== null) {
+        params.push(groupId);
+      }
+
+      const data = await executeCatiQuery<ICatiAcDetail>(query, params);
 
       logger.info('AC details retrieved by district', {
         districtCode,
@@ -708,7 +786,7 @@ export class CatiAcDetailRepository {
   /**
    * Get AC details by zone code
    */
-  async findByZone(zoneCode: number): Promise<ICatiAcDetail[]> {
+  async findByZone(zoneCode: number, groupId?: number | null): Promise<ICatiAcDetail[]> {
     try {
       const query = `
         SELECT 
@@ -768,10 +846,21 @@ export class CatiAcDetailRepository {
           tdp_margin_nonweight_2019
         FROM ${this.tableName}
         WHERE zone_code = ?
+        ${groupId !== undefined && groupId !== null ? `AND ac_code IN (
+          SELECT DISTINCT csci.ac_code 
+          FROM cati_survey_calling_interview csci 
+          JOIN teleform_user tu ON csci.teleform_user_id = tu.teleform_user_id 
+          WHERE tu.telecalling_group_id = ?
+        )` : ''}
         ORDER BY ac_name ASC
       `;
 
-      const data = await executeCatiQuery<ICatiAcDetail>(query, [zoneCode]);
+      const params = [zoneCode];
+      if (groupId !== undefined && groupId !== null) {
+        params.push(groupId);
+      }
+
+      const data = await executeCatiQuery<ICatiAcDetail>(query, params);
 
       logger.info('AC details retrieved by zone', {
         zoneCode,
