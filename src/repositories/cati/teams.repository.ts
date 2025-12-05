@@ -1,7 +1,7 @@
 import { BaseRepository } from '@/repositories/base.repository';
 import { logger } from '@/utils/logger';
 import { ICatiTeamsRepository, ICreateCatiTeam, IUpdateCatiTeam, ICatiTeam, IPagedCatiTeamList } from '@/interfaces/cati-teams.interface';
-import { executeCatiQuery } from '@/database/cati';
+import { executeCatiQuery, executeCatiQueryOne, executeCatiInsert, executeCatiUpdate } from '@/database/cati';
 
 /**
  * CATI Teams Repository
@@ -152,10 +152,32 @@ export class CatiTeamsRepository extends BaseRepository implements ICatiTeamsRep
     createdBy: number
   ): Promise<ICatiTeam> {
     try {
-      // Use the provided username as unique_id
       const uniqueId = data.username;
       // Generate unique email using username
       const email = `${data.username}@example.com`;
+      let groupIdToUse: number | null = null;
+      const groupName = data.name && `${data.name}`.trim().length ? data.name : uniqueId;
+      try {
+        const existingGroup = await executeCatiQueryOne<{ id: number; telecalling_group_name: string; status: number }>(
+          'SELECT id, telecalling_group_name, status FROM telecalling_group WHERE telecalling_group_name = ? LIMIT 1',
+          [groupName]
+        );
+        if (existingGroup && existingGroup.id) {
+          groupIdToUse = existingGroup.id;
+        } else {
+          // Insert new telecalling_group with telecalling_group_name = groupName and status = is_active (default 1)
+          const statusVal = data.is_active !== undefined && data.is_active !== null ? data.is_active : 1;
+          const insertRes = await executeCatiInsert(
+            'INSERT INTO telecalling_group (telecalling_group_name, status, created_at, updated_at) VALUES (?, ?, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())',
+            [groupName, statusVal]
+          );
+          groupIdToUse = insertRes.insertId;
+        }
+      } catch (err) {
+        // Log but don't block user creation if CATI DB operation fails
+        logger.error('Failed to ensure telecalling_group in CATI DB', { error: err, username: uniqueId, name: data.name });
+        groupIdToUse = data.group !== undefined && data.group !== null ? data.group : null;
+      }
 
       const result = await this.executeInsert(
         `INSERT INTO user (
@@ -183,7 +205,7 @@ export class CatiTeamsRepository extends BaseRepository implements ICatiTeamsRep
           data.role_id || 19, // role_id for CATI team (default to 19)
           data.is_active || 1, // default to active
           createdBy,
-          data.group !== undefined && data.group !== null ? data.group : null
+          groupIdToUse
         ]
       );
 
@@ -195,6 +217,14 @@ export class CatiTeamsRepository extends BaseRepository implements ICatiTeamsRep
       const created = await this.findById(newId);
       if (!created) {
         throw new Error('Failed to retrieve created user after insert');
+      }
+      // If we inserted telecalling_group earlier but user.group was not set to it (race), ensure user.group points to telecalling_group id
+      try {
+        if (groupIdToUse && (!created.group || created.group !== groupIdToUse)) {
+          await this.executeUpdate('UPDATE user SET `group` = ?, updated_at = NOW() WHERE id = ?', [groupIdToUse, newId]);
+        }
+      } catch (err) {
+        logger.error('Failed to sync user.group with telecalling_group id after create', { error: err, userId: newId, groupIdToUse });
       }
       return created;
     } catch (error) {
@@ -260,6 +290,21 @@ export class CatiTeamsRepository extends BaseRepository implements ICatiTeamsRep
       if (!updated) {
         throw new Error('Failed to retrieve updated user after update');
       }
+      // for changes to telecalling_group in CATI table (e.g., name or is_active), sync changes
+      try {
+        const targetGroupId = data.group !== undefined && data.group !== null ? data.group : updated.group;
+        if (targetGroupId) {
+          if (data.name !== undefined) {
+            await executeCatiUpdate('UPDATE telecalling_group SET telecalling_group_name = ?, updated_at = UNIX_TIMESTAMP() WHERE id = ?', [data.name, targetGroupId]);
+          }
+          if (data.is_active !== undefined) {
+            await executeCatiUpdate('UPDATE telecalling_group SET status = ?, updated_at = UNIX_TIMESTAMP() WHERE id = ?', [data.is_active, targetGroupId]);
+          }
+        }
+      } catch (err) {
+        logger.error('Failed to sync telecalling_group on user update', { error: err, userId: id, data });
+      }
+
       return updated;
     } catch (error) {
       this.logError('update', error, { id, data });
