@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { CatiDashboardController } from '@/controllers/cati-dashboard.controller';
 import { requireAuthMiddleware } from '@/middleware/auth';
+import { cacheMiddleware } from '@/middleware/cache';
 
 const router = Router();
 const catiDashboardController = new CatiDashboardController();
@@ -168,6 +169,7 @@ const catiDashboardController = new CatiDashboardController();
  */
 router.get('/',
   requireAuthMiddleware,
+  cacheMiddleware({ prefix: 'cati' }), // 15 minutes cache (from CACHE_TTL_SECONDS env variable)
   catiDashboardController.getTodayMetrics
 );
 
