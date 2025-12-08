@@ -57,6 +57,7 @@
     "lodash": "^4.17.21",
     "multer": "^2.0.2",
     "mysql2": "^3.9.4",
+    "node-cache": "^5.1.2",
     "node-cron": "^4.2.1",
     "pdf-lib": "^1.17.1",
     "prisma": "^5.7.1",

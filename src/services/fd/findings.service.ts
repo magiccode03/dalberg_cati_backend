@@ -17,7 +17,8 @@ import {
   PROGRESS_TYPES,
   WEIGHT_TYPES,
   DEFAULT_CHART_CONFIGS,
-  DEFAULT_DEMOGRAPHIC_OPTIONS
+  DEFAULT_DEMOGRAPHIC_OPTIONS,
+  FindingsResponseMPSatisfaction
 } from '@/interfaces/fd/findings.interfaces';
 
 export class FindingsService implements IFindingsService {
@@ -166,10 +167,10 @@ export class FindingsService implements IFindingsService {
   async getGainAndLosses(filters: FindingsQueryParams): Promise<FindingsResponse> {
     try {
       const gainAndLossesData = await this.findingsRepository.getGainAndLossesData(filters);
-      
+
       // Get total interviews count dynamically
       const totalInterviews = await this.getTotalInterviews();
-      
+
       const response: FindingsResponse = {
         page_info: {
           page_name: 'gain-and-losses',
@@ -195,10 +196,10 @@ export class FindingsService implements IFindingsService {
   async getSecondChoice(filters: FindingsQueryParams): Promise<FindingsResponse> {
     try {
       const secondChoiceData = await this.findingsRepository.getSecondChoiceData(filters);
-      
+
       // Get total interviews count dynamically
       const totalInterviews = await this.getTotalInterviews();
-      
+
       const response: FindingsResponse = {
         page_info: {
           page_name: 'second-choice',
@@ -224,10 +225,10 @@ export class FindingsService implements IFindingsService {
   async getApprovalRatings(filters: FindingsQueryParams): Promise<FindingsResponse> {
     try {
       const approvalRatingsData = await this.findingsRepository.getApprovalRatingsData(filters);
-      
+
       // Get total interviews count dynamically
       const totalInterviews = await this.getTotalInterviews();
-      
+
       const response: FindingsResponse = {
         page_info: {
           page_name: 'approval-ratings',
@@ -247,16 +248,46 @@ export class FindingsService implements IFindingsService {
     }
   }
 
+
+  /**
+  * Get approval ratings data PC Wise
+  */
+  async getApprovalRatingsPcWise(filters: FindingsQueryParams): Promise<FindingsResponseMPSatisfaction> {
+    try {
+      const approvalRatingsData = await this.findingsRepository.getApprovalRatingsPcWiseData(filters);
+
+      // Get total interviews count dynamically
+      const totalInterviews = await this.getTotalInterviews();
+
+      const response: FindingsResponseMPSatisfaction = {
+        page_info: {
+          page_name: 'approval-ratings-pc-wise',
+          page_title: 'Approval Ratings PC Wise',
+          total_interviews: totalInterviews,
+          progress_type: undefined
+        },
+        charts: approvalRatingsData.charts,
+        mp_satisfaction: approvalRatingsData.mp_satisfaction
+      };
+
+      return response;
+
+    } catch (error) {
+      logger.error('Error in getApprovalRatings:', error);
+      throw error;
+    }
+  }
+
   /**
    * Get wisdom of crowds data
    */
   async getWisdomOfCrowds(filters: FindingsQueryParams): Promise<FindingsResponse> {
     try {
       const wisdomOfCrowdsData = await this.findingsRepository.getWisdomOfCrowdsData(filters);
-      
+
       // Get total interviews count dynamically
       const totalInterviews = await this.getTotalInterviews();
-      
+
       const response: FindingsResponse = {
         page_info: {
           page_name: 'wisdom-of-crowds',
@@ -280,12 +311,12 @@ export class FindingsService implements IFindingsService {
    */
   private getPageTitle(pageName: string, progressType?: string): string {
     const baseTitle = PAGE_TYPES[pageName as keyof typeof PAGE_TYPES] || pageName;
-    
+
     if (progressType && PROGRESS_TYPES[progressType as keyof typeof PROGRESS_TYPES]) {
       const levelTitle = PROGRESS_TYPES[progressType as keyof typeof PROGRESS_TYPES];
       return `${baseTitle} - ${levelTitle} (%)`;
     }
-    
+
     return baseTitle;
   }
 

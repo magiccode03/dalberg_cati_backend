@@ -17,7 +17,10 @@ import {
   InterviewCountResult,
   ACData,
   DEFAULT_CHART_CONFIGS,
-  DEFAULT_DEMOGRAPHIC_OPTIONS
+  DEFAULT_DEMOGRAPHIC_OPTIONS,
+  ChartDataQueryParamsOpposition,
+  ChartDataOpposition,
+  ChartDataPointOpposition
 } from '@/interfaces/fd/findings.interfaces';
 
 export class FindingsRepository implements IFindingsRepository {
@@ -99,6 +102,116 @@ export class FindingsRepository implements IFindingsRepository {
         chartData.push({
           name: option.label,
           y: percentage,
+          count: this.formatNumber(count)
+        });
+
+        colors.push(option.color);
+      });
+
+      logger.info('Chart Configuration Options:', {
+        chartId: chart_id,
+        optionCount: chartConfig.options.length,
+        options: chartConfig.options.map((o, i) => ({
+          index: i,
+          code: o.code,
+          label_short: o.label_short
+        }))
+      });
+
+      return {
+        chart_type: chartConfig.chart_type,
+        chart_id,
+        question_id,
+        total_sample: result.total_sample || 0,
+        data: chartData,
+        colors
+      };
+
+    } catch (error) {
+      logger.error('Error in getChartData:', error);
+      throw error;
+    }
+  }
+
+
+  // for the pc name and mp name
+  /**
+   * Get chart data for specific question and chart
+   */
+  async getChartDataOpposition(params: ChartDataQueryParamsOpposition): Promise<ChartDataOpposition> {
+    try {
+      const { question_id, chart_id, weight_type = 'nonweight', demographic_filter, pc_code } = params;
+
+      // Get chart configuration
+      const chartConfig = DEFAULT_CHART_CONFIGS[chart_id];
+      if (!chartConfig) {
+        throw new Error(`Chart configuration not found for chart_id: ${chart_id}`);
+      }
+
+      const options = chartConfig.options;
+      if (!options || options.length === 0) {
+        throw new Error(`No options found for chart_id: ${chart_id}`);
+      }
+
+      // Build SELECT clause for each option
+      let selectClause = '';
+      let optionCodes: string[] = [];
+
+      options.forEach((option, index) => {
+        const codes = option.code.split(',').map(code => code.trim());
+        optionCodes = optionCodes.concat(codes);
+
+        const whenClause = codes.map(code => `\`${question_id}\` = '${code}'`).join(' OR ');
+        selectClause += `count(CASE WHEN (${whenClause}) THEN \`${weight_type}\` END) as o${index},`;
+      });
+
+      selectClause += ` count(\`${weight_type}\`) as \`server_id\`, count(1) as total_sample`;
+
+      // Build WHERE conditions
+      let whereConditions = [
+        `(\`${question_id}\`!='' AND \`${question_id}\` IS NOT NULL)`,
+        `(\`interview\`.\`status\` IN (10, 40))`,
+        `\`${question_id}\` IN (${optionCodes.map(code => `'${code}'`).join(',')})`
+      ];
+
+      // Add demographic filter if provided
+      if (demographic_filter) {
+        whereConditions.push(demographic_filter);
+      }
+
+      // Add AC code filter if provided
+      if (pc_code) {
+        whereConditions.push(`interview.\`pc_code\` = ${pc_code}`);
+      }
+
+      const query = `
+        SELECT ${selectClause}
+        FROM \`instance\` 
+        LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+        WHERE ${whereConditions.join(' AND ')}
+      `;
+
+      logger.info('Executing chart data query:', { query, params });
+
+      const results = await executeAnalyticsQuery(query) as ChartDBResult[];
+      const result = results[0];
+
+      if (!result) {
+        throw new Error('No data found for the specified parameters');
+      }
+
+      // Transform results to chart data
+      const chartData: ChartDataPointOpposition[] = [];
+      const colors: string[] = [];
+
+      options.forEach((option, index) => {
+        const count = result[`o${index}`] || 0;
+        const total = result.server_id || 0;
+        const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
+
+        chartData.push({
+          name: option.label,
+          achieved: percentage,
           count: this.formatNumber(count)
         });
 
@@ -1099,6 +1212,122 @@ export class FindingsRepository implements IFindingsRepository {
       throw error;
     }
   }
+
+
+
+  /**
+   * Get approval ratings data PC Wise
+   */
+  async getApprovalRatingsPcWiseData(filters: FindingsQueryParams): Promise<any> {
+    try {
+      const { weight_type = 'nonweight' } = filters;
+
+      // Get satisfaction with state government data
+      const satisfactionData = await this.getChartDataOpposition({
+        question_id: 'q15',
+        chart_id: 'satisfaction_with_bjp_govt_with_opposition',
+        weight_type
+      });
+
+      // Get MP satisfaction data
+      const mpSatisfactionData = await this.getMPSatisfactionData(filters);
+
+      return {
+        charts: {
+          satisfaction_bjp_govt: satisfactionData
+        },
+        mp_satisfaction: mpSatisfactionData
+      };
+
+    } catch (error) {
+      logger.error('Error in getApprovalRatingsData:', error);
+      throw error;
+    }
+  }
+
+
+
+  /**
+   * Get MP satisfaction data
+   */
+  async getMPSatisfactionData(filters: FindingsQueryParams): Promise<any> {
+    try {
+      // Get all AC list with MLA names (no pagination)
+      const pcQuery = `
+        SELECT 
+          mp.pc_code,
+          mp.pc_name,
+          mp.current_mp as mp_name
+        FROM master_pc mp
+        WHERE mp.pc_code != 0
+        ORDER BY mp.pc_code ASC
+      `;
+
+      const pcResults = await executeAnalyticsQuery(pcQuery) as any[];
+
+      // Get satisfaction data for each PC
+      const pcData = await Promise.all(
+        pcResults.map(async (pc) => {
+          const satisfactionQuery = `
+            SELECT 
+              COUNT(CASE WHEN q16_a = '1' THEN 1 END) as fully_satisfied,
+              COUNT(CASE WHEN q16_a = '2' THEN 1 END) as somewhat_satisfied,
+              COUNT(CASE WHEN q16_a = '3' THEN 1 END) as neither,
+              COUNT(CASE WHEN q16_a = '4' THEN 1 END) as somewhat_dissatisfied,
+              COUNT(CASE WHEN q16_a = '5' THEN 1 END) as fully_dissatisfied,
+              COUNT(*) as total
+            FROM instance i
+            LEFT JOIN interview intv ON i.server_id = intv.server_id
+            WHERE intv.status IN (10, 40)
+              AND intv.pc_code = ?
+              AND q16_a IS NOT NULL AND q16_a != ''
+          `;
+
+          const satisfactionResult = await executeAnalyticsQuery(satisfactionQuery, [pc.pc_code]) as any[];
+          const satisfaction = satisfactionResult[0];
+
+          if (satisfaction && satisfaction.total > 0) {
+            return {
+              pc_code: pc.pc_code,
+              ac_name: pc.pc_name,
+              mp_name: pc.mp_name || '-',
+              satisfaction_breakdown: {
+                'Fully satisfied': Math.round((satisfaction.fully_satisfied / satisfaction.total) * 100),
+                'Somewhat satisfied': Math.round((satisfaction.somewhat_satisfied / satisfaction.total) * 100),
+                'Neither satisfied nor dissatisfied': Math.round((satisfaction.neither / satisfaction.total) * 100),
+                'Somewhat dissatisfied': Math.round((satisfaction.somewhat_dissatisfied / satisfaction.total) * 100),
+                'Fully Dissatisfied': Math.round((satisfaction.fully_dissatisfied / satisfaction.total) * 100)
+              }
+            };
+          } else {
+            return {
+              pc_code: pc.pc_code,
+              pc_name: pc.pc_name,
+              mp_name: pc.mp_name || '-',
+              satisfaction_breakdown: {
+                'Fully Satisfied': 0,
+                'Somewhat satisfied': 0,
+                'Neither satisfied nor dissatisfied': 0,
+                'Somewhat dissatisfied': 0,
+                'Fully Dissatisfied': 0
+              }
+            };
+          }
+        })
+      );
+
+      return {
+        title: 'Satisfaction with MP',
+        pc_data: pcData
+      };
+
+    } catch (error) {
+      logger.error('Error in getMPSatisfactionData:', error);
+      throw error;
+    }
+  }
+
+
 
   /**
    * Get wisdom of crowds data

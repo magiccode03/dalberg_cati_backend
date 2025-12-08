@@ -440,6 +440,37 @@ export class FindingsController {
     }
   });
 
+
+  /**
+   * @swagger
+   * /api/dashboard/findings/approval-ratings-pc-wise:
+   *   get:
+   *     summary: "Get approval ratings pc wise"
+   *     description: "Retrieve approval ratings including MP satisfaction with Satisfaction with BJP Govt. with opposition analysis"
+   *     tags:
+   *       - "Findings Dashboard"
+   *     responses:
+   *       200:
+   *         description: "Approval ratings pc wise retrieved successfully"
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FindingsResponse'
+   */
+  getApprovalRatingsPcWise = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      logger.info('Approval Ratings Pc wise API called');
+
+      const filters = { page_name: 'approval-ratings-pc-wise' } as any;
+      const result = await this.findingsService.getApprovalRatingsPcWise(filters);
+
+      return ResponseHelper.success(res, result, 'Approval ratings Pc Wise retrieved successfully');
+    } catch (error) {
+      logger.error('Error in getApprovalRatings Pc Wise:', error);
+      throw error;
+    }
+  });
+
   /**
    * @swagger
    * /api/dashboard/findings/wisdom-of-crowds:

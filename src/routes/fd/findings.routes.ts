@@ -63,6 +63,16 @@ router.get('/approval-ratings',
 );
 
 /**
+ * GET /api/dashboard/findings/approval-ratings-pc-wise
+ * Get approval ratings pc wise
+ * PRIMARY USED IN FINDINGS DASHBOARD - Government satisfaction analysis
+ */
+router.get('/approval-ratings-pc-wise',
+  requireAuthMiddleware,
+  asyncHandler(findingsController.getApprovalRatingsPcWise)
+);
+
+/**
  * GET /api/dashboard/findings/wisdom-of-crowds
  * Get wisdom of crowds data
  * PRIMARY USED IN FINDINGS DASHBOARD - Public perception analysis

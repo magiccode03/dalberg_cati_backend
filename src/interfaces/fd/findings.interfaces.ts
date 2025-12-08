@@ -5,7 +5,7 @@
 
 // Main findings query parameters interface
 export interface FindingsQueryParams {
-  page_name?: string; // 'vote-share-estimates', 'gain-and-losses', 'second-choice', 'approval-ratings', 'wisdom-of-crowds'
+  page_name?: string; // 'vote-share-estimates', 'gain-and-losses', 'second-choice', 'approval-ratings','approval-ratings-pc-wise', 'wisdom-of-crowds'
   progress_type?: string; // 'ac', 'pc', 'district', 'zone'
   weight_type?: string; // 'nonweight', 'weight_demographic', 'weight_voteshare'
   ac_code?: number;
@@ -69,6 +69,34 @@ export interface ChartDataPoint {
   count: string;
 }
 
+
+// Chart data interface pc wise and opposition govt
+
+// Chart data query parameters interface
+export interface ChartDataQueryParamsOpposition {
+  question_id: string;
+  chart_id: string;
+  weight_type?: string;
+  demographic_filter?: string;
+  pc_code?: number;
+}
+
+export interface ChartDataOpposition {
+  chart_type: string;
+  chart_id: string;
+  question_id: string;
+  total_sample: number;
+  data: ChartDataPointOpposition[];
+  colors: string[];
+}
+
+// Chart data point interface
+export interface ChartDataPointOpposition {
+  name: string;
+  achieved: number;
+  count: string;
+}
+
 // Page info interface
 export interface PageInfo {
   page_name: string;
@@ -98,6 +126,16 @@ export interface ACData {
       [party: string]: number;
     };
   };
+}
+
+// PC data interface for PC level responses
+export interface PCData {
+   // AC level fields
+  ac_code?: number;
+  ac_name?: string;
+  // PC level fields
+  pc_code?: number;
+  pc_name?: string;
 }
 
 // Pagination interface
@@ -138,6 +176,24 @@ export interface FindingsResponse {
     total_pages: number;
   };
   mla_satisfaction?: {
+    title: string;
+    ac_data: any[];
+    pagination?: PaginationInfo;
+  };
+  pagination?: PaginationInfo;
+}
+
+
+
+
+// findings response interface Mp Satisfaction
+export interface FindingsResponseMPSatisfaction {
+  page_info: PageInfo;
+  charts?: {
+    [key: string]: ChartData;
+  };
+  pc_data?: PCData[];
+  mp_satisfaction?: {
     title: string;
     ac_data: any[];
     pagination?: PaginationInfo;
@@ -274,11 +330,22 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
     chart_type: 'pie',
     question_id: 'q16_b',
     options: [
-      { label_short: 'Highly<br> Satisfied', label: 'Highly Satisfied', code: '1', text_color: 'black', color: '#61c296' },
+      { label_short: 'Fully<br> Satisfied', label: 'Fully Satisfied', code: '1', text_color: 'black', color: '#61c296' },
       { label_short: 'Somewhat<br> satisfied', label: 'Somewhat satisfied', code: '2', text_color: 'black', color: '#9bdb4a' },
       { label_short: 'Neither satisfied <br>nor dissatisfied', label: 'Neither satisfied nor dissatisfied', code: '3', text_color: 'black', color: '#a3a9a9' },
       { label_short: 'Somewhat <br>dissatisfied', label: 'Somewhat dissatisfied', code: '4', text_color: 'black', color: '#c79e96' },
-      { label_short: 'Highly <br>Dissatisfied', label: 'Highly Dissatisfied', code: '5', text_color: 'black', color: '#c02453' }
+      { label_short: 'Fully <br>Dissatisfied', label: 'Fully Dissatisfied', code: '5', text_color: 'black', color: '#c02453' }
+    ]
+  },
+  'satisfaction_with_bjp_govt_with_opposition': {
+    chart_type: 'pie',
+    question_id: 'q16_a',
+    options: [
+      { label_short: 'Fully<br> Satisfied', label: 'Fully Satisfied', code: '1', text_color: 'black', color: '#61c296' },
+      { label_short: 'Somewhat<br> satisfied', label: 'Somewhat satisfied', code: '2', text_color: 'black', color: '#9bdb4a' },
+      { label_short: 'Neither satisfied <br>nor dissatisfied', label: 'Neither satisfied nor dissatisfied', code: '3', text_color: 'black', color: '#a3a9a9' },
+      { label_short: 'Somewhat <br>dissatisfied', label: 'Somewhat dissatisfied', code: '4', text_color: 'black', color: '#c79e96' },
+      { label_short: 'Fully <br>Dissatisfied', label: 'Fully Dissatisfied', code: '5', text_color: 'black', color: '#c02453' }
     ]
   },
   'preferred_cm': {
