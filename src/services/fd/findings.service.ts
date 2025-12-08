@@ -18,7 +18,8 @@ import {
   WEIGHT_TYPES,
   DEFAULT_CHART_CONFIGS,
   DEFAULT_DEMOGRAPHIC_OPTIONS,
-  FindingsResponseMPSatisfaction
+  FindingsResponseMPSatisfaction,
+  FindingsResponsePreferredCm
 } from '@/interfaces/fd/findings.interfaces';
 
 export class FindingsService implements IFindingsService {
@@ -274,6 +275,23 @@ export class FindingsService implements IFindingsService {
 
     } catch (error) {
       logger.error('Error in getApprovalRatings:', error);
+      throw error;
+    }
+  }
+
+
+   /**
+  * Get Preferred Cm data 
+  */
+  async getPreferredCm(): Promise<FindingsResponsePreferredCm> {
+    try {
+      const approvalRatingsData = await this.findingsRepository.getPreferredCm();
+      const response: FindingsResponsePreferredCm = {
+        charts: approvalRatingsData.charts,
+      };
+      return response;
+    } catch (error) {
+      logger.error('Error in preferred cm:', error);
       throw error;
     }
   }

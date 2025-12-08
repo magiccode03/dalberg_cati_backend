@@ -103,4 +103,14 @@ router.get('/filter-options',
   asyncHandler(findingsController.getFilterOptions)
 );
 
+/**
+ * GET /api/dashboard/findings/preferred-cm
+ * Get preferred chief minister data
+ * PRIMARY USED IN FINDINGS DASHBOARD - Leadership preference analysis
+ */
+router.get('/preferred-cm',
+  requireAuthMiddleware,
+  asyncHandler(findingsController.getPreferredCM)
+);
+
 export default router;

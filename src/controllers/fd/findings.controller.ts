@@ -9,6 +9,8 @@ import { asyncHandler } from '@/utils/error-handler';
 import { ResponseHelper } from '@/utils/response';
 import { logger } from '@/utils/logger';
 import { FindingsService } from '../../services/fd/findings.service';
+import { plainToInstance } from 'class-transformer';
+import { FindingsPreferredCmQueryParams } from '@/interfaces/fd/findings.interfaces';
 
 /**
  * @swagger
@@ -396,7 +398,7 @@ export class FindingsController {
     try {
       logger.info('Second Choice API called', { query: req.query });
 
-      const filters = { 
+      const filters = {
         page_name: 'second-choice',
         page: req.query.page ? parseInt(req.query.page as string) : 1,
         per_page: req.query.per_page ? parseInt(req.query.per_page as string) : 5
@@ -602,7 +604,7 @@ export class FindingsController {
       logger.info('Chart Data API called', { query: req.query });
 
       const { question_id, chart_id, weight_type = 'nonweight', demographic_filter, ac_code } = req.query as any;
-      
+
       if (!question_id || !chart_id) {
         return ResponseHelper.error(res, 'question_id and chart_id are required', 400);
       }
@@ -706,6 +708,35 @@ export class FindingsController {
       return ResponseHelper.success(res, result, 'Filter options retrieved successfully');
     } catch (error) {
       logger.error('Error in getFilterOptions:', error);
+      throw error;
+    }
+  });
+
+
+
+  /**
+   * @swagger
+   * /api/dashboard/findings/preferred-cm:
+   *   get:
+   *     summary: "Get preferred chief minister data"
+   *     description: "Retrieve preferred chief minister data"
+   *     tags:
+   *       - "Findings Dashboard"
+   *     responses:
+   *       200:
+   *         description: "preferred chief minister data retrieved successfully"
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FindingsResponse'
+   */
+  getPreferredCM = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      logger.info('Preferred chief minister API called');
+      const result = await this.findingsService.getPreferredCm();
+      return ResponseHelper.success(res, result, 'Preferred chief minister data retrieved successfully');
+    } catch (error) {
+      logger.error('Error in preferred-cm:', error);
       throw error;
     }
   });

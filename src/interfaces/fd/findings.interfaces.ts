@@ -19,6 +19,13 @@ export interface FindingsQueryParams {
   per_page?: number;
 }
 
+export interface FindingsPreferredCmQueryParams {
+  question_id?: string;
+  chart_id?: string;
+  page?: number;
+  per_page?: number;
+}
+
 // Chart data query parameters interface
 export interface ChartDataQueryParams {
   question_id: string;
@@ -183,7 +190,12 @@ export interface FindingsResponse {
   pagination?: PaginationInfo;
 }
 
-
+// preferred cm response interface
+export interface FindingsResponsePreferredCm {
+  charts?: {
+    [key: string]: ChartData;
+  };
+ }
 
 
 // findings response interface Mp Satisfaction
@@ -350,29 +362,21 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
   },
   'preferred_cm': {
     chart_type: 'bar',
-    question_id: 'q11',
+    question_id: 'q17',
     options: [
-      { label_short: 'Nitish Kumar', label: 'Nitish Kumar (JD(U))', code: '1', text_color: 'black', color: '#92D050' },
-      { label_short: 'Pappu Yadav', label: 'Pappu Yadav (Loktantrik Party)', code: '2', text_color: 'black', color: '#548235' },
-      { label_short: 'Sanjay Jaiswal', label: 'Sanjay Jaiswal (BJP)', code: '3', text_color: 'black', color: '#E97132' },
-      { label_short: 'Prashant Kishor', label: 'Prashant Kishor (JSP)', code: '4', text_color: 'black', color: '#FFFF00' },
-      { label_short: 'Chirag Paswan', label: 'Chirag Paswan (LJP(RV))', code: '5', text_color: 'black', color: '#7030A0' },
-      { label_short: 'Jitan Ram Manjhi', label: 'Jitan Ram Manjhi (HAM)', code: '6', text_color: 'black', color: '#DCE119' },
-      { label_short: 'Samrat Choudhary', label: 'Samrat Choudhary (BJP)', code: '7', text_color: 'black', color: '#E97132' },
-      { label_short: 'Rajiv Ranjan Singh', label: 'Rajiv Ranjan Singh (Lalan Singh) (JD(U))', code: '8', text_color: 'black', color: '#92D050' },
-      { label_short: 'Tejashwi Yadav', label: 'Tejashwi Yadav (RJD)', code: '9', text_color: 'black', color: '#548235' },
-      { label_short: 'Lalu Prasad Yadav', label: 'Lalu Prasad Yadav (RJD)', code: '10', text_color: 'black', color: '#548235' },
-      { label_short: 'Rabri Devi', label: 'Rabri Devi (RJD)', code: '11', text_color: 'black', color: '#548235' },
-      { label_short: 'Akhilesh Prasad Singh', label: 'Akhilesh Prasad Singh (Congress)', code: '12', text_color: 'black', color: '#00B0F0' },
-      { label_short: 'Dipankar Bhattacharya', label: 'Dipankar Bhattacharya (CPI(ML)-L)', code: '13', text_color: 'black', color: '#FF0000' },
-      { label_short: 'Mukesh Sahani', label: 'Mukesh Sahani (VIP)', code: '14', text_color: 'black', color: '#275317' },
-      { label_short: 'Anyone from JDU', label: 'Anyone from JDU', code: '15', text_color: 'black', color: '#92D050' },
-      { label_short: 'Anyone from BJP', label: 'Anyone from BJP', code: '16', text_color: 'black', color: '#E97132' },
-      { label_short: 'Anyone from INC', label: 'Anyone from INC', code: '17', text_color: 'black', color: '#00B0F0' },
-      { label_short: 'Anyone from RJD', label: 'Anyone from RJD', code: '18', text_color: 'black', color: '#548235' },
-      { label_short: 'None of the above', label: 'None of the above', code: '68', text_color: 'black', color: '#AEAEAE' },
-      { label_short: 'DK/CS', label: 'DK/CS', code: '44', text_color: 'black', color: '#AEAEAE' },
-      { label_short: 'Others', label: 'Others (specify)', code: '99', text_color: 'black', color: '#AEAEAE' }
+      { label_short: 'Mamata Banerjee', label: 'Mamata Banerjee(AITC)', code: '1', text_color: 'black', color: '#92D050' },
+      { label_short: 'Dilip Ghosh', label: 'Dilip Ghosh (BJP)', code: '2', text_color: 'black', color: '#548235' },
+      { label_short: 'Suvendu Adhikari', label: 'Suvendu Adhikari (BJP)', code: '3', text_color: 'black', color: '#E97132' },
+      { label_short: 'Sukanta Majumudar', label: 'Sukanta Majumudar (BJP)', code: '4', text_color: 'black', color: '#FFFF00' },
+      { label_short: 'Abhishek Banerjee', label: 'Abhishek Banerjee (AITC)', code: '5', text_color: 'black', color: '#7030A0' },
+      { label_short: 'Samik Bhattacharya', label: 'Samik Bhattacharya (BJP)', code: '6', text_color: 'black', color: '#DCE119' },
+      { label_short: 'Subhankar Sarkar', label: 'Subhankar Sarkar (INC)', code: '7', text_color: 'black', color: '#E97132' },
+      { label_short: 'Biman Bose', label: 'Biman Bose( Left Front)', code: '8', text_color: 'black', color: '#92D050' },
+      { label_short: 'Srideep (Sridip) Bhattacharya', label: 'Srideep (Sridip) Bhattacharya (Left Front)', code: '9', text_color: 'black', color: '#548235' },
+      { label_short: 'Anyone from TMC', label: 'Anyone from TMC', code: '10', text_color: 'black', color: '#548235' },
+      { label_short: 'Anyone from INC', label: 'Anyone from INC', code: '11', text_color: 'black', color: '#548235' },
+      { label_short: 'Anyone from BJP', label: 'Anyone from BJP', code: '12', text_color: 'black', color: '#00B0F0' },
+      { label_short: 'Others (specify)', label: 'Others (specify)', code: '44', text_color: 'black', color: '#AEAEAE' },
     ]
   },
   'wisdom_of_crowds': {

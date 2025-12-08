@@ -836,7 +836,7 @@ export class FindingsRepository implements IFindingsRepository {
   private async getStateLevelSecondChoiceData(): Promise<any> {
     try {
       // Get party options from state_level_party configuration
-     
+
       const partyOptions = [
         { code: '1', label_short: 'AITC' },
         { code: '2', label_short: 'BJP' },
@@ -886,14 +886,14 @@ export class FindingsRepository implements IFindingsRepository {
 
               let percentage = (count / totalCount) * 100;
               console.log("totalCount", totalCount);
-              console.log("count",count);
-              console.log("count",percentage);
+              console.log("count", count);
+              console.log("count", percentage);
 
-             
+
               breakdown[secondParty.label_short] = Math.round(percentage);
               runningTotal += percentage;
-              console.log("runningTotal",runningTotal)
-              console.log("breakdown",breakdown)
+              console.log("runningTotal", runningTotal)
+              console.log("breakdown", breakdown)
             }
 
             stateLevelData.push({
@@ -1132,6 +1132,29 @@ export class FindingsRepository implements IFindingsRepository {
       throw error;
     }
   }
+
+  /**
+   * Get Preferred chief minister data data
+   */
+  async getPreferredCm(): Promise<any> {
+    try {
+      // Get preferred CM data
+      const preferredCMData = await this.getChartData({
+        question_id: 'q17',
+        chart_id: 'preferred_cm',
+      });
+      return {
+        charts: {
+          preferred_cm: preferredCMData
+        },
+      };
+
+    } catch (error) {
+      logger.error('Error in getApprovalRatingsData:', error);
+      throw error;
+    }
+  }
+
 
   /**
    * Get MLA satisfaction data
