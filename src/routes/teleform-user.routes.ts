@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { TeleformUserController } from '@/controllers/teleform-user.controller';
 import { requireAuthMiddleware } from '@/middleware/auth';
 import { validateBody, validateQuery } from '@/middleware/validation';
+import { cacheMiddleware } from '@/middleware/cache';
 import { CreateTeleformUserDto, UpdateTeleformUserDto, TeleformUserQueryDto, TeleformUserVerificationDto } from '@/dto/teleform-user.dto';
 
 const router = Router();
@@ -265,7 +266,7 @@ router.post('/', requireAuthMiddleware, validateBody(CreateTeleformUserDto), tel
  *       401:
  *         description: Unauthorized
  */
-router.get('/', requireAuthMiddleware, validateQuery(TeleformUserQueryDto), teleformUserController.getAllTeleformUsers);
+router.get('/', requireAuthMiddleware, cacheMiddleware({ prefix: 'cati' }), validateQuery(TeleformUserQueryDto), teleformUserController.getAllTeleformUsers);
 
 /**
  * @swagger

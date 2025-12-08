@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { CatiQcUnifiedUserStatisticsController } from '@/controllers/cati-qc-unified-user-statistics.controller';
 import { requireAuthMiddleware } from '@/middleware/auth';
 import { validateQuery } from '@/middleware/validation';
+import { cacheMiddleware } from '@/middleware/cache';
 import { CatiQcUnifiedUserStatisticsQueryDto, CatiQcUnifiedUserStatisticsDetailsQueryDto } from '@/dto/cati-qc-unified-user-statistics.dto';
 
 const router = Router();
@@ -296,6 +297,7 @@ const catiQcUnifiedUserStatisticsController = new CatiQcUnifiedUserStatisticsCon
  */
 router.get('/unified-user-statistics',
   requireAuthMiddleware,
+  cacheMiddleware({ prefix: 'cati' }),
   validateQuery(CatiQcUnifiedUserStatisticsQueryDto),
   catiQcUnifiedUserStatisticsController.getCatiQcUnifiedUserStatistics
 );
