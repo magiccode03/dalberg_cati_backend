@@ -1289,7 +1289,7 @@ export class FindingsRepository implements IFindingsRepository {
           if (satisfaction && satisfaction.total > 0) {
             return {
               pc_code: pc.pc_code,
-              ac_name: pc.pc_name,
+              pc_name: pc.pc_name,
               mp_name: pc.mp_name || '-',
               satisfaction_breakdown: {
                 'Fully satisfied': Math.round((satisfaction.fully_satisfied / satisfaction.total) * 100),
