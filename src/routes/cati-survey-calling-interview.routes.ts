@@ -1076,107 +1076,107 @@ router.put('/:id',
  *               # Survey Questions (Q1 Series - Vote preferences)
  *               q1_1:
  *                 type: integer
- *                 description: Q5: AITC vote
+ *                 description: "Q5: AITC vote"
  *                 example: 1
  *               q1_2:
  *                 type: integer
- *                 description: Q5: BJP vote
+ *                 description: "Q5: BJP vote"
  *                 example: 0
  *               q1_3:
  *                 type: integer
- *                 description: Q5: INC vote
+ *                 description: "Q5: INC vote"
  *                 example: 0
  *               q1_4:
  *                 type: integer
- *                 description: Q5: Left Front vote
+ *                 description: "Q5: Left Front vote"
  *                 example: 0
  *               q1_5:
  *                 type: integer
- *                 description: Q5: NOTA vote
+ *                 description: "Q5: NOTA vote"
  *                 example: 0
  *               q1_44:
  *                 type: integer
- *                 description: Q5: Others vote
+ *                 description: "Q5: Others vote"
  *                 example: 0
  *               q1_other:
  *                 type: string
- *                 description: Q5: Other party specify
+ *                 description: "Q5: Other party specify"
  *                 example: "Independent"
  *               
  *               # Survey Questions (Q2-Q4 Series)
  *               q2:
  *                 type: integer
- *                 description: Q6: Party code (1-6, 12, 44, 55, 66, 77, 88)
+ *                 description: "Q6: Party code (1-6, 12, 44, 55, 66, 77, 88)"
  *                 example: 1
  *               q2_other:
  *                 type: string
- *                 description: Q6: Other party specify
+ *                 description: "Q6: Other party specify"
  *                 example: "Local Party"
  *               q3:
  *                 type: integer
- *                 description: Q7: Party code
+ *                 description: "Q7: Party code"
  *                 example: 2
  *               q3_other:
  *                 type: string
- *                 description: Q7: Other party specify
+ *                 description: "Q7: Other party specify"
  *                 example: "Regional Party"
  *               q4:
  *                 type: integer
- *                 description: Q8: Party code
+ *                 description: "Q8: Party code"
  *                 example: 3
  *               
  *               # Survey Questions (Q7 Series - Party preferences)
  *               q7_3:
  *                 type: integer
- *                 description: Q10: Party manifesto/agenda
+ *                 description: "Q10: Party manifesto/agenda"
  *                 example: 1
  *               q7_4:
  *                 type: integer
- *                 description: Q10: Track record in govt
+ *                 description: "Q10: Track record in govt"
  *                 example: 0
  *               q7_5:
  *                 type: integer
- *                 description: Q10: Local candidate
+ *                 description: "Q10: Local candidate"
  *                 example: 1
  *               q7_6:
  *                 type: integer
- *                 description: Q10: Party's national leadership
+ *                 description: "Q10: Party's national leadership"
  *                 example: 0
  *               q7_7:
  *                 type: integer
- *                 description: Q10: Party's state leadership
+ *                 description: "Q10: Party's state leadership"
  *                 example: 1
  *               q7_8:
  *                 type: integer
- *                 description: Q10: Caste/community identity
+ *                 description: "Q10: Caste/community identity"
  *                 example: 0
  *               q7_10:
  *                 type: integer
- *                 description: Q10: Development work
+ *                 description: "Q10: Development work"
  *                 example: 1
  *               q7_11:
  *                 type: integer
- *                 description: Q10: Reserved
+ *                 description: "Q10: Reserved"
  *                 example: 0
  *               q7_12:
  *                 type: integer
- *                 description: Q10: Reserved
+ *                 description: "Q10: Reserved"
  *                 example: 0
  *               q7_13:
  *                 type: integer
- *                 description: Q10: Reserved
+ *                 description: "Q10: Reserved"
  *                 example: 0
  *               q7_44:
  *                 type: integer
- *                 description: Q10: Others
+ *                 description: "Q10: Others"
  *                 example: 0
  *               q7_99:
  *                 type: integer
- *                 description: Q10: Don't know
+ *                 description: "Q10: Don't know"
  *                 example: 0
  *               q7_other:
  *                 type: string
- *                 description: Q10: Other specify
+ *                 description: "Q10: Other specify"
  *                 example: "Economic policies"
  *               
  *               # Survey Questions (Q8 Series - Leadership preferences)
@@ -1186,199 +1186,199 @@ router.put('/:id',
  *                 example: 1
  *               q8_3:
  *                 type: integer
- *                 description: Q11: Mamata Banerjee leadership
+ *                 description: "Q11: Mamata Banerjee leadership"
  *                 example: 1
  *               q8_4:
  *                 type: integer
- *                 description: Q11: Welfare schemes
+ *                 description: "Q11: Welfare schemes"
  *                 example: 0
  *               q8_5:
  *                 type: integer
- *                 description: Q11: Women empowerment
+ *                 description: "Q11: Women empowerment"
  *                 example: 1
  *               q8_7:
  *                 type: integer
- *                 description: Q11: Development work
+ *                 description: "Q11: Development work"
  *                 example: 1
  *               q8_9:
  *                 type: integer
- *                 description: Q11: Protection of Bengali identity
+ *                 description: "Q11: Protection of Bengali identity"
  *                 example: 0
  *               q8_10:
  *                 type: integer
- *                 description: Q11: Local leadership
+ *                 description: "Q11: Local leadership"
  *                 example: 1
  *               q8_11:
  *                 type: integer
- *                 description: Q11: Party workers' connect
+ *                 description: "Q11: Party workers' connect"
  *                 example: 0
  *               q8_12:
  *                 type: integer
- *                 description: Q11: Anti-BJP stance
+ *                 description: "Q11: Anti-BJP stance"
  *                 example: 1
  *               q8_13:
  *                 type: integer
- *                 description: Q11: Muslim minority support
+ *                 description: "Q11: Muslim minority support"
  *                 example: 0
  *               q8_14:
  *                 type: integer
- *                 description: Q11: Secular credentials
+ *                 description: "Q11: Secular credentials"
  *                 example: 1
  *               q8_44:
  *                 type: integer
- *                 description: Q11: Others
+ *                 description: "Q11: Others"
  *                 example: 0
  *               q8_99:
  *                 type: integer
- *                 description: Q11: Don't know
+ *                 description: "Q11: Don't know"
  *                 example: 0
  *               q8_other:
  *                 type: string
- *                 description: Q11: Other specify
+ *                 description: "Q11: Other specify"
  *                 example: "Good governance"
  *               q8a:
  *                 type: integer
- *                 description: Q15: Satisfaction level (1-5)
+ *                 description: "Q15: Satisfaction level (1-5)"
  *                 example: 4
  *               q8b:
  *                 type: integer
- *                 description: Q16_A: Satisfaction with Lok Sabha MP (1-5)
+ *                 description: "Q16_A: Satisfaction with Lok Sabha MP (1-5)"
  *                 example: 3
  *               q8c:
  *                 type: integer
- *                 description: Q16_B: Satisfaction with current MLA (1-5)
+ *                 description: "Q16_B: Satisfaction with current MLA (1-5)"
  *                 example: 4
  *               
  *               # Survey Questions (Q9 Series - Development preferences)
  *               q9_1:
  *                 type: integer
- *                 description: Q12: Modi leadership
+ *                 description: "Q12: Modi leadership"
  *                 example: 0
  *               q9_2:
  *                 type: integer
- *                 description: Q12: Development agenda
+ *                 description: "Q12: Development agenda"
  *                 example: 1
  *               q9_3:
  *                 type: integer
- *                 description: Q12: National security
+ *                 description: "Q12: National security"
  *                 example: 0
  *               q9_4:
  *                 type: integer
- *                 description: Q12: Anti-corruption
+ *                 description: "Q12: Anti-corruption"
  *                 example: 1
  *               q9_5:
  *                 type: integer
- *                 description: Q12: Hindu identity
+ *                 description: "Q12: Hindu identity"
  *                 example: 0
  *               q9_6:
  *                 type: integer
- *                 description: Q12: Local candidate
+ *                 description: "Q12: Local candidate"
  *                 example: 1
  *               q9_7:
  *                 type: integer
- *                 description: Q12: Change from AITC
+ *                 description: "Q12: Change from AITC"
  *                 example: 0
  *               q9_8:
  *                 type: integer
- *                 description: Q12: Central govt schemes
+ *                 description: "Q12: Central govt schemes"
  *                 example: 1
  *               q9_9:
  *                 type: integer
- *                 description: Q12: Party organization
+ *                 description: "Q12: Party organization"
  *                 example: 0
  *               q9_10:
  *                 type: integer
- *                 description: Q12: Opposition to AITC corruption
+ *                 description: "Q12: Opposition to AITC corruption"
  *                 example: 1
  *               q9_11:
  *                 type: integer
- *                 description: Q12: Religious/cultural values
+ *                 description: "Q12: Religious/cultural values"
  *                 example: 0
  *               q9_12:
  *                 type: integer
- *                 description: Q12: Strong leadership
+ *                 description: "Q12: Strong leadership"
  *                 example: 1
  *               q9_13:
  *                 type: integer
- *                 description: Q12: National development
+ *                 description: "Q12: National development"
  *                 example: 0
  *               q9_44:
  *                 type: integer
- *                 description: Q12: Others
+ *                 description: "Q12: Others"
  *                 example: 0
  *               q9_99:
  *                 type: integer
- *                 description: Q12: Don't know/Can't say
+ *                 description: "Q12: Don't know/Can't say"
  *                 example: 0
  *               q9_other:
  *                 type: string
- *                 description: Q12: Other reason specify
+ *                 description: "Q12: Other reason specify"
  *                 example: "Better infrastructure"
  *               
  *               # Survey Questions (Q10 Series - Issues)
  *               q10_1:
  *                 type: integer
- *                 description: Q13: Unemployment
+ *                 description: "Q13: Unemployment"
  *                 example: 1
  *               q10_2:
  *                 type: integer
- *                 description: Q13: Inflation/Price rise
+ *                 description: "Q13: Inflation/Price rise"
  *                 example: 1
  *               q10_3:
  *                 type: integer
- *                 description: Q13: Inflation/Price rise
+ *                 description: "Q13: Inflation/Price rise"
  *                 example: 0
  *               q10_4:
  *                 type: integer
- *                 description: Q13: Inflation/Price rise
+ *                 description: "Q13: Inflation/Price rise"
  *                 example: 0
  *               q10_5:
  *                 type: integer
- *                 description: Q13: Inflation/Price rise
+ *                 description: "Q13: Inflation/Price rise"
  *                 example: 0
  *               q10_6:
  *                 type: integer
- *                 description: Q13: Law and order/Crime
+ *                 description: "Q13: Law and order/Crime"
  *                 example: 1
  *               q10_7:
  *                 type: integer
- *                 description: Q13: Corruption
+ *                 description: "Q13: Corruption"
  *                 example: 1
  *               q10_8:
  *                 type: integer
- *                 description: Q13: Agriculture/Farmers
+ *                 description: "Q13: Agriculture/Farmers"
  *                 example: 0
  *               q10_9:
  *                 type: integer
- *                 description: Q13: Water supply
+ *                 description: "Q13: Water supply"
  *                 example: 1
  *               q10_10:
  *                 type: integer
- *                 description: Q13: Electricity
+ *                 description: "Q13: Electricity"
  *                 example: 0
  *               q10_11:
  *                 type: integer
- *                 description: Q13: Women safety
+ *                 description: "Q13: Women safety"
  *                 example: 1
  *               q10_12:
  *                 type: integer
- *                 description: Q13: Social welfare schemes
+ *                 description: "Q13: Social welfare schemes"
  *                 example: 0
  *               q10_13:
  *                 type: integer
- *                 description: Q13: Environment/Pollution
+ *                 description: "Q13: Environment/Pollution"
  *                 example: 1
  *               q10_14:
  *                 type: integer
- *                 description: Q13: Other local issues
+ *                 description: "Q13: Other local issues"
  *                 example: 0
  *               q10_44:
  *                 type: integer
- *                 description: Q13: Inflation/Price rise
+ *                 description: "Q13: Inflation/Price rise"
  *                 example: 0
  *               q10_99:
  *                 type: integer
- *                 description: Q13: Inflation/Price rise
+ *                 description: "Q13: Inflation/Price rise"
  *                 example: 0
  *               q10_other:
  *                 type: string
@@ -1412,11 +1412,11 @@ router.put('/:id',
  *                 example: "Sikh"
  *               resp_caste_jati:
  *                 type: integer
- *                 description: Q22: Caste/Jati code (1-47, 44, 88)
+ *                 description: "Q22: Caste/Jati code (1-47, 44, 88)"
  *                 example: 5
  *               resp_caste_jati_oth:
  *                 type: string
- *                 description: Q22: Other caste specify
+ *                 description: "Q22: Other caste specify"
  *                 example: "Other Backward Class"
  *               resp_social_cat:
  *                 type: integer
@@ -1446,7 +1446,7 @@ router.put('/:id',
  *                 example: 456
  *               qc:
  *                 type: integer
- *                 description: QC status (0=Not done, 1=Done)
+ *                 description: "QC status (0=Not done, 1=Done)"
  *                 example: 1
  *               qc_assign_date:
  *                 type: string
@@ -1459,60 +1459,60 @@ router.put('/:id',
  *                 example: 1
  *               qc_q2:
  *                 type: integer
- *                 description: QC check: Q2 validation
+ *                 description: "QC check: Q2 validation"
  *                 example: 1
  *               qc_q3:
  *                 type: integer
- *                 description: QC check: Q3 validation
+ *                 description: "QC check: Q3 validation"
  *                 example: 1
  *               qc_q4:
  *                 type: integer
- *                 description: QC check: Q4 validation
+ *                 description: "QC check: Q4 validation"
  *                 example: 1
  *               qc_q5:
  *                 type: integer
- *                 description: QC check: Q5 validation
+ *                 description: "QC check: Q5 validation"
  *                 example: 1
  *               qc_q6:
  *                 type: integer
- *                 description: QC check: Q6 validation
+ *                 description: "QC check: Q6 validation"
  *                 example: 1
  *               qc_q7:
  *                 type: integer
- *                 description: QC check: Q7 validation
+ *                 description: "QC check: Q7 validation"
  *                 example: 1
  *               qc_q8:
  *                 type: integer
- *                 description: QC check: Q8 validation
+ *                 description: "QC check: Q8 validation"
  *                 example: 1
  *               qc_q9:
  *                 type: string
  *                 maxLength: 1000
- *                 description: QC check: Q9 validation (VARCHAR(1000))
+ *                 description: "QC check: Q9 validation (VARCHAR(1000))"
  *                 example: "Survey completed successfully with all questions answered"
  *               qc_q_intro:
  *                 type: integer
- *                 description: QC check: Introduction quality
+ *                 description: "QC check: Introduction quality"
  *                 example: 1
  *               qc_q12:
  *                 type: integer
- *                 description: QC check: Q12 validation
+ *                 description: "QC check: Q12 validation"
  *                 example: 1
  *               qc_q11:
  *                 type: integer
- *                 description: QC check: Q11 validation
+ *                 description: "QC check: Q11 validation"
  *                 example: 1
  *               qc_q16:
  *                 type: integer
- *                 description: QC check: Q16 validation
+ *                 description: "QC check: Q16 validation"
  *                 example: 1
  *               qc_q14:
  *                 type: integer
- *                 description: QC check: Q14 validation
+ *                 description: "QC check: Q14 validation"
  *                 example: 1
  *               qc_q28:
  *                 type: integer
- *                 description: QC check: Q28 validation
+ *                 description: "QC check: Q28 validation"
  *                 example: 1
  *               qc_remark:
  *                 type: integer
@@ -1525,7 +1525,7 @@ router.put('/:id',
  *                 example: "2024-01-15T14:30:00Z"
  *               qc_status:
  *                 type: integer
- *                 description: QC final status (1=Approved, 2=Rejected)
+ *                 description: "QC final status (1=Approved, 2=Rejected)"
  *                 example: 1
  *               
  *               # System Fields
