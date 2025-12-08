@@ -539,5 +539,24 @@ export const DEFAULT_BAR_CHART_CONFIGS: BarChartConfigs = {
       { label_short: 'Others (specify)', label: 'Others (specify)', code: '44', text_color: 'black', color: '#aeaeae' },
       { label_short: 'Don’t know / Can’t say', label: 'Don’t know / Can’t say', code: '99', text_color: 'black', color: '#aeaeae' }
     ]
+  },
+  'pressing_issue_investment': {
+    chart_type: 'bar',
+    question_id: 'q12',
+    options: [
+      { label_short: 'Price rise / inflation', label: 'Price rise / inflation', code: '2', text_color: 'white', color: '#6189e6ff' },
+      { label_short: 'Unemployment / lack of jobs', label: 'Unemployment / lack of jobs', code: '3', text_color: 'black', color: '#00b0f0' },
+      { label_short: 'Electricity/power problems', label: 'Electricity/power problems', code: '4', text_color: 'black', color: '#ff0000' },
+      { label_short: 'Healthcare not good', label: 'Healthcare not good', code: '5', text_color: 'black', color: '#ff0000' },
+      { label_short: 'Education system issues', label: 'Education system issues', code: '6', text_color: 'black', color: '#dce119' },
+      { label_short: 'Voter list issues / fear of losing citizenship', label: 'Voter list issues / fear of losing citizenship', code: '7', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Safety for migrant workers', label: 'Safety for migrant workers', code: '8', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Teacher protests & job insecurity', label: 'Teacher protests & job insecurity', code: '9', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Floods and natural disasters', label: 'Floods and natural disasters', code: '10', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Communal tensions / law-and-order concerns', label: 'Communal tensions / law-and-order concerns', code: '11', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Safety of women (crime / security)', label: 'Safety of women (crime / security)', code: '12', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Infrastructure (roads, connectivity)', label: 'Infrastructure (roads, connectivity)', code: '13', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Others (specify)', label: 'Others (specify)', code: '44', text_color: 'black', color: '#aeaeae' },
+    ]
   }
 };
