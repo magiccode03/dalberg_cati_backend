@@ -35,6 +35,14 @@ export interface ChartDataQueryParams {
   ac_code?: number;
 }
 
+// top reasons for choosing party chart data query parameters interface
+export interface BarChartDataQueryParams {
+  question_id: string;
+  chart_id: string;
+  ac_code?: number;
+  [key: string]: any;
+}
+
 // Page types configuration
 export const PAGE_TYPES = {
   'vote-share-estimates': 'Vote Share Estimates',
@@ -73,6 +81,23 @@ export interface ChartData {
 export interface ChartDataPoint {
   name: string;
   y: number;
+  count: string;
+}
+
+// top reasons for choosing party chart data interface
+export interface BarChartData {
+  chart_type: string;
+  chart_id: string;
+  question_id: string;
+  total_sample: number;
+  data: BarChartDataPoint[];
+  colors: string[];
+}
+
+// Chart data point interface
+export interface BarChartDataPoint {
+  name: string;
+  percentage: number;
   count: string;
 }
 
@@ -137,7 +162,7 @@ export interface ACData {
 
 // PC data interface for PC level responses
 export interface PCData {
-   // AC level fields
+  // AC level fields
   ac_code?: number;
   ac_name?: string;
   // PC level fields
@@ -195,7 +220,7 @@ export interface FindingsResponsePreferredCm {
   charts?: {
     [key: string]: ChartData;
   };
- }
+}
 
 
 // findings response interface Mp Satisfaction
@@ -308,6 +333,18 @@ export interface ChartConfigs {
   [chartId: string]: ChartConfig;
 }
 
+// Chart configuration interfaces
+export interface BarChartConfig {
+  chart_type: 'bar' | 'pie';
+  question_id: string | [];
+  options: PartyOption[];
+}
+
+export interface BarChartConfigs {
+  [chartId: string]: BarChartConfig;
+}
+
+
 // Default chart configurations based on the documentation
 export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
   'state_level_party': {
@@ -392,6 +429,27 @@ export const DEFAULT_CHART_CONFIGS: ChartConfigs = {
       { label_short: 'Others', label: 'Others (specify)', code: '44', text_color: 'black', color: '#aeaeae' },
       { label_short: 'NOTA', label: 'NOTA', code: '55,66,77,88,99', text_color: 'black', color: '#aeaeae' }
     ]
+  },
+  'top_reasons_for_choosing_aitc': {
+    chart_type: 'bar',
+    question_id: 'q11',
+    options: [
+      { label_short: 'The party has performed well in the state', label: 'The party has performed well in the state', code: '1', text_color: 'white', color: '#6189e6ff' },
+      { label_short: 'For good governance / delivering government services', label: 'For good governance / delivering government services', code: '2', text_color: 'black', color: '#e97132' },
+      { label_short: 'For the benefit of West Bengal', label: 'For the benefit of West Bengal', code: '3', text_color: 'black', color: '#00b0f0' },
+      { label_short: 'For the development of WB', label: 'For the development of WB', code: '4', text_color: 'black', color: '#ff0000' },
+      { label_short: 'The party provides good services', label: 'The party provides good services when it comes to healthcare / education / drinking water / electricity / housing', code: '5', text_color: 'black', color: '#92d050' },
+      { label_short: 'Works for farmers / agriculture / irrigation', label: 'Works for farmers / agriculture / irrigation', code: '6', text_color: 'black', color: '#ff0000' },
+      { label_short: 'Promotes small businesses', label: 'Promotes small businesses', code: '7', text_color: 'black', color: '#dce119' },
+      { label_short: 'Works for the poor', label: 'Works for the poor', code: '8', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'To control price rise', label: 'To control price rise', code: '9', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'The party will generate more employment', label: 'The party will generate more employment', code: '11', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'For greater communal harmony', label: 'For greater communal harmony', code: '13', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Mamata B. is the best CM of Bengal so far', label: 'Mamata B. is the best CM of Bengal so far', code: '14', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'For minorities’ welfare', label: ' For minorities’ welfare', code: '15', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Others (specify)', label: 'Others (specify)', code: '44', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Don’t know / Can’t say', label: 'Don’t know / Can’t say', code: '99', text_color: 'black', color: '#aeaeae' }
+    ]
   }
 };
 
@@ -435,6 +493,53 @@ export const DEFAULT_DEMOGRAPHIC_OPTIONS: DemographicOptions = {
       { label: 'Muslim', color: '#4CAF50', query: '(religion=2)' },
       { label: 'Christian', color: '#4CAF50', query: '(religion=3)' },
       { label: 'Others', color: '#4CAF50', query: '(religion IN (44))' }
+    ]
+  }
+};
+
+// top reasons for choosing party chart data query parameters interface
+// Default chart configurations based on the documentation
+export const DEFAULT_BAR_CHART_CONFIGS: BarChartConfigs = {
+  'top_reasons_for_choosing_aitc': {
+    chart_type: 'bar',
+    question_id: 'q11',
+    options: [
+      { label_short: 'The party has performed well in the state', label: 'The party has performed well in the state', code: '1', text_color: 'white', color: '#6189e6ff' },
+      { label_short: 'For good governance / delivering government services', label: 'For good governance / delivering government services', code: '2', text_color: 'black', color: '#e97132' },
+      { label_short: 'For the benefit of West Bengal', label: 'For the benefit of West Bengal', code: '3', text_color: 'black', color: '#00b0f0' },
+      { label_short: 'For the development of WB', label: 'For the development of WB', code: '4', text_color: 'black', color: '#ff0000' },
+      { label_short: 'The party provides good services', label: 'The party provides good services when it comes to healthcare / education / drinking water / electricity / housing', code: '5', text_color: 'black', color: '#92d050' },
+      { label_short: 'Works for farmers / agriculture / irrigation', label: 'Works for farmers / agriculture / irrigation', code: '6', text_color: 'black', color: '#ff0000' },
+      { label_short: 'Promotes small businesses', label: 'Promotes small businesses', code: '7', text_color: 'black', color: '#dce119' },
+      { label_short: 'Works for the poor', label: 'Works for the poor', code: '8', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'To control price rise', label: 'To control price rise', code: '9', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'The party will generate more employment', label: 'The party will generate more employment', code: '11', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'For greater communal harmony', label: 'For greater communal harmony', code: '13', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Mamata B. is the best CM of Bengal so far', label: 'Mamata B. is the best CM of Bengal so far', code: '14', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'For minorities’ welfare', label: ' For minorities’ welfare', code: '15', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Others (specify)', label: 'Others (specify)', code: '44', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Don’t know / Can’t say', label: 'Don’t know / Can’t say', code: '99', text_color: 'black', color: '#aeaeae' }
+    ]
+  },
+  'top_reasons_for_choosing_bjp': {
+    chart_type: 'bar',
+    question_id: 'q11',
+    options: [
+      { label_short: 'The party has performed well in the state', label: 'The party has performed well in the state', code: '1', text_color: 'white', color: '#6189e6ff' },
+      { label_short: 'For good governance / delivering government services', label: 'For good governance / delivering government services', code: '2', text_color: 'black', color: '#e97132' },
+      { label_short: 'For the benefit of West Bengal', label: 'For the benefit of West Bengal', code: '3', text_color: 'black', color: '#00b0f0' },
+      { label_short: 'For the development of WB', label: 'For the development of WB', code: '4', text_color: 'black', color: '#ff0000' },
+      { label_short: 'The party provides good services', label: 'The party provides good services when it comes to healthcare / education / drinking water / electricity / housing', code: '5', text_color: 'black', color: '#92d050' },
+      { label_short: 'Works for farmers / agriculture / irrigation', label: 'Works for farmers / agriculture / irrigation', code: '6', text_color: 'black', color: '#ff0000' },
+      { label_short: 'Promotes small businesses', label: 'Promotes small businesses', code: '7', text_color: 'black', color: '#dce119' },
+      { label_short: 'Works for the poor', label: 'Works for the poor', code: '8', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'To control price rise', label: 'To control price rise', code: '9', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'The party will generate more employment', label: 'The party will generate more employment', code: '11', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'For greater communal harmony', label: 'For greater communal harmony', code: '13', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Mamata B. is the best CM of Bengal so far', label: 'Mamata B. is the best CM of Bengal so far', code: '14', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'For minorities’ welfare', label: ' For minorities’ welfare', code: '15', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Others (specify)', label: 'Others (specify)', code: '44', text_color: 'black', color: '#aeaeae' },
+      { label_short: 'Don’t know / Can’t say', label: 'Don’t know / Can’t say', code: '99', text_color: 'black', color: '#aeaeae' }
     ]
   }
 };

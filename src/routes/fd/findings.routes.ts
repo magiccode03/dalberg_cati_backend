@@ -9,7 +9,7 @@ import { asyncHandler } from '@/utils/error-handler';
 import { validateQuery } from '@/middleware/validation';
 import { requireAuthMiddleware } from '@/middleware/auth';
 import { findingsController } from '@/controllers/fd/findings.controller';
-import { FindingsDto, ChartDataDto, VoteShareEstimatesDto } from '@/dto/fd/findings.dto';
+import { FindingsDto, ChartDataDto, VoteShareEstimatesDto ,BarChartDataDto} from '@/dto/fd/findings.dto';
 
 const router = Router();
 
@@ -112,5 +112,17 @@ router.get('/preferred-cm',
   requireAuthMiddleware,
   asyncHandler(findingsController.getPreferredCM)
 );
+
+/**
+ * GET /api/dashboard/findings/top_reasons_for_choosing_party
+ * Get Top reasons for choosing – party
+ * PRIMARY USED IN FINDINGS DASHBOARD - Leadership preference analysis
+ */
+router.get('/party/top-reasons-for-choosing-party',
+  requireAuthMiddleware,
+  validateQuery(BarChartDataDto),
+  asyncHandler(findingsController.getBarChartData)
+);
+
 
 export default router;

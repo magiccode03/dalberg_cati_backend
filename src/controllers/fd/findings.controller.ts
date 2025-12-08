@@ -624,6 +624,112 @@ export class FindingsController {
     }
   });
 
+
+  /**
+   * @swagger
+   * /api/dashboard/findings/party/top-reasons-for-choosing-party:
+   *   get:
+   *     summary: "Get chart data for specific question and chart"
+   *     description: "Retrieve chart data for specific question ID and chart ID with demographic filtering"
+   *     tags:
+   *       - "Findings Dashboard"
+   *     parameters:
+   *       - in: query
+   *         name: question_id
+   *         required: true
+   *         schema:
+   *           type: string
+   *         description: "Question ID for chart data"
+   *         example: "q6"
+   *       - in: query
+   *         name: chart_id
+   *         required: true
+   *         schema:
+   *           type: string
+   *         description: "Chart ID for specific chart type"
+   *         example: "state_level_party"
+   *       - in: query
+   *         name: ac_code
+   *         schema:
+   *           type: integer
+   *         description: "Assembly Constituency code for filtering"
+   *         example: 101
+   *     responses:
+   *       200:
+   *         description: "Chart data retrieved successfully"
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 status:
+   *                   type: string
+   *                   example: "success"
+   *                 data:
+   *                   type: object
+   *                   properties:
+   *                     chart_type:
+   *                       type: string
+   *                       example: "bar"
+   *                     chart_id:
+   *                       type: string
+   *                       example: "state_level_party"
+   *                     question_id:
+   *                       type: string
+   *                       example: "q6"
+   *                     total_sample:
+   *                       type: integer
+   *                       example: 15420
+   *                     data:
+   *                       type: array
+   *                       items:
+   *                         type: object
+   *                         properties:
+   *                           name:
+   *                             type: string
+   *                             example: "BJP"
+   *                           y:
+   *                             type: number
+   *                             example: 28.5
+   *                           count:
+   *                             type: string
+   *                             example: "4,395"
+   *                     colors:
+   *                       type: array
+   *                       items:
+   *                         type: string
+   *                       example: ["#e97132", "#92d050", "#548235"]
+   *                 message:
+   *                   type: string
+   *                   example: "Chart data retrieved successfully"
+   *                 timestamp:
+   *                   type: string
+   *                   format: date-time
+   *                   example: "2025-01-03T10:30:00.000Z"
+   */
+  getBarChartData = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      logger.info(' Top Resson choosed Chart Data API called', { query: req.query });
+
+      const { question_id, chart_id, ac_code } = req.query as any;
+
+      if (!question_id || !chart_id) {
+        return ResponseHelper.error(res, 'question_id and chart_id are required', 400);
+      }
+
+      const result = await this.findingsService.getBarChartData({
+        question_id,
+        chart_id,
+        ac_code
+      });
+
+      return ResponseHelper.success(res, result, 'Chart data retrieved successfully');
+    } catch (error) {
+      logger.error('Error in getChartData:', error);
+      throw error;
+    }
+  });
+
   /**
    * @swagger
    * /api/dashboard/findings/filter-options:

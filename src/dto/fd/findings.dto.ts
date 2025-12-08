@@ -234,3 +234,29 @@ export class ChartDataDto {
   @Min(1, { message: 'AC code must be at least 1' })
   ac_code?: number;
 }
+
+
+export class BarChartDataDto {
+  /**
+   * Question ID for chart data (required)
+   */
+  @IsString()
+  @Transform(({ value }) => value?.trim())
+  question_id: string;
+
+  /**
+   * Chart ID for specific chart type (required)
+   */
+  @IsString()
+  @Transform(({ value }) => value?.trim())
+  chart_id: string;
+  
+  /**
+   * Assembly Constituency code for filtering
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'AC code must be an integer' })
+  @Min(1, { message: 'AC code must be at least 1' })
+  ac_code?: number;
+}

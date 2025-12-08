@@ -19,7 +19,9 @@ import {
   DEFAULT_CHART_CONFIGS,
   DEFAULT_DEMOGRAPHIC_OPTIONS,
   FindingsResponseMPSatisfaction,
-  FindingsResponsePreferredCm
+  FindingsResponsePreferredCm,
+  BarChartDataQueryParams,
+  BarChartData
 } from '@/interfaces/fd/findings.interfaces';
 
 export class FindingsService implements IFindingsService {
@@ -38,6 +40,21 @@ export class FindingsService implements IFindingsService {
       logger.info('Getting chart data with params:', params);
 
       return await this.findingsRepository.getChartData(params);
+
+    } catch (error) {
+      logger.error('Error in getChartData:', error);
+      throw error;
+    }
+  }
+
+    /**
+   * Get chart data for specific parameters
+   */
+  async getBarChartData(params: BarChartDataQueryParams): Promise<BarChartData> {
+    try {
+      logger.info('Getting chart data with params:', params);
+
+      return await this.findingsRepository.getBarChartData(params);
 
     } catch (error) {
       logger.error('Error in getChartData:', error);

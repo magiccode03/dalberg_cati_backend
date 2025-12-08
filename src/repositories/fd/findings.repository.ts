@@ -20,7 +20,11 @@ import {
   DEFAULT_DEMOGRAPHIC_OPTIONS,
   ChartDataQueryParamsOpposition,
   ChartDataOpposition,
-  ChartDataPointOpposition
+  ChartDataPointOpposition,
+  BarChartDataQueryParams,
+  BarChartDataPoint,
+  BarChartData,
+  DEFAULT_BAR_CHART_CONFIGS
 } from '@/interfaces/fd/findings.interfaces';
 
 export class FindingsRepository implements IFindingsRepository {
@@ -133,6 +137,106 @@ export class FindingsRepository implements IFindingsRepository {
     }
   }
 
+  // top reasons for choosing party - Multi-select question with dynamic CASE WHEN
+  /**
+   * Get bar chart data for multi-select questions (e.g., q11 reasons for choosing party)
+   * Builds dynamic CASE WHEN SELECT for each option column (q11_1, q11_2, ..., q11_99)
+   */
+  async getBarChartData(params: BarChartDataQueryParams): Promise<BarChartData> {
+    try {
+      const { question_id, chart_id, ac_code } = params;
+
+      // Get chart configuration
+      const chartConfig = DEFAULT_CHART_CONFIGS[chart_id];
+      if (!chartConfig) {
+        throw new Error(`Chart configuration not found for chart_id: ${chart_id}`);
+      }
+
+      const options = chartConfig.options;
+      if (!options || options.length === 0) {
+        throw new Error(`No options found for chart_id: ${chart_id}`);
+      }
+
+      const selectClauses: string[] = [];
+
+      options.forEach((option, index) => {
+        const code = option.code.split(',')[0].trim(); 
+        const question = `\`instance\`.\`${question_id}_${code}\``;
+        const caseWhen = `count(CASE WHEN ${question} IN (1) THEN 1 END) as \`o${index}\``;
+        selectClauses.push(caseWhen);
+      });
+      selectClauses.push('count(1) as total_sample');
+      const selectClause = selectClauses.join(', ');
+
+      // Build WHERE conditions
+      let whereConditions = [
+        `(\`interview\`.\`status\` IN (10, 40))`
+      ];
+
+      // Add AC code filter if provided
+      if (ac_code) {
+        whereConditions.push(`\`interview\`.\`ac_code\` = ${ac_code}`);
+      }
+
+      const query = `
+        SELECT ${selectClause}
+        FROM \`instance\` 
+        LEFT JOIN \`interview\` ON \`instance\`.\`server_id\` = \`interview\`.\`server_id\` 
+        WHERE ${whereConditions.join(' AND ')}
+      `;
+
+      logger.info('Executing bar chart data query:', { query, params });
+
+      const results = await executeAnalyticsQuery(query) as ChartDBResult[];
+      const result = results[0];
+
+      if (!result) {
+        throw new Error('No data found for the specified parameters');
+      }
+
+      // Transform results to chart data
+      const chartData: BarChartDataPoint[] = [];
+      const colors: string[] = [];
+
+      options.forEach((option, index) => {
+        const count = result[`o${index}`] || 0;
+        const total = result.total_sample || 0;
+        const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
+
+        chartData.push({
+          name: option.label,
+          percentage: percentage,
+          count: this.formatNumber(count)
+        });
+
+        colors.push(option.color);
+      });
+
+      logger.info('Bar Chart Configuration Options:', {
+        chartId: chart_id,
+        questionId: question_id,
+        optionCount: chartConfig.options.length,
+        options: chartConfig.options.map((o, i) => ({
+          index: i,
+          code: o.code,
+          label_short: o.label_short
+        }))
+      });
+
+      return {
+        chart_type: chartConfig.chart_type,
+        chart_id,
+        question_id,
+        total_sample: result.total_sample || 0,
+        data: chartData,
+        colors
+      };
+
+    } catch (error) {
+      logger.error('Error in getBarChartData:', error);
+      throw error;
+    }
+  }
 
   // for the pc name and mp name
   /**
