@@ -2017,62 +2017,79 @@ export class CatiSurveyCallingInterviewRepository {
    * @returns Created form log entry
    */
   async saveFormLog(request: ICatiSurveySaveFormLogRequest): Promise<ICatiSurveySaveFormLog> {
-    logger.debug('Saving form data to log table', { 
-      surveyId: request.survey_id, 
-      userId: request.teleform_user_id,
+    // COMMENTED OUT: Stopped saving to cati_survey_save_form_log
+    // logger.debug('Saving form data to log table', { 
+    //   surveyId: request.survey_id, 
+    //   userId: request.teleform_user_id,
+    //   saveType: request.save_type 
+    // });
+
+    // try {
+    //   const insertQuery = `
+    //     INSERT INTO cati_survey_save_form_log (
+    //       survey_id, 
+    //       teleform_user_id, 
+    //       form_data, 
+    //       save_type
+    //     ) VALUES (?, ?, ?, ?)
+    //   `;
+
+    //   const formDataJson = JSON.stringify(request.form_data);
+      
+    //   const result = await executeCatiQuery(insertQuery, [
+    //     request.survey_id,
+    //     request.teleform_user_id,
+    //     formDataJson,
+    //     request.save_type
+    //   ]);
+
+    //   // Fetch the created record
+    //   const selectQuery = `
+    //     SELECT 
+    //       id,
+    //       survey_id,
+    //       teleform_user_id,
+    //       form_data,
+    //       save_type,
+    //       created_at
+    //     FROM cati_survey_save_form_log
+    //     WHERE id = LAST_INSERT_ID()
+    //   `;
+
+    //   const createdRecord = await executeCatiQueryOne<ICatiSurveySaveFormLog>(
+    //     selectQuery, 
+    //     []
+    //   );
+
+    //   logger.debug('Form data saved to log table successfully', { 
+    //     logId: createdRecord?.id,
+    //     surveyId: request.survey_id 
+    //   });
+
+    //   return createdRecord!;
+    // } catch (error) {
+    //   logger.error('Error saving form data to log table', { 
+    //     request, 
+    //     error 
+    //   });
+    //   throw error;
+    // }
+
+    // Return a mock record since we're not saving anymore
+    logger.debug('Form log skipped (saving to cati_survey_save_form_log is disabled)', { 
+      surveyId: request.survey_id,
       saveType: request.save_type 
     });
 
-    try {
-      const insertQuery = `
-        INSERT INTO cati_survey_save_form_log (
-          survey_id, 
-          teleform_user_id, 
-          form_data, 
-          save_type
-        ) VALUES (?, ?, ?, ?)
-      `;
-
-      const formDataJson = JSON.stringify(request.form_data);
-      
-      const result = await executeCatiQuery(insertQuery, [
-        request.survey_id,
-        request.teleform_user_id,
-        formDataJson,
-        request.save_type
-      ]);
-
-      // Fetch the created record
-      const selectQuery = `
-        SELECT 
-          id,
-          survey_id,
-          teleform_user_id,
-          form_data,
-          save_type,
-          created_at
-        FROM cati_survey_save_form_log
-        WHERE id = LAST_INSERT_ID()
-      `;
-
-      const createdRecord = await executeCatiQueryOne<ICatiSurveySaveFormLog>(
-        selectQuery, 
-        []
-      );
-
-      logger.debug('Form data saved to log table successfully', { 
-        logId: createdRecord?.id,
-        surveyId: request.survey_id 
-      });
-
-      return createdRecord!;
-    } catch (error) {
-      logger.error('Error saving form data to log table', { 
-        request, 
-        error 
-      });
-      throw error;
-    }
+    // Return a mock record to maintain interface compatibility
+    return {
+      id: 0,
+      survey_id: request.survey_id,
+      teleform_user_id: request.teleform_user_id,
+      form_data: request.form_data,
+      save_type: request.save_type,
+      created_at: new Date()
+    } as ICatiSurveySaveFormLog;
   }
 
   /**
