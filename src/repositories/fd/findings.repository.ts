@@ -147,7 +147,7 @@ export class FindingsRepository implements IFindingsRepository {
       const { question_id, chart_id, ac_code } = params;
 
       // Get chart configuration
-      const chartConfig = DEFAULT_CHART_CONFIGS[chart_id];
+      const chartConfig = DEFAULT_BAR_CHART_CONFIGS[chart_id];
       if (!chartConfig) {
         throw new Error(`Chart configuration not found for chart_id: ${chart_id}`);
       }

@@ -630,7 +630,7 @@ export class FindingsController {
    * /api/dashboard/findings/party/top-reasons-for-choosing-party:
    *   get:
    *     summary: "Get chart data for specific question and chart"
-   *     description: "Retrieve chart data for specific question ID and chart ID with demographic filtering"
+   *     description: "Retrieve chart data for specific question ID and chart ID with demographic filtering (Top Reasons for Choosing Party) top_reasons_for_choosing_bjp,top_reasons_for_choosing_aitc"
    *     tags:
    *       - "Findings Dashboard"
    *     parameters:
@@ -640,20 +640,21 @@ export class FindingsController {
    *         schema:
    *           type: string
    *         description: "Question ID for chart data"
-   *         example: "q6"
+   *         example: "q11"
    *       - in: query
    *         name: chart_id
    *         required: true
    *         schema:
    *           type: string
+   *           enum: [top_reasons_for_choosing_aitc, top_reasons_for_choosing_bjp]
    *         description: "Chart ID for specific chart type"
-   *         example: "state_level_party"
+   *         example: "top_reasons_for_choosing_aitc"
    *       - in: query
    *         name: ac_code
    *         schema:
    *           type: integer
    *         description: "Assembly Constituency code for filtering"
-   *         example: 101
+   *         example: 
    *     responses:
    *       200:
    *         description: "Chart data retrieved successfully"
