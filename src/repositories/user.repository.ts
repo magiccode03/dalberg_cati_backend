@@ -42,6 +42,11 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         whereConditions.push('u.agency = ?');
         params.push(filters.agency);
       }
+
+      if (filters.group) {
+        whereConditions.push('u.group = ?');
+        params.push(filters.group);
+      }
       
       if (filters.search) {
         whereConditions.push('(u.first_name LIKE ? OR u.last_name LIKE ? OR u.email LIKE ?)');
@@ -62,7 +67,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
       const total = countResult?.total || 0;
 
       // Get users with pagination
-      let usersQuery = `SELECT u.id, u.unique_id as uniqueId, u.email, u.first_name as firstName, u.last_name as lastName, u.portal_slug as portalSlug, u.role_id as roleId, u.mobile, u.agency, u.is_active as isActive, u.last_login_at as lastLoginAt, u.created_at as createdAt, u.updated_at as updatedAt, r.name as roleName, r.display_name as roleDisplayName, r.level as roleLevel FROM user u LEFT JOIN roles r ON u.role_id = r.id`;
+      let usersQuery = `SELECT u.id, u.unique_id as uniqueId, u.email, u.first_name as firstName, u.last_name as lastName, u.portal_slug as portalSlug, u.role_id as roleId, u.mobile, u.agency, u.group, u.is_active as isActive, u.last_login_at as lastLoginAt, u.created_at as createdAt, u.updated_at as updatedAt, r.name as roleName, r.display_name as roleDisplayName, r.level as roleLevel , FROM user u LEFT JOIN roles r ON u.role_id = r.id`;
       
       if (whereClause) {
         usersQuery += ` ${whereClause}`;
@@ -106,6 +111,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
           u.role_id as roleId,
           u.mobile,
           u.agency,
+          u.group,
           u.is_active as isActive,
           u.last_login_at as lastLoginAt,
           u.created_at as createdAt,
@@ -142,6 +148,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
           u.role_id as roleId,
           u.mobile,
           u.agency,
+          u.group,
           u.is_active as isActive,
           u.last_login_at as lastLoginAt,
           u.created_at as createdAt,
@@ -178,6 +185,7 @@ export class UserRepository extends BaseRepository implements IUserRepository {
           u.role_id as roleId,
           u.mobile,
           u.agency,
+          u.group,
           u.is_active as isActive,
           u.last_login_at as lastLoginAt,
           u.password_changed_at as passwordChangedAt,
@@ -351,6 +359,12 @@ export class UserRepository extends BaseRepository implements IUserRepository {
         whereConditions.push('agency = ?');
         params.push(filters.agency);
       }
+
+      if (filters.group) {
+        whereConditions.push('group = ?');
+        params.push(filters.group);
+      }
+      
       
       if (filters.search) {
         whereConditions.push('(first_name LIKE ? OR last_name LIKE ? OR email LIKE ?)');

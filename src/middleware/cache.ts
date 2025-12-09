@@ -34,8 +34,13 @@ export const cacheMiddleware = (options?: {
     }
 
     try {
-      // Generate cache key
-      const cacheKey = cacheService.generateKey(prefix, req.path, req.query);
+      const cacheQuery = { ...req.query } as Record<string, any>;
+      // const userGroup = req.user?.group;
+      const userGroup = (req as any).user?.group;
+      if (userGroup !== undefined && userGroup !== null) {
+        cacheQuery.group = userGroup;
+      }
+      const cacheKey = cacheService.generateKey(prefix, req.path, cacheQuery);
 
       // Check cache
       const cachedResponse = cacheService.get<any>(cacheKey);

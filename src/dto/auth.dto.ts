@@ -277,6 +277,7 @@ export class UserResponseDto {
   roleName?: string;
   roleDisplayName?: string;
   roleLevel?: number;
+  group?: number;
 }
 
 export class RoleResponseDto {

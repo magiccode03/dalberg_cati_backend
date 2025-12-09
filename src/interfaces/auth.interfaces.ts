@@ -17,6 +17,7 @@ export interface IUser {
   roleId: number;
   mobile: string;
   agency?: number;
+  group?: number;
   isActive: boolean;
   lastLoginAt?: string;
   createdAt: string;
@@ -66,6 +67,7 @@ export interface IRegisterUserData {
   roleId: number;
   mobile: string;
   agency?: number;
+  group?: number;
 }
 
 export interface IUpdateUserData {
@@ -76,6 +78,7 @@ export interface IUpdateUserData {
   roleId?: number;
   mobile?: string;
   agency?: number;
+  group?: number;
   isActive?: boolean;
 }
 
@@ -127,6 +130,7 @@ export interface IUserFilters {
   isActive?: boolean;
   agency?: number;
   search?: string;
+  group?: number;
 }
 
 export interface IRoleFilters {
@@ -188,6 +192,7 @@ export interface IJWTPayload {
   firstName?: string;
   lastName?: string;
   portalSlug?: string;
+  group?: number | null;
 }
 
 export interface IJWTService {
