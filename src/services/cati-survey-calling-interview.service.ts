@@ -482,30 +482,31 @@ export class CatiSurveyCallingInterviewService {
       // Perform the comprehensive update
       const updatedInterview = await this.repository.comprehensiveUpdate(id, dataToUpdate);
 
+      // COMMENTED OUT: Stopped saving to cati_survey_save_form_log
       // Save form data to log table
-      try {
-        const formLogRequest: ICatiSurveySaveFormLogRequest = {
-          survey_id: id,
-          teleform_user_id: existingInterview.teleform_user_id || 0,
-          form_data: updateData, // Save the complete form data
-          save_type: updateData.status
-        };
+      // try {
+      //   const formLogRequest: ICatiSurveySaveFormLogRequest = {
+      //     survey_id: id,
+      //     teleform_user_id: existingInterview.teleform_user_id || 0,
+      //     form_data: updateData, // Save the complete form data
+      //     save_type: updateData.status
+      //   };
 
-        await this.repository.saveFormLog(formLogRequest);
+      //   await this.repository.saveFormLog(formLogRequest);
         
-        logger.info('Form data saved to log table successfully', {
-          surveyId: id,
-          userId: formLogRequest.teleform_user_id,
-          saveType: SaveType.UPDATE
-        });
-      } catch (logError) {
-        // Log the error but don't fail the main update
-        logger.error('Error saving form data to log table', {
-          surveyId: id,
-          userId: updatedBy,
-          error: logError
-        });
-      }
+      //   logger.info('Form data saved to log table successfully', {
+      //     surveyId: id,
+      //     userId: formLogRequest.teleform_user_id,
+      //     saveType: SaveType.UPDATE
+      //   });
+      // } catch (logError) {
+      //   // Log the error but don't fail the main update
+      //   logger.error('Error saving form data to log table', {
+      //     surveyId: id,
+      //     userId: updatedBy,
+      //     error: logError
+      //   });
+      // }
 
       logger.info('Interview comprehensive update completed successfully', { id });
 
