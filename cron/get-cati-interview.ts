@@ -20,6 +20,7 @@ async function getCatiAllInterview(): Promise<void> {
 
   const downloadDir = await ensureDownloadDir();
   const zipFile = path.join(downloadDir, `cati_interviews_data.zip`);
+  const csvFileName = 'cati_interviews_data.csv';
   if (fs.existsSync(zipFile)) {
     fs.unlinkSync(zipFile);   // remove existing file
     console.log("Old ZIP file deleted:", zipFile);
@@ -46,7 +47,7 @@ async function getCatiAllInterview(): Promise<void> {
     await cronLogger.info('Query completed', { totalRecords: rows.length });
 
     // -----------------------------
-    // Make CSV STREAM
+    // Create CSV 
     // -----------------------------
     const csvStream = new Readable({ read() { } });
 
@@ -63,9 +64,13 @@ async function getCatiAllInterview(): Promise<void> {
       csvStream.push(line + '\n');
     }
 
-    csvStream.push(null); // end CSV
+    csvStream.push(null); 
 
-    archive.append(csvStream, { name: 'cati_interviews_data.csv' });
+    archive.append(csvStream, { name: csvFileName });
+
+    // -----------------------------
+    //  CSV end 
+    // -----------------------------
 
     // Finalize ZIP
     await archive.finalize();

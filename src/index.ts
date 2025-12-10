@@ -68,6 +68,7 @@ import reportPageDataRoutes from '@/routes/wbpdf/report-page-data.routes';
 import pdfGenerationRoutes from '@/routes/wbpdf/pdf-generation.routes';
 import cronJobRoutes from '@/routes/cron-job.routes';
 import downloadItemRoutes from '@/routes/download-item.routes';
+import catiFileDownloadRoutes from '@/routes/cati-file-download.routes';
 import { CronJobSchedulerService } from '@/services/cron-job-scheduler.service';
 
 /**
@@ -180,6 +181,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/capi', enumeratorsRoutes); // CAPI Enumerators - Enumerator list management
     app.use('/api/capi/interview', capiInterviewDownloadRoutes); // CAPI Interview Download - Download CAPI interview data as CSV
     app.use('/api/cati/interview', catiInterviewDownloadRoutes); // CATI Interview Download - Download CATI interview data as CSV
+    app.use('/api/cati/interview', catiFileDownloadRoutes); // CATI File Download - Stream ZIP and CSV files from downloads/cati/ directory
     app.use('/api/cati', unifiedUserStatisticsRoutes); // Unified User Statistics - Combined Telecaller and QC User Data
     app.use('/api/cati/qc', catiQcAcListRoutes); // CATI QC Management - AC List with QC Statistics
     app.use('/api/cati/qc', qcPendingInterviewsRoutes); // CATI QC Management - QC Pending Interviews List
