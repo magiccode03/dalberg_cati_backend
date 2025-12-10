@@ -56,7 +56,7 @@ export class CatiQcTeleformUserReportRepository extends BaseRepository {
           
           -- QC Status Breakdown
           COUNT(CASE WHEN csci.qc_status = 3 THEN 1 END) as qc_pending,
-          COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.thanks_future > 0 AND csci.status = 2 THEN 1 END) as qc_pass,
+          COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.status = 2 THEN 1 END) as qc_pass,
           COUNT(CASE WHEN csci.qc_status = 2 THEN 1 END) as qc_fail,
           COUNT(CASE WHEN csci.qc_status IS NULL OR csci.qc_status = 0 THEN 1 END) as qc_not_assigned,
           
@@ -138,7 +138,7 @@ export class CatiQcTeleformUserReportRepository extends BaseRepository {
           COUNT(CASE WHEN csci.qc_teleform_user_id IS NOT NULL THEN 1 END) as total_qc_assigned,
           COUNT(CASE WHEN csci.qc_status IN (1, 2) THEN 1 END) as total_qc_completed,
           COUNT(CASE WHEN csci.qc_status = 3 THEN 1 END) as total_qc_pending,
-          COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.thanks_future > 0 AND csci.status = 2 THEN 1 END) as total_qc_pass,
+          COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.status = 2 THEN 1 END) as total_qc_pass,
           COUNT(CASE WHEN csci.qc_status = 2 THEN 1 END) as total_qc_fail
         FROM ${this.teleformUserTable} tu
         INNER JOIN ${this.tableName} csci ON tu.teleform_user_id = csci.teleform_user_id
@@ -303,7 +303,7 @@ export class CatiQcTeleformUserReportRepository extends BaseRepository {
           -- Aggregated totals across all ACs
           COUNT(*) as total_assigned,
           COUNT(CASE WHEN csci.qc_status = 3 THEN 1 END) as qc_pending,
-          COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.thanks_future > 0 AND csci.status = 2 THEN 1 END) as qc_pass,
+          COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.status = 2 THEN 1 END) as qc_pass,
           COUNT(CASE WHEN csci.qc_status = 2 THEN 1 END) as qc_fail,
           COUNT(CASE WHEN csci.qc_status IS NULL OR csci.qc_status = 0 THEN 1 END) as qc_not_assigned,
           COUNT(CASE WHEN csci.qc_status IN (1, 2) THEN 1 END) as qc_completed,
@@ -374,7 +374,7 @@ export class CatiQcTeleformUserReportRepository extends BaseRepository {
           sma.ac_name,
           COUNT(*) as assigned_count,
           COUNT(CASE WHEN csci.qc_status = 3 THEN 1 END) as qc_pending,
-          COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.thanks_future > 0 AND csci.status = 2 THEN 1 END) as qc_pass,
+          COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.status = 2 THEN 1 END) as qc_pass,
           COUNT(CASE WHEN csci.qc_status = 2 THEN 1 END) as qc_fail,
           COUNT(CASE WHEN csci.qc_status IN (1, 2) THEN 1 END) as qc_completed
         FROM ${this.teleformUserTable} tu
@@ -401,7 +401,7 @@ export class CatiQcTeleformUserReportRepository extends BaseRepository {
           COUNT(CASE WHEN csci.qc_teleform_user_id IS NOT NULL THEN 1 END) as total_qc_assigned,
           COUNT(CASE WHEN csci.qc_status IN (1, 2) THEN 1 END) as total_qc_completed,
           COUNT(CASE WHEN csci.qc_status = 3 THEN 1 END) as total_qc_pending,
-          COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.thanks_future > 0 AND csci.status = 2 THEN 1 END) as total_qc_pass,
+          COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.status = 2 THEN 1 END) as total_qc_pass,
           COUNT(CASE WHEN csci.qc_status = 2 THEN 1 END) as total_qc_fail,
           AVG(user_totals.total_assigned) as avg_assignments_per_user
         FROM ${this.teleformUserTable} tu

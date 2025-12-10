@@ -34,7 +34,6 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
         AND csci.resp_registered_voter = 1
         AND csci.status = 2
         AND csci.consent = 1
-        AND csci.thanks_future > 0
         AND cr.talk_duration > 60
       `;
 
@@ -222,7 +221,6 @@ export class CatiQcAcListRepository implements ICatiQcAcListRepository {
         AND csci.resp_registered_voter = 1
         AND csci.status = 2
         AND csci.consent = 1
-        AND csci.thanks_future > 0
         AND cr.talk_duration > 60
       `;
 
