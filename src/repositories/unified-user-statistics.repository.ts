@@ -461,7 +461,7 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
             csci.ac_code,
             sma.ac_name,
             COUNT(*) as total_assigned,
-            COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.thanks_future > 0 AND csci.status = 2 THEN 1 END) as qc_pass,
+            COUNT(CASE WHEN csci.qc_status = 1 AND csci.consent = 1 AND csci.status = 2 THEN 1 END) as qc_pass,
             COUNT(CASE WHEN csci.qc_status = 2 THEN 1 END) as qc_fail,
             COUNT(CASE WHEN csci.qc_status = 3 THEN 1 END) as qc_pending
           FROM cati_survey_calling_interview csci
@@ -479,7 +479,7 @@ export class UnifiedUserStatisticsRepository implements IUnifiedUserStatisticsRe
         const totalStatsQuery = `
           SELECT 
             COUNT(*) as total_assigned,
-            COUNT(CASE WHEN qc_status = 1 AND consent = 1 AND thanks_future > 0 AND status = 2 THEN 1 END) as total_qc_pass,
+            COUNT(CASE WHEN qc_status = 1 AND consent = 1 AND status = 2 THEN 1 END) as total_qc_pass,
             COUNT(CASE WHEN qc_status = 2 THEN 1 END) as total_qc_fail,
             COUNT(CASE WHEN qc_status = 3 THEN 1 END) as total_qc_pending
           FROM cati_survey_calling_interview
