@@ -658,6 +658,7 @@ export class CatiSurveyCallingInterviewService {
     dateTo?: string,
     page: number = 1,
     limit: number = 100,
+    isaudio?: string,
     groupId?: number | null
   ): Promise<{
     data: Array<{
@@ -688,8 +689,8 @@ export class CatiSurveyCallingInterviewService {
     try {
       const offset = (page - 1) * limit;
       const [callDetails, total] = await Promise.all([
-        this.repository.findCallDetails(teleformUserId, acCode, callReceived, duration, telecallingGroupId, filter, date, dateFrom, dateTo, limit, offset, groupId),
-        this.repository.getCallDetailsCount(teleformUserId, acCode, callReceived, duration, telecallingGroupId, filter, date, dateFrom, dateTo, groupId)
+        this.repository.findCallDetails(teleformUserId, acCode, callReceived, duration, telecallingGroupId, filter, date, dateFrom, dateTo, limit, offset,isaudio, groupId),
+        this.repository.getCallDetailsCount(teleformUserId, acCode, callReceived, duration, telecallingGroupId, filter, date, dateFrom, dateTo, isaudio, groupId)
       ]);
 
       const { baseUrl, userId, token } = externalApiConfig.sarvCtc;
@@ -721,7 +722,8 @@ export class CatiSurveyCallingInterviewService {
           status: record.status,
           form_duration: record.form_duration,
           telecalling_group_id: record.telecalling_group_id,
-          telecalling_group_name: record.telecalling_group_name
+          telecalling_group_name: record.telecalling_group_name,
+          isaudio: record.audio_file ? 'available' : 'not_available'
         };
       });
 

@@ -723,6 +723,14 @@ router.get('/ac-audio',
  *           default: 100
  *         description: Number of items per page
  *         example: 100
+ *       - in: query
+ *         name: isaudio
+ *         schema:
+ *           type: string
+ *           enum: [available, not_available]
+ *           default: available
+ *         description: audio file availability filter (available/not_available)
+ *         example: available
  *     responses:
  *       200:
  *         description: Call details retrieved successfully

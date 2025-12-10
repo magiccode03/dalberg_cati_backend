@@ -762,7 +762,7 @@ export class CatiSurveyCallingInterviewController {
    */
   public getCallDetails = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const { teleform_user_id, ac_code, telecalling_group_id, call_received, duration, filter, date, date_from, date_to, start_date, end_date, page, limit } = req.query;
+      const { teleform_user_id, ac_code, telecalling_group_id, call_received, duration, filter, date, date_from, date_to, start_date, end_date, page, limit, isaudio } = req.query;
 
       // Support both parameter formats: date_from/date_to and start_date/end_date
       const finalDateFrom = date_from || start_date;
@@ -786,6 +786,7 @@ export class CatiSurveyCallingInterviewController {
         page,
         limit,
         userId: req.user?.id,
+        isaudio,
         groupId
       });
 
@@ -801,6 +802,7 @@ export class CatiSurveyCallingInterviewController {
         finalDateTo as string | undefined,
         page ? parseInt(String(page), 10) : 1,
         limit ? parseInt(String(limit), 10) : 100,
+        isaudio as string | undefined,
         groupId
       );
 

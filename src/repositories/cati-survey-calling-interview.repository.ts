@@ -1801,6 +1801,7 @@ export class CatiSurveyCallingInterviewRepository {
     dateTo?: string,
     limit: number = 100,
     offset: number = 0,
+    isaudio?: string,
     groupId?: number | null
   ): Promise<Array<{
     id: number;
@@ -1870,6 +1871,15 @@ export class CatiSurveyCallingInterviewRepository {
         params.push(dateTo);
       }
 
+      // Audio file check existing or not
+      if (isaudio !== undefined) {
+        if (isaudio === 'available') {
+          conditions.push('JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, \'$[0].file\')) IS NOT NULL');
+        } else if (isaudio === 'not_available') {
+          conditions.push('JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, \'$[0].file\')) IS NULL');
+        }
+      }
+
       const additionalConditions = conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
       const query = `
@@ -1915,7 +1925,8 @@ export class CatiSurveyCallingInterviewRepository {
         status: r.status,
         form_duration: r.form_duration,
         telecalling_group_id: r.telecalling_group_id || null,
-        telecalling_group_name: r.telecalling_group_name || null
+        telecalling_group_name: r.telecalling_group_name || null,
+        isaudio: r.audio_file ? 'yes' : 'no'
       }));
     } catch (error) {
       logger.error('Error fetching call details', { error, teleformUserId, acCode, callReceived });
@@ -1936,6 +1947,7 @@ export class CatiSurveyCallingInterviewRepository {
     date?: string,
     dateFrom?: string,
     dateTo?: string,
+    isaudio?: string,
     groupId?: number | null
   ): Promise<number> {
     try {
@@ -1988,6 +2000,15 @@ export class CatiSurveyCallingInterviewRepository {
       } else if (dateTo) {
         conditions.push('DATE(i.call_date_time) <= ?');
         params.push(dateTo);
+      }
+
+      // Audio file filtering: check if the extracted audio file path is NULL or NOT NULL
+      if (isaudio !== undefined) {
+        if (isaudio === 'available') {
+          conditions.push('JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, \'$[0].file\')) IS NOT NULL');
+        } else if (isaudio === 'not_available') {
+          conditions.push('JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, \'$[0].file\')) IS NULL');
+        }
       }
 
       const additionalConditions = conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
