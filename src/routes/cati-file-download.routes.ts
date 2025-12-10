@@ -26,7 +26,7 @@ const controller = new CatiFileDownloadController();
  *         required: true
  *         schema:
  *           type: string
- *         description: Name of the file to download (e.g., cati_interviews_data.zip, cati_interviews_2025-12-10T09-30-45.zip)
+ *         description: Name of the file to download (e.g., cati_all_interviews_data.zip or cati_all_valid_interviews_data.zip, cati_all_rejected_interviews_data.zip)
  *     responses:
  *       200:
  *         description: File download successful
@@ -44,7 +44,7 @@ const controller = new CatiFileDownloadController();
  *             description: Attachment filename
  *             schema:
  *               type: string
- *               example: attachment; filename="cati_interviews_data.zip"
+ *               example: attachment; filename="cati_all_interviews_data.zip"
  *           Content-Length:
  *             description: File size in bytes
  *             schema:

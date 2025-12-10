@@ -19,8 +19,8 @@ async function getCatiAllInterview(): Promise<void> {
   const startTime = Date.now();
 
   const downloadDir = await ensureDownloadDir();
-  const zipFile = path.join(downloadDir, `cati_interviews_data.zip`);
-  const csvFileName = 'cati_interviews_data.csv';
+  const zipFile = path.join(downloadDir, `cati_all_interviews_data.zip`);
+  const csvFileName = 'cati_all_interviews_data.csv';
   if (fs.existsSync(zipFile)) {
     fs.unlinkSync(zipFile);   // remove existing file
     console.log("Old ZIP file deleted:", zipFile);

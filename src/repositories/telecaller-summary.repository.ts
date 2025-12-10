@@ -126,8 +126,8 @@ export class TelecallerSummaryRepository implements ITelecallerSummaryRepository
           -- Basic metrics
           COUNT(CASE WHEN csci.status > 0 THEN 1 END) as number_of_dials,
           COUNT(CASE WHEN csci.call_ring_status = 1 THEN 1 END) as number_of_calls_connected,
-          COALESCE(SUM(CASE WHEN csci.status > 0 THEN csci.form_duration_seconds ELSE 0 END), 0) as talk_duration_seconds,
-          
+          COALESCE(SUM(CASE WHEN (csci.status = 2 OR csci.status = 3) THEN csci.form_duration_seconds ELSE 0 END), 0) as talk_duration_seconds,
+
           -- Number Status
           COUNT(CASE WHEN csci.number_status = 3 THEN 1 END) as call_not_received_to_telecaller,
           COUNT(CASE WHEN csci.number_status = 1 THEN 1 END) as ringing,
