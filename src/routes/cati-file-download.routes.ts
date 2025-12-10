@@ -17,7 +17,7 @@ const controller = new CatiFileDownloadController();
  * /api/cati/interview/{filename}:
  *   get:
  *     summary: Download a CATI interview file
- *     description: Downloads a specific CATI interview file (ZIP or CSV). The file is streamed directly from the server from downloads/cati/ directory.
+ *     description: Downloads a specific CATI interview file (ZIP). The file is streamed directly from the server from downloads/cati/ directory.
  *     tags:
  *       - CATI File Download
  *     parameters:
