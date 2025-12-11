@@ -110,7 +110,7 @@ async function getCapiAllValidInstance(): Promise<void> {
 
   } catch (error: any) {
 
-    await cronLogger.error('CAPI Valid Rejected download data Script Failed', {
+    await cronLogger.error('CAPI Valid download data Script Failed', {
       error: error?.message,
       stack: error?.stack
     });
