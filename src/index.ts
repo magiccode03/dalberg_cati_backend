@@ -69,6 +69,7 @@ import pdfGenerationRoutes from '@/routes/wbpdf/pdf-generation.routes';
 import cronJobRoutes from '@/routes/cron-job.routes';
 import downloadItemRoutes from '@/routes/download-item.routes';
 import catiFileDownloadRoutes from '@/routes/cati-file-download.routes';
+import capiFileDownloadRoutes from '@/routes/capi-file-download.routes';
 import { CronJobSchedulerService } from '@/services/cron-job-scheduler.service';
 
 /**
@@ -198,6 +199,7 @@ const startServer = async (): Promise<void> => {
     app.use('/api/wbpdf', pdfGenerationRoutes); // West Bengal PDF - PDF generation and download
     app.use('/api/cron-jobs', cronJobRoutes); // CRON Job Manager - Scheduled job management
     app.use('/api/download-items', downloadItemRoutes); // Download Items - API-based download items management
+    app.use('/api/capi/instance/download/', capiFileDownloadRoutes); // CAPI File Download - Stream ZIP and CSV files from downloads/capi/ directory
     app.use('/api/debug', debugRoutes); // Debug routes for testing
     app.use('/', systemRoutes);
 
