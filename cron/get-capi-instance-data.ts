@@ -4,7 +4,7 @@
 
 import { executeAnalyticsQuery } from '../src/database/analytics';
 import { cronLogger } from './cron-logger';
-import { formatDbDate } from '../src/utils/date-format';
+import { formatDbDateCapi } from '../src/utils/date-formatcapi';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Readable } from 'stream';
@@ -79,32 +79,32 @@ async function getCapiAllInstance(): Promise<void> {
     csvStream.push(header);
 
     // Rows
-    // for (const row of rows) {
-    //   const line = Object.values(row).map(v => {
-    //     if (v === null || v === undefined) return '';
-    //     return `"${String(v).replace(/"/g, '""')}"`;
-    //   }).join(',');
-    //   csvStream.push(line + '\n');
-    // }
-
     for (const row of rows) {
-      const line = Object.values(row)
-        .map(v => {
-          if (v === null || v === undefined) return '';
-
-          // Use the shared formatter for Date or date-like strings
-          if (v instanceof Date || typeof v === 'string') {
-            const formatted = formatDbDate(v);
-            return formatted === '' ? '' : `"${formatted.replace(/"/g, '""')}"`;
-          }
-
-          // Default for other values
-          return `"${String(v).replace(/"/g, '""')}"`;
-        })
-        .join(',');
-
+      const line = Object.values(row).map(v => {
+        if (v === null || v === undefined) return '';
+        return `"${String(v).replace(/"/g, '""')}"`;
+      }).join(',');
       csvStream.push(line + '\n');
     }
+
+    // for (const row of rows) {
+    //   const line = Object.values(row)
+    //     .map(v => {
+    //       if (v === null || v === undefined) return '';
+
+    //       // Use the shared formatter for Date or date-like strings
+    //       if (v instanceof Date || typeof v === 'string') {
+    //         const formatted = formatDbDateCapi(v);
+    //         return formatted === '' ? '' : `"${formatted.replace(/"/g, '""')}"`;
+    //       }
+
+    //       // Default for other values
+    //       return `"${String(v).replace(/"/g, '""')}"`;
+    //     })
+    //     .join(',');
+
+    //   csvStream.push(line + '\n');
+    // }
 
     csvStream.push(null);
 
