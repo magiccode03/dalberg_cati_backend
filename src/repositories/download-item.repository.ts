@@ -63,6 +63,7 @@ export class DownloadItemRepository extends BaseRepository implements IDownloadI
           api_method,
           api_params,
           type,
+          survey_type,
           status,
           sort_order,
           created_by,
@@ -104,6 +105,7 @@ export class DownloadItemRepository extends BaseRepository implements IDownloadI
           api_method,
           api_params,
           type,
+          survey_type,
           status,
           sort_order,
           created_by,
@@ -133,10 +135,11 @@ export class DownloadItemRepository extends BaseRepository implements IDownloadI
           api_method,
           api_params,
           type,
+          survey_type,
           status,
           sort_order,
           created_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
       const apiParams = data.api.params ? JSON.stringify(data.api.params) : null;
@@ -148,6 +151,7 @@ export class DownloadItemRepository extends BaseRepository implements IDownloadI
         data.api.method,
         apiParams,
         data.type,
+        data.survey_type,
         data.status,
         data.sortOrder || 0,
         data.createdBy || null
@@ -194,6 +198,11 @@ export class DownloadItemRepository extends BaseRepository implements IDownloadI
       if (data.type !== undefined) {
         updateFields.push('type = ?');
         updateParams.push(data.type);
+      }
+
+      if (data.survey_type !== undefined) {
+        updateFields.push('survey_type = ?');
+        updateParams.push(data.survey_type);
       }
 
       if (data.status !== undefined) {
@@ -311,6 +320,7 @@ export class DownloadItemRepository extends BaseRepository implements IDownloadI
         params: apiParams
       },
       type: item.type,
+      survey_type: item.survey_type,
       status: item.status,
       sortOrder: item.sort_order,
       createdAt: item.created_at,

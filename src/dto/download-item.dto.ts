@@ -35,6 +35,9 @@ export class CreateDownloadItemDto {
   @IsEnum(['CSV', 'EXCEL', 'ZIP', 'JSON', 'PDF', 'OTHER'])
   type!: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
 
+  @IsEnum(['CAPI', 'CATI', 'CAVI'])
+  survey_type!: 'CAPI' | 'CATI' | 'CAVI' | 'OTHER';
+
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -45,6 +48,7 @@ export class CreateDownloadItemDto {
   @IsInt()
   @Min(0)
   sortOrder?: number;
+
 }
 
 export class UpdateDownloadItemDto {
@@ -65,6 +69,10 @@ export class UpdateDownloadItemDto {
   @IsOptional()
   @IsEnum(['CSV', 'EXCEL', 'ZIP', 'JSON', 'PDF', 'OTHER'])
   type?: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
+
+  @IsOptional()
+  @IsEnum(['CAPI', 'CATI', 'CAVI'])
+  survey_type?: 'CAPI' | 'CATI' | 'CAVI' |'OTHER';
 
   @IsOptional()
   @IsInt()
@@ -128,6 +136,7 @@ export interface DownloadItemResponseDto {
     params?: Record<string, any> | string | null;
   };
   type: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
+  survey_type: 'CAPI' | 'CATI' | 'CAVI' | 'OTHER';
   status: number;
   sortOrder: number;
   createdAt: Date;

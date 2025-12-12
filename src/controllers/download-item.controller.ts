@@ -164,6 +164,9 @@ export class DownloadItemController {
    *               type:
    *                 type: string
    *                 enum: [CSV, EXCEL, ZIP, JSON, PDF, OTHER]
+   *               survey_type:
+   *                 type: string
+   *                 enum: [CAPI, CATI, CAVI, OTHER]
    *               status:
    *                 type: integer
    *                 enum: [0, 1]
@@ -190,6 +193,7 @@ export class DownloadItemController {
           description: data.description || null,
           api: data.api,
           type: data.type,
+          survey_type: data.survey_type,
           status: data.status ?? 1,
           sortOrder: data.sortOrder ?? 0,
           createdBy: userId
@@ -234,6 +238,9 @@ export class DownloadItemController {
    *               type:
    *                 type: string
    *                 enum: [CSV, EXCEL, ZIP, JSON, PDF, OTHER]
+   *               survey_type:
+   *                 type: string
+   *                 enum: [CAPI, CATI, CAVI, OTHER]
    *               status:
    *                 type: integer
    *                 enum: [0, 1]
@@ -262,6 +269,7 @@ export class DownloadItemController {
       if (data.description !== undefined) updateData.description = data.description;
       if (data.api !== undefined) updateData.api = data.api;
       if (data.type !== undefined) updateData.type = data.type;
+      if (data.survey_type !== undefined) updateData.survey_type = data.survey_type;
       if (data.status !== undefined) updateData.status = data.status;
       if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
 
@@ -380,6 +388,7 @@ export class DownloadItemController {
         params: item.api.params
       },
       type: item.type,
+      survey_type: item.survey_type,
       status: item.status,
       sortOrder: item.sortOrder,
       createdAt: item.createdAt,

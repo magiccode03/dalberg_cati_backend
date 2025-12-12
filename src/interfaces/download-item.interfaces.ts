@@ -15,6 +15,7 @@ export interface IDownloadItem {
   description: string | null;
   api: IDownloadItemApi;
   type: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
+  survey_type: 'CAPI' | 'CATI' | 'CAVI' | 'OTHER';
   status: number; // 1 = active, 0 = inactive
   sortOrder: number;
   createdAt: Date;
