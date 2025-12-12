@@ -4,6 +4,7 @@
 
 import { executeAnalyticsQuery } from '../src/database/analytics';
 import { cronLogger } from './cron-logger';
+import { formatDbDate } from '../src/utils/date-format';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Readable } from 'stream';
@@ -37,14 +38,14 @@ async function getCapiAllValidInstance(): Promise<void> {
 
 
     //  Get all columns except resp_mobile_no
-    const colsResult = await executeAnalyticsQuery( `
+    const colsResult = await executeAnalyticsQuery(`
         SELECT COLUMN_NAME 
         FROM INFORMATION_SCHEMA.COLUMNS
         WHERE TABLE_SCHEMA = DATABASE()
           AND TABLE_NAME = 'instance'
           AND COLUMN_NAME <> 'resp_mobile_no'
         ORDER BY ORDINAL_POSITION `
-        );
+    );
 
     // column list: instance.
     const columnList = colsResult
@@ -64,7 +65,7 @@ async function getCapiAllValidInstance(): Promise<void> {
             AND interview.status = 10
          `;
 
-    console.log("Executing query...======",query);
+    console.log("Executing query...======", query);
     const rows: Record<string, any>[] = await executeAnalyticsQuery(query, []);
 
     await cronLogger.info('Query completed', { totalRecords: rows.length });
@@ -79,11 +80,29 @@ async function getCapiAllValidInstance(): Promise<void> {
     csvStream.push(header);
 
     // Rows
+    // for (const row of rows) {
+    //   const line = Object.values(row).map(v => {
+    //     if (v === null || v === undefined) return '';
+    //     return `"${String(v).replace(/"/g, '""')}"`;
+    //   }).join(',');
+    //   csvStream.push(line + '\n');
+    // }
     for (const row of rows) {
-      const line = Object.values(row).map(v => {
-        if (v === null || v === undefined) return '';
-        return `"${String(v).replace(/"/g, '""')}"`;
-      }).join(',');
+      const line = Object.values(row)
+        .map(v => {
+          if (v === null || v === undefined) return '';
+
+          // Use the shared formatter for Date or date-like strings
+          if (v instanceof Date || typeof v === 'string') {
+            const formatted = formatDbDate(v);
+            return formatted === '' ? '' : `"${formatted.replace(/"/g, '""')}"`;
+          }
+
+          // Default for other values
+          return `"${String(v).replace(/"/g, '""')}"`;
+        })
+        .join(',');
+
       csvStream.push(line + '\n');
     }
 
