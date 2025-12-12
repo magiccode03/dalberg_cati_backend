@@ -26,6 +26,7 @@ export interface IDownloadItem {
 export interface IDownloadItemFilters {
   search?: string;
   type?: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
+  survey_type: 'CAPI' | 'CATI' | 'CAVI' | 'OTHER';
   status?: number; // 1 = active, 0 = inactive
 }
 

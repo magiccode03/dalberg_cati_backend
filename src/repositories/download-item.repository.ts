@@ -41,6 +41,11 @@ export class DownloadItemRepository extends BaseRepository implements IDownloadI
         params.push(filters.type);
       }
 
+      if (filters.survey_type) {
+        whereConditions.push('survey_type = ?');
+        params.push(filters.survey_type);
+      }
+
       if (filters.status !== undefined) {
         whereConditions.push('status = ?');
         params.push(filters.status);

@@ -58,6 +58,11 @@ export class DownloadItemController {
    *           type: string
    *           enum: [CSV, EXCEL, ZIP, JSON, PDF, OTHER]
    *       - in: query
+   *         name: survey_type
+   *         schema:
+   *           type: string
+   *           enum: [CAPI, CATI, CAVI, OTHER]
+   *       - in: query
    *         name: status
    *         schema:
    *           type: integer
@@ -72,6 +77,7 @@ export class DownloadItemController {
       const filters = {
         search: query.search,
         type: query.type,
+        survey_type: query.survey_type,
         status: query.status
       };
       const pagination = {

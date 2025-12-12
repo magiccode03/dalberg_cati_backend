@@ -35,7 +35,7 @@ export class CreateDownloadItemDto {
   @IsEnum(['CSV', 'EXCEL', 'ZIP', 'JSON', 'PDF', 'OTHER'])
   type!: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
 
-  @IsEnum(['CAPI', 'CATI', 'CAVI'])
+  @IsEnum(['CAPI', 'CATI', 'CAVI', 'OTHER'])
   survey_type!: 'CAPI' | 'CATI' | 'CAVI' | 'OTHER';
 
   @IsOptional()
@@ -71,7 +71,7 @@ export class UpdateDownloadItemDto {
   type?: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
 
   @IsOptional()
-  @IsEnum(['CAPI', 'CATI', 'CAVI'])
+  @IsEnum(['CAPI', 'CATI', 'CAVI', 'OTHER'])
   survey_type?: 'CAPI' | 'CATI' | 'CAVI' |'OTHER';
 
   @IsOptional()
@@ -107,6 +107,10 @@ export class ListDownloadItemsQueryDto {
   @IsOptional()
   @IsEnum(['CSV', 'EXCEL', 'ZIP', 'JSON', 'PDF', 'OTHER'])
   type?: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
+
+  @IsOptional()
+  @IsEnum(['CAPI', 'CATI', 'CAVI', 'OTHER'])
+  survey_type?: 'CAPI' | 'CATI' | 'CAVI' |'OTHER';
 
   @IsOptional()
   @IsInt()
