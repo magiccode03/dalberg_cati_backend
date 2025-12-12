@@ -29,7 +29,11 @@ export function formatDbDateCapi(value: any): string {
   }
 
   // If value is a string, try to detect formats
-  if (typeof value === 'string') {
+  // if (typeof value === 'string') {
+  if (typeof value === 'string' && (
+    /^\d{4}-\d{2}-\d{2}/.test(value) ||      // starts with YYYY-MM-DD
+    /^\d{4}\/\d{2}\/\d{2}/.test(value)       // or YYYY/MM/DD
+  )) {
     const trimmed = value.trim();
 
     // yyyy-mm-dd
