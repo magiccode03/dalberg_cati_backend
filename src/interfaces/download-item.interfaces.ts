@@ -15,7 +15,7 @@ export interface IDownloadItem {
   description: string | null;
   api: IDownloadItemApi;
   type: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
-  survey_type: 'CAPI' | 'CATI' | 'CAVI' | 'CAPI QC' | 'OTHER';
+  survey_type: 'CAPI' | 'CATI' | 'CAVI' | 'CAPI_QC' | 'OTHER';
   status: number; // 1 = active, 0 = inactive
   sortOrder: number;
   createdAt: Date;
@@ -26,7 +26,7 @@ export interface IDownloadItem {
 export interface IDownloadItemFilters {
   search?: string;
   type?: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
-  survey_type: 'CAPI' | 'CATI' | 'CAVI' | 'CAPI QC' | 'OTHER';
+  survey_type: 'CAPI' | 'CATI' | 'CAVI' | 'CAPI_QC' | 'OTHER';
   status?: number; // 1 = active, 0 = inactive
 }
 
