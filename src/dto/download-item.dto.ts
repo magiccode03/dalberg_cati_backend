@@ -35,8 +35,8 @@ export class CreateDownloadItemDto {
   @IsEnum(['CSV', 'EXCEL', 'ZIP', 'JSON', 'PDF', 'OTHER'])
   type!: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
 
-  @IsEnum(['CAPI', 'CATI', 'CAVI', 'OTHER'])
-  survey_type!: 'CAPI' | 'CATI' | 'CAVI' | 'OTHER';
+  @IsEnum(['CAPI', 'CATI', 'CAVI', 'CAPI QC', 'OTHER'])
+  survey_type!: 'CAPI' | 'CATI' | 'CAVI' | 'CAPI QC' | 'OTHER';
 
   @IsOptional()
   @IsInt()
@@ -71,8 +71,8 @@ export class UpdateDownloadItemDto {
   type?: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
 
   @IsOptional()
-  @IsEnum(['CAPI', 'CATI', 'CAVI', 'OTHER'])
-  survey_type?: 'CAPI' | 'CATI' | 'CAVI' |'OTHER';
+  @IsEnum(['CAPI', 'CATI', 'CAVI', 'CAPI QC', 'OTHER'])
+  survey_type?: 'CAPI' | 'CATI' | 'CAVI' | 'CAPI QC' | 'OTHER';
 
   @IsOptional()
   @IsInt()
@@ -109,8 +109,8 @@ export class ListDownloadItemsQueryDto {
   type?: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
 
   @IsOptional()
-  @IsEnum(['CAPI', 'CATI', 'CAVI', 'OTHER'])
-  survey_type?: 'CAPI' | 'CATI' | 'CAVI' |'OTHER';
+  @IsEnum(['CAPI', 'CATI', 'CAVI', 'CAPI QC', 'OTHER'])
+  survey_type?: 'CAPI' | 'CATI' | 'CAVI' | 'CAPI QC' |'OTHER';
 
   @IsOptional()
   @IsInt()
@@ -140,7 +140,7 @@ export interface DownloadItemResponseDto {
     params?: Record<string, any> | string | null;
   };
   type: 'CSV' | 'EXCEL' | 'ZIP' | 'JSON' | 'PDF' | 'OTHER';
-  survey_type: 'CAPI' | 'CATI' | 'CAVI' | 'OTHER';
+  survey_type: 'CAPI' | 'CATI' | 'CAVI' | 'CAPI QC' | 'OTHER';
   status: number;
   sortOrder: number;
   createdAt: Date;

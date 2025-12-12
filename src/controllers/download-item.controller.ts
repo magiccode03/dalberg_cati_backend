@@ -61,7 +61,7 @@ export class DownloadItemController {
    *         name: survey_type
    *         schema:
    *           type: string
-   *           enum: [CAPI, CATI, CAVI, OTHER]
+   *           enum: [CAPI, CATI, CAVI, CAPI QC, OTHER]
    *       - in: query
    *         name: status
    *         schema:
@@ -172,7 +172,7 @@ export class DownloadItemController {
    *                 enum: [CSV, EXCEL, ZIP, JSON, PDF, OTHER]
    *               survey_type:
    *                 type: string
-   *                 enum: [CAPI, CATI, CAVI, OTHER]
+   *                 enum: [CAPI, CATI, CAVI, CAPI QC, OTHER]
    *               status:
    *                 type: integer
    *                 enum: [0, 1]
@@ -246,7 +246,7 @@ export class DownloadItemController {
    *                 enum: [CSV, EXCEL, ZIP, JSON, PDF, OTHER]
    *               survey_type:
    *                 type: string
-   *                 enum: [CAPI, CATI, CAVI, OTHER]
+   *                 enum: [CAPI, CATI, CAVI, CAPI QC, OTHER]
    *               status:
    *                 type: integer
    *                 enum: [0, 1]
