@@ -20,6 +20,8 @@ export interface IMasterPollingStationDynamic {
   gps_lat?: string;
   gps_lng?: string;
   booster?: number;
+  round_code: string;
+  round_name: string;
 }
 
 // Search/Filter parameters for Master Polling Station Dynamic

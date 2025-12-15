@@ -7,9 +7,9 @@
 
 import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate } from '@/database/analytics';
 import { logger } from '@/utils/logger';
-import { 
-  IMasterPollingStationDynamic, 
-  IMasterPollingStationDynamicSearch, 
+import {
+  IMasterPollingStationDynamic,
+  IMasterPollingStationDynamicSearch,
   IMasterPollingStationDynamicList,
   IMasterPollingStationDynamicFilters,
   IMasterPollingStationDynamicRepository
@@ -69,7 +69,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       `;
 
       const [countResult, dataResult] = await Promise.all([
-        executeAnalyticsQueryOne<{total: number}>(countQuery, queryParams),
+        executeAnalyticsQueryOne<{ total: number }>(countQuery, queryParams),
         executeAnalyticsQuery<IMasterPollingStationDynamic>(dataQuery, queryParams)
       ]);
 
@@ -103,7 +103,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
         ORDER BY id ASC
       `;
 
-      const acCodesResult = await executeAnalyticsQuery<{ac_code: number, count: number}>(acCodesQuery);
+      const acCodesResult = await executeAnalyticsQuery<{ ac_code: number, count: number }>(acCodesQuery);
 
       return {
         ac_codes: acCodesResult || []
@@ -167,7 +167,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       `;
 
       const [countResult, dataResult] = await Promise.all([
-        executeAnalyticsQueryOne<{total: number}>(countQuery, queryParams),
+        executeAnalyticsQueryOne<{ total: number }>(countQuery, queryParams),
         executeAnalyticsQuery<IMasterPollingStationDynamic>(dataQuery, queryParams)
       ]);
 
@@ -268,15 +268,15 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       `;
 
       const result = await executeAnalyticsUpdate(updateQuery, updateValues);
-      
+
       if (result.affectedRows === 0) {
         throw new Error('Master Polling Station Dynamic not found');
       }
 
-      logger.info('Master Polling Station Dynamic updated successfully', { 
-        id, 
+      logger.info('Master Polling Station Dynamic updated successfully', {
+        id,
         updatedFields: updateFields.length,
-        affectedRows: result.affectedRows 
+        affectedRows: result.affectedRows
       });
 
       return result.affectedRows > 0;
@@ -297,11 +297,14 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
           ac_lot,
           polling_station_no,
           polling_station_name,
+          polling_station_name_l2,
           gps,
           gps_lat,
           gps_lng,
           booster,
-          valid_interview_limit
+          valid_interview_limit,
+          round_code,
+          round_name
         FROM master_polling_station_dynamic
         ORDER BY id ASC
       `;
@@ -311,15 +314,18 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       return results.map(row => ({
         id: row.id,
         ac_code: row.ac_code,
+        round_code: row.round_code,
+        round_name: row.round_name,
         lot_no: row.lot_no,
         ac_lot: row.ac_lot,
         polling_station_no: row.polling_station_no,
         polling_station_name: row.polling_station_name,
+        polling_station_name_l2: row.polling_station_name_l2,
         gps: row.gps || '',
         gps_lat: row.gps_lat || '',
         gps_lng: row.gps_lng || '',
         booster: row.booster || 0,
-        valid_interview_limit: row.valid_interview_limit
+        valid_interview_limit: row.valid_interview_limit,
       }));
     } catch (error) {
       logger.error('Error getting all master polling station dynamic records:', error);
@@ -335,7 +341,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
   async calculateValidInterview(): Promise<{ affectedRows: number }> {
     try {
       logger.info('Starting calculation of valid interviews for all polling stations');
-      
+
       const updateQuery = `
         UPDATE master_polling_station_dynamic 
         SET valid_interview = (
@@ -348,9 +354,9 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       `;
 
       const result = await executeAnalyticsUpdate(updateQuery, []);
-      
-      logger.info('Valid interview calculation completed successfully', { 
-        affectedRows: result.affectedRows 
+
+      logger.info('Valid interview calculation completed successfully', {
+        affectedRows: result.affectedRows
       });
 
       return { affectedRows: result.affectedRows };

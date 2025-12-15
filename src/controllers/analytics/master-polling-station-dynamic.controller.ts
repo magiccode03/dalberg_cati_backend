@@ -293,26 +293,32 @@ export class MasterPollingStationDynamicController {
 
       // Convert to CSV format with new column sequence
       const csvHeaders = [
-        'ID',
-        'AC Code',
-        'Lot No',
-        'AC Lot',
-        'Polling Station No',
-        'Polling Station Name',
-        'GPS',
-        'GPS Lat',
-        'GPS Lng',
-        'Booster',
-        'Valid Interview Limit'
+        'id',
+        'ac_code',
+        'round_code',
+        'round_name',
+        'lot_no',
+        'ac_lot',
+        'polling_station_no',
+        'polling_station_name',
+        'polling_station_name_l2',
+        'gps',
+        'gps_lat',
+        'gps_lng',
+        'booster',
+        'valid_interview_limit'
       ];
 
       const csvRows = records.map(record => [
         record.id,
         record.ac_code,
+        record.round_code,
+        record.round_name || '',
         record.lot_no,
         record.ac_lot,
         record.polling_station_no,
         record.polling_station_name,
+        record.polling_station_name_l2 || '',
         record.gps || '',
         record.gps_lat || '',
         record.gps_lng || '',
