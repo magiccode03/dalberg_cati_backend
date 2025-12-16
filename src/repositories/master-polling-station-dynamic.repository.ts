@@ -182,11 +182,13 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
             ufl.id,
             ufl.file_id,
             ufl.log_status,
-            ufl.logger,
             uf.file_name,
             uf.status,
             uf.uploaded_by,
-            u.unique_id AS uploader_name
+            u.unique_id AS uploader_name,
+            ufl.execute_start_at,
+            ufl.execute_end_at,
+            ufl.logger
         FROM upload_file_logs AS ufl
         LEFT JOIN upload_file uf ON ufl.file_id = uf.id
         LEFT JOIN user u ON uf.uploaded_by = u.id

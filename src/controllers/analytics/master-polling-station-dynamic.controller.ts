@@ -457,7 +457,7 @@ export class MasterPollingStationDynamicController {
       const storage = multer.diskStorage({
         destination: uploadDir,
         filename: (req, file, cb) => {
-          const unique = `${Date.now()}-${file.originalname}`;
+          const unique = `polingstation_${Date.now()}-${file.originalname}`;
           cb(null, unique);
         }
       });
