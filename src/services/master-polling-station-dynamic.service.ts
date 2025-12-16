@@ -253,9 +253,10 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
         executeStartAt,
         executeEndAt
       );
-      const succeeded = processResult.inserted + processResult.updated;
-      let status = 2;
-      if (processResult.errors.length > 0 && succeeded === 0) status = 3;
+
+      // Set status based on whether there were ANY errors
+      // status 2 = success (no errors), status 3 = failed (has errors)
+      const status = processResult.errors.length > 0 ? 3 : 2;
       await this.masterPollingStationDynamicRepository.updateUploadFileStatus(fileId, status, records.length, fileSize);
 
       return { imported: processResult.inserted, skipped: processResult.skipped, errors: processResult.errors };

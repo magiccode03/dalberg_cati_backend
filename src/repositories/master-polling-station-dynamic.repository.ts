@@ -562,13 +562,15 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
   }
 
   /**
-   * Process CSV rows: insert/update analytics table with per-row transactions and detailed logs
-   * - rows: array of objects with lower-cased keys (id required)
-   * - Returns detailed log array with row_id, action, previous, current, row_number, error
+   * Process CSV rows: insert/update analytics table with transaction support
+   * If ANY row fails, ALL changes are rolled back (atomic operation)
+   * Returns detailed log array with row_id, action, previous, current, row_number, error
    */
   async processUploadRows(fileId: number, rows: any[], options?: { validColumns?: string[] }): Promise<{ inserted: number; updated: number; skipped: number; errors: string[]; logs: any[] }> {
     const results = { inserted: 0, updated: 0, skipped: 0, errors: [] as string[], logs: [] as any[] };
+    const rowOperations: Array<{ type: 'insert' | 'update' | 'skip' | 'error', id: number, rowNumber: number, data: any }> = [];
 
+    // First pass: validate and prepare all operations (no database changes yet)
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       const rowNumber = i + 1;
@@ -577,127 +579,169 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       const id = row.id !== undefined ? parseInt(row.id) : (row.ID !== undefined ? parseInt(row.ID) : NaN);
       if (isNaN(id)) {
         results.errors.push(`Row ${rowNumber}: missing or invalid id`);
+        rowOperations.push({ type: 'error', id: NaN, rowNumber, data: row });
         continue;
       }
 
-      try {
-        // Wrap analytics update/insert in analytics transaction so we can rollback if logging fails
-        await executeAnalyticsTransaction(async (analyticsConn) => {
-          // Query existing row
-          const selectQuery = `SELECT * FROM master_polling_station_dynamic WHERE id = ? FOR UPDATE`;
-          const [existingRows] = await analyticsConn.query(selectQuery, [id]) as any;
-          const existing = existingRows.length > 0 ? existingRows[0] : null;
+      rowOperations.push({ type: 'insert', id, rowNumber, data: row }); // Placeholder, will be determined in transaction
+    }
 
-          if (existing) {
-            // Compute diff only for fields present in CSV row
-            const changedPrev: any = {};
-            const changedCurr: any = {};
+    // If there are validation errors already, return early
+    if (results.errors.length > 0) {
+      logger.warn('CSV validation failed, skipping database operations', { 
+        fileId, 
+        validationErrors: results.errors.length 
+      });
+      return results;
+    }
 
-            for (const keyRaw of Object.keys(row)) {
-              const key = keyRaw.toLowerCase();
-              if (key === 'id') continue;
+    // Second pass: execute all operations in a single transaction
+    try {
+      await executeAnalyticsTransaction(async (analyticsConn) => {
+        for (let i = 0; i < rowOperations.length; i++) {
+          const operation = rowOperations[i];
+          const { id, rowNumber, data: row } = operation;
 
-              const csvVal = row[keyRaw];
-              // Normalize null/empty
-              const existingVal = existing[key] !== undefined ? existing[key] : null;
-              const csvValNormalized = csvVal === '' ? null : csvVal;
+          try {
+            // Query existing row
+            const selectQuery = `SELECT * FROM master_polling_station_dynamic WHERE id = ? FOR UPDATE`;
+            const [existingRows] = await analyticsConn.query(selectQuery, [id]) as any;
+            const existing = existingRows.length > 0 ? existingRows[0] : null;
 
-              // Compare as strings for simplicity
-              if ((existingVal === null || existingVal === undefined ? null : String(existingVal)) !== (csvValNormalized === null || csvValNormalized === undefined ? null : String(csvValNormalized))) {
-                changedPrev[key] = existingVal;
-                // Attempt to cast numeric-like values to number
-                const num = Number(csvValNormalized);
-                changedCurr[key] = !isNaN(num) && csvValNormalized !== null && csvValNormalized !== '' ? num : csvValNormalized;
+            if (existing) {
+              // UPDATE case
+              const changedPrev: any = {};
+              const changedCurr: any = {};
+
+              for (const keyRaw of Object.keys(row)) {
+                const key = keyRaw.toLowerCase();
+                if (key === 'id') continue;
+
+                const csvVal = row[keyRaw];
+                const existingVal = existing[key] !== undefined ? existing[key] : null;
+                const csvValNormalized = csvVal === '' ? null : csvVal;
+
+                if ((existingVal === null || existingVal === undefined ? null : String(existingVal)) !== (csvValNormalized === null || csvValNormalized === undefined ? null : String(csvValNormalized))) {
+                  changedPrev[key] = existingVal;
+                  const num = Number(csvValNormalized);
+                  changedCurr[key] = !isNaN(num) && csvValNormalized !== null && csvValNormalized !== '' ? num : csvValNormalized;
+                }
               }
+
+              if (Object.keys(changedCurr).length === 0) {
+                // No changes
+                results.skipped++;
+                continue;
+              }
+
+              // Perform UPDATE
+              const fields = Object.keys(changedCurr);
+              const setClause = fields.map(f => `${f} = ?`).join(', ');
+              const values = fields.map(f => changedCurr[f]);
+              values.push(id);
+
+              const updateSql = `UPDATE master_polling_station_dynamic SET ${setClause} WHERE id = ?`;
+              const [updateResult] = await analyticsConn.query(updateSql, values) as any;
+              
+              if (!updateResult || updateResult.affectedRows === 0) {
+                throw new Error(`Failed to update analytics row id ${id}`);
+              }
+
+              results.updated++;
+              results.logs.push({
+                row_id: id,
+                row_number: rowNumber,
+                action: 'update',
+                previous: changedPrev,
+                current: changedCurr,
+                error: null
+              });
+
+            } else {
+              // INSERT case
+              const fields: string[] = [];
+              const placeholders: string[] = [];
+              const values: any[] = [];
+
+              fields.push('id'); 
+              placeholders.push('?'); 
+              values.push(id);
+
+              for (const keyRaw of Object.keys(row)) {
+                const key = keyRaw.toLowerCase();
+                if (key === 'id') continue;
+                fields.push(key);
+                placeholders.push('?');
+                const val = row[keyRaw] === '' ? null : row[keyRaw];
+                const num = Number(val);
+                values.push(!isNaN(num) && val !== '' ? num : val);
+              }
+
+              const insertSql = `INSERT INTO master_polling_station_dynamic (${fields.join(', ')}) VALUES (${placeholders.join(', ')})`;
+              const [insertResult] = await analyticsConn.query(insertSql, values) as any;
+              
+              if (!insertResult || insertResult.affectedRows === 0) {
+                throw new Error(`Failed to insert analytics row id ${id}`);
+              }
+
+              results.inserted++;
+              const insertedObj: any = {};
+              fields.forEach((f, idx) => {
+                insertedObj[f] = values[idx];
+              });
+              results.logs.push({
+                row_id: id,
+                row_number: rowNumber,
+                action: 'insert',
+                previous: null,
+                current: insertedObj,
+                error: null
+              });
             }
-
-            if (Object.keys(changedCurr).length === 0) {
-              results.skipped++;
-              return;
-            }
-
-            // Build SET clause
-            const fields = Object.keys(changedCurr);
-            const setClause = fields.map(f => `${f} = ?`).join(', ');
-            const values = fields.map(f => changedCurr[f]);
-            values.push(id);
-
-            const updateSql = `UPDATE master_polling_station_dynamic SET ${setClause} WHERE id = ?`;
-            const [updateResult] = await analyticsConn.query(updateSql, values) as any;
-            if (!updateResult || updateResult.affectedRows === 0) {
-              throw new Error(`Failed to update analytics row id ${id}`);
-            }
-
-            results.updated++;
-            results.logs.push({
-              row_id: id,
-              row_number: rowNumber,
-              action: 'update',
-              previous: changedPrev,
-              current: changedCurr,
-              error: null
+          } catch (err: any) {
+            // If any row fails, the entire transaction will rollback
+            const errorMessage = err?.message || String(err);
+            logger.error('Error processing CSV row (transaction will rollback):', {
+              rowNumber,
+              id,
+              errorMessage
             });
-            return;
-          } else {
-            const fields: string[] = [];
-            const placeholders: string[] = [];
-            const values: any[] = [];
-
-            // Always include id if present
-            fields.push('id'); placeholders.push('?'); values.push(id);
-
-            for (const keyRaw of Object.keys(row)) {
-              const key = keyRaw.toLowerCase();
-              if (key === 'id') continue;
-              fields.push(key);
-              placeholders.push('?');
-              const val = row[keyRaw] === '' ? null : row[keyRaw];
-              const num = Number(val);
-              values.push(!isNaN(num) && val !== '' ? num : val);
-            }
-
-            const insertSql = `INSERT INTO master_polling_station_dynamic (${fields.join(', ')}) VALUES (${placeholders.join(', ')})`;
-            const [insertResult] = await analyticsConn.query(insertSql, values) as any;
-            if (!insertResult || insertResult.affectedRows === 0) {
-              throw new Error(`Failed to insert analytics row id ${id}`);
-            }
-
-            results.inserted++;
-            const insertedObj: any = {};
-            fields.forEach((f, idx) => {
-              insertedObj[f] = values[idx];
-            });
-            results.logs.push({
-              row_id: id,
-              row_number: rowNumber,
-              action: 'insert',
-              previous: null,
-              current: insertedObj,
-              error: null
-            });
-            return;
+            throw new Error(`Row ${rowNumber} (id ${id}): ${errorMessage}`);
           }
-        });
-      } catch (err: any) {
-        const errorMessage = err?.message || String(err);
-        logger.error('Error processing CSV row:', {
-          rowNumber,
-          id,
-          errorMessage,
-          errorCode: err?.code,
-          errorStack: err?.stack
-        });
-        results.errors.push(`Row ${rowNumber} (id ${id}): ${errorMessage}`);
-        results.logs.push({
-          row_id: id,
-          row_number: rowNumber,
-          action: 'error',
-          previous: null,
-          current: row,
-          error: errorMessage
-        });
-        continue;
-      }
+        }
+      });
+
+      logger.info('All CSV rows processed successfully within single transaction', {
+        fileId,
+        inserted: results.inserted,
+        updated: results.updated,
+        skipped: results.skipped
+      });
+
+    } catch (transactionError: any) {
+      // If transaction fails, ALL changes are rolled back
+      const errorMessage = transactionError?.message || String(transactionError);
+      logger.error('CSV processing transaction failed - ALL changes rolled back', {
+        fileId,
+        errorMessage,
+        insertedBeforeRollback: results.inserted,
+        updatedBeforeRollback: results.updated
+      });
+
+      // Reset counts since transaction was rolled back
+      results.inserted = 0;
+      results.updated = 0;
+      results.errors.push(errorMessage);
+      
+      // Add error log for the failed row
+      results.logs.push({
+        row_id: null,
+        row_number: null,
+        action: 'error',
+        previous: null,
+        current: null,
+        error: errorMessage
+      });
     }
 
     return results;
