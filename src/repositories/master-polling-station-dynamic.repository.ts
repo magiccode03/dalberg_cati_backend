@@ -48,17 +48,17 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
   validateAndMapHeaders(csvHeaders: string[], dbColumns: string[]): { validColumns: string[], unmappedCsvColumns: string[], missingDbColumns: string[] } {
     const csvHeadersLower = csvHeaders.map(h => h.toLowerCase());
     const dbColumnsLower = dbColumns.map(h => h.toLowerCase());
-    
+
     // Find valid columns (present in both CSV and DB)
     const validColumns: string[] = [];
     const unmappedCsvColumns: string[] = [];
-    
+
     csvHeaders.forEach((csvHeader, index) => {
       const csvHeaderLower = csvHeadersLower[index];
-      
+
       // Find matching DB column (case-insensitive)
       const dbColumnIndex = dbColumnsLower.indexOf(csvHeaderLower);
-      
+
       if (dbColumnIndex >= 0) {
         // Use actual DB column name (preserves original casing from DB)
         validColumns.push(dbColumns[dbColumnIndex]);
@@ -66,22 +66,22 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
         unmappedCsvColumns.push(csvHeader); // CSV column not found in DB
       }
     });
-    
+
     // Find DB columns that are not in CSV (these won't be updated)
-    const missingDbColumns = dbColumns.filter(dbCol => 
+    const missingDbColumns = dbColumns.filter(dbCol =>
       !csvHeadersLower.includes(dbCol.toLowerCase())
     );
-    
-    logger.info('Header mapping details', { 
-      csvHeaders, 
-      dbColumns, 
+
+    logger.info('Header mapping details', {
+      csvHeaders,
+      dbColumns,
       csvHeadersLower,
       dbColumnsLower,
       validColumns,
       unmappedCsvColumns,
       missingDbColumns
     });
-    
+
     return { validColumns, unmappedCsvColumns, missingDbColumns };
   }
 
@@ -179,14 +179,17 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       // Main data query with 10 required fields (including id), ordered by ac_code ASC
       const dataQuery = `
         SELECT 
-          ufl.id,
-          ufl.file_id,
-          ufl.log_status,
-          ufl.logger,
-          uf.file_name,
-          uf.status
-        FROM upload_file_logs as ufl
+            ufl.id,
+            ufl.file_id,
+            ufl.log_status,
+            ufl.logger,
+            uf.file_name,
+            uf.status,
+            uf.uploaded_by,
+            u.unique_id AS uploader_name
+        FROM upload_file_logs AS ufl
         LEFT JOIN upload_file uf ON ufl.file_id = uf.id
+        LEFT JOIN user u ON uf.uploaded_by = u.id
         ${whereClause}
         ORDER BY ufl.id ASC
         LIMIT ${limit} OFFSET ${offset}
@@ -608,7 +611,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
 
             if (Object.keys(changedCurr).length === 0) {
               results.skipped++;
-              return; 
+              return;
             }
 
             // Build SET clause
@@ -675,9 +678,9 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
         });
       } catch (err: any) {
         const errorMessage = err?.message || String(err);
-        logger.error('Error processing CSV row:', { 
-          rowNumber, 
-          id, 
+        logger.error('Error processing CSV row:', {
+          rowNumber,
+          id,
           errorMessage,
           errorCode: err?.code,
           errorStack: err?.stack

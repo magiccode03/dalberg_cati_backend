@@ -35,6 +35,7 @@ export interface IMasterPollingStationDynamicLogs {
   created_at: string;
   updated_at: string;
   uploaded_by: number | null;
+  uploader_name: string | null;
 }
 
 // Search/Filter parameters for Master Polling Station Dynamic
