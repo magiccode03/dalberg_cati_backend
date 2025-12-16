@@ -6,13 +6,15 @@
 
 import { Request, Response } from 'express';
 import { asyncHandler } from '@/utils/async-handler';
-import { IMasterPollingStationDynamicService } from '@/interfaces/master-polling-station-dynamic.interfaces';
+import { MasterPollingStationDynamicService } from '@/services/master-polling-station-dynamic.service';
 import { MasterPollingStationDynamicListQueryDto, MasterPollingStationDynamicSearchQueryDto, MasterPollingStationDynamicUpdateDto } from '@/dto/master-polling-station-dynamic.dto';
 import { validate } from 'class-validator';
 import { plainToClass } from 'class-transformer';
+import multer from 'multer';
+import { uploadConfig } from '@/config/environment';
 
 export class MasterPollingStationDynamicController {
-  constructor(private masterPollingStationDynamicService: IMasterPollingStationDynamicService) {}
+  constructor(private masterPollingStationDynamicService: MasterPollingStationDynamicService) {}
 
   /**
    * Get Master Polling Station Dynamic list with search and filtering
@@ -381,6 +383,61 @@ export class MasterPollingStationDynamicController {
         timestamp: new Date().toISOString(),
         requestId: req.headers['x-request-id'] || 'unknown'
       });
+    }
+  });
+
+  /**
+   * Upload Master Polling Station Dynamic CSV file
+   * POST /api/dashboard/master-polling-station-dynamic/upload
+   */
+  uploadMasterPollingStationDynamicRecords = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      // Ensure upload directory exists
+      const uploadDir = 'downloads/uploads';
+      if (!require('fs').existsSync(uploadDir)) {
+        require('fs').mkdirSync(uploadDir, { recursive: true });
+      }
+
+      const storage = multer.diskStorage({
+        destination: uploadDir,
+        filename: (req, file, cb) => {
+          const unique = `${Date.now()}-${file.originalname}`;
+          cb(null, unique);
+        }
+      });
+
+      const uploadMiddleware = multer({ storage }).single('file');
+
+
+      uploadMiddleware(req as any, res as any, async (err: any) => {
+        try {
+          if (err) {
+            console.error('File upload failed', { error: err });
+            return res.status(400).json({ success: false, error: 'File upload failed' });
+          }
+
+          const file = (req as any).file;
+          if (!file) {
+            return res.status(400).json({ success: false, error: 'No file provided' });
+          }
+
+          // Call service to process upload - pass original filename and file path
+          const result = await this.masterPollingStationDynamicService.uploadPSList({ 
+            file_path: file.path, 
+            original_filename: file.originalname,
+            uploaded_by: (req as any).user?.id || null 
+          });
+
+          return res.json({ success: true, data: result, message: 'File processed', timestamp: new Date().toISOString(), requestId: req.headers['x-request-id'] || 'unknown' });
+        } catch (e: any) {
+          console.error('Error processing uploaded file:', { error: e });
+          return res.status(500).json({ success: false, error: 'Failed to process uploaded file', message: e instanceof Error ? e.message : 'Unknown error' });
+        }
+      });
+
+    } catch (error) {
+      console.error('Error in uploadMasterPollingStationDynamicRecords controller:', { error });
+      res.status(500).json({ success: false, error: 'Internal server error', timestamp: new Date().toISOString(), requestId: req.headers['x-request-id'] || 'unknown' });
     }
   });
 }

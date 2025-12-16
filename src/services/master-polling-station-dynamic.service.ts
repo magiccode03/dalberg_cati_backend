@@ -13,6 +13,8 @@ import {
   IMasterPollingStationDynamicService,
   IMasterPollingStationDynamicRepository
 } from '@/interfaces/master-polling-station-dynamic.interfaces';
+import * as fs from 'fs';
+import * as path from 'path';
 
 export class MasterPollingStationDynamicService implements IMasterPollingStationDynamicService {
   constructor(private masterPollingStationDynamicRepository: IMasterPollingStationDynamicRepository) {}
@@ -106,5 +108,181 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
       logger.error('Error in calculateValidInterview service:', { error });
       throw error;
     }
+  }
+
+  async uploadPSList(data: { file_path: string; original_filename?: string; uploaded_by?: number | null }): Promise<{ imported: number; skipped: number; errors: string[] }> {
+    try {
+      const executeStartAt = new Date();
+      
+      const filePath = data.file_path;
+      if (!fs.existsSync(filePath)) {
+        throw new Error('File not found');
+      }
+
+      const content = fs.readFileSync(filePath, 'utf-8');
+      const lines = content.split('\n').filter(l => l.trim());
+      if (lines.length < 2) {
+        throw new Error('No valid records found in file');
+      }
+
+      // Parse CSV headers using proper CSV parsing (handle quoted fields)
+      const csvHeaders = this.parseCSVLine(lines[0]);
+      logger.info('CSV headers extracted', { csvHeaders, headerCount: csvHeaders.length });
+
+      // Get database column names dynamically
+      const dbColumns = await this.masterPollingStationDynamicRepository.getDatabaseColumnNames();
+      logger.info('Database columns retrieved', { dbColumns, columnCount: dbColumns.length });
+
+      // Validate and map headers
+      const { validColumns, unmappedCsvColumns, missingDbColumns } = 
+        this.masterPollingStationDynamicRepository.validateAndMapHeaders(csvHeaders, dbColumns);
+      
+      logger.info('CSV header validation complete', { 
+        validColumns, 
+        unmappedCsvColumns, 
+        missingDbColumns,
+        totalCsvColumns: csvHeaders.length,
+        totalDbColumns: dbColumns.length
+      });
+
+      // Warn about unmapped columns
+      if (unmappedCsvColumns.length > 0) {
+        logger.warn('CSV columns not found in database (will be ignored)', { unmappedCsvColumns });
+      }
+
+      // Parse records with validated headers using proper CSV parsing
+      const records: any[] = [];
+      const skippedLines: string[] = [];
+      for (let i = 1; i < lines.length; i++) {
+        try {
+          const values = this.parseCSVLine(lines[i]);
+          
+          if (values.length !== csvHeaders.length) {
+            skippedLines.push(`Line ${i + 1}: expected ${csvHeaders.length} columns, got ${values.length}`);
+            // Pad or trim to match header count
+            while (values.length < csvHeaders.length) values.push('');
+            values.length = csvHeaders.length;
+          }
+          
+          const rec: any = {};
+          csvHeaders.forEach((csvHeader, idx) => {
+            // Only include valid columns (that exist in database)
+            const csvHeaderLower = csvHeader.toLowerCase();
+            const dbColumn = validColumns.find(col => col.toLowerCase() === csvHeaderLower);
+            
+            if (dbColumn) {
+              const val = values[idx] ? values[idx].trim() : '';
+              // Use actual DB column name (with correct casing) as key
+              rec[dbColumn] = val === '' ? null : val;
+            }
+            // Skip unmapped CSV columns
+          });
+          
+          records.push(rec);
+        } catch (parseError) {
+          logger.warn(`Failed to parse CSV line ${i + 1}`, { error: parseError });
+          skippedLines.push(`Line ${i + 1}: parse error`);
+        }
+      }
+      
+      if (skippedLines.length > 0) {
+        logger.warn('CSV parsing: Some lines had issues', { 
+          skippedCount: skippedLines.length, 
+          firstFewWarnings: skippedLines.slice(0, 5)
+        });
+      }
+
+      if (records.length === 0) {
+        throw new Error('No valid records found in file');
+      }
+
+      // Use original filename if provided, otherwise basename of file path
+      const fileName = data.original_filename || path.basename(filePath);
+      const stats = fs.statSync(filePath);
+      const fileSize = stats.size;
+      const fileId = await this.masterPollingStationDynamicRepository.insertUploadFile(fileName, 'csv', data.uploaded_by || null, fileSize, records.length);
+
+      // Pass validated column mapping to processUploadRows
+      const processResult = await this.masterPollingStationDynamicRepository.processUploadRows(fileId, records, { validColumns });
+
+      // Capture upload end time
+      const executeEndAt = new Date();
+
+      const summary = {
+        total_rows: records.length,
+        inserted: processResult.inserted,
+        updated: processResult.updated,
+        skipped: processResult.skipped,
+        errors: processResult.errors,
+        rows: processResult.logs,
+        header_mapping: {
+          valid_columns: validColumns,
+          unmapped_csv_columns: unmappedCsvColumns,
+          db_columns_not_updated: missingDbColumns
+        },
+        execution_time_ms: executeEndAt.getTime() - executeStartAt.getTime()
+      };
+
+      // Pass both start and end timestamps to insertUploadFileLog
+      await this.masterPollingStationDynamicRepository.insertUploadFileLog(
+        fileId, 
+        summary, 
+        processResult.errors.length > 0 ? 3 : 2,
+        executeStartAt,
+        executeEndAt
+      );
+      const succeeded = processResult.inserted + processResult.updated;
+      let status = 2;
+      if (processResult.errors.length > 0 && succeeded === 0) status = 3;
+      await this.masterPollingStationDynamicRepository.updateUploadFileStatus(fileId, status, records.length, fileSize);
+
+      return { imported: processResult.inserted, skipped: processResult.skipped, errors: processResult.errors };
+    } catch (error) {
+      logger.error('Error in uploadPSList master service:', { 
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStack: error instanceof Error ? error.stack : undefined,
+        data 
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Parse a CSV line properly, handling quoted fields with commas inside
+   * Handles both quoted and unquoted fields
+   */
+  private parseCSVLine(line: string): string[] {
+    const result: string[] = [];
+    let current = '';
+    let insideQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      const nextChar = line[i + 1];
+
+      if (char === '"') {
+        if (insideQuotes && nextChar === '"') {
+          // Double quote "" means escaped quote
+          current += '"';
+          i++; // Skip next quote
+        } else {
+          // Toggle quote mode
+          insideQuotes = !insideQuotes;
+        }
+      } else if (char === ',' && !insideQuotes) {
+        // End of field
+        result.push(current.trim());
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+
+    // Add last field
+    if (current || result.length > 0) {
+      result.push(current.trim());
+    }
+
+    return result;
   }
 }

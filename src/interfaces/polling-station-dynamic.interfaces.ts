@@ -147,6 +147,7 @@ export interface IUploadPSList {
   file_path: string;
   skip_duplicates?: boolean;
   validate_gps?: boolean;
+  uploaded_by?: number | null;
 }
 
 // Service interfaces
@@ -193,6 +194,11 @@ export interface IMasterPollingStationDynamicRepository {
   calculateValidInterview(filters: ICalculateValidInterview): Promise<number>;
   getPollingStationsForDownload(filters: IDownloadPSList): Promise<IMasterPollingStationDynamic[]>;
   bulkInsert(data: ICreateMasterPollingStationDynamic[]): Promise<{ inserted: number; skipped: number }>;
+  // Upload helpers
+  insertUploadFile(fileName: string, fileType?: string, uploadedBy?: number | null, fileSize?: number | null, rowCount?: number | null): Promise<number>;
+  updateUploadFileStatus(fileId: number, status: number, rowCount?: number | null, fileSize?: number | null): Promise<void>;
+  insertUploadFileLog(fileId: number, loggerObj: any, logStatus?: number): Promise<number>;
+  processUploadRows(fileId: number, rows: any[]): Promise<{ inserted: number; updated: number; skipped: number; errors: string[] }>;
   
   // Utility methods
   exists(id: number): Promise<boolean>;

@@ -266,35 +266,49 @@ export class MasterPollingStationDynamicService extends BaseService implements I
       if (records.length === 0) {
         throw new Error('No valid records found in file');
       }
+      // Insert upload_file metadata (status=1 processing)
+      const fileName = path.basename(data.file_path);
+      const stats = fs.statSync(data.file_path);
+      const fileSize = stats.size;
+      const uploadedBy = data.uploaded_by || null;
 
-      // Validate records
-      const validatedRecords = [];
-      const errors = [];
+      const fileId = await this.pollingStationDynamicRepository.insertUploadFile(fileName, 'csv', uploadedBy ? Number(uploadedBy) : null, fileSize, records.length);
 
-      for (let i = 0; i < records.length; i++) {
-        try {
-          const record = this.validateAndTransformRecord(records[i], i + 1);
-          if (record) {
-            validatedRecords.push(record);
-          }
-        } catch (error) {
-          errors.push(`Row ${i + 1}: ${error instanceof Error ? error.message : 'Unknown error'}`);
-        }
+      // Process rows (insert/update/skip) and generate per-row logs
+      const processResult = await this.pollingStationDynamicRepository.processUploadRows(fileId, records);
+
+      // Insert a summary log
+      const summaryLog = {
+        total_rows: records.length,
+        inserted: processResult.inserted,
+        updated: processResult.updated,
+        skipped: processResult.skipped,
+        errors: processResult.errors
+      };
+
+      await this.pollingStationDynamicRepository.insertUploadFileLog(fileId, summaryLog, processResult.errors.length > 0 ? 3 : 2);
+
+      // Update upload_file status: 2=success if at least one success and no errors, 3=failed if none succeeded and errors exist, else 2 (partial)
+      const succeeded = processResult.inserted + processResult.updated;
+      let status = 2;
+      if (processResult.errors.length > 0 && succeeded === 0) {
+        status = 3; // failed
       }
 
-      // Import records
-      const { inserted, skipped: skippedCount } = await this.pollingStationDynamicRepository.bulkInsert(validatedRecords);
-      
+      await this.pollingStationDynamicRepository.updateUploadFileStatus(fileId, status, records.length, fileSize);
+
       this.logInfo('PS list uploaded successfully', { 
-        imported: inserted, 
-        skipped: skippedCount, 
-        errors: errors.length 
+        fileId, fileName,
+        imported: processResult.inserted, 
+        updated: processResult.updated,
+        skipped: processResult.skipped, 
+        errors: processResult.errors.length 
       });
-      
+
       return { 
-        imported: inserted, 
-        skipped: skippedCount + errors.length, 
-        errors 
+        imported: processResult.inserted, 
+        skipped: processResult.skipped, 
+        errors: processResult.errors 
       };
     } catch (error) {
       this.handleServiceError(error, 'uploadPSList');

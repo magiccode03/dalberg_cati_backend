@@ -5930,6 +5930,41 @@ router.post('/dashboard/master-polling-station-dynamic/Calculatevalidinterview',
 );
 
 /**
+ * @swagger
+ * /api/dashboard/master-polling-station-dynamic/upload:
+ *   post:
+ *     summary: Upload Master Polling Station Dynamic CSV file
+ *     description: Upload a CSV containing master polling station dynamic rows and apply diff-based insert/update with logs to upload_file_logs
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: File processed successfully
+ *       400:
+ *         description: Bad request - file missing or invalid
+ *       500:
+ *         description: Internal server error
+ */
+router.post('/dashboard/master-polling-station-dynamic/upload',
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterPollingStationDynamicController();
+    await controller.uploadMasterPollingStationDynamicRecords(req, res, next);
+  }
+);
+
+/**
  * GET /api/report/acwisereport
  * Get AC wise report and statistics
  * PRIMARY USED IN PMT DASHBOARD - AC wise report and statistics

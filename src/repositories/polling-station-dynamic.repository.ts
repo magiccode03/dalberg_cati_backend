@@ -13,7 +13,8 @@ import {
   IDownloadPSList,
   IMasterPollingStationDynamicDBResult
 } from '@/interfaces/polling-station-dynamic.interfaces';
-import { executeQuery, executeQueryOne } from '@/database/mysql';
+import { executeQuery, executeQueryOne, executeInsert } from '@/database/mysql';
+import { executeAnalyticsTransaction } from '@/database/analytics';
 import { BaseRepository } from './base.repository';
 
 export class MasterPollingStationDynamicRepository extends BaseRepository implements IMasterPollingStationDynamicRepository {
@@ -515,5 +516,116 @@ export class MasterPollingStationDynamicRepository extends BaseRepository implem
       created_at: dbResult.created_at,
       updated_at: dbResult.updated_at
     };
+  }
+
+  // --- Upload file helpers ---
+  async insertUploadFile(fileName: string, fileType: string = 'csv', uploadedBy: number | null = null, fileSize: number | null = null, rowCount: number | null = null): Promise<number> {
+    try {
+      const query = `
+        INSERT INTO upload_file (file_name, file_type, uploaded_by, upload_date, status, file_size, row_count)
+        VALUES (?, ?, ?, NOW(), 1, ?, ?)
+      `;
+      const result = await executeInsert(query, [fileName, fileType, uploadedBy, fileSize, rowCount]);
+      return result.insertId;
+    } catch (error) {
+      this.logError('insertUploadFile', error);
+      throw error;
+    }
+  }
+
+  async updateUploadFileStatus(fileId: number, status: number, rowCount?: number | null, fileSize?: number | null): Promise<void> {
+    try {
+      const setParts: string[] = [];
+      const params: any[] = [];
+      setParts.push('status = ?'); params.push(status);
+      if (rowCount !== undefined) { setParts.push('row_count = ?'); params.push(rowCount); }
+      if (fileSize !== undefined) { setParts.push('file_size = ?'); params.push(fileSize); }
+      const query = `UPDATE upload_file SET ${setParts.join(', ')}, upload_date = NOW() WHERE id = ?`;
+      params.push(fileId);
+      await executeQueryOne(query, params);
+    } catch (error) {
+      this.logError('updateUploadFileStatus', error);
+      throw error;
+    }
+  }
+
+  async insertUploadFileLog(fileId: number, loggerObj: any, logStatus: number = 2): Promise<number> {
+    try {
+      const query = `
+        INSERT INTO upload_file_logs (file_id, execute_start_at, execute_end_at, log_status, logger)
+        VALUES (?, NOW(), NOW(), ?, ?)
+      `;
+      const loggerJson = JSON.stringify(loggerObj || {});
+      const result = await executeInsert(query, [fileId, logStatus, loggerJson]);
+      return result.insertId;
+    } catch (error) {
+      this.logError('insertUploadFileLog', error);
+      throw error;
+    }
+  }
+
+  async processUploadRows(fileId: number, rows: any[]): Promise<{ inserted: number; updated: number; skipped: number; errors: string[] }> {
+    const results = { inserted: 0, updated: 0, skipped: 0, errors: [] as string[] };
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const rowNumber = i + 1;
+      const id = row.id !== undefined ? parseInt(row.id) : (row.ID !== undefined ? parseInt(row.ID) : NaN);
+      if (isNaN(id)) { results.errors.push(`Row ${rowNumber}: missing or invalid id`); continue; }
+
+      try {
+        await executeAnalyticsTransaction(async (analyticsConn) => {
+          const selectQuery = `SELECT * FROM ${this.tableName} WHERE id = ? FOR UPDATE`;
+          const [existingRows] = await analyticsConn.query(selectQuery, [id]) as any;
+          const existing = existingRows.length > 0 ? existingRows[0] : null;
+
+          if (existing) {
+            const changedPrev: any = {}; const changedCurr: any = {};
+            for (const keyRaw of Object.keys(row)) {
+              const key = keyRaw.toLowerCase(); if (key === 'id') continue;
+              const csvVal = row[keyRaw];
+              const existingVal = existing[key] !== undefined ? existing[key] : null;
+              const csvValNormalized = csvVal === '' ? null : csvVal;
+              if ((existingVal === null || existingVal === undefined ? null : String(existingVal)) !== (csvValNormalized === null || csvValNormalized === undefined ? null : String(csvValNormalized))) {
+                changedPrev[key] = existingVal;
+                const num = Number(csvValNormalized);
+                changedCurr[key] = !isNaN(num) && csvValNormalized !== null && csvValNormalized !== '' ? num : csvValNormalized;
+              }
+            }
+
+            if (Object.keys(changedCurr).length === 0) { results.skipped++; return; }
+
+            const fields = Object.keys(changedCurr);
+            const setClause = fields.map(f => `${f} = ?`).join(', ');
+            const values = fields.map(f => changedCurr[f]); values.push(id);
+            const updateSql = `UPDATE ${this.tableName} SET ${setClause}, updated_at = NOW() WHERE id = ?`;
+            const [updateResult] = await analyticsConn.query(updateSql, values) as any;
+            if (!updateResult || updateResult.affectedRows === 0) { throw new Error(`Failed to update analytics row id ${id}`); }
+
+            const logObj = { row_id: id, action: 'update', previous: changedPrev, current: changedCurr, row_number: rowNumber };
+            try { await this.insertUploadFileLog(fileId, logObj, 2); } catch (logErr) { throw logErr; }
+            results.updated++; return;
+          } else {
+            const fields: string[] = []; const placeholders: string[] = []; const values: any[] = [];
+            fields.push('id'); placeholders.push('?'); values.push(id);
+            for (const keyRaw of Object.keys(row)) { const key = keyRaw.toLowerCase(); if (key === 'id') continue; fields.push(key); placeholders.push('?'); const val = row[keyRaw] === '' ? null : row[keyRaw]; const num = Number(val); values.push(!isNaN(num) && val !== '' ? num : val); }
+            const insertSql = `INSERT INTO ${this.tableName} (${fields.join(', ')}, created_at, updated_at) VALUES (${placeholders.join(', ')}, NOW(), NOW())`;
+            const [insertResult] = await analyticsConn.query(insertSql, values) as any;
+            if (!insertResult || insertResult.affectedRows === 0) { throw new Error(`Failed to insert analytics row id ${id}`); }
+
+            const logObj = { row_id: id, action: 'insert', previous: null, current: row, row_number: rowNumber };
+            try { await this.insertUploadFileLog(fileId, logObj, 2); } catch (logErr) { throw logErr; }
+
+            results.inserted++; return;
+          }
+        });
+      } catch (err: any) {
+        this.logError('processUploadRows - row error', err);
+        results.errors.push(`Row ${rowNumber} (id ${id}): ${err.message || String(err)}`);
+        continue;
+      }
+    }
+
+    return results;
   }
 }

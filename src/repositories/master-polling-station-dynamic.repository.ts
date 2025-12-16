@@ -5,7 +5,8 @@
  * with search functionality for polling_station_name, polling_station_no, and ac_code
  */
 
-import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate } from '@/database/analytics';
+import { executeAnalyticsQuery, executeAnalyticsQueryOne, executeAnalyticsUpdate, executeAnalyticsInsert, executeAnalyticsTransaction } from '@/database/analytics';
+import { executeQueryOne, executeInsert, executeQuery } from '@/database/mysql';
 import { logger } from '@/utils/logger';
 import {
   IMasterPollingStationDynamic,
@@ -16,6 +17,70 @@ import {
 } from '@/interfaces/master-polling-station-dynamic.interfaces';
 
 export class MasterPollingStationDynamicRepository implements IMasterPollingStationDynamicRepository {
+
+  /**
+   * Get all column names from master_polling_station_dynamic table (dynamically)
+   * This ensures future schema changes don't require code updates
+   */
+  async getDatabaseColumnNames(): Promise<string[]> {
+    try {
+      const query = `DESCRIBE master_polling_station_dynamic`;
+      const result = await executeAnalyticsQuery<{ Field: string }>(query, []);
+      if (!result || result.length === 0) {
+        throw new Error('Failed to fetch table schema');
+      }
+      // Return ALL columns including 'id' - don't filter anything
+      return result.map(row => row.Field);
+    } catch (error) {
+      logger.error('Error fetching database column names:', { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Validate CSV headers against database columns and create a mapping
+   * Returns only valid columns present in both CSV headers and database
+   * Handles case-insensitive matching
+   */
+  validateAndMapHeaders(csvHeaders: string[], dbColumns: string[]): { validColumns: string[], unmappedCsvColumns: string[], missingDbColumns: string[] } {
+    const csvHeadersLower = csvHeaders.map(h => h.toLowerCase());
+    const dbColumnsLower = dbColumns.map(h => h.toLowerCase());
+    
+    // Find valid columns (present in both CSV and DB)
+    const validColumns: string[] = [];
+    const unmappedCsvColumns: string[] = [];
+    
+    csvHeaders.forEach((csvHeader, index) => {
+      const csvHeaderLower = csvHeadersLower[index];
+      
+      // Find matching DB column (case-insensitive)
+      const dbColumnIndex = dbColumnsLower.indexOf(csvHeaderLower);
+      
+      if (dbColumnIndex >= 0) {
+        // Use actual DB column name (preserves original casing from DB)
+        validColumns.push(dbColumns[dbColumnIndex]);
+      } else {
+        unmappedCsvColumns.push(csvHeader); // CSV column not found in DB
+      }
+    });
+    
+    // Find DB columns that are not in CSV (these won't be updated)
+    const missingDbColumns = dbColumns.filter(dbCol => 
+      !csvHeadersLower.includes(dbCol.toLowerCase())
+    );
+    
+    logger.info('Header mapping details', { 
+      csvHeaders, 
+      dbColumns, 
+      csvHeadersLower,
+      dbColumnsLower,
+      validColumns,
+      unmappedCsvColumns,
+      missingDbColumns
+    });
+    
+    return { validColumns, unmappedCsvColumns, missingDbColumns };
+  }
 
   async getMasterPollingStationDynamicList(searchParams: IMasterPollingStationDynamicSearch): Promise<IMasterPollingStationDynamicList> {
     try {
@@ -364,5 +429,213 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       logger.error('Error calculating valid interviews:', error);
       throw error;
     }
+  }
+
+  /*
+   * Insert metadata row into main portal upload_file table
+   */
+  async insertUploadFile(fileName: string, fileType: string = 'csv', uploadedBy: number | null = null, fileSize: number | null = null, rowCount: number | null = null): Promise<number> {
+    try {
+      const query = `
+        INSERT INTO upload_file (file_name, file_type, uploaded_by, upload_date, status, file_size, row_count)
+        VALUES (?, ?, ?, NOW(), 1, ?, ?)
+      `;
+
+      const result = await executeInsert(query, [fileName, fileType, uploadedBy, fileSize, rowCount]);
+      return result.insertId;
+    } catch (error) {
+      logger.error('Error inserting upload_file metadata:', { error, fileName });
+      throw error;
+    }
+  }
+
+  async updateUploadFileStatus(fileId: number, status: number, rowCount?: number | null, fileSize?: number | null): Promise<void> {
+    try {
+      const setParts: string[] = [];
+      const params: any[] = [];
+
+      setParts.push('status = ?');
+      params.push(status);
+
+      if (rowCount !== undefined) {
+        setParts.push('row_count = ?');
+        params.push(rowCount);
+      }
+
+      if (fileSize !== undefined) {
+        setParts.push('file_size = ?');
+        params.push(fileSize);
+      }
+
+      const query = `UPDATE upload_file SET ${setParts.join(', ')}, upload_date = NOW() WHERE id = ?`;
+      params.push(fileId);
+
+      await executeQueryOne(query, params);
+    } catch (error) {
+      logger.error('Error updating upload_file status:', { error, fileId });
+      throw error;
+    }
+  }
+
+  async insertUploadFileLog(fileId: number, loggerObj: any, logStatus: number = 2, executeStartAt?: Date, executeEndAt?: Date): Promise<number> {
+    try {
+      // Use provided timestamps or default to now
+      const startTime = executeStartAt || new Date();
+      const endTime = executeEndAt || new Date();
+
+      const query = `
+        INSERT INTO upload_file_logs (file_id, execute_start_at, execute_end_at, log_status, logger)
+        VALUES (?, ?, ?, ?, ?)
+      `;
+
+      const loggerJson = JSON.stringify(loggerObj || {});
+      const result = await executeInsert(query, [fileId, startTime, endTime, logStatus, loggerJson]);
+      return result.insertId;
+    } catch (error) {
+      logger.error('Error inserting upload file log:', { error, fileId, logStatus });
+      throw error;
+    }
+  }
+
+  /**
+   * Process CSV rows: insert/update analytics table with per-row transactions and detailed logs
+   * - rows: array of objects with lower-cased keys (id required)
+   * - Returns detailed log array with row_id, action, previous, current, row_number, error
+   */
+  async processUploadRows(fileId: number, rows: any[], options?: { validColumns?: string[] }): Promise<{ inserted: number; updated: number; skipped: number; errors: string[]; logs: any[] }> {
+    const results = { inserted: 0, updated: 0, skipped: 0, errors: [] as string[], logs: [] as any[] };
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const rowNumber = i + 1;
+
+      // Accept id keys case-insensitively
+      const id = row.id !== undefined ? parseInt(row.id) : (row.ID !== undefined ? parseInt(row.ID) : NaN);
+      if (isNaN(id)) {
+        results.errors.push(`Row ${rowNumber}: missing or invalid id`);
+        continue;
+      }
+
+      try {
+        // Wrap analytics update/insert in analytics transaction so we can rollback if logging fails
+        await executeAnalyticsTransaction(async (analyticsConn) => {
+          // Query existing row
+          const selectQuery = `SELECT * FROM master_polling_station_dynamic WHERE id = ? FOR UPDATE`;
+          const [existingRows] = await analyticsConn.query(selectQuery, [id]) as any;
+          const existing = existingRows.length > 0 ? existingRows[0] : null;
+
+          if (existing) {
+            // Compute diff only for fields present in CSV row
+            const changedPrev: any = {};
+            const changedCurr: any = {};
+
+            for (const keyRaw of Object.keys(row)) {
+              const key = keyRaw.toLowerCase();
+              if (key === 'id') continue;
+
+              const csvVal = row[keyRaw];
+              // Normalize null/empty
+              const existingVal = existing[key] !== undefined ? existing[key] : null;
+              const csvValNormalized = csvVal === '' ? null : csvVal;
+
+              // Compare as strings for simplicity
+              if ((existingVal === null || existingVal === undefined ? null : String(existingVal)) !== (csvValNormalized === null || csvValNormalized === undefined ? null : String(csvValNormalized))) {
+                changedPrev[key] = existingVal;
+                // Attempt to cast numeric-like values to number
+                const num = Number(csvValNormalized);
+                changedCurr[key] = !isNaN(num) && csvValNormalized !== null && csvValNormalized !== '' ? num : csvValNormalized;
+              }
+            }
+
+            if (Object.keys(changedCurr).length === 0) {
+              results.skipped++;
+              return; 
+            }
+
+            // Build SET clause
+            const fields = Object.keys(changedCurr);
+            const setClause = fields.map(f => `${f} = ?`).join(', ');
+            const values = fields.map(f => changedCurr[f]);
+            values.push(id);
+
+            const updateSql = `UPDATE master_polling_station_dynamic SET ${setClause} WHERE id = ?`;
+            const [updateResult] = await analyticsConn.query(updateSql, values) as any;
+            if (!updateResult || updateResult.affectedRows === 0) {
+              throw new Error(`Failed to update analytics row id ${id}`);
+            }
+
+            results.updated++;
+            results.logs.push({
+              row_id: id,
+              row_number: rowNumber,
+              action: 'update',
+              previous: changedPrev,
+              current: changedCurr,
+              error: null
+            });
+            return;
+          } else {
+            const fields: string[] = [];
+            const placeholders: string[] = [];
+            const values: any[] = [];
+
+            // Always include id if present
+            fields.push('id'); placeholders.push('?'); values.push(id);
+
+            for (const keyRaw of Object.keys(row)) {
+              const key = keyRaw.toLowerCase();
+              if (key === 'id') continue;
+              fields.push(key);
+              placeholders.push('?');
+              const val = row[keyRaw] === '' ? null : row[keyRaw];
+              const num = Number(val);
+              values.push(!isNaN(num) && val !== '' ? num : val);
+            }
+
+            const insertSql = `INSERT INTO master_polling_station_dynamic (${fields.join(', ')}) VALUES (${placeholders.join(', ')})`;
+            const [insertResult] = await analyticsConn.query(insertSql, values) as any;
+            if (!insertResult || insertResult.affectedRows === 0) {
+              throw new Error(`Failed to insert analytics row id ${id}`);
+            }
+
+            results.inserted++;
+            const insertedObj: any = {};
+            fields.forEach((f, idx) => {
+              insertedObj[f] = values[idx];
+            });
+            results.logs.push({
+              row_id: id,
+              row_number: rowNumber,
+              action: 'insert',
+              previous: null,
+              current: insertedObj,
+              error: null
+            });
+            return;
+          }
+        });
+      } catch (err: any) {
+        const errorMessage = err?.message || String(err);
+        logger.error('Error processing CSV row:', { 
+          rowNumber, 
+          id, 
+          errorMessage,
+          errorCode: err?.code,
+          errorStack: err?.stack
+        });
+        results.errors.push(`Row ${rowNumber} (id ${id}): ${errorMessage}`);
+        results.logs.push({
+          row_id: id,
+          row_number: rowNumber,
+          action: 'error',
+          previous: null,
+          current: row,
+          error: errorMessage
+        });
+        continue;
+      }
+    }
+
+    return results;
   }
 }

@@ -20,7 +20,7 @@ export interface IMasterPollingStationDynamic {
   gps_lat?: string;
   gps_lng?: string;
   booster?: number;
-  round_code: string;
+  round_code: number;
   round_name: string;
 }
 
@@ -61,6 +61,13 @@ export interface IMasterPollingStationDynamicRepository {
   }): Promise<boolean>;
   getAllMasterPollingStationDynamicRecords(): Promise<IMasterPollingStationDynamic[]>;
   calculateValidInterview(): Promise<{ affectedRows: number }>;
+  // Upload helpers (repository level)
+  getDatabaseColumnNames(): Promise<string[]>;
+  validateAndMapHeaders(csvHeaders: string[], dbColumns: string[]): { validColumns: string[], unmappedCsvColumns: string[], missingDbColumns: string[] };
+  insertUploadFile(fileName: string, fileType?: string, uploadedBy?: number | null, fileSize?: number | null, rowCount?: number | null): Promise<number>;
+  updateUploadFileStatus(fileId: number, status: number, rowCount?: number | null, fileSize?: number | null): Promise<void>;
+  insertUploadFileLog(fileId: number, loggerObj: any, logStatus?: number, executeStartAt?: Date, executeEndAt?: Date): Promise<number>;
+  processUploadRows(fileId: number, rows: any[], options?: { validColumns?: string[] }): Promise<{ inserted: number; updated: number; skipped: number; errors: string[]; logs: any[] }>;
 }
 
 // Service interface
@@ -76,4 +83,15 @@ export interface IMasterPollingStationDynamicService {
   }): Promise<boolean>;
   getAllMasterPollingStationDynamicRecords(): Promise<IMasterPollingStationDynamic[]>;
   calculateValidInterview(): Promise<{ affectedRows: number; message: string }>;
+  uploadPSList(data: { file_path: string; original_filename?: string; uploaded_by?: number | null }): Promise<{ imported: number; skipped: number; errors: string[] }>;
+}
+
+// Add upload helper signatures to repository interface
+export interface IMasterPollingStationDynamicRepositoryUploadHelpers {
+  getDatabaseColumnNames(): Promise<string[]>;
+  validateAndMapHeaders(csvHeaders: string[], dbColumns: string[]): { validColumns: string[], unmappedCsvColumns: string[], missingDbColumns: string[] };
+  insertUploadFile(fileName: string, fileType?: string, uploadedBy?: number | null, fileSize?: number | null, rowCount?: number | null): Promise<number>;
+  updateUploadFileStatus(fileId: number, status: number, rowCount?: number | null, fileSize?: number | null): Promise<void>;
+  insertUploadFileLog(fileId: number, loggerObj: any, logStatus?: number, executeStartAt?: Date, executeEndAt?: Date): Promise<number>;
+  processUploadRows(fileId: number, rows: any[], options?: { validColumns?: string[] }): Promise<{ inserted: number; updated: number; skipped: number; errors: string[]; logs: any[] }>;
 }
