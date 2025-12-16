@@ -35,6 +35,22 @@ export class MasterPollingStationDynamicListQueryDto {
   limit?: number = 20;
 }
 
+export class MasterPollingStationDynamicListLogsQueryDto {
+  
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  page?: number = 1;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  limit?: number = 20;
+}
+
 export class MasterPollingStationDynamicResponseDto {
   ac_code!: number;
   lot_no!: number;

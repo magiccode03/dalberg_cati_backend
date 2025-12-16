@@ -24,6 +24,19 @@ export interface IMasterPollingStationDynamic {
   round_name: string;
 }
 
+export interface IMasterPollingStationDynamicLogs {
+  id: number;
+  file_id: number;
+  log_status: number;
+  logger: string;
+  execute_start_at: string;
+  execute_end_at: string;
+  file_name: string;
+  created_at: string;
+  updated_at: string;
+  uploaded_by: number | null;
+}
+
 // Search/Filter parameters for Master Polling Station Dynamic
 export interface IMasterPollingStationDynamicSearch {
   polling_station_name?: string; // LIKE search
@@ -33,9 +46,23 @@ export interface IMasterPollingStationDynamicSearch {
   limit?: number;
 }
 
+export interface IMasterPollingStationDynamicLogsSearch {
+  page?: number;
+  limit?: number;
+}
+
 // Paginated list response
 export interface IMasterPollingStationDynamicList {
   polling_stations: IMasterPollingStationDynamic[];
+  total_count: number;
+  current_page: number;
+  total_pages: number;
+  has_next: boolean;
+  has_previous: boolean;
+}
+
+export interface IMasterPollingStationDynamicListLogs {
+  logs: IMasterPollingStationDynamicLogs[];
   total_count: number;
   current_page: number;
   total_pages: number;

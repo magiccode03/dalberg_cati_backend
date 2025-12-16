@@ -13,7 +13,10 @@ import {
   IMasterPollingStationDynamicSearch,
   IMasterPollingStationDynamicList,
   IMasterPollingStationDynamicFilters,
-  IMasterPollingStationDynamicRepository
+  IMasterPollingStationDynamicRepository,
+  IMasterPollingStationDynamicLogsSearch,
+  IMasterPollingStationDynamicListLogs,
+  IMasterPollingStationDynamicLogs
 } from '@/interfaces/master-polling-station-dynamic.interfaces';
 
 export class MasterPollingStationDynamicRepository implements IMasterPollingStationDynamicRepository {
@@ -143,6 +146,62 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
 
       return {
         polling_stations: dataResult || [],
+        total_count: totalCount,
+        current_page: page,
+        total_pages: totalPages,
+        has_next: page < totalPages,
+        has_previous: page > 1
+      };
+
+    } catch (error) {
+      logger.error('Error fetching master polling station dynamic list:', { error, searchParams });
+      throw error;
+    }
+  }
+
+  async getMasterPollingStationDynamicListUploadLogs(searchParams: IMasterPollingStationDynamicLogsSearch): Promise<IMasterPollingStationDynamicListLogs> {
+    try {
+      const { page, limit } = searchParams;
+      const offset = (page - 1) * limit;
+
+      const whereConditions: string[] = [];
+      const queryParams: any[] = [];
+
+      const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+
+      // Count query for pagination
+      const countQuery = `
+        SELECT COUNT(*) as total
+        FROM upload_file_logs
+        ${whereClause}
+      `;
+
+      // Main data query with 10 required fields (including id), ordered by ac_code ASC
+      const dataQuery = `
+        SELECT 
+          ufl.id,
+          ufl.file_id,
+          ufl.log_status,
+          ufl.logger,
+          uf.file_name,
+          uf.status
+        FROM upload_file_logs as ufl
+        LEFT JOIN upload_file uf ON ufl.file_id = uf.id
+        ${whereClause}
+        ORDER BY ufl.id ASC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+
+      const [countResult, dataResult] = await Promise.all([
+        executeQueryOne<{ total: number }>(countQuery, queryParams),
+        executeQuery<IMasterPollingStationDynamicLogs>(dataQuery, queryParams)
+      ]);
+
+      const totalCount = countResult?.total || 0;
+      const totalPages = Math.ceil(totalCount / limit);
+
+      return {
+        logs: dataResult || [],
         total_count: totalCount,
         current_page: page,
         total_pages: totalPages,

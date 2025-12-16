@@ -5444,6 +5444,97 @@ router.get('/dashboard/master-polling-station-dynamic',
   }
 );
 
+
+
+/**
+ * @swagger
+ * /api/dashboard/master-polling-station-dynamic/upload-logs:
+ *   get:
+ *     summary: Get Master Polling Station Dynamic list with search and filtering (PRIMARY USED IN PMT DASHBOARD)
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 300
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Master Polling Station Dynamic list logs retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       ac_code:
+ *                         type: integer
+ *                         example: 999
+ *                       lot_no:
+ *                         type: integer
+ *                         example: 1
+ *                       ac_lot:
+ *                         type: string
+ *                         example: "999_1"
+ *                       polling_station_no:
+ *                         type: string
+ *                         example: "999_1"
+ *                       polling_station_name:
+ *                         type: string
+ *                         example: "1. dummy ps name1"
+ *                       polling_station_name_l2:
+ *                         type: string
+ *                         nullable: true
+ *                         example: null
+ *                       polling_station_location:
+ *                         type: string
+ *                         nullable: true
+ *                         example: null
+ *                       valid_interview:
+ *                         type: integer
+ *                         example: 0
+ *                       valid_interview_limit:
+ *                         type: integer
+ *                         example: 20
+ *                 message:
+ *                   type: string
+ *                 timestamp:
+ *                   type: string
+ *                 requestId:
+ *                   type: string
+ *       400:
+ *         description: Invalid parameters
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.get('/dashboard/master-polling-station-dynamic/upload-logs', 
+  requireAuthMiddleware,
+  async (req, res, next) => {
+    const controller = getMasterPollingStationDynamicController();
+    await controller.getMasterPollingStationDynamicListUploadLogs(req, res, next);
+  }
+);
+
 /**
  * @swagger
  * /api/dashboard/master-polling-station-dynamic/filters:

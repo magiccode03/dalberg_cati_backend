@@ -7,7 +7,7 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '@/utils/async-handler';
 import { MasterPollingStationDynamicService } from '@/services/master-polling-station-dynamic.service';
-import { MasterPollingStationDynamicListQueryDto, MasterPollingStationDynamicSearchQueryDto, MasterPollingStationDynamicUpdateDto } from '@/dto/master-polling-station-dynamic.dto';
+import { MasterPollingStationDynamicListQueryDto, MasterPollingStationDynamicSearchQueryDto, MasterPollingStationDynamicUpdateDto, MasterPollingStationDynamicListLogsQueryDto } from '@/dto/master-polling-station-dynamic.dto';
 import { validate } from 'class-validator';
 import { plainToClass } from 'class-transformer';
 import multer from 'multer';
@@ -50,6 +50,62 @@ export class MasterPollingStationDynamicController {
       res.json({
         success: true,
         data: result.polling_stations, // Return array directly as per sample response
+        pagination: {
+          total: result.total_count,
+          page: result.current_page,
+          total_pages: result.total_pages,
+          has_next: result.has_next,
+          has_previous: result.has_previous
+        },
+        message: 'Master Polling Station Dynamic list retrieved successfully',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+
+    } catch (error) {
+      console.error('Error in getMasterPollingStationDynamicList controller:', { error, query: req.query });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] || 'unknown'
+      });
+    }
+  });
+
+
+
+  /**
+   * Get Master Polling Station Dynamic list with search and filtering
+   * Returns all 10 required fields with search by name, number, and AC code filter
+   */
+  getMasterPollingStationDynamicListUploadLogs = asyncHandler(async (req: Request, res: Response) => {
+    try {
+      // Validate query parameters
+      const queryDto = plainToClass(MasterPollingStationDynamicListLogsQueryDto, req.query);
+      const validationErrors = await validate(queryDto);
+
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Validation failed',
+          details: validationErrors.map(err => ({
+            field: err.property,
+            errors: Object.values(err.constraints || {})
+          })),
+          timestamp: new Date().toISOString(),
+          requestId: req.headers['x-request-id'] || 'unknown'
+        });
+      }
+
+      const result = await this.masterPollingStationDynamicService.getMasterPollingStationDynamicListUploadLogs({
+        page: queryDto.page || 1,
+        limit: queryDto.limit || 20
+      });
+
+      res.json({
+        success: true, 
+        data: result.logs, // Return array directly as per sample response
         pagination: {
           total: result.total_count,
           page: result.current_page,

@@ -5,19 +5,22 @@
  */
 
 import { logger } from '@/utils/logger';
-import { 
+import {
   IMasterPollingStationDynamic,
-  IMasterPollingStationDynamicSearch, 
+  IMasterPollingStationDynamicSearch,
   IMasterPollingStationDynamicList,
   IMasterPollingStationDynamicFilters,
   IMasterPollingStationDynamicService,
-  IMasterPollingStationDynamicRepository
+  IMasterPollingStationDynamicRepository,
+  IMasterPollingStationDynamicLogsSearch,
+  IMasterPollingStationDynamicListLogs
 } from '@/interfaces/master-polling-station-dynamic.interfaces';
+import {MasterPollingStationDynamicRepository} from '@/repositories/master-polling-station-dynamic.repository';
 import * as fs from 'fs';
 import * as path from 'path';
 
 export class MasterPollingStationDynamicService implements IMasterPollingStationDynamicService {
-  constructor(private masterPollingStationDynamicRepository: IMasterPollingStationDynamicRepository) {}
+  constructor(private masterPollingStationDynamicRepository: MasterPollingStationDynamicRepository) { }
 
   async getMasterPollingStationDynamicList(searchParams: IMasterPollingStationDynamicSearch): Promise<IMasterPollingStationDynamicList> {
     try {
@@ -29,6 +32,23 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
       };
 
       return await this.masterPollingStationDynamicRepository.getMasterPollingStationDynamicList(params);
+    } catch (error) {
+      logger.error('Error in getMasterPollingStationDynamicList service:', { error, searchParams });
+      throw error;
+    }
+  }
+
+
+  async getMasterPollingStationDynamicListUploadLogs(searchParams: IMasterPollingStationDynamicLogsSearch): Promise<IMasterPollingStationDynamicListLogs> {
+    try {
+      // Set default pagination values
+      const params = {
+        page: 1,
+        limit: 20,
+        ...searchParams
+      };
+
+      return await this.masterPollingStationDynamicRepository.getMasterPollingStationDynamicListUploadLogs(params);
     } catch (error) {
       logger.error('Error in getMasterPollingStationDynamicList service:', { error, searchParams });
       throw error;
@@ -113,7 +133,7 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
   async uploadPSList(data: { file_path: string; original_filename?: string; uploaded_by?: number | null }): Promise<{ imported: number; skipped: number; errors: string[] }> {
     try {
       const executeStartAt = new Date();
-      
+
       const filePath = data.file_path;
       if (!fs.existsSync(filePath)) {
         throw new Error('File not found');
@@ -134,12 +154,12 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
       logger.info('Database columns retrieved', { dbColumns, columnCount: dbColumns.length });
 
       // Validate and map headers
-      const { validColumns, unmappedCsvColumns, missingDbColumns } = 
+      const { validColumns, unmappedCsvColumns, missingDbColumns } =
         this.masterPollingStationDynamicRepository.validateAndMapHeaders(csvHeaders, dbColumns);
-      
-      logger.info('CSV header validation complete', { 
-        validColumns, 
-        unmappedCsvColumns, 
+
+      logger.info('CSV header validation complete', {
+        validColumns,
+        unmappedCsvColumns,
         missingDbColumns,
         totalCsvColumns: csvHeaders.length,
         totalDbColumns: dbColumns.length
@@ -156,20 +176,20 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
       for (let i = 1; i < lines.length; i++) {
         try {
           const values = this.parseCSVLine(lines[i]);
-          
+
           if (values.length !== csvHeaders.length) {
             skippedLines.push(`Line ${i + 1}: expected ${csvHeaders.length} columns, got ${values.length}`);
             // Pad or trim to match header count
             while (values.length < csvHeaders.length) values.push('');
             values.length = csvHeaders.length;
           }
-          
+
           const rec: any = {};
           csvHeaders.forEach((csvHeader, idx) => {
             // Only include valid columns (that exist in database)
             const csvHeaderLower = csvHeader.toLowerCase();
             const dbColumn = validColumns.find(col => col.toLowerCase() === csvHeaderLower);
-            
+
             if (dbColumn) {
               const val = values[idx] ? values[idx].trim() : '';
               // Use actual DB column name (with correct casing) as key
@@ -177,17 +197,17 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
             }
             // Skip unmapped CSV columns
           });
-          
+
           records.push(rec);
         } catch (parseError) {
           logger.warn(`Failed to parse CSV line ${i + 1}`, { error: parseError });
           skippedLines.push(`Line ${i + 1}: parse error`);
         }
       }
-      
+
       if (skippedLines.length > 0) {
-        logger.warn('CSV parsing: Some lines had issues', { 
-          skippedCount: skippedLines.length, 
+        logger.warn('CSV parsing: Some lines had issues', {
+          skippedCount: skippedLines.length,
           firstFewWarnings: skippedLines.slice(0, 5)
         });
       }
@@ -197,7 +217,9 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
       }
 
       // Use original filename if provided, otherwise basename of file path
-      const fileName = data.original_filename || path.basename(filePath);
+      // const fileName = data.original_filename || path.basename(filePath);
+      const originalName = data.original_filename || path.basename(filePath);
+      const fileName = `polingstation_${originalName}`;
       const stats = fs.statSync(filePath);
       const fileSize = stats.size;
       const fileId = await this.masterPollingStationDynamicRepository.insertUploadFile(fileName, 'csv', data.uploaded_by || null, fileSize, records.length);
@@ -225,8 +247,8 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
 
       // Pass both start and end timestamps to insertUploadFileLog
       await this.masterPollingStationDynamicRepository.insertUploadFileLog(
-        fileId, 
-        summary, 
+        fileId,
+        summary,
         processResult.errors.length > 0 ? 3 : 2,
         executeStartAt,
         executeEndAt
@@ -238,10 +260,10 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
 
       return { imported: processResult.inserted, skipped: processResult.skipped, errors: processResult.errors };
     } catch (error) {
-      logger.error('Error in uploadPSList master service:', { 
+      logger.error('Error in uploadPSList master service:', {
         errorMessage: error instanceof Error ? error.message : String(error),
         errorStack: error instanceof Error ? error.stack : undefined,
-        data 
+        data
       });
       throw error;
     }
