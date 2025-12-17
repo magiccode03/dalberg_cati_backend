@@ -484,7 +484,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
           FROM interview 
           WHERE interview.ps_code = master_polling_station_dynamic.polling_station_no 
             AND interview.ac_code = master_polling_station_dynamic.ac_code 
-            AND interview.status IN (10, 30, 40, 50, 60, 70)
+            AND interview.status IN (10, 40)
         )
       `;
 

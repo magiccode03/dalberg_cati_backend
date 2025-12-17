@@ -13,6 +13,7 @@ import { plainToClass } from 'class-transformer';
 import multer from 'multer';
 import { uploadConfig } from '@/config/environment';
 import { log } from 'console';
+import { logger } from '@/utils/logger-simple';
 
 export class MasterPollingStationDynamicController {
   constructor(private masterPollingStationDynamicService: MasterPollingStationDynamicService) { }
@@ -519,7 +520,7 @@ export class MasterPollingStationDynamicController {
       res.setHeader("Content-Disposition", `attachment; filename="${result.downloadName || result.filePath.split('/').pop()}"`);
       res.setHeader("Content-Type", "application/octet-stream");
       return res.download(result.filePath, result.downloadName || undefined);
-      log('File download initiated', { filePath: result.filePath, downloadName: result.downloadName });
+      logger.info(`File download initiated: ${result.filePath, result.downloadName}`);
     } catch (error: any) {
       console.error('Download error:', error);
       return res.status(500).json({
