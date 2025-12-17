@@ -7,14 +7,15 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '@/utils/async-handler';
 import { MasterPollingStationDynamicService } from '@/services/master-polling-station-dynamic.service';
-import { MasterPollingStationDynamicListQueryDto, MasterPollingStationDynamicSearchQueryDto, MasterPollingStationDynamicUpdateDto, MasterPollingStationDynamicListLogsQueryDto } from '@/dto/master-polling-station-dynamic.dto';
+import { MasterPollingStationDynamicListQueryDto, MasterPollingStationDynamicSearchQueryDto, MasterPollingStationDynamicUpdateDto, MasterPollingStationDynamicListLogsQueryDto, DownloadFileDto } from '@/dto/master-polling-station-dynamic.dto';
 import { validate } from 'class-validator';
 import { plainToClass } from 'class-transformer';
 import multer from 'multer';
 import { uploadConfig } from '@/config/environment';
+import { log } from 'console';
 
 export class MasterPollingStationDynamicController {
-  constructor(private masterPollingStationDynamicService: MasterPollingStationDynamicService) {}
+  constructor(private masterPollingStationDynamicService: MasterPollingStationDynamicService) { }
 
   /**
    * Get Master Polling Station Dynamic list with search and filtering
@@ -104,7 +105,7 @@ export class MasterPollingStationDynamicController {
       });
 
       res.json({
-        success: true, 
+        success: true,
         data: result.logs, // Return array directly as per sample response
         pagination: {
           total: result.total_count,
@@ -213,7 +214,7 @@ export class MasterPollingStationDynamicController {
   getMasterPollingStationDynamicForUpdate = asyncHandler(async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.query.id as string);
-      
+
       if (isNaN(id)) {
         return res.status(400).json({
           success: false,
@@ -224,7 +225,7 @@ export class MasterPollingStationDynamicController {
       }
 
       const pollingStation = await this.masterPollingStationDynamicService.getMasterPollingStationDynamicForUpdate(id);
-      
+
       if (!pollingStation) {
         return res.status(404).json({
           success: false,
@@ -259,7 +260,7 @@ export class MasterPollingStationDynamicController {
   updateMasterPollingStationDynamic = asyncHandler(async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.query.id as string);
-      
+
       if (isNaN(id)) {
         return res.status(400).json({
           success: false,
@@ -272,7 +273,7 @@ export class MasterPollingStationDynamicController {
       // Validate request body
       const updateDto = plainToClass(MasterPollingStationDynamicUpdateDto, req.body);
       const errors = await validate(updateDto);
-      
+
       if (errors.length > 0) {
         return res.status(400).json({
           success: false,
@@ -288,7 +289,7 @@ export class MasterPollingStationDynamicController {
 
       // Check if at least one field is provided for update
       const updateData = req.body;
-      const hasUpdateFields = Object.keys(updateData).some(key => 
+      const hasUpdateFields = Object.keys(updateData).some(key =>
         ['polling_station_name', 'polling_station_name_l2', 'valid_interview_limit'].includes(key)
       );
 
@@ -322,7 +323,7 @@ export class MasterPollingStationDynamicController {
 
     } catch (error) {
       console.error('Error in updateMasterPollingStationDynamic controller:', { error, id: req.query.id, body: req.body });
-      
+
       if (error.message && error.message.includes('not found')) {
         return res.status(404).json({
           success: false,
@@ -479,12 +480,12 @@ export class MasterPollingStationDynamicController {
           }
 
           // Call service to process upload - pass file object and original filename
-          const result = await this.masterPollingStationDynamicService.uploadPSList({ 
+          const result = await this.masterPollingStationDynamicService.uploadPSList({
             file_path: file.path,
             uploaded_filename: file.filename,
             uploadDir: uploadDir,
             original_filename: file.originalname,
-            uploaded_by: (req as any).user?.id || null 
+            uploaded_by: (req as any).user?.id || null
           });
 
           return res.json({ success: true, data: result, message: 'File processed', timestamp: new Date().toISOString(), requestId: req.headers['x-request-id'] || 'unknown' });
@@ -499,4 +500,32 @@ export class MasterPollingStationDynamicController {
       res.status(500).json({ success: false, error: 'Internal server error', timestamp: new Date().toISOString(), requestId: req.headers['x-request-id'] || 'unknown' });
     }
   });
+
+  // download file methods can be added here
+  public downloadFile = async (req: Request, res: Response) => {
+    try {
+      const dto = new DownloadFileDto();
+      dto.id = Number(req.params.id);
+
+      const result = await this.masterPollingStationDynamicService.getFile(dto);
+
+      if (!result.success || !result.filePath) {
+        return res.status(404).json({
+          success: false,
+          message: result.message
+        });
+      }
+
+      res.setHeader("Content-Disposition", `attachment; filename="${result.downloadName || result.filePath.split('/').pop()}"`);
+      res.setHeader("Content-Type", "application/octet-stream");
+      return res.download(result.filePath, result.downloadName || undefined);
+      log('File download initiated', { filePath: result.filePath, downloadName: result.downloadName });
+    } catch (error: any) {
+      console.error('Download error:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Error downloading file: ' + (error?.message || 'Unknown error')
+      });
+    }
+  };
 }

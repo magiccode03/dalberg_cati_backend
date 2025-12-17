@@ -18,8 +18,13 @@ import {
   IMasterPollingStationDynamicListLogs,
   IMasterPollingStationDynamicLogs
 } from '@/interfaces/master-polling-station-dynamic.interfaces';
+import * as fs from 'fs';
+import * as path from 'path';
 
 export class MasterPollingStationDynamicRepository implements IMasterPollingStationDynamicRepository {
+
+
+  private readonly UPLOAD_DIR = path.join(process.cwd(), 'downloads', 'uploads');
 
   /**
    * Get all column names from master_polling_station_dynamic table (dynamically)
@@ -598,9 +603,9 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
 
     // If there are validation errors already, return early
     if (results.errors.length > 0) {
-      logger.warn('CSV validation failed, skipping database operations', { 
-        fileId, 
-        validationErrors: results.errors.length 
+      logger.warn('CSV validation failed, skipping database operations', {
+        fileId,
+        validationErrors: results.errors.length
       });
       return results;
     }
@@ -652,7 +657,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
 
               const updateSql = `UPDATE master_polling_station_dynamic SET ${setClause} WHERE id = ?`;
               const [updateResult] = await analyticsConn.query(updateSql, values) as any;
-              
+
               if (!updateResult || updateResult.affectedRows === 0) {
                 throw new Error(`Failed to update analytics row id ${id}`);
               }
@@ -673,8 +678,8 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
               const placeholders: string[] = [];
               const values: any[] = [];
 
-              fields.push('id'); 
-              placeholders.push('?'); 
+              fields.push('id');
+              placeholders.push('?');
               values.push(id);
 
               for (const keyRaw of Object.keys(row)) {
@@ -689,7 +694,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
 
               const insertSql = `INSERT INTO master_polling_station_dynamic (${fields.join(', ')}) VALUES (${placeholders.join(', ')})`;
               const [insertResult] = await analyticsConn.query(insertSql, values) as any;
-              
+
               if (!insertResult || insertResult.affectedRows === 0) {
                 throw new Error(`Failed to insert analytics row id ${id}`);
               }
@@ -742,7 +747,7 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       results.inserted = 0;
       results.updated = 0;
       results.errors.push(errorMessage);
-      
+
       // Add error log for the failed row
       results.logs.push({
         row_id: null,
@@ -756,4 +761,45 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
 
     return results;
   }
+
+  /**
+   * Find uploaded file by upload ID
+   * Files are stored with pattern: {uploadId}_polingstation_{timestamp}-{originalname}
+   * This method searches for files matching this pattern
+   */
+  public findUploadedFileByIdSync(uploadId: number): { filePath: string; fileName: string } | null {
+    try {
+      if (!fs.existsSync(this.UPLOAD_DIR)) {
+        logger.warn('Upload directory does not exist', { uploadDir: this.UPLOAD_DIR });
+        return null;
+      }
+
+      const files = fs.readdirSync(this.UPLOAD_DIR);
+      const prefix = `${uploadId}_polingstation_`;
+      const matchedFile = files.find(f => f.startsWith(prefix));
+
+      if (!matchedFile) {
+        logger.warn('No file found with ID prefix', { uploadId, prefix, filesInDir: files.length });
+        return null;
+      }
+
+      return {
+        filePath: path.join(this.UPLOAD_DIR, matchedFile),
+        fileName: matchedFile
+      };
+    } catch (error) {
+      logger.error('Error finding uploaded file by ID:', { error, uploadId });
+      return null;
+    }
+  }
+
+  public async findById(id: number) {
+    const row = await executeQueryOne(
+      `SELECT file_name FROM upload_file WHERE id = ?`,
+      [id]
+    );
+
+    return row;
+  }
+
 }

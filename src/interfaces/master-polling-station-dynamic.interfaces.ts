@@ -73,7 +73,14 @@ export interface IMasterPollingStationDynamicListLogs {
 
 // Filter options for dropdowns
 export interface IMasterPollingStationDynamicFilters {
-  ac_codes: Array<{ac_code: number, count: number}>;
+  ac_codes: Array<{ ac_code: number, count: number }>;
+}
+
+export interface ICapiFileResponse {
+  success: boolean;
+  message: string;
+  filePath?: string;
+  downloadName?: string;
 }
 
 // Repository interface
@@ -81,7 +88,7 @@ export interface IMasterPollingStationDynamicRepository {
   getMasterPollingStationDynamicList(searchParams: IMasterPollingStationDynamicSearch): Promise<IMasterPollingStationDynamicList>;
   getMasterPollingStationDynamicFilters(): Promise<IMasterPollingStationDynamicFilters>;
   getMasterPollingStationDynamicSearch(searchParams: { polling_station_no?: string, polling_station_name?: string, ac_code?: number, page: number, limit: number }): Promise<IMasterPollingStationDynamicList>;
- getMasterPollingStationDynamicForUpdate(id: number): Promise<IMasterPollingStationDynamic & { id: number } | null>;
+  getMasterPollingStationDynamicForUpdate(id: number): Promise<IMasterPollingStationDynamic & { id: number } | null>;
   updateMasterPollingStationDynamic(id: number, updateData: {
     polling_station_name?: string;
     polling_station_name_l2?: string;

@@ -7,7 +7,7 @@ import { Router } from 'express';
 import { requireAuthMiddleware } from '@/middleware/auth';
 import { validateQuery, sanitizeInput } from '@/middleware/validation';
 import { asyncHandler } from '@/utils/error-handler';
-import { 
+import {
   DashboardOverviewDto,
   StatusBreakdownDto,
   ACProgressDto,
@@ -73,7 +73,7 @@ import { getAgencies, getCurrentAgency, selectAgency } from '@/controllers/agenc
 import fieldworkProgressRoutes from '@/routes/fd/fieldwork-progress.routes';
 import basicDemographicsRoutes from '@/routes/fd/basic-demographics.routes';
 import demographicsCasteRoutes from '@/routes/fd/demographics-caste.routes';
-import { 
+import {
   getGenderWiseDemographic,
   getAgeWiseDemographic,
   getReligionWiseDemographic,
@@ -845,17 +845,17 @@ const getTeamRegistrationNewController = () => {
  * Get comprehensive dashboard overview statistics
  * PRIMARY USED IN PMT DASHBOARD - Main dashboard metrics
  */
-router.get('/dashboard/overview', 
+router.get('/dashboard/overview',
   async (req, res) => {
     try {
-      res.json({ 
+      res.json({
         success: true,
-        message: 'Test route working without middleware', 
+        message: 'Test route working without middleware',
         query: req.query,
         timestamp: new Date().toISOString()
       });
     } catch (error) {
-      res.status(500).json({ 
+      res.status(500).json({
         success: false,
         error: error.message,
         timestamp: new Date().toISOString()
@@ -869,7 +869,7 @@ router.get('/dashboard/overview',
  * Get interview status breakdown and rejection reasons
  * PRIMARY USED IN PMT DASHBOARD - Status tracking and quality control
  */
-router.get('/dashboard/status-breakdown', 
+router.get('/dashboard/status-breakdown',
   requireAuthMiddleware,
   validateQuery(StatusBreakdownDto),
   asyncHandler(dashboardController.getStatusBreakdown)
@@ -880,7 +880,7 @@ router.get('/dashboard/status-breakdown',
  * Get Assembly Constituency progress statistics
  * PRIMARY USED IN PMT DASHBOARD - AC-level progress monitoring
  */
-router.get('/dashboard/ac-progress', 
+router.get('/dashboard/ac-progress',
   requireAuthMiddleware,
   validateQuery(ACProgressDto),
   asyncHandler(dashboardController.getACProgress)
@@ -891,7 +891,7 @@ router.get('/dashboard/ac-progress',
  * Get polling stations progress and completion status
  * PRIMARY USED IN PMT DASHBOARD - Polling station level tracking
  */
-router.get('/dashboard/polling-stations', 
+router.get('/dashboard/polling-stations',
   requireAuthMiddleware,
   validateQuery(PollingStationsProgressDto),
   asyncHandler(dashboardController.getPollingStationsProgress)
@@ -902,7 +902,7 @@ router.get('/dashboard/polling-stations',
  * Get survey start and end dates with total days calculation
  * PRIMARY USED IN PMT DASHBOARD - Timeline management
  */
-router.get('/dashboard/survey-dates', 
+router.get('/dashboard/survey-dates',
   requireAuthMiddleware,
   validateQuery(SurveyDatesDto),
   asyncHandler(dashboardController.getSurveyDates)
@@ -913,7 +913,7 @@ router.get('/dashboard/survey-dates',
  * Get sample statistics and completion metrics
  * PRIMARY USED IN PMT DASHBOARD - Sample tracking
  */
-router.get('/dashboard/sample-statistics', 
+router.get('/dashboard/sample-statistics',
   requireAuthMiddleware,
   validateQuery(SampleStatisticsDto),
   asyncHandler(dashboardController.getSampleStatistics)
@@ -930,7 +930,7 @@ router.get('/dashboard/sample-statistics',
  * Get QC fail report with detailed breakdown
  * PRIMARY USED IN PMT DASHBOARD - Quality control analysis
  */
-router.get('/qc/fail-report', 
+router.get('/qc/fail-report',
   requireAuthMiddleware,
   asyncHandler(getQCFailReport)
 );
@@ -940,7 +940,7 @@ router.get('/qc/fail-report',
  * Get Re-QC fail report with detailed breakdown
  * PRIMARY USED IN PMT DASHBOARD - Re-QC analysis
  */
-router.get('/qc/re-qc-fail-report', 
+router.get('/qc/re-qc-fail-report',
   requireAuthMiddleware,
   asyncHandler(getReQCFailReport)
 );
@@ -950,7 +950,7 @@ router.get('/qc/re-qc-fail-report',
  * Get combined QC and Re-QC report
  * PRIMARY USED IN PMT DASHBOARD - Comprehensive QC analysis
  */
-router.get('/qc/combined-report', 
+router.get('/qc/combined-report',
   requireAuthMiddleware,
   asyncHandler(getCombinedQCReport)
 );
@@ -966,7 +966,7 @@ router.get('/qc/combined-report',
  * Get GPS map data for visualization
  * PRIMARY USED IN PMT DASHBOARD - Geographic data analysis
  */
-router.get('/gps/map-data', 
+router.get('/gps/map-data',
   requireAuthMiddleware,
   validateQuery(GPSMapDataDto),
   asyncHandler(async (req, res, next) => {
@@ -980,7 +980,7 @@ router.get('/gps/map-data',
  * Get detailed interview information
  * PRIMARY USED IN PMT DASHBOARD - Interview details
  */
-router.get('/gps/interview-detail/:server_id', 
+router.get('/gps/interview-detail/:server_id',
   requireAuthMiddleware,
   validateQuery(InterviewDetailDto),
   asyncHandler(async (req, res, next) => {
@@ -1024,7 +1024,7 @@ router.get('/gps/interview-detail/:server_id',
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get('/demographic/genderwise', 
+router.get('/demographic/genderwise',
   requireAuthMiddleware,
   asyncHandler(getGenderWiseDemographic)
 );
@@ -1058,7 +1058,7 @@ router.get('/demographic/genderwise',
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get('/demographic/agewise', 
+router.get('/demographic/agewise',
   requireAuthMiddleware,
   asyncHandler(getAgeWiseDemographic)
 );
@@ -1092,7 +1092,7 @@ router.get('/demographic/agewise',
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get('/demographic/religionwise', 
+router.get('/demographic/religionwise',
   requireAuthMiddleware,
   asyncHandler(getReligionWiseDemographic)
 );
@@ -1126,7 +1126,7 @@ router.get('/demographic/religionwise',
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get('/demographic/socialcategorywise', 
+router.get('/demographic/socialcategorywise',
   requireAuthMiddleware,
   asyncHandler(getSocialCategoryWiseDemographic)
 );
@@ -1160,7 +1160,7 @@ router.get('/demographic/socialcategorywise',
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get('/demographic/castewise', 
+router.get('/demographic/castewise',
   requireAuthMiddleware,
   asyncHandler(getCasteWiseDemographic)
 );
@@ -1176,7 +1176,7 @@ router.get('/demographic/castewise',
  * Get performance report with filtering options
  * PRIMARY USED IN PMT DASHBOARD - Performance tracking
  */
-router.get('/performance-report', 
+router.get('/performance-report',
   requireAuthMiddleware,
   validateQuery(PerformanceReportDto),
   asyncHandler(getPerformanceReport)
@@ -1187,7 +1187,7 @@ router.get('/performance-report',
  * Get AC list for dropdown selection
  * PRIMARY USED IN PMT DASHBOARD - AC dropdown for performance reports
  */
-router.get('/performance-report/aclist', 
+router.get('/performance-report/aclist',
   requireAuthMiddleware,
   asyncHandler(getACListForDropdown)
 );
@@ -1204,7 +1204,7 @@ router.get('/performance-report/aclist',
  * Get sample size configuration
  * PRIMARY USED IN PMT DASHBOARD - Sample configuration
  */
-router.get('/settings/sample-size', 
+router.get('/settings/sample-size',
   requireAuthMiddleware,
   validateQuery(SampleSizeSettingDto),
   asyncHandler(async (req, res, next) => {
@@ -1218,7 +1218,7 @@ router.get('/settings/sample-size',
  * Get survey dates configuration
  * PRIMARY USED IN PMT DASHBOARD - Survey timeline
  */
-router.get('/settings/survey-dates', 
+router.get('/settings/survey-dates',
   requireAuthMiddleware,
   validateQuery(SurveyDatesSettingDto),
   asyncHandler(async (req, res, next) => {
@@ -1232,7 +1232,7 @@ router.get('/settings/survey-dates',
  * Get project theme configuration
  * PRIMARY USED IN PMT DASHBOARD - Project branding
  */
-router.get('/settings/project-theme', 
+router.get('/settings/project-theme',
   requireAuthMiddleware,
   validateQuery(ProjectThemeSettingDto),
   asyncHandler(async (req, res, next) => {
@@ -1252,7 +1252,7 @@ router.get('/settings/project-theme',
  * Get religion-wise demographic data
  * PRIMARY USED IN PMT DASHBOARD - Religious distribution analysis
  */
-router.get('/progress/demographic/religionwise', 
+router.get('/progress/demographic/religionwise',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     // TODO: Implement Demographic controller with new architecture
@@ -1265,7 +1265,7 @@ router.get('/progress/demographic/religionwise',
  * Get social category-wise demographic data (SC/ST/OBC)
  * PRIMARY USED IN PMT DASHBOARD - Social category distribution analysis
  */
-router.get('/progress/demographic/socialcategorywise', 
+router.get('/progress/demographic/socialcategorywise',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     // TODO: Implement Demographic controller with new architecture
@@ -1278,7 +1278,7 @@ router.get('/progress/demographic/socialcategorywise',
  * Get caste-wise demographic data
  * PRIMARY USED IN PMT DASHBOARD - Caste distribution analysis
  */
-router.get('/progress/demographic/castewise', 
+router.get('/progress/demographic/castewise',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     // TODO: Implement Demographic controller with new architecture
@@ -1339,7 +1339,7 @@ router.get('/test/demographic', asyncHandler(testDemographicQueries));
  * Get broadcast log for today
  * PRIMARY USED IN PMT DASHBOARD - Broadcast log monitoring and tracking
  */
-router.get('/broadcast/log', 
+router.get('/broadcast/log',
   requireAuthMiddleware,
   asyncHandler(getBroadcastLog)
 );
@@ -1350,7 +1350,7 @@ router.get('/broadcast/log',
  * Get broadcast log details for today
  * PRIMARY USED IN PMT DASHBOARD - Broadcast log detail monitoring and tracking
  */
-router.get('/broadcast/logdetail', 
+router.get('/broadcast/logdetail',
   requireAuthMiddleware,
   asyncHandler(getBroadcastLogDetail)
 );
@@ -1361,7 +1361,7 @@ router.get('/broadcast/logdetail',
  * Get GPS Map data for visualization (Legacy route)
  * PRIMARY USED IN PMT DASHBOARD - GPS coordinates and interview data for map visualization
  */
-router.get('/dashboard/gps-map', 
+router.get('/dashboard/gps-map',
   requireAuthMiddleware,
   validateQuery(GPSMapDataDto),
   asyncHandler(async (req, res, next) => {
@@ -1375,7 +1375,7 @@ router.get('/dashboard/gps-map',
  * Get detailed interview information for GPS map (Legacy route)
  * PRIMARY USED IN PMT DASHBOARD - Interview details by server ID
  */
-router.get('/dashboard/gps-map/interview-detail', 
+router.get('/dashboard/gps-map/interview-detail',
   requireAuthMiddleware,
   validateQuery(InterviewDetailDto),
   asyncHandler(async (req, res, next) => {
@@ -1389,7 +1389,7 @@ router.get('/dashboard/gps-map/interview-detail',
  * Get polling station data for GPS map
  * PRIMARY USED IN PMT DASHBOARD - Polling station locations and details
  */
-router.get('/dashboard/gps-map/polling-stations', 
+router.get('/dashboard/gps-map/polling-stations',
   requireAuthMiddleware,
   validateQuery(PollingStationDataDto),
   asyncHandler(async (req, res, next) => {
@@ -1403,7 +1403,7 @@ router.get('/dashboard/gps-map/polling-stations',
  * Get filter options for GPS map interface
  * PRIMARY USED IN PMT DASHBOARD - Available filter options for GPS map
  */
-router.get('/dashboard/gps-map/filter-options', 
+router.get('/dashboard/gps-map/filter-options',
   requireAuthMiddleware,
   validateQuery(FilterOptionsDto),
   asyncHandler(async (req, res, next) => {
@@ -1417,7 +1417,7 @@ router.get('/dashboard/gps-map/filter-options',
  * Get interview detail data with filtering
  * PRIMARY USED IN PMT DASHBOARD - Interview data with comprehensive filtering
  */
-router.get('/dashboard/interview-detail', 
+router.get('/dashboard/interview-detail',
   requireAuthMiddleware,
   validateQuery(InterviewDetailDto),
   asyncHandler(async (req, res, next) => {
@@ -1431,7 +1431,7 @@ router.get('/dashboard/interview-detail',
  * Get filter options for interview detail interface
  * PRIMARY USED IN PMT DASHBOARD - Available filter options for interview detail
  */
-router.get('/dashboard/interview-detail/filter-options', 
+router.get('/dashboard/interview-detail/filter-options',
   requireAuthMiddleware,
   // validateQuery(FilterOptionsDto), // Temporarily commented out to fix validation issues
   asyncHandler(getInterviewFilterOptions)
@@ -1442,7 +1442,7 @@ router.get('/dashboard/interview-detail/filter-options',
  * Get audio files for a specific interview
  * PRIMARY USED IN PMT DASHBOARD - Audio files for interview playback
  */
-router.get('/dashboard/interview-detail/audio-files', 
+router.get('/dashboard/interview-detail/audio-files',
   requireAuthMiddleware,
   // validateQuery(InterviewDetailDto), // Temporarily commented out to fix validation issues
   asyncHandler(getInterviewAudioFiles)
@@ -1453,7 +1453,7 @@ router.get('/dashboard/interview-detail/audio-files',
  * Get GPS data for a specific interview
  * PRIMARY USED IN PMT DASHBOARD - GPS data for interview mapping
  */
-router.get('/dashboard/interview-detail/gps-data', 
+router.get('/dashboard/interview-detail/gps-data',
   requireAuthMiddleware,
   // validateQuery(InterviewDetailDto), // Temporarily commented out to fix validation issues
   asyncHandler(getInterviewGPSData)
@@ -1464,7 +1464,7 @@ router.get('/dashboard/interview-detail/gps-data',
  * Get Master Polling Station data with filtering
  * PRIMARY USED IN PMT DASHBOARD - Master polling station data with GPS coordinates
  */
-router.get('/dashboard/master-polling-station', 
+router.get('/dashboard/master-polling-station',
   requireAuthMiddleware,
   validateQuery(PollingStationDataDto),
   asyncHandler(async (req, res, next) => {
@@ -1478,7 +1478,7 @@ router.get('/dashboard/master-polling-station',
  * Get sample size settings (Legacy route)
  * PRIMARY USED IN PMT DASHBOARD - Sample size configuration management
  */
-router.get('/setting/sample', 
+router.get('/setting/sample',
   requireAuthMiddleware,
   asyncHandler(getSampleSizeSetting)
 );
@@ -1488,7 +1488,7 @@ router.get('/setting/sample',
  * Get survey dates settings (Legacy route)
  * PRIMARY USED IN PMT DASHBOARD - Survey dates configuration management
  */
-router.get('/setting/dates', 
+router.get('/setting/dates',
   asyncHandler(getSurveyDatesSetting)
 );
 
@@ -1497,7 +1497,7 @@ router.get('/setting/dates',
  * Get project themes settings (Legacy route)
  * PRIMARY USED IN PMT DASHBOARD - Project themes configuration management
  */
-router.get('/setting/theme', 
+router.get('/setting/theme',
   asyncHandler(getProjectThemeSetting)
 );
 
@@ -1506,7 +1506,7 @@ router.get('/setting/theme',
  * Get question type for SPSS file settings
  * PRIMARY USED IN PMT DASHBOARD - Question type configuration management
  */
-router.get('/setting/questiontype', 
+router.get('/setting/questiontype',
   asyncHandler(getQuestionTypeSetting)
 );
 
@@ -1516,7 +1516,7 @@ router.get('/setting/questiontype',
  * Get report days options
  * PRIMARY USED IN PMT DASHBOARD - Report days filter options
  */
-router.get('/reportdays', 
+router.get('/reportdays',
   asyncHandler(getReportDays)
 );
 
@@ -1525,7 +1525,7 @@ router.get('/reportdays',
  * Get report level options
  * PRIMARY USED IN PMT DASHBOARD - Report level filter options
  */
-router.get('/reportlevel', 
+router.get('/reportlevel',
   asyncHandler(getReportLevel)
 );
 
@@ -1534,7 +1534,7 @@ router.get('/reportlevel',
  * Get quality report status list options
  * PRIMARY USED IN PMT DASHBOARD - Quality report status filter options
  */
-router.get('/qualityreportstatuslist', 
+router.get('/qualityreportstatuslist',
   asyncHandler(getQualityReportStatusList)
 );
 
@@ -1543,7 +1543,7 @@ router.get('/qualityreportstatuslist',
  * Get interviewers list
  * PRIMARY USED IN PMT DASHBOARD - Interviewers filter options
  */
-router.get('/interviewerslist', 
+router.get('/interviewerslist',
   asyncHandler(getInterviewersList)
 );
 
@@ -1552,7 +1552,7 @@ router.get('/interviewerslist',
  * Get supervisors list
  * PRIMARY USED IN PMT DASHBOARD - Supervisors filter options
  */
-router.get('/supervisorlist', 
+router.get('/supervisorlist',
   asyncHandler(getSupervisorList)
 );
 
@@ -1561,7 +1561,7 @@ router.get('/supervisorlist',
  * Get data quality and fieldwork progress summary
  * PRIMARY USED IN PMT DASHBOARD - Data quality analytics and progress tracking
  */
-router.get('/dataquality', 
+router.get('/dataquality',
   requireAuthMiddleware,
   asyncHandler(getDataQuality)
 );
@@ -1571,7 +1571,7 @@ router.get('/dataquality',
  * Get QC team registration and agency information
  * PRIMARY USED IN PMT DASHBOARD - QC team registration and agency management
  */
-router.get('/qc-team-registration', 
+router.get('/qc-team-registration',
   requireAuthMiddleware,
   asyncHandler(getQCTeamRegistration)
 );
@@ -1581,7 +1581,7 @@ router.get('/qc-team-registration',
  * Get QC user registration and management information
  * PRIMARY USED IN PMT DASHBOARD - QC user registration and management
  */
-router.get('/qc-user-registration', 
+router.get('/qc-user-registration',
   requireAuthMiddleware,
   validateQuery(QCUserRegistrationQueryDto),
   asyncHandler(getQCUserRegistration)
@@ -1592,7 +1592,7 @@ router.get('/qc-user-registration',
  * Get QC user progress and performance tracking data
  * PRIMARY USED IN PMT DASHBOARD - QC user progress and performance tracking
  */
-router.get('/progress/qc-user-progress', 
+router.get('/progress/qc-user-progress',
   requireAuthMiddleware,
   validateQuery(QCUserProgressQueryDto),
   asyncHandler(getQCUserProgress)
@@ -1603,7 +1603,7 @@ router.get('/progress/qc-user-progress',
  * Get interview list with QC information
  * PRIMARY USED IN PMT DASHBOARD - Interview list with QC information
  */
-router.get('/progress/interview-list', 
+router.get('/progress/interview-list',
   requireAuthMiddleware,
   validateQuery(InterviewListDto),
   asyncHandler(getInterviewList)
@@ -1614,7 +1614,7 @@ router.get('/progress/interview-list',
  * Get QC user pending data and assignments
  * PRIMARY USED IN PMT DASHBOARD - QC user pending data and assignments
  */
-router.get('/progress/qc-user-pending-data', 
+router.get('/progress/qc-user-pending-data',
   requireAuthMiddleware,
   validateQuery(QCUserPendingDataDto),
   asyncHandler(getQCUserPendingData)
@@ -1625,7 +1625,7 @@ router.get('/progress/qc-user-pending-data',
  * Get AC-wise pending data and QC breakdowns
  * PRIMARY USED IN PMT DASHBOARD - AC-wise pending data and QC breakdowns
  */
-router.get('/ac-wise-pending-data', 
+router.get('/ac-wise-pending-data',
   requireAuthMiddleware,
   validateQuery(ACWisePendingDataDto),
   asyncHandler(getACWisePendingData)
@@ -1636,7 +1636,7 @@ router.get('/ac-wise-pending-data',
  * Get interview date wise report and statistics
  * PRIMARY USED IN PMT DASHBOARD - Interview date wise report and statistics
  */
-router.get('/report/interview-date-wise', 
+router.get('/report/interview-date-wise',
   requireAuthMiddleware,
   validateQuery(InterviewDateWiseDto),
   asyncHandler(getInterviewDateWiseReport)
@@ -1647,7 +1647,7 @@ router.get('/report/interview-date-wise',
  * Get enumerator wise report and statistics
  * PRIMARY USED IN PMT DASHBOARD - Enumerator wise report and statistics
  */
-router.get('/report/enumerator-wise', 
+router.get('/report/enumerator-wise',
   requireAuthMiddleware,
   validateQuery(EnumeratorWiseDto),
   asyncHandler(getEnumeratorWiseReport)
@@ -1769,7 +1769,7 @@ router.get('/report/enumerator-wise',
  *                 message:
  *                   type: string
  */
-router.get('/dashboard/interview-detail/list', 
+router.get('/dashboard/interview-detail/list',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewDetailController();
@@ -1786,7 +1786,7 @@ router.get('/dashboard/interview-detail/list',
  *     security:
  *       - bearerAuth: []
  */
-router.get('/dashboard/interview-detail/filters', 
+router.get('/dashboard/interview-detail/filters',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     try {
@@ -1877,7 +1877,7 @@ router.get('/dashboard/interview-detail/filters',
  *                 error:
  *                   type: string
  */
-router.get('/dashboard/interview-detail/:server_id', 
+router.get('/dashboard/interview-detail/:server_id',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewDetailController();
@@ -1894,7 +1894,7 @@ router.get('/dashboard/interview-detail/:server_id',
  *     security:
  *       - bearerAuth: []
  */
-router.get('/dashboard/interview-detail/:server_id/audio-files', 
+router.get('/dashboard/interview-detail/:server_id/audio-files',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewDetailController();
@@ -1911,7 +1911,7 @@ router.get('/dashboard/interview-detail/:server_id/audio-files',
  *     security:
  *       - bearerAuth: []
  */
-router.get('/dashboard/interview-detail/:server_id/gps-data', 
+router.get('/dashboard/interview-detail/:server_id/gps-data',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewDetailController();
@@ -2034,7 +2034,7 @@ const gpsMapController = new GPSMapController();
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/list', 
+router.get('/dashboard/master-ac/list',
   requireAuthMiddleware,
   masterACController.getMasterACList
 );
@@ -2110,7 +2110,7 @@ router.get('/dashboard/master-ac/list',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/search', 
+router.get('/dashboard/master-ac/search',
   requireAuthMiddleware,
   masterACController.getMasterACSearch
 );
@@ -2234,7 +2234,7 @@ router.get('/dashboard/master-ac/search',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/filters', 
+router.get('/dashboard/master-ac/filters',
   requireAuthMiddleware,
   masterACController.getMasterACFilters
 );
@@ -2277,7 +2277,7 @@ router.get('/dashboard/master-ac/filters',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/agencies', 
+router.get('/dashboard/master-ac/agencies',
   requireAuthMiddleware,
   masterACController.getAgencyList
 );
@@ -2377,7 +2377,7 @@ router.get('/dashboard/master-ac/agencies',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/stats', 
+router.get('/dashboard/master-ac/stats',
   requireAuthMiddleware,
   masterACController.getMasterACWithInterviewStats
 );
@@ -2424,7 +2424,7 @@ router.get('/dashboard/master-ac/stats',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/:ac_code', 
+router.get('/dashboard/master-ac/:ac_code',
   requireAuthMiddleware,
   masterACController.getMasterACById
 );
@@ -2471,7 +2471,7 @@ router.get('/dashboard/master-ac/:ac_code',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/name/:ac_name', 
+router.get('/dashboard/master-ac/name/:ac_name',
   requireAuthMiddleware,
   masterACController.getMasterACByName
 );
@@ -2539,7 +2539,7 @@ router.get('/dashboard/master-ac/name/:ac_name',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/:ac_code/stats', 
+router.get('/dashboard/master-ac/:ac_code/stats',
   requireAuthMiddleware,
   masterACController.getMasterACStats
 );
@@ -2625,7 +2625,7 @@ router.get('/dashboard/master-ac/:ac_code/stats',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/:ac_code/demographics', 
+router.get('/dashboard/master-ac/:ac_code/demographics',
   requireAuthMiddleware,
   masterACController.getMasterACDemographics
 );
@@ -2672,7 +2672,7 @@ router.get('/dashboard/master-ac/:ac_code/demographics',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/agency/:agency_id', 
+router.get('/dashboard/master-ac/agency/:agency_id',
   requireAuthMiddleware,
   masterACController.getMasterACByAgency
 );
@@ -2715,7 +2715,7 @@ router.get('/dashboard/master-ac/agency/:agency_id',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/agencies', 
+router.get('/dashboard/master-ac/agencies',
   requireAuthMiddleware,
   masterACController.getAgencyList
 );
@@ -2815,7 +2815,7 @@ router.get('/dashboard/master-ac/agencies',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac/stats', 
+router.get('/dashboard/master-ac/stats',
   requireAuthMiddleware,
   masterACController.getMasterACWithInterviewStats
 );
@@ -2908,7 +2908,7 @@ router.get('/dashboard/master-ac/stats',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac-caste/list', 
+router.get('/dashboard/master-ac-caste/list',
   requireAuthMiddleware,
   masterACCasteController.getMasterACCasteList
 );
@@ -2992,7 +2992,7 @@ router.get('/dashboard/master-ac-caste/list',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac-caste/search', 
+router.get('/dashboard/master-ac-caste/search',
   requireAuthMiddleware,
   masterACCasteController.getMasterACCasteSearch
 );
@@ -3039,7 +3039,7 @@ router.get('/dashboard/master-ac-caste/search',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac-caste/:id', 
+router.get('/dashboard/master-ac-caste/:id',
   requireAuthMiddleware,
   masterACCasteController.getMasterACCasteById
 );
@@ -3097,7 +3097,7 @@ router.get('/dashboard/master-ac-caste/:id',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac-caste/filters', 
+router.get('/dashboard/master-ac-caste/filters',
   requireAuthMiddleware,
   masterACCasteController.getMasterACCasteFilters
 );
@@ -3144,7 +3144,7 @@ router.get('/dashboard/master-ac-caste/filters',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac-caste/ac/:ac_code', 
+router.get('/dashboard/master-ac-caste/ac/:ac_code',
   requireAuthMiddleware,
   masterACCasteController.getMasterACCasteByACCode
 );
@@ -3193,7 +3193,7 @@ router.get('/dashboard/master-ac-caste/ac/:ac_code',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac-caste/caste/:caste_name', 
+router.get('/dashboard/master-ac-caste/caste/:caste_name',
   requireAuthMiddleware,
   masterACCasteController.getMasterACCasteByCasteName
 );
@@ -3242,7 +3242,7 @@ router.get('/dashboard/master-ac-caste/caste/:caste_name',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac-caste/code/:caste_code', 
+router.get('/dashboard/master-ac-caste/code/:caste_code',
   requireAuthMiddleware,
   masterACCasteController.getMasterACCasteByCasteCode
 );
@@ -3345,7 +3345,7 @@ router.get('/dashboard/master-ac-caste/code/:caste_code',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station/list', 
+router.get('/dashboard/master-polling-station/list',
   requireAuthMiddleware,
   masterPollingStationController.getMasterPollingStationList
 );
@@ -3429,7 +3429,7 @@ router.get('/dashboard/master-polling-station/list',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station/search', 
+router.get('/dashboard/master-polling-station/search',
   requireAuthMiddleware,
   masterPollingStationController.getMasterPollingStationSearch
 );
@@ -3476,7 +3476,7 @@ router.get('/dashboard/master-polling-station/search',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station/:id', 
+router.get('/dashboard/master-polling-station/:id',
   requireAuthMiddleware,
   masterPollingStationController.getMasterPollingStationById
 );
@@ -3538,7 +3538,7 @@ router.get('/dashboard/master-polling-station/:id',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station/filters', 
+router.get('/dashboard/master-polling-station/filters',
   requireAuthMiddleware,
   masterPollingStationController.getMasterPollingStationFilters
 );
@@ -3585,7 +3585,7 @@ router.get('/dashboard/master-polling-station/filters',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station/ac/:ac_code', 
+router.get('/dashboard/master-polling-station/ac/:ac_code',
   requireAuthMiddleware,
   masterPollingStationController.getMasterPollingStationByACCode
 );
@@ -3634,7 +3634,7 @@ router.get('/dashboard/master-polling-station/ac/:ac_code',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station/name/:polling_station_name', 
+router.get('/dashboard/master-polling-station/name/:polling_station_name',
   requireAuthMiddleware,
   masterPollingStationController.getMasterPollingStationByName
 );
@@ -3683,7 +3683,7 @@ router.get('/dashboard/master-polling-station/name/:polling_station_name',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station/no/:polling_station_no', 
+router.get('/dashboard/master-polling-station/no/:polling_station_no',
   requireAuthMiddleware,
   masterPollingStationController.getMasterPollingStationByNo
 );
@@ -3871,7 +3871,7 @@ router.get('/dashboard/master-polling-station/no/:polling_station_no',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/gps-map/data', 
+router.get('/dashboard/gps-map/data',
   requireAuthMiddleware,
   gpsMapController.getGPSMapData
 );
@@ -3950,7 +3950,7 @@ router.get('/dashboard/gps-map/data',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/gps-map/filters', 
+router.get('/dashboard/gps-map/filters',
   requireAuthMiddleware,
   gpsMapController.getGPSMapFilters
 );
@@ -4003,7 +4003,7 @@ router.get('/dashboard/gps-map/filters',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/gps-map/polling-station/:ac_code/:ps_code', 
+router.get('/dashboard/gps-map/polling-station/:ac_code/:ps_code',
   requireAuthMiddleware,
   gpsMapController.getPollingStationGPS
 );
@@ -4050,7 +4050,7 @@ router.get('/dashboard/gps-map/polling-station/:ac_code/:ps_code',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/gps-map/interview/:server_id', 
+router.get('/dashboard/gps-map/interview/:server_id',
   requireAuthMiddleware,
   gpsMapController.getInterviewDetail
 );
@@ -4155,7 +4155,7 @@ router.get('/dashboard/gps-map/interview/:server_id',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac-index/list', 
+router.get('/dashboard/master-ac-index/list',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterACIndexController();
@@ -4220,7 +4220,7 @@ router.get('/dashboard/master-ac-index/list',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac-index/filters', 
+router.get('/dashboard/master-ac-index/filters',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterACIndexController();
@@ -4321,7 +4321,7 @@ router.get('/dashboard/master-ac-index/filters',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-ac-index/search', 
+router.get('/dashboard/master-ac-index/search',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterACIndexController();
@@ -4415,7 +4415,7 @@ router.get('/dashboard/master-ac-index/search',
  *       500:
  *         description: Server error
  */
-router.post('/dashboard/master-ac-index/update', 
+router.post('/dashboard/master-ac-index/update',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterACIndexController();
@@ -4572,7 +4572,7 @@ router.post('/dashboard/master-ac-index/update',
  *       500:
  *         description: Server error
  */
-router.post('/dashboard/master-ac-index/update', 
+router.post('/dashboard/master-ac-index/update',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterACIndexController();
@@ -4580,7 +4580,7 @@ router.post('/dashboard/master-ac-index/update',
   }
 );
 
-router.get('/dashboard/master-ac-index/acupdate', 
+router.get('/dashboard/master-ac-index/acupdate',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterACIndexController();
@@ -4588,7 +4588,7 @@ router.get('/dashboard/master-ac-index/acupdate',
   }
 );
 
-router.put('/dashboard/master-ac-index/acupdate', 
+router.put('/dashboard/master-ac-index/acupdate',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterACIndexController();
@@ -4719,7 +4719,7 @@ router.put('/dashboard/master-ac-index/acupdate',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/team-registration', 
+router.get('/dashboard/team-registration',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getTeamRegistrationController();
@@ -5329,7 +5329,7 @@ router.post('/dashboard/team-registration/newregistration/toggle-reqc',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/team-registration/filters', 
+router.get('/dashboard/team-registration/filters',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getTeamRegistrationController();
@@ -5436,7 +5436,7 @@ router.get('/dashboard/team-registration/filters',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station-dynamic', 
+router.get('/dashboard/master-polling-station-dynamic',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterPollingStationDynamicController();
@@ -5527,11 +5527,74 @@ router.get('/dashboard/master-polling-station-dynamic',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station-dynamic/upload-logs', 
+router.get('/dashboard/master-polling-station-dynamic/upload-logs',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterPollingStationDynamicController();
     await controller.getMasterPollingStationDynamicListUploadLogs(req, res, next);
+  }
+);
+
+
+/**
+ * @swagger
+ * /api/dashboard/master-polling-station-dynamic/upload-file/{id}:
+ *   get:
+ *     summary: Download a file
+ *     description: Downloads a poling station upload files. The file is streamed directly from the server from downloads/uploads/ directory.
+ *     tags: [Analytics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: ID of the upload file to download (e.g., 29)
+ *     responses:
+ *       200:
+ *         description: File download successful
+ *         content:
+ *           application/csv:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *         headers:
+ *           Content-Disposition:
+ *             description: Attachment filename
+ *             schema:
+ *               type: string
+ *               example: attachment; filename="polingstation_1765956792455-20251217053434csvtypedynamicps.csv"
+ *           Content-Length:
+ *             description: File size in bytes
+ *             schema:
+ *               type: integer
+ *           Content-Type:
+ *             description: File MIME type
+ *             schema:
+ *               type: string
+ *               example: text/csv
+ *       401:
+ *         description: Unauthorized - missing or invalid authentication
+ *       404:
+ *         description: Upload file not found
+ *       500:
+ *         description: Internal server error
+ */
+// router.get('/dashboard/master-polling-station-dynamic/upload-file/:id', 
+//   requireAuthMiddleware,
+//   async (req, res) => {
+//     const controller = getMasterPollingStationDynamicController();
+//     await controller.downloadFile(req, res);
+//   }
+// );
+router.get(
+  '/dashboard/master-polling-station-dynamic/upload-file/:id',
+  requireAuthMiddleware,
+  async (req, res) => {
+    const controller = getMasterPollingStationDynamicController();
+    await controller.downloadFile(req, res);
   }
 );
 
@@ -5578,7 +5641,7 @@ router.get('/dashboard/master-polling-station-dynamic/upload-logs',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station-dynamic/filters', 
+router.get('/dashboard/master-polling-station-dynamic/filters',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterPollingStationDynamicController();
@@ -5629,7 +5692,7 @@ router.get('/dashboard/master-polling-station-dynamic/filters',
  *                 requestId:
  *                   type: string
  */
-router.get('/dashboard/master-polling-station-dynamic/download', 
+router.get('/dashboard/master-polling-station-dynamic/download',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterPollingStationDynamicController();
@@ -5733,7 +5796,7 @@ router.get('/dashboard/master-polling-station-dynamic/download',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station-dynamic/search', 
+router.get('/dashboard/master-polling-station-dynamic/search',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterPollingStationDynamicController();
@@ -5929,7 +5992,7 @@ router.get('/dashboard/master-polling-station-dynamic/search',
  *       500:
  *         description: Server error
  */
-router.get('/dashboard/master-polling-station-dynamic/update', 
+router.get('/dashboard/master-polling-station-dynamic/update',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterPollingStationDynamicController();
@@ -5937,7 +6000,7 @@ router.get('/dashboard/master-polling-station-dynamic/update',
   }
 );
 
-router.put('/dashboard/master-polling-station-dynamic/update', 
+router.put('/dashboard/master-polling-station-dynamic/update',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterPollingStationDynamicController();
@@ -6012,7 +6075,7 @@ router.put('/dashboard/master-polling-station-dynamic/update',
  *                 requestId:
  *                   type: string
  */
-router.post('/dashboard/master-polling-station-dynamic/Calculatevalidinterview', 
+router.post('/dashboard/master-polling-station-dynamic/Calculatevalidinterview',
   requireAuthMiddleware,
   async (req, res, next) => {
     const controller = getMasterPollingStationDynamicController();
@@ -6060,7 +6123,7 @@ router.post('/dashboard/master-polling-station-dynamic/upload',
  * Get AC wise report and statistics
  * PRIMARY USED IN PMT DASHBOARD - AC wise report and statistics
  */
-router.get('/report/acwisereport', 
+router.get('/report/acwisereport',
   requireAuthMiddleware,
   asyncHandler(getAcWiseReport)
 );
@@ -6168,7 +6231,7 @@ router.use('/demographics/caste', demographicsCasteRoutes);
  * Get interview logs with filtering and pagination
  * PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking
  */
-router.get('/overview/interview-log', 
+router.get('/overview/interview-log',
   requireAuthMiddleware,
   validateQuery(InterviewLogQueryDto),
   asyncHandler(interviewLogController.getInterviewLogs)
@@ -6178,7 +6241,7 @@ router.get('/overview/interview-log',
  * GET /api/overview/interview-log/audio-data
  * Get audio data for specific interview by server_id
  */
-router.get('/overview/interview-log/audio-data', 
+router.get('/overview/interview-log/audio-data',
   requireAuthMiddleware,
   asyncHandler(interviewLogController.getAudioData)
 );
@@ -6338,12 +6401,12 @@ router.get('/overview/interview-log/audio-data',
  *       500:
  *         description: Internal server error
  */
-router.get('/dashboard/master-polling-station/update/:id', 
+router.get('/dashboard/master-polling-station/update/:id',
   requireAuthMiddleware,
   asyncHandler(masterPollingStationController.getMasterPollingStationForUpdate)
 );
 
-router.put('/dashboard/master-polling-station/update/:id', 
+router.put('/dashboard/master-polling-station/update/:id',
   requireAuthMiddleware,
   asyncHandler(masterPollingStationController.updateMasterPollingStation)
 );
@@ -6359,7 +6422,7 @@ router.put('/dashboard/master-polling-station/update/:id',
  * Get all agencies for agency filter dropdown
  * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
  */
-router.get('/dropdown/agencies', 
+router.get('/dropdown/agencies',
   requireAuthMiddleware,
   asyncHandler(dropdownController.getAgencies)
 );
@@ -6369,7 +6432,7 @@ router.get('/dropdown/agencies',
  * Get all Assembly Constituencies
  * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
  */
-router.get('/dropdown/ac-list', 
+router.get('/dropdown/ac-list',
   requireAuthMiddleware,
   asyncHandler(dropdownController.getACList)
 );
@@ -6379,7 +6442,7 @@ router.get('/dropdown/ac-list',
  * Get polling stations for selected AC
  * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
  */
-router.get('/dropdown/polling-stations', 
+router.get('/dropdown/polling-stations',
   requireAuthMiddleware,
   asyncHandler(dropdownController.getPollingStations)
 );
@@ -6389,7 +6452,7 @@ router.get('/dropdown/polling-stations',
  * Get users filtered by agency and AC
  * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
  */
-router.get('/dropdown/users', 
+router.get('/dropdown/users',
   requireAuthMiddleware,
   asyncHandler(dropdownController.getUsers)
 );
@@ -6399,7 +6462,7 @@ router.get('/dropdown/users',
  * Get interviewers filtered by agency and AC
  * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
  */
-router.get('/dropdown/interviewers', 
+router.get('/dropdown/interviewers',
   requireAuthMiddleware,
   asyncHandler(dropdownController.getInterviewers)
 );
@@ -6439,7 +6502,7 @@ router.get('/dropdown/interviewers',
  *       500:
  *         description: Internal server error
  */
-router.get('/dropdown/qc-agency', 
+router.get('/dropdown/qc-agency',
   requireAuthMiddleware,
   asyncHandler(dropdownController.getQCAgencies)
 );
@@ -6449,7 +6512,7 @@ router.get('/dropdown/qc-agency',
  * Get all QC users for QC user filter dropdown
  * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
  */
-router.get('/dropdown/qc-users', 
+router.get('/dropdown/qc-users',
   requireAuthMiddleware,
   asyncHandler(dropdownController.getQCUsers)
 );
@@ -6564,7 +6627,7 @@ router.get('/dropdown/qc-users',
  *       500:
  *         description: Server error
  */
-router.get('/interview-masters', 
+router.get('/interview-masters',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewMastersController();
@@ -6699,7 +6762,7 @@ router.get('/interview-masters',
  *       500:
  *         description: Server error
  */
-router.get('/interview-masters/update', 
+router.get('/interview-masters/update',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewMastersController();
@@ -6762,7 +6825,7 @@ router.get('/interview-masters/update',
  *       500:
  *         description: Server error
  */
-router.get('/interview-masters/assigned-ac', 
+router.get('/interview-masters/assigned-ac',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewMastersController();
@@ -6852,7 +6915,7 @@ router.get('/interview-masters/assigned-ac',
  *       500:
  *         description: Server error
  */
-router.post('/interview-masters/assigned-ac', 
+router.post('/interview-masters/assigned-ac',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewMastersController();
@@ -6919,7 +6982,7 @@ router.post('/interview-masters/assigned-ac',
  *       500:
  *         description: Server error
  */
-router.get('/interview-assigned/list', 
+router.get('/interview-assigned/list',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewMastersController();
@@ -6965,7 +7028,7 @@ router.get('/interview-assigned/list',
  *       500:
  *         description: Server error
  */
-router.get('/interview-masters/:id', 
+router.get('/interview-masters/:id',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewMastersController();
@@ -6978,7 +7041,7 @@ router.get('/interview-masters/:id',
  * Get interview logs with filtering and pagination
  * PRIMARY USED IN PMT DASHBOARD - Interview log monitoring and tracking
  */
-router.get('/overview/interview-log', 
+router.get('/overview/interview-log',
   requireAuthMiddleware,
   validateQuery(InterviewLogQueryDto),
   asyncHandler(interviewLogController.getInterviewLogs)
@@ -7105,7 +7168,7 @@ router.get('/overview/interview-log',
  *       500:
  *         description: Server error
  */
-router.get('/project-setting', 
+router.get('/project-setting',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getProjectSettingController();
@@ -7231,7 +7294,7 @@ router.get('/project-setting',
  *       500:
  *         description: Server error
  */
-router.put('/project-setting/update', 
+router.put('/project-setting/update',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getProjectSettingController();
@@ -7345,7 +7408,7 @@ router.put('/project-setting/update',
  *       500:
  *         description: Server error
  */
-router.put('/project-setting/update/instance', 
+router.put('/project-setting/update/instance',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getProjectSettingController();
@@ -7633,7 +7696,7 @@ router.put('/project-setting/update/dates',
  * Get all agencies for agency filter dropdown
  * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
  */
-router.get('/dropdown/agencies', 
+router.get('/dropdown/agencies',
   requireAuthMiddleware,
   asyncHandler(dropdownController.getAgencies)
 );
@@ -7643,7 +7706,7 @@ router.get('/dropdown/agencies',
  * Get all Assembly Constituencies
  * PRIMARY USED IN PMT DASHBOARD - Interview log filter dropdowns
  */
-router.get('/dropdown/ac-list', 
+router.get('/dropdown/ac-list',
   requireAuthMiddleware,
   asyncHandler(dropdownController.getACList)
 );
@@ -7710,7 +7773,7 @@ router.get('/dropdown/ac-list',
  *       500:
  *         description: Server error
  */
-router.get('/interview-masters/login/:login_id', 
+router.get('/interview-masters/login/:login_id',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewMastersController();
@@ -7765,7 +7828,7 @@ router.get('/interview-masters/login/:login_id',
  *       500:
  *         description: Server error
  */
-router.get('/interview-masters/stats', 
+router.get('/interview-masters/stats',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewMastersController();
@@ -7845,7 +7908,7 @@ router.get('/interview-masters/stats',
  *       500:
  *         description: Server error
  */
-router.get('/interview-masters/search', 
+router.get('/interview-masters/search',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewMastersController();
@@ -7935,7 +7998,7 @@ router.get('/interview-masters/search',
  *       500:
  *         description: Server error
  */
-router.put('/interview-masters/update', 
+router.put('/interview-masters/update',
   requireAuthMiddleware,
   asyncHandler(async (req, res, next) => {
     const controller = getInterviewMastersController();
@@ -7977,7 +8040,7 @@ router.get('/progress/rejectreport',
  * Export rejection report data to CSV/Excel
  * PRIMARY USED IN PMT DASHBOARD - Rejection report data export
  */
-router.get('/progress/rejectreport/export', 
+router.get('/progress/rejectreport/export',
   requireAuthMiddleware,
   validateQuery(RejectionReportExportDto),
   asyncHandler(rejectionReportController.exportRejectionReport)
@@ -7999,7 +8062,7 @@ router.get('/progress/rejectreport/download',
  * Get filter options for rejection report interface
  * PRIMARY USED IN PMT DASHBOARD - Rejection report filter options
  */
-router.get('/progress/rejectreport/filter-options', 
+router.get('/progress/rejectreport/filter-options',
   requireAuthMiddleware,
   asyncHandler(rejectionReportController.getFilterOptions)
 );
@@ -8009,7 +8072,7 @@ router.get('/progress/rejectreport/filter-options',
  * Get GPS map data with interview markers
  * PRIMARY USED IN PMT DASHBOARD - GPS mapping functionality
  */
-router.get('/progress/gpsmap', 
+router.get('/progress/gpsmap',
   requireAuthMiddleware,
   validateQuery(GpsMapQueryDto),
   asyncHandler(gpsMapController.getGPSMapData)
@@ -8020,7 +8083,7 @@ router.get('/progress/gpsmap',
  * Get detailed interview information for map info window
  * PRIMARY USED IN PMT DASHBOARD - GPS mapping functionality
  */
-router.get('/progress/gpsmap/interviewdetail', 
+router.get('/progress/gpsmap/interviewdetail',
   requireAuthMiddleware,
   asyncHandler(gpsMapController.getInterviewDetail)
 );
@@ -8043,7 +8106,7 @@ router.get('/progress/gpsmap/interviewdetail',
  *       500:
  *         description: Internal server error
  */
-router.get('/agencies', 
+router.get('/agencies',
   requireAuthMiddleware,
   asyncHandler(getAgencies)
 );
@@ -8066,7 +8129,7 @@ router.get('/agencies',
  *       500:
  *         description: Internal server error
  */
-router.get('/agencies/current', 
+router.get('/agencies/current',
   requireAuthMiddleware,
   asyncHandler(getCurrentAgency)
 );
@@ -8104,7 +8167,7 @@ router.get('/agencies/current',
  *       500:
  *         description: Internal server error
  */
-router.post('/agencies/select', 
+router.post('/agencies/select',
   requireAuthMiddleware,
   asyncHandler(selectAgency)
 );

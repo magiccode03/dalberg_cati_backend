@@ -13,9 +13,11 @@ import {
   IMasterPollingStationDynamicService,
   IMasterPollingStationDynamicRepository,
   IMasterPollingStationDynamicLogsSearch,
-  IMasterPollingStationDynamicListLogs
+  IMasterPollingStationDynamicListLogs,
+  ICapiFileResponse
 } from '@/interfaces/master-polling-station-dynamic.interfaces';
-import {MasterPollingStationDynamicRepository} from '@/repositories/master-polling-station-dynamic.repository';
+import { DownloadFileDto } from '@/dto/master-polling-station-dynamic.dto';
+import { MasterPollingStationDynamicRepository } from '@/repositories/master-polling-station-dynamic.repository';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -220,16 +222,16 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
       const originalName = data.original_filename || path.basename(filePath);
       const stats = fs.statSync(filePath);
       const fileSize = stats.size;
-      
+
       // Database filename (clean name without ID prefix)
       const dbFileName = `polingstation_${Date.now()}-${originalName}`;
-      
+
       // First insert with database filename to get file ID
       let fileId = await this.masterPollingStationDynamicRepository.insertUploadFile(
         dbFileName,
-        'csv', 
-        data.uploaded_by || null, 
-        fileSize, 
+        'csv',
+        data.uploaded_by || null,
+        fileSize,
         records.length
       );
 
@@ -238,15 +240,15 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
         const oldPath = filePath;
         const uploadedFileName = `${fileId}_polingstation_${Date.now()}-${originalName}`;
         const newPath = path.join(data.uploadDir, uploadedFileName);
-        
+
         try {
           fs.renameSync(oldPath, newPath);
-          logger.info('File renamed with ID prefix', { 
-            oldPath, 
-            newPath, 
+          logger.info('File renamed with ID prefix', {
+            oldPath,
+            newPath,
             fileId,
             dbFileName,
-            uploadedFileName 
+            uploadedFileName
           });
         } catch (renameError) {
           logger.error('Failed to rename file', { error: renameError, oldPath, newPath });
@@ -338,4 +340,42 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
 
     return result;
   }
+
+
+  public async getFile(dto: DownloadFileDto): Promise<ICapiFileResponse> {
+
+    const record = await this.masterPollingStationDynamicRepository
+      .findById(dto.id);
+
+    if (!record) {
+      return {
+        success: false,
+        message: "Upload record not found"
+      };
+    }
+
+    const fileInfo = this.masterPollingStationDynamicRepository.findUploadedFileByIdSync(dto.id);
+    
+    if (!fileInfo) {
+      return {
+        success: false,
+        message: `File not found for upload ID: ${dto.id}`
+      };
+    }
+
+    const downloadName = record.file_name || fileInfo.fileName
+      .replace(/^\d+_/, '')          // remove "26_"
+      .replace(/^\d+-/, '')          // remove "1765952170725-"
+      .replace(/\s*\(\d+\)/g, '');   // remove "(1)"
+    logger.info('Generated download filename', { downloadName });
+    return {
+      success: true,
+      message: "File located successfully",
+      filePath: fileInfo.filePath,
+      downloadName
+    };
+  }
+
+
+
 }

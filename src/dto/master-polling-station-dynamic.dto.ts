@@ -4,7 +4,7 @@
  * Data Transfer Objects for Master Polling Station Dynamic API request/response validation
  */
 
-import { IsOptional, IsNumber, IsString, Min, Max, Length } from 'class-validator';
+import { IsOptional, IsNumber, IsString, Min, Max, Length, IsNotEmpty } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class MasterPollingStationDynamicListQueryDto {
@@ -36,7 +36,7 @@ export class MasterPollingStationDynamicListQueryDto {
 }
 
 export class MasterPollingStationDynamicListLogsQueryDto {
-  
+
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
@@ -49,6 +49,13 @@ export class MasterPollingStationDynamicListLogsQueryDto {
   @Min(1)
   @Max(100)
   limit?: number = 20;
+}
+
+export class DownloadFileDto {
+  @Type(() => Number)
+  @IsNumber()
+  @IsNotEmpty()
+  id!: number;
 }
 
 export class MasterPollingStationDynamicResponseDto {
@@ -73,7 +80,7 @@ export class MasterPollingStationDynamicListResponseDto {
 }
 
 export class MasterPollingStationDynamicFiltersResponseDto {
-  ac_codes!: Array<{ac_code: number, count: number}>;
+  ac_codes!: Array<{ ac_code: number, count: number }>;
 }
 
 export class MasterPollingStationDynamicSearchQueryDto {
