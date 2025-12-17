@@ -26,6 +26,7 @@ export interface IMasterPollingStationDynamic {
 
 export interface IMasterPollingStationDynamicLogs {
   id: number;
+  log_id: number;
   file_id: number;
   log_status: number;
   logger: string;

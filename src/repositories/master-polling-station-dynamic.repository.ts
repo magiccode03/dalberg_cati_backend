@@ -184,7 +184,8 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
       // Main data query with 10 required fields (including id), ordered by ac_code ASC
       const dataQuery = `
         SELECT 
-            ufl.id,
+            uf.id as id,
+            ufl.id as log_id,
             ufl.file_id,
             ufl.log_status,
             uf.file_name,
