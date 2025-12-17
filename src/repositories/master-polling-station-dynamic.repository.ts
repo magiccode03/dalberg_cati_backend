@@ -541,6 +541,16 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
     }
   }
 
+  async updateUploadFileName(fileId: number, fileName: string): Promise<void> {
+    try {
+      const query = `UPDATE upload_file SET file_name = ? WHERE id = ?`;
+      await executeQueryOne(query, [fileName, fileId]);
+    } catch (error) {
+      logger.error('Error updating upload_file filename:', { error, fileId, fileName });
+      throw error;
+    }
+  }
+
   async insertUploadFileLog(fileId: number, loggerObj: any, logStatus: number = 2, executeStartAt?: Date, executeEndAt?: Date): Promise<number> {
     try {
       // Use provided timestamps or default to now

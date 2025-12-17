@@ -130,7 +130,7 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
     }
   }
 
-  async uploadPSList(data: { file_path: string; original_filename?: string; uploaded_by?: number | null }): Promise<{ imported: number; skipped: number; errors: string[] }> {
+  async uploadPSList(data: { file_path: string; uploaded_filename?: string; uploadDir?: string; original_filename?: string; uploaded_by?: number | null }): Promise<{ imported: number; skipped: number; errors: string[] }> {
     try {
       const executeStartAt = new Date();
 
@@ -217,12 +217,42 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
       }
 
       // Use original filename if provided, otherwise basename of file path
-      // const fileName = data.original_filename || path.basename(filePath);
       const originalName = data.original_filename || path.basename(filePath);
-      const fileName = `polingstation_${originalName}`;
       const stats = fs.statSync(filePath);
       const fileSize = stats.size;
-      const fileId = await this.masterPollingStationDynamicRepository.insertUploadFile(fileName, 'csv', data.uploaded_by || null, fileSize, records.length);
+      
+      // Database filename (clean name without ID prefix)
+      const dbFileName = `polingstation_${Date.now()}-${originalName}`;
+      
+      // First insert with database filename to get file ID
+      let fileId = await this.masterPollingStationDynamicRepository.insertUploadFile(
+        dbFileName,
+        'csv', 
+        data.uploaded_by || null, 
+        fileSize, 
+        records.length
+      );
+
+      // Physical filename (with ID prefix for easy file identification on disk)
+      if (data.uploadDir && data.uploaded_filename) {
+        const oldPath = filePath;
+        const uploadedFileName = `${fileId}_polingstation_${Date.now()}-${originalName}`;
+        const newPath = path.join(data.uploadDir, uploadedFileName);
+        
+        try {
+          fs.renameSync(oldPath, newPath);
+          logger.info('File renamed with ID prefix', { 
+            oldPath, 
+            newPath, 
+            fileId,
+            dbFileName,
+            uploadedFileName 
+          });
+        } catch (renameError) {
+          logger.error('Failed to rename file', { error: renameError, oldPath, newPath });
+          throw new Error(`Failed to rename uploaded file: ${renameError instanceof Error ? renameError.message : String(renameError)}`);
+        }
+      }
 
       // Pass validated column mapping to processUploadRows
       const processResult = await this.masterPollingStationDynamicRepository.processUploadRows(fileId, records, { validColumns });

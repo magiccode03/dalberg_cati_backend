@@ -457,8 +457,9 @@ export class MasterPollingStationDynamicController {
       const storage = multer.diskStorage({
         destination: uploadDir,
         filename: (req, file, cb) => {
-          const unique = `polingstation_${Date.now()}-${file.originalname}`;
-          cb(null, unique);
+          // Use temporary filename - will be renamed after getting file ID
+          const tempName = `temp_${Date.now()}-${file.originalname}`;
+          cb(null, tempName);
         }
       });
 
@@ -477,9 +478,11 @@ export class MasterPollingStationDynamicController {
             return res.status(400).json({ success: false, error: 'No file provided' });
           }
 
-          // Call service to process upload - pass original filename and file path
+          // Call service to process upload - pass file object and original filename
           const result = await this.masterPollingStationDynamicService.uploadPSList({ 
-            file_path: file.path, 
+            file_path: file.path,
+            uploaded_filename: file.filename,
+            uploadDir: uploadDir,
             original_filename: file.originalname,
             uploaded_by: (req as any).user?.id || null 
           });
