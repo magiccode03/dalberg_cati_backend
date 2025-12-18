@@ -158,6 +158,18 @@ export class CatiQcUnifiedUserStatisticsRepository {
       });
 
       const combinedResults = userIds.map(id => userMap.get(id)).filter(Boolean);
+      const summary = {
+        overall_total_assigned: 0,
+        overall_total_complete: 0,
+        overall_total_pending: 0
+      };
+
+      dataEntryStats.forEach((stat: any) => {
+        summary.overall_total_assigned += Number(stat.total_assigned || 0);
+        summary.overall_total_complete += Number(stat.total_complete || 0);
+        summary.overall_total_pending += Number(stat.total_pending || 0);
+      });
+
 
       logger.info('CatiQcUnifiedUserStatisticsRepository: Data-entry data retrieved successfully', {
         totalCount,
@@ -167,6 +179,7 @@ export class CatiQcUnifiedUserStatisticsRepository {
       });
 
       return {
+        summary,
         data: combinedResults,
         pagination: {
           current_page: page,

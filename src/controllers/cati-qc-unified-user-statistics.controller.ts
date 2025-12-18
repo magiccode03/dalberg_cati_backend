@@ -129,16 +129,28 @@ export class CatiQcUnifiedUserStatisticsController {
         userId: req.user?.id
       });
 
-      ResponseHelper.successWithPagination(
-        res,
-        response.data,
-        {
+      // ResponseHelper.successWithPagination(
+      //   res,
+      //   response.data,
+      //   {
+      //     page: response.pagination.current_page,
+      //     limit: response.pagination.page_size,
+      //     total: response.pagination.total_count
+      //   },
+      //   'CATI data-entry user statistics retrieved successfully'
+      // );
+      res.status(200).json({
+        success: true,
+        summary: response.summary,
+        data: response.data,
+        pagination: {
           page: response.pagination.current_page,
           limit: response.pagination.page_size,
           total: response.pagination.total_count
         },
-        'CATI data-entry user statistics retrieved successfully'
-      );
+        message: 'CATI data-entry user statistics retrieved successfully'
+      });
+
     } catch (error) {
       logger.error('CatiQcUnifiedUserStatisticsController: Error getting data-entry user statistics', {
         error,

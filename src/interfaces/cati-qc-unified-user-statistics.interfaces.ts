@@ -62,7 +62,14 @@ export interface ICatiDataEntryUserItem {
   ac_wise_statistics: ICatiDataEntryAcStatistics[];
 }
 
+export interface ICatiDataEntryUserItemSummary {
+  overall_total_assigned: number;
+  overall_total_complete: number;
+  overall_total_pending: number;
+}
+
 export interface ICatiDataEntryUserStatisticsResponse {
+  summary: ICatiDataEntryUserItemSummary;
   data: ICatiDataEntryUserItem[];
   pagination: IPagination;
 }
