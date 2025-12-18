@@ -224,7 +224,9 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
       const fileSize = stats.size;
 
       // Database filename (clean name without ID prefix)
+      // const dbFileName = `polingstation_${originalName}`;
       const dbFileName = `polingstation_${Date.now()}-${originalName}`;
+
 
       // First insert with database filename to get file ID
       let fileId = await this.masterPollingStationDynamicRepository.insertUploadFile(
@@ -355,7 +357,7 @@ export class MasterPollingStationDynamicService implements IMasterPollingStation
     }
 
     const fileInfo = this.masterPollingStationDynamicRepository.findUploadedFileByIdSync(dto.id);
-    
+
     if (!fileInfo) {
       return {
         success: false,
