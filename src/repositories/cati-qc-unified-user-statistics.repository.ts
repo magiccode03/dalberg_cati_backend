@@ -9,7 +9,8 @@ import {
   IPagination,
   ICatiQcUnifiedUserStatisticsDetailsResponse,
   ICatiQcUnifiedUserStatisticsDetailsItem,
-  ICatiQcUnifiedUserStatisticsDetailsFilters
+  ICatiQcUnifiedUserStatisticsDetailsFilters,
+  ICatiQcUnifiedUserItemSummary
 } from '@/interfaces/cati-qc-unified-user-statistics.interfaces';
 import { externalApiConfig } from '@/config/environment';
 
@@ -34,9 +35,18 @@ export class CatiQcUnifiedUserStatisticsRepository {
 
       // Get paginated user IDs
       const userIds = await this.getPaginatedUserIds(filters, pageSize, offset);
+      const emptySummary: ICatiQcUnifiedUserItemSummary = {
+        overall_total_qc_assigned: 0,
+        overall_total_qc_pass: 0,
+        overall_total_qc_fail: 0,
+        overall_total_qc_pending: 0,
+        overall_total_qc_completed: 0
+      };
+
 
       if (userIds.length === 0) {
         return {
+          summary: emptySummary,
           data: [],
           pagination: {
             current_page: page,
@@ -60,17 +70,33 @@ export class CatiQcUnifiedUserStatisticsRepository {
       const qcTimeWindowMap = await this.getQcLogTimeWindow(filters, userIds);
 
       // Format results (QC users only) - includes users with zero statistics
-      const combinedResults = this.formatQcUserStatistics(qcUserStats, userIds, userDetails, qcTimeWindowMap);
+      // const combinedResults = this.formatQcUserStatistics(qcUserStats, userIds, userDetails, qcTimeWindowMap);
 
-      logger.info('CatiQcUnifiedUserStatisticsRepository: Data retrieved successfully', {
-        totalCount,
-        userIdsCount: userIds.length,
-        qcUserCount: qcUserStats.length,
-        combinedCount: combinedResults.length
-      });
+      // logger.info('CatiQcUnifiedUserStatisticsRepository: Data retrieved successfully', {
+      //   totalCount,
+      //   userIdsCount: userIds.length,
+      //   qcUserCount: qcUserStats.length,
+      //   combinedCount: combinedResults.length
+      // });
+
+      // return {
+      //   data: combinedResults,
+      //   pagination: {
+      //     current_page: page,
+      //     total_pages: Math.ceil(totalCount / pageSize),
+      //     total_count: totalCount,
+      //     page_size: pageSize,
+      //     has_next: page < Math.ceil(totalCount / pageSize),
+      //     has_previous: page > 1
+      //   }
+      // };
+
+      const { data, summary } =
+        this.formatQcUserStatistics(qcUserStats, userIds, userDetails, qcTimeWindowMap);
 
       return {
-        data: combinedResults,
+        summary,
+        data,
         pagination: {
           current_page: page,
           total_pages: Math.ceil(totalCount / pageSize),
@@ -735,7 +761,10 @@ export class CatiQcUnifiedUserStatisticsRepository {
     userIds: number[],
     userDetails: Map<number, any>,
     qcTimeWindowMap: Map<number, { start_time: string | null; end_time: string | null }>
-  ): ICatiQcUnifiedUserItem[] {
+  ): {
+    data: ICatiQcUnifiedUserItem[];
+    summary: ICatiQcUnifiedUserItemSummary;
+  } {
     const userMap = new Map<number, ICatiQcUnifiedUserItem>();
 
     // Initialize all users with zero statistics (ensures all paginated users are included)
@@ -793,9 +822,31 @@ export class CatiQcUnifiedUserStatisticsRepository {
         qc_pending: stat.qc_pending
       });
     });
+    const summary = {
+      overall_total_qc_assigned: 0,
+      overall_total_qc_pass: 0,
+      overall_total_qc_fail: 0,
+      overall_total_qc_pending: 0,
+      overall_total_qc_completed: 0
+    };
+
+    qcUserStats.forEach((stat: any) => {
+      summary.overall_total_qc_assigned += Number(stat.total_assigned || 0);
+      summary.overall_total_qc_pass += Number(stat.qc_pass || 0);
+      summary.overall_total_qc_fail += Number(stat.qc_fail || 0);
+      summary.overall_total_qc_pending += Number(stat.qc_pending || 0);
+      summary.overall_total_qc_completed += Number(stat.qc_pass + stat.qc_fail || 0);
+    });
 
     // Return results in the order of userIds (all users, including those with zero statistics)
-    return userIds.map(userId => userMap.get(userId)).filter(Boolean) as ICatiQcUnifiedUserItem[];
+    // return userIds.map(userId => userMap.get(userId)).filter(Boolean) as ICatiQcUnifiedUserItem[];
+    return {
+      data: userIds
+        .map(userId => userMap.get(userId))
+        .filter(Boolean) as ICatiQcUnifiedUserItem[],
+      summary
+    };
+
   }
 
   /**

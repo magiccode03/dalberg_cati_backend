@@ -90,7 +90,16 @@ export interface IPagination {
 /**
  * CATI QC Unified user statistics response
  */
+
+export interface ICatiQcUnifiedUserItemSummary {
+  overall_total_qc_assigned: number;
+  overall_total_qc_pass: number;
+  overall_total_qc_fail: number;
+  overall_total_qc_pending: number;
+  overall_total_qc_completed: number;
+}
 export interface ICatiQcUnifiedUserStatisticsResponse {
+  summary: ICatiQcUnifiedUserItemSummary;
   data: ICatiQcUnifiedUserItem[];
   pagination: IPagination;
 }

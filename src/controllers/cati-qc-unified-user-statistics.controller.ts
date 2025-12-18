@@ -61,16 +61,27 @@ export class CatiQcUnifiedUserStatisticsController {
       });
 
       // Use successWithPagination to avoid nested data structure
-      ResponseHelper.successWithPagination(
-        res,
-        response.data,
-        {
+      // ResponseHelper.successWithPagination(
+      //   res,
+      //   response.data,
+      //   {
+      //     page: response.pagination.current_page,
+      //     limit: response.pagination.page_size,
+      //     total: response.pagination.total_count
+      //   },
+      //   'CATI QC unified user statistics retrieved successfully'
+      // );
+      res.status(200).json({
+        success: true,
+        summary: response.summary,
+        data: response.data,
+        pagination: {
           page: response.pagination.current_page,
           limit: response.pagination.page_size,
           total: response.pagination.total_count
         },
-        'CATI QC unified user statistics retrieved successfully'
-      );
+        message: 'CATI QC unified user statistics retrieved successfully'
+      });
     } catch (error) {
       logger.error('CatiQcUnifiedUserStatisticsController: Error getting unified user statistics', {
         error,
