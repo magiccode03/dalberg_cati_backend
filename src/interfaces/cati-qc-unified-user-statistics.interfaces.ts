@@ -31,6 +31,7 @@ export interface ICatiQcUnifiedUserItem {
   total_qc_pass: number; // Total QC pass
   total_qc_fail: number; // Total QC fail
   total_qc_pending: number; // Total QC pending
+  total_qc_completed: number; // Total QC completed
   ac_wise_statistics: ICatiQcUnifiedAcStatistics[];
 }
 

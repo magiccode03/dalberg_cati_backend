@@ -754,6 +754,7 @@ export class CatiQcUnifiedUserStatisticsRepository {
           total_qc_pass: 0,
           total_qc_fail: 0,
           total_qc_pending: 0,
+          total_qc_completed: 0,
           ac_wise_statistics: []
         });
         const timeWindow = qcTimeWindowMap.get(userId);
@@ -780,6 +781,7 @@ export class CatiQcUnifiedUserStatisticsRepository {
       user.total_qc_pass += stat.qc_pass;
       user.total_qc_fail += stat.qc_fail;
       user.total_qc_pending += stat.qc_pending;
+      user.total_qc_completed += stat.qc_pass + stat.qc_fail;
 
       user.ac_wise_statistics.push({
         ac_code: stat.ac_code,
