@@ -128,6 +128,9 @@ export class QcAgencyProgressDetailInterviewDto {
   gps?: string;
   qc_scenario?: number;
   manual_qc?: number;
+  short_interviews: number;
+  qc_rejected: number;
+  fail_resson: string;
 }
 
 export class QcAgencyProgressDetailPaginationDto {

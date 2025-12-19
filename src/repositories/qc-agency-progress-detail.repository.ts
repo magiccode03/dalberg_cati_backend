@@ -512,7 +512,17 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
         i.qc_audio_status,
         cr.recordings,
         JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file,
-        cr.talk_duration
+        cr.talk_duration,
+        CASE 
+          WHEN (i.call_date < '2025-11-07' AND cr.talk_duration <= 180) OR (i.call_date >= '2025-11-07' AND cr.talk_duration <= 60) 
+          THEN 1 
+          ELSE 0 
+        END as short_interviews,
+        CASE 
+          WHEN i.qc_status = 2 
+          THEN 1 
+          ELSE 0 
+        END as qc_rejected
       FROM cati_survey_calling_interview i
       LEFT JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
       LEFT JOIN survey_master_poling_station mps ON i.part_no = mps.poling_station_no
@@ -690,6 +700,21 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
   }
 
   private mapInterviewResult(row: any): any {
+    // Calculate fail_resson based on short_interviews and qc_rejected
+    const shortInterviews = row.short_interviews || 0;
+    const qcRejected = row.qc_rejected || 0;
+    const talkDuration = row.talk_duration || 0;
+    
+    let failResson = '-';
+    if (shortInterviews === 1 && qcRejected === 1) {
+      // Both conditions - prioritize Audio QC reject
+      failResson = 'Rejected (Audio qc reject)';
+    } else if (qcRejected === 1) {
+      failResson = 'Rejected (Audio qc reject)';
+    } else if (shortInterviews === 1) {
+      failResson = `Rejected (Short Interview - ${talkDuration} sec)`;
+    }
+    
     return {
       server_id: row.server_id,
       call_date: row.call_date,
@@ -729,6 +754,9 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       recordings: row.recordings,
       audio_file: this.generateAudioUrl(row.audio_file),
       talk_duration: row.talk_duration,
+      short_interviews: shortInterviews,
+      qc_rejected: qcRejected,
+      fail_resson: failResson
     };
   }
 

@@ -367,7 +367,10 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
       'Audio QC Date',
       'Audio QC',
       'Audio QC ID',
-      'Audio Fail Reason'
+      'Audio Fail Reason',
+      'short_interviews',
+      'qc_rejected',
+      'fail_resson'
     ];
 
     const rows = interviews.map((row, index) => [
@@ -380,7 +383,10 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
       row.qc_complete_date ? this.formatDate(row.qc_complete_date) : '',
       this.getQcStatusLabel(row.qc_status),
       row.qc_teleform_user_id ?? '',
-      this.getAudioFailReason(row.qc_rejection_level, row.qc_audio_status)
+      this.getAudioFailReason(row.qc_rejection_level, row.qc_audio_status),
+      row.short_interviews ?? '',
+      row.qc_rejected ?? '',
+      row.fail_resson ?? ''
     ]);
 
     const csvLines = [
