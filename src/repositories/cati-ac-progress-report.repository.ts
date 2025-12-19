@@ -92,8 +92,8 @@ export class CatiAcProgressReportRepository {
           COALESCE(SUM(CASE WHEN (csi.qc_status = 3 OR csi.qc_status IS NULL) AND csi.status = 2 THEN 1 END), 0) as under_qc,
           COALESCE(SUM(CASE WHEN csi.qc_status = 2 AND csi.status = 2 THEN 1 END), 0) as qc_rejected,
           COALESCE(SUM(CASE WHEN (
-            (csi.call_date < '2025-10-07' AND cr.talk_duration <= 180)
-            OR (csi.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+            (csi.call_date < '2025-11-07' AND cr.talk_duration <= 180)
+            OR (csi.call_date >= '2025-11-07' AND cr.talk_duration <= 60)
           ) AND csi.status = 2 THEN 1 END), 0) as short_interview,
           COALESCE(cmd_stats.total_caller_data, 0) as total_caller_data,
           COALESCE(cmd_stats.total_caller_available, 0) as total_caller_available
@@ -168,8 +168,8 @@ export class CatiAcProgressReportRepository {
         COALESCE(SUM(CASE WHEN csi.qc_teleform_user_id IS NOT NULL THEN 1 END), 0) as assigned_to_qc_user,
         COALESCE(SUM(CASE WHEN csi.qc_teleform_user_id IS NULL THEN 1 END), 0) as pending_for_assignment,
         COALESCE(SUM(CASE WHEN (
-          (csi.call_date < '2025-10-07' AND cr.talk_duration <= 180)
-          OR (csi.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+          (csi.call_date < '2025-11-07' AND cr.talk_duration <= 180)
+          OR (csi.call_date >= '2025-11-07' AND cr.talk_duration <= 60)
         ) AND csi.status = 2 THEN 1 END), 0) as short_interview
       FROM ${this.SURVEY_MASTER_AC_TABLE} sma
       LEFT JOIN ${this.CATI_TABLE} csi ON sma.ac_code = csi.ac_code
@@ -244,8 +244,8 @@ export class CatiAcProgressReportRepository {
           COALESCE(SUM(CASE WHEN (csi.qc_status = 3 OR csi.qc_status IS NULL) AND csi.status = 2 THEN 1 END), 0) as under_qc,
           COALESCE(SUM(CASE WHEN csi.qc_status = 2 AND csi.status = 2 THEN 1 END), 0) as qc_rejected,
           COALESCE(SUM(CASE WHEN (
-            (csi.call_date < '2025-10-07' AND cr.talk_duration <= 180)
-            OR (csi.call_date >= '2025-10-07' AND cr.talk_duration <= 60)
+            (csi.call_date < '2025-11-07' AND cr.talk_duration <= 180)
+            OR (csi.call_date >= '2025-11-07' AND cr.talk_duration <= 60)
           ) AND csi.status = 2 THEN 1 END), 0) as short_interview,
           COALESCE(cmd_stats.total_caller_data, 0) as total_caller_data,
           COALESCE(cmd_stats.total_caller_available, 0) as total_caller_available

@@ -511,7 +511,8 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
         END as gps,
         i.qc_audio_status,
         cr.recordings,
-        JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file
+        JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file,
+        cr.talk_duration
       FROM cati_survey_calling_interview i
       LEFT JOIN survey_master_ac ma ON i.ac_code = ma.ac_code
       LEFT JOIN survey_master_poling_station mps ON i.part_no = mps.poling_station_no
@@ -650,6 +651,7 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     }
   }
 
+
   private mapColorToStatus(colorsStr: string): string {
     // Map color names to status values
     const colorMap: { [key: string]: number } = {
@@ -725,7 +727,8 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
       gps: row.gps,
       qc_audio_status: row.qc_audio_status,
       recordings: row.recordings,
-      audio_file: this.generateAudioUrl(row.audio_file)
+      audio_file: this.generateAudioUrl(row.audio_file),
+      talk_duration: row.talk_duration,
     };
   }
 

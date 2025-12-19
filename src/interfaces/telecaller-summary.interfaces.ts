@@ -50,7 +50,7 @@ export interface ITelecallerSummaryItem {
   pass: number;                              // COUNT(qc_status = 1 AND status = 2)
   under_qc: number;                          // COUNT((qc_status = 3 OR NULL) AND status = 2)
   qc_rejected: number;                        // COUNT(qc_status = 2 AND status = 2)
-  short_interview: number;                    // Dynamic: call_date < '2025-10-07' ? talk_duration <= 180 : talk_duration <= 60
+  short_interview: number;                    // Dynamic: call_date < '2025-11-07' ? talk_duration <= 180 : talk_duration <= 60
 }
 
 /**
