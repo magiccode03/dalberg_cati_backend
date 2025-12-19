@@ -184,6 +184,7 @@ export interface IQcAgencyProgressDetailFilterOptions {
   qc_status_options: Array<{ value: number; label: string }>;
   audio1_status_options: Array<{ value: number; label: string }>;
   qc_scenario_color_options: Array<{ value: string; label: string }>;
+  fail_resson_options: Array<{ value: string; label: string }>;
 }
 
 // Status Mapping Interfaces

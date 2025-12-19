@@ -136,6 +136,16 @@ const agencyFilterService = new AgencyFilterService();
  *         description: "Audio fail reason filter based on qc_rejection_level and qc_audio_status combinations"
  *         example: "survey_conversation_gender"
  *       - in: query
+ *         name: fail_resson
+ *         required: false
+ *         schema:
+ *           type: array
+ *           items:
+ *             type: string
+ *             enum: [audio_qc_reject, short_interview_rejected]
+ *         description: "Fail reason filter (can be multiple)"
+ *         example: ["audio_qc_reject", "short_interview_rejected"]
+ *       - in: query
  *         name: page
  *         required: false
  *         schema:
@@ -254,6 +264,11 @@ const agencyFilterService = new AgencyFilterService();
  *                           nullable: true
  *                         audio_fail_reason:
  *                           type: string
+ *                           nullable: true
+ *                         fail_resson:
+ *                           type: array
+ *                           items:
+ *                             type: string
  *                           nullable: true
  *                     sorting:
  *                       type: object
@@ -435,6 +450,7 @@ export const getQcAgencyProgressDetail = async (req: AuthenticatedRequest, res: 
       audio1_status: req.query.audio1_status ? (Array.isArray(req.query.audio1_status) ? req.query.audio1_status.map(Number) : [parseInt(req.query.audio1_status as string)]) : undefined,
       qc_scenario_color: req.query.qc_scenario_color ? (Array.isArray(req.query.qc_scenario_color) ? req.query.qc_scenario_color as string[] : [req.query.qc_scenario_color as string]) : undefined,
       audio_fail_reason: req.query.audio_fail_reason as string,
+      fail_resson: req.query.fail_resson ? (Array.isArray(req.query.fail_resson) ? req.query.fail_resson as string[] : [req.query.fail_resson as string]) : undefined,
       page: req.query.page ? parseInt(req.query.page as string) : 1,
       pageSize: req.query.pageSize ? parseInt(req.query.pageSize as string) : 50,
       sortBy: req.query.sortBy as string || 'server_id',
@@ -632,6 +648,195 @@ export const downloadQcAgencyProgressDetail = async (req: AuthenticatedRequest, 
     const { filename, csvContent, totalCount } = await qcAgencyProgressDetailService.getProgressDetailForDownload(filters, selectedAgencyId);
 
     logger.info('QC Agency Progress Detail download prepared', {
+      userId: req.user?.id,
+      agencyId: selectedAgencyId,
+      totalCount,
+      filename
+    });
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    return res.send(csvContent);
+  } catch (error) {
+    logger.error('Error downloading QC Agency Progress Detail:', { error, userId: req.user?.id });
+    next(error);
+  }
+};
+
+
+/**
+ * @swagger
+ * /api/cati/ppm/qc/agency/progress/detail/reject/download:
+ *   get:
+ *     summary: Download QC Agency Reject Progress Detail (CSV)
+ *     description: |
+ *       Download QC agency reject progress detail matching the provided filters.
+ *       The response is a CSV file containing all matching records without pagination.
+ *     tags: [QC Agency Progress]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: server_id
+ *         required: false
+ *         schema:
+ *           type: integer
+ *         description: Unique interview identifier
+ *       - in: query
+ *         name: interview_date
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [all, today, yesterday, dby, custom, l3, l7, l15, currentmonth]
+ *         description: Interview date filter
+ *       - in: query
+ *         name: custom_date
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Start date for custom date range (YYYY-MM-DD)
+ *       - in: query
+ *         name: custom_date_end
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: End date for custom date range (YYYY-MM-DD)
+ *       - in: query
+ *         name: ac_code
+ *         required: false
+ *         schema:
+ *           type: integer
+ *         description: Assembly Constituency code
+ *       - in: query
+ *         name: interviewer_id
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Interviewer identifier
+ *       - in: query
+ *         name: qc_date
+ *         required: false
+ *         schema:
+ *           type: array
+ *           items:
+ *             type: string
+ *             format: date
+ *         description: QC completion dates (can be multiple)
+ *       - in: query
+ *         name: qc_id
+ *         required: false
+ *         schema:
+ *           type: integer
+ *         description: QC user identifier
+ *       - in: query
+ *         name: qc_status
+ *         required: false
+ *         schema:
+ *           type: array
+ *           items:
+ *             type: integer
+ *             enum: [1, 2]
+ *         description: QC status filter (1=Pass, 2=Fail)
+ *       - in: query
+ *         name: audio1_status
+ *         required: false
+ *         schema:
+ *           type: array
+ *           items:
+ *             type: integer
+ *             enum: [0, 1, 2, 3]
+ *         description: Audio1 QC status filter (0=NA, 1=Pass, 2=Fail, 3=Pending)
+ *       - in: query
+ *         name: qc_scenario_color
+ *         required: false
+ *         schema:
+ *           type: array
+ *           items:
+ *             type: string
+ *             enum: [blue, red, green, amber]
+ *         description: QC scenario color filter
+ *       - in: query
+ *         name: audio_fail_reason
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Audio fail reason filter key
+ *       - in: query
+ *         name: sortBy
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [server_id, interview_date, ac_code, interviewer_id, audio_qc_complete_date]
+ *         description: Field to sort by (default server_id)
+ *       - in: query
+ *         name: sortOrder
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [ASC, DESC]
+ *         description: Sort order (default ASC)
+ *       - in: query
+ *         name: agency_id
+ *         required: false
+ *         schema:
+ *           type: integer
+ *         description: Agency ID for filtering (defaults to selected agency)
+ *     responses:
+ *       200:
+ *         description: CSV file generated successfully
+ *         content:
+ *           text/csv:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       400:
+ *         description: Bad request - Invalid parameters
+ *       401:
+ *         description: Unauthorized - Invalid or missing token
+ *       403:
+ *         description: Forbidden - Access denied
+ *       500:
+ *         description: Internal server error
+ */
+export const downloadQcAgencyRejectProgressDetail = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    logger.info('Downloading QC Agency Progress Detail', {
+      userId: req.user?.id,
+      query: req.query
+    });
+
+    const queryAgencyId = req.query.agency_id ? parseInt(req.query.agency_id as string) : null;
+    let selectedAgencyId = queryAgencyId || await agencyFilterService.getSelectedAgencyId(req.user?.id);
+
+    if (selectedAgencyId) {
+      const agencyFilter = await agencyFilterService.getAgencyFilterCondition(req.user?.role_id, selectedAgencyId);
+      if (agencyFilter && !agencyFilter.condition) {
+        return ResponseHelper.error(res, 'Access denied. You don\'t have permission to view this data.', 403);
+      }
+    }
+
+    const filters: QcAgencyProgressDetailFiltersDto = {
+      server_id: req.query.server_id ? parseInt(req.query.server_id as string) : undefined,
+      interview_date: req.query.interview_date as string,
+      custom_date: req.query.custom_date as string,
+      custom_date_end: req.query.custom_date_end as string,
+      ac_code: req.query.ac_code ? parseInt(req.query.ac_code as string) : undefined,
+      interviewer_id: req.query.interviewer_id as string,
+      qc_date: req.query.qc_date ? (Array.isArray(req.query.qc_date) ? req.query.qc_date as string[] : [req.query.qc_date as string]) : undefined,
+      qc_id: req.query.qc_id ? parseInt(req.query.qc_id as string) : undefined,
+      qc_status: req.query.qc_status ? (Array.isArray(req.query.qc_status) ? req.query.qc_status.map(Number) : [parseInt(req.query.qc_status as string)]) : undefined,
+      audio1_status: req.query.audio1_status ? (Array.isArray(req.query.audio1_status) ? req.query.audio1_status.map(Number) : [parseInt(req.query.audio1_status as string)]) : undefined,
+      qc_scenario_color: req.query.qc_scenario_color ? (Array.isArray(req.query.qc_scenario_color) ? req.query.qc_scenario_color as string[] : [req.query.qc_scenario_color as string]) : undefined,
+      audio_fail_reason: req.query.audio_fail_reason as string,
+      sortBy: (req.query.sortBy as string) || 'server_id',
+      sortOrder: (req.query.sortOrder as 'ASC' | 'DESC') || 'ASC'
+    };
+
+    const { filename, csvContent, totalCount } = await qcAgencyProgressDetailService.getProgressRejectDetailForDownload(filters, selectedAgencyId);
+
+    logger.info('QC Agency Reject Progress Detail download prepared', {
       userId: req.user?.id,
       agencyId: selectedAgencyId,
       totalCount,

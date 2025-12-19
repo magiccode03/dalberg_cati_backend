@@ -83,6 +83,7 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
         audio1_status: filters.audio1_status,
         qc_scenario_color: filters.qc_scenario_color,
         audio_fail_reason: filters.audio_fail_reason,
+        fail_resson: filters.fail_resson,
         page: filters.page,
         pageSize: filters.pageSize,
         sortBy: filters.sortBy,
@@ -117,7 +118,8 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
         qc_status: filters.qc_status,
         audio1_status: filters.audio1_status,
         qc_scenario_color: filters.qc_scenario_color,
-        audio_fail_reason: filters.audio_fail_reason
+        audio_fail_reason: filters.audio_fail_reason,
+        fail_resson: filters.fail_resson
       };
 
       // Build sorting info
@@ -176,6 +178,48 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
       const interviews = await this.qcAgencyProgressDetailRepository.getProgressDetailForDownload(searchFilters, agencyId);
 
       const csvContent = this.buildDownloadCsv(interviews);
+      const filename = this.buildDownloadFilename();
+
+      this.logInfo('QcAgencyProgressDetailService: Download data prepared', {
+        records: interviews.length,
+        filename
+      });
+
+      return {
+        filename,
+        csvContent,
+        totalCount: interviews.length
+      };
+    } catch (error) {
+      this.logError('QcAgencyProgressDetailService: Error preparing download data', error);
+      throw this.handleServiceError(error, 'getProgressDetailForDownload');
+    }
+  }
+
+  async getProgressRejectDetailForDownload(filters: QcAgencyProgressDetailFiltersDto, agencyId?: number): Promise<IQcAgencyProgressDetailDownloadResult> {
+    try {
+      this.logInfo('QcAgencyProgressDetailService: Getting progress detail for download', { filters, agencyId });
+
+      const searchFilters: QcAgencyProgressDetailSearchDto = {
+        server_id: filters.server_id,
+        interview_date: filters.interview_date,
+        custom_date: filters.custom_date,
+        custom_date_end: filters.custom_date_end,
+        ac_code: filters.ac_code,
+        interviewer_id: filters.interviewer_id,
+        qc_date: filters.qc_date,
+        qc_id: filters.qc_id,
+        qc_status: filters.qc_status,
+        audio1_status: filters.audio1_status,
+        qc_scenario_color: filters.qc_scenario_color,
+        audio_fail_reason: filters.audio_fail_reason,
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder
+      };
+
+      const interviews = await this.qcAgencyProgressDetailRepository.getProgressDetailForDownload(searchFilters, agencyId);
+
+      const csvContent = this.buildRejectDownloadCsv(interviews);
       const filename = this.buildDownloadFilename();
 
       this.logInfo('QcAgencyProgressDetailService: Download data prepared', {
@@ -367,10 +411,7 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
       'Audio QC Date',
       'Audio QC',
       'Audio QC ID',
-      'Audio Fail Reason',
-      'short_interviews',
-      'qc_rejected',
-      'fail_resson'
+      'Audio Fail Reason'
     ];
 
     const rows = interviews.map((row, index) => [
@@ -383,10 +424,44 @@ export class QcAgencyProgressDetailService extends BaseService implements IQcAge
       row.qc_complete_date ? this.formatDate(row.qc_complete_date) : '',
       this.getQcStatusLabel(row.qc_status),
       row.qc_teleform_user_id ?? '',
-      this.getAudioFailReason(row.qc_rejection_level, row.qc_audio_status),
-      row.short_interviews ?? '',
-      row.qc_rejected ?? '',
-      row.fail_resson ?? ''
+      this.getAudioFailReason(row.qc_rejection_level, row.qc_audio_status)
+    ]);
+
+    const csvLines = [
+      headers.map(value => this.escapeCsvValue(value)).join(','),
+      ...rows.map(row => row.map(value => this.escapeCsvValue(value)).join(','))
+    ];
+
+    return csvLines.join('\n');
+  }
+
+  private buildRejectDownloadCsv(interviews: any[]): string {
+    const headers = [
+      'S.No',
+      'Server ID',
+      'Interview Date',
+      'AC Name',
+      'Interviewer ID',
+      'Gender',
+      'Audio QC Date',
+      'Audio QC',
+      'Audio QC ID',
+      'fail_resson',
+      'Audio Fail Reason'
+    ];
+
+    const rows = interviews.map((row, index) => [
+      index + 1,
+      row.server_id ?? '',
+      row.call_date ? this.formatDate(row.call_date) : '',
+      row.ac_name ?? '',
+      row.teleform_user_id ?? '',
+      this.getGenderLabel(row.resp_gender),
+      row.qc_complete_date ? this.formatDate(row.qc_complete_date) : '',
+      this.getQcStatusLabel(row.qc_status),
+      row.qc_teleform_user_id ?? '',
+      row.fail_resson ?? '',
+      this.getAudioFailReason(row.qc_rejection_level, row.qc_audio_status)
     ]);
 
     const csvLines = [

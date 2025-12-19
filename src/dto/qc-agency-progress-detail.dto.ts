@@ -66,6 +66,11 @@ export class QcAgencyProgressDetailFiltersDto {
   audio_fail_reason?: string;
 
   @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  fail_resson?: string[];
+
+  @IsOptional()
   @IsNumber()
   @Type(() => Number)
   page?: number = 1;
@@ -153,6 +158,7 @@ export class QcAgencyProgressDetailFiltersAppliedDto {
   audio1_status?: number[];
   qc_scenario_color?: string[];
   audio_fail_reason?: string;
+  fail_resson?: string[];
 }
 
 export class QcAgencyProgressDetailSortingDto {
@@ -177,6 +183,7 @@ export class QcAgencyProgressDetailFilterOptionsDto {
   qc_status_options: Array<{ value: number; label: string }>;
   audio1_status_options: Array<{ value: number; label: string }>;
   qc_scenario_color_options: Array<{ value: string; label: string }>;
+  fail_resson_options: Array<{ value: string; label: string }>;
 }
 
 // Status Constants
@@ -215,6 +222,7 @@ export class QcAgencyProgressDetailSearchDto {
   qc_scenario_color?: string[];
   outcome_color?: string[];
   audio_fail_reason?: string;
+  fail_resson?: string[];
   audio_1_quality?: number[];
   gps_qc_status?: number[];
   tele_qc_status?: number[];

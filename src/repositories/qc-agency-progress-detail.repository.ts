@@ -196,6 +196,10 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
           { value: 'red', label: 'Fail' },
           { value: 'green', label: 'Pass' },
           { value: 'amber', label: 'Amber' }
+        ],
+        fail_resson_options: [
+          { value: 'audio_qc_reject', label: 'Audio QC Reject' },
+          { value: 'short_interview_rejected', label: 'Short Interview Rejected' }
         ]
       };
     } catch (error) {
@@ -610,6 +614,23 @@ export class QcAgencyProgressDetailRepository extends BaseRepository implements 
     if (filters.qc_scenario_color && filters.qc_scenario_color.length > 0) {
       const colorsStr = filters.qc_scenario_color.map(color => `'${color}'`).join(',');
       conditions += ` AND i.qc_status IN (${this.mapColorToStatus(colorsStr)})`;
+    }
+
+    // Apply fail_resson filter
+    if (filters.fail_resson && filters.fail_resson.length > 0) {
+      const failRessonConditions: string[] = [];
+      
+      for (const reason of filters.fail_resson) {
+        if (reason === 'audio_qc_reject') {
+          failRessonConditions.push('i.qc_status = 2');
+        } else if (reason === 'short_interview_rejected') {
+          failRessonConditions.push('(i.call_date < \'2025-11-07\' AND cr.talk_duration <= 180) OR (i.call_date >= \'2025-11-07\' AND cr.talk_duration <= 60)');
+        }
+      }
+      
+      if (failRessonConditions.length > 0) {
+        conditions += ` AND (${failRessonConditions.join(' OR ')})`;
+      }
     }
 
     // Apply audio fail reason filter
