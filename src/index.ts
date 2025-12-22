@@ -254,6 +254,10 @@ const startServer = async (): Promise<void> => {
     const cronScheduler = new CronJobSchedulerService();
     await cronScheduler.start();
     logger.info('CRON Job Scheduler started');
+    
+    // Set global scheduler instance for dependency injection
+    const { setGlobalSchedulerInstance } = await import('@/services/cron-job-scheduler.service');
+    setGlobalSchedulerInstance(cronScheduler);
 
     // Start HTTP server
     httpServer.listen(env.PORT, env.HOST, () => {

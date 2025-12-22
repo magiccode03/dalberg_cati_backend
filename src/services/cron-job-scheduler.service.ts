@@ -24,6 +24,17 @@ import { executeCatiQuery } from '@/database/cati';
 
 const execAsync = promisify(exec);
 
+// Global instance for dependency injection
+let globalSchedulerInstance: CronJobSchedulerService | null = null;
+
+export function setGlobalSchedulerInstance(instance: CronJobSchedulerService): void {
+  globalSchedulerInstance = instance;
+}
+
+export function getGlobalSchedulerInstance(): CronJobSchedulerService | null {
+  return globalSchedulerInstance;
+}
+
 export class CronJobSchedulerService {
   private cronJobRepository: CronJobRepository;
   private cronJobService: CronJobService;
@@ -103,9 +114,40 @@ export class CronJobSchedulerService {
   }
 
   /**
+   * Execute a single job manually (public method for run-now)
+   * Uses the provided executionId if available, otherwise creates a new one
+   */
+  async executeJobManually(jobId: string, executionId?: string): Promise<{ executionId: string; status: ExecutionStatus }> {
+    const job = await this.cronJobRepository.findById(jobId);
+    if (!job) {
+      throw new Error(`Job not found: ${jobId}`);
+    }
+    
+    // If executionId is provided, update it to running status first
+    if (executionId) {
+      await this.cronJobRepository.updateExecution(executionId, {
+        status: 'running',
+        triggeredBy: 'manual'
+      });
+    }
+    
+    // Execute the job (it will use the existing executionId if provided via environment)
+    await this.executeJob(job, executionId);
+    
+    // Get the latest execution for this job
+    const executions = await this.cronJobRepository.getExecutions(jobId, { page: 1, limit: 1 });
+    const latestExecution = executions.data[0];
+    
+    return {
+      executionId: latestExecution?.executionId || executionId || '',
+      status: latestExecution?.status || 'running'
+    };
+  }
+
+  /**
    * Execute a single job
    */
-  private async executeJob(job: ICronJob): Promise<void> {
+  private async executeJob(job: ICronJob, providedExecutionId?: string): Promise<void> {
     // Skip if already executing
     if (this.executingJobs.has(job.id)) {
       logger.debug('CronJobSchedulerService: Job already executing', { jobId: job.id });
@@ -125,19 +167,21 @@ export class CronJobSchedulerService {
     }
 
     this.executingJobs.add(job.id);
-    const executionId = uuidv4();
+    const executionId = providedExecutionId || uuidv4();
     const startTime = new Date();
 
     try {
-      // Create execution record
-      const execution = await this.cronJobRepository.createExecution({
-        jobId: job.id,
-        executionId,
-        triggeredBy: 'scheduled',
-        status: 'pending',
-        startTime,
-        retryCount: 0
-      });
+      // Create execution record only if not provided (for manual execution, it's already created)
+      if (!providedExecutionId) {
+        const execution = await this.cronJobRepository.createExecution({
+          jobId: job.id,
+          executionId,
+          triggeredBy: 'scheduled',
+          status: 'pending',
+          startTime,
+          retryCount: 0
+        });
+      }
 
       // Update status to running
       await this.cronJobRepository.updateExecution(executionId, {

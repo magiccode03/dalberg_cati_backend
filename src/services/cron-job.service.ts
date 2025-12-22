@@ -20,13 +20,23 @@ import { AppError } from '@/utils/errors';
 import { v4 as uuidv4 } from 'uuid';
 import * as cronParser from 'cron-parser';
 import { logger } from '@/utils/logger';
+import { getGlobalSchedulerInstance } from '@/services/cron-job-scheduler.service';
 
 export class CronJobService extends BaseService implements ICronJobService {
   private cronJobRepository: CronJobRepository;
+  private schedulerService?: any; // CronJobSchedulerService - optional to avoid circular dependency
 
-  constructor(cronJobRepository?: CronJobRepository) {
+  constructor(cronJobRepository?: CronJobRepository, schedulerService?: any) {
     super();
     this.cronJobRepository = cronJobRepository || new CronJobRepository();
+    this.schedulerService = schedulerService;
+  }
+
+  /**
+   * Set scheduler service (to avoid circular dependency)
+   */
+  setSchedulerService(schedulerService: any): void {
+    this.schedulerService = schedulerService;
   }
 
   /**
@@ -223,15 +233,44 @@ export class CronJobService extends BaseService implements ICronJobService {
         performedBy: userId
       });
 
-      // TODO: Queue job execution in background worker
-      // For now, we'll just return the execution ID
-      // In production, this should trigger actual job execution
-
-      this.logInfo('CRON job execution triggered', { jobId: id, executionId });
-      return {
-        executionId,
-        status: 'pending'
-      };
+      // Actually execute the job using scheduler service
+      const scheduler = this.schedulerService || getGlobalSchedulerInstance();
+      
+      if (scheduler) {
+        try {
+          // Execute job asynchronously (don't wait for completion)
+          scheduler.executeJobManually(id, executionId).catch((error: any) => {
+            logger.error('Error executing job manually', { jobId: id, executionId, error });
+            // Update execution status to failed
+            this.cronJobRepository.updateExecution(executionId, {
+              status: 'failed',
+              errorMessage: error?.message || 'Unknown error'
+            }).catch((updateError: any) => {
+              logger.error('Error updating execution status', { executionId, updateError });
+            });
+          });
+          
+          this.logInfo('CRON job execution triggered', { jobId: id, executionId });
+          return {
+            executionId,
+            status: 'pending'
+          };
+        } catch (error: any) {
+          logger.error('Error triggering job execution', { jobId: id, executionId, error });
+          // Still return execution ID even if trigger fails
+          return {
+            executionId,
+            status: 'pending'
+          };
+        }
+      } else {
+        // Fallback if scheduler service not available
+        this.logInfo('CRON job execution triggered (scheduler not available)', { jobId: id, executionId });
+        return {
+          executionId,
+          status: 'pending'
+        };
+      }
     } catch (error) {
       this.handleServiceError(error, 'Error running CRON job', { id, userId });
     }

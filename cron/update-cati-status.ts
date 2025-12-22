@@ -13,7 +13,7 @@ interface UpdateResult {
 }
 
 // Date filter for updates - can be changed via environment variable
-const qdate = process.env.UPDATE_DATE || '2025-12-02';
+const qdate = process.env.UPDATE_DATE || '2025-12-13';
 
 async function updateCatiStatus(): Promise<void> {
   const startTime = Date.now();
@@ -199,7 +199,7 @@ async function updateCatiStatus(): Promise<void> {
         AND resp_registered_voter = 1 
         AND consent = 1 
         AND final_submit = 1
-        AND call_date > '2025-11-24'
+        AND call_date > '${qdate}'
     `;
     const result10 = await executeCatiUpdate(query10, []);
     totalAffectedRows += result10.affectedRows || 0;
@@ -217,7 +217,7 @@ async function updateCatiStatus(): Promise<void> {
         AND resp_registered_voter = 1 
         AND consent = 1 
         AND final_submit != 1
-        AND call_date > '2025-11-24'
+        AND call_date > '${qdate}'
     `;
     const result11 = await executeCatiUpdate(query11, []);
     totalAffectedRows += result11.affectedRows || 0;
