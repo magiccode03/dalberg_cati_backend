@@ -199,7 +199,6 @@ export class MasterPollingStationDynamicRepository implements IMasterPollingStat
         LEFT JOIN upload_file uf ON ufl.file_id = uf.id
         LEFT JOIN user u ON uf.uploaded_by = u.id
         ${whereClause}
-        ORDER BY ufl.id ASC
         LIMIT ${limit} OFFSET ${offset}
       `;
 
