@@ -23,23 +23,6 @@ function formatMonthKey(year: number, month: number): string {
   return `${year}_${String(month).padStart(2, '0')}`;
 }
 
-
-function isCurrentMonth(year: number, month: number): boolean {
-  const now = new Date();
-  return year === now.getFullYear() && month === now.getMonth() + 1;
-}
-
-function isPastMonth(year: number, month: number): boolean {
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
-
-  if (year < currentYear) return true;
-  if (year === currentYear && month < currentMonth) return true;
-  return false;
-}
-
-
 function getMonthDateRange(year: number, month: number) {
   const start = `${year}-${String(month).padStart(2, '0')}-01`;
   const endDate = new Date(year, month, 0).getDate();
@@ -52,101 +35,44 @@ async function getCatiAllCompletedInterview(): Promise<void> {
   const downloadDir = await ensureDownloadDir();
 
   try {
-    await cronLogger.info('=== CATI Monthly interview download Script Started ===');
+    await cronLogger.info('=== CATI Current Month interview download Script Started ===');
 
-    const months = `
-      SELECT DISTINCT 
-        YEAR(call_date) as year, 
-        MONTH(call_date) as month 
-      FROM cati_survey_calling_interview 
-      WHERE call_date IS NOT NULL 
-      ORDER BY year ASC, month ASC
-    `;
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+    const monthKey = formatMonthKey(year, month);
 
-    console.log("Fetching all months with data...");
-    const monthsData: Array<{ year: number; month: number }> = await executeCatiQuery(months, []);
+    const { start: monthStart, end: monthEnd } = getMonthDateRange(year, month);
 
-    if (monthsData.length === 0) {
-      await cronLogger.info('No data found with call_date in database');
-      console.log("No data found");
-      process.exit(0);
+    const zipFile = path.join(downloadDir, `cati_${monthKey}.zip`);
+    const csvFileName = `cati_${monthKey}.csv`;
+
+    console.log(`Processing current month: ${monthKey} (${monthStart} to ${monthEnd})`);
+    console.log(`Current month: REGENERATING...`);
+
+    if (fs.existsSync(zipFile)) {
+      fs.unlinkSync(zipFile);
+      console.log(` Old ZIP deleted: ${zipFile}`);
     }
 
-    console.log(`Found ${monthsData.length} months with data`);
-
-    let processedCount = 0;
-    let skippedCount = 0;
-    const generatedFiles: string[] = [];
-
-    for (const monthData of monthsData) {
-      const { year, month } = monthData;
-      const monthKey = formatMonthKey(year, month);
-      const isCurrent = isCurrentMonth(year, month);
-      const isPast = isPastMonth(year, month);
-
-      // Get correct month date range (no timezone issues)
-      const { start: monthStart, end: monthEnd } = getMonthDateRange(year, month);
-
-      const zipFile = path.join(downloadDir, `cati_${monthKey}.zip`);
-      const csvFileName = `cati_${monthKey}.csv`;
-
-      console.log(`\nProcessing month: ${monthKey} (${monthStart} to ${monthEnd})`);
-
-      if (isCurrent) {
-        // Always regenerate current month
-        console.log(`Current month: REGENERATING...`);
-
-        if (fs.existsSync(zipFile)) {
-          fs.unlinkSync(zipFile);
-          console.log(` Old ZIP deleted: ${zipFile}`);
-        }
-
-        await generateMonthlyZip(
-         monthStart, monthEnd, zipFile, csvFileName
-        );
-
-        generatedFiles.push(`cati_${monthKey}.zip`);
-        processedCount++;
-
-      } else if (isPast) {
-        if (fs.existsSync(zipFile)) {
-          console.log(`Past month: SKIPPED (already exists)`);
-          skippedCount++;
-        } else {
-          console.log(`Past month: GENERATING (first time)...`);
-
-          await generateMonthlyZip(monthStart, monthEnd, zipFile, csvFileName);
-
-          generatedFiles.push(`cati_${monthKey}.zip`);
-          processedCount++;
-        }
-
-      } else {
-        // Future months: skip
-        console.log(`Future month: SKIPPED (not yet)`);
-        skippedCount++;
-      }
-    }
+    await generateMonthlyZip(monthStart, monthEnd, zipFile, csvFileName);
 
     const duration = Date.now() - startTime;
 
-    await cronLogger.info('=== CATI Monthly interview download Script Completed ===', {
-      totalMonthsProcessed: processedCount,
-      totalMonthsSkipped: skippedCount,
-      generatedFiles: generatedFiles,
+    await cronLogger.info('=== CATI Current Month interview download Script Completed ===', {
+      year,
+      month,
+      generatedFile: `cati_${monthKey}.zip`,
       duration: `${duration}ms`
     });
 
-    console.log(`\n Generated: ${processedCount} month(s)`);
-    console.log(` Skipped: ${skippedCount} month(s)`);
+    console.log(`\n Generated current month ZIP: cati_${monthKey}.zip`);
     console.log(` Total duration: ${duration}ms`);
-    console.log(`\nGenerated files:`);
-    generatedFiles.forEach(f => console.log(`  - ${f}`));
 
     process.exit(0);
 
   } catch (error: any) {
-    await cronLogger.error('CATI Monthly interview download Script Failed', {
+    await cronLogger.error('CATI Current Month interview download Script Failed', {
       error: error?.message,
       stack: error?.stack
     });
