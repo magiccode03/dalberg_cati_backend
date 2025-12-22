@@ -248,7 +248,7 @@ export class CronJobSchedulerService {
     const config = job.config as any;
     const scriptPath = config.scriptPath;
     const workingDirectory = config.workingDirectory || process.cwd();
-    const timeout = config.timeout || 300000; // Default 5 minutes
+    const timeout = config.timeout || 700000; // Default 7 minutes
 
     if (!scriptPath) {
       throw new Error('scriptPath is required for script jobs');
