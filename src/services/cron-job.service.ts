@@ -21,6 +21,7 @@ import { v4 as uuidv4 } from 'uuid';
 import * as cronParser from 'cron-parser';
 import { logger } from '@/utils/logger';
 import { getGlobalSchedulerInstance } from '@/services/cron-job-scheduler.service';
+import { getCurrentUTCTime, logTimezoneInfo } from '@/utils/timezone';
 
 export class CronJobService extends BaseService implements ICronJobService {
   private cronJobRepository: CronJobRepository;
@@ -410,17 +411,39 @@ export class CronJobService extends BaseService implements ICronJobService {
 
   /**
    * Calculate next run times
+   * IMPORTANT: Always calculates from current backend time (not frontend time)
    */
   calculateNextRuns(cronExpression: string, timezone: string, count: number = 10): Date[] {
     try {
+      // CRITICAL: Always use current backend time (UTC) as the base
+      // This ensures nextRun is always in the future, not in the past
+      const now = getCurrentUTCTime(); // Backend timestamp (UTC)
+      const baseTime = new Date(now.getTime() + 1000); // Add 1 second to get next occurrence
+      
+      logTimezoneInfo('calculateNextRuns', {
+        cronExpression,
+        timezone,
+        currentTime: now.toISOString(),
+        baseTime: baseTime.toISOString()
+      });
+      
       const interval = cronParser.parseExpression(cronExpression, {
-        tz: timezone
+        tz: timezone,
+        currentDate: baseTime // Explicitly set current date to backend time
       });
 
       const runs: Date[] = [];
       for (let i = 0; i < count; i++) {
         runs.push(interval.next().toDate());
       }
+
+      logger.debug('Calculated next runs', {
+        cronExpression,
+        timezone,
+        count: runs.length,
+        firstRun: runs[0]?.toISOString(),
+        lastRun: runs[runs.length - 1]?.toISOString()
+      });
 
       return runs;
     } catch (error: any) {
@@ -431,13 +454,52 @@ export class CronJobService extends BaseService implements ICronJobService {
 
   /**
    * Calculate and store next run times
+   * IMPORTANT: Always calculates from current backend time (not frontend time)
    */
   private async calculateAndStoreNextRuns(jobId: string, cronExpression: string, timezone: string): Promise<void> {
     try {
+      // CRITICAL: Use current backend time (UTC) to ensure nextRun is always in the future
+      const now = getCurrentUTCTime(); // Backend timestamp (UTC)
+      
+      logTimezoneInfo('calculateAndStoreNextRuns', {
+        jobId,
+        cronExpression,
+        timezone,
+        currentTime: now.toISOString()
+      });
+      
       const runs = this.calculateNextRuns(cronExpression, timezone, 10);
       const nextRun = runs[0];
-
-      await this.cronJobRepository.updateSchedule(jobId, nextRun, runs);
+      
+      // Validate that nextRun is in the future
+      if (nextRun <= now) {
+        logger.warn('Calculated nextRun is in the past, recalculating', {
+          jobId,
+          nextRun: nextRun.toISOString(),
+          currentTime: now.toISOString(),
+          differenceMs: now.getTime() - nextRun.getTime()
+        });
+        // Recalculate with a fresh current time
+        const freshNow = getCurrentUTCTime();
+        const freshRuns = this.calculateNextRuns(cronExpression, timezone, 10);
+        const freshNextRun = freshRuns[0];
+        logger.info('Recalculated nextRun', {
+          jobId,
+          originalNextRun: nextRun.toISOString(),
+          newNextRun: freshNextRun.toISOString(),
+          currentTime: freshNow.toISOString(),
+          differenceMs: freshNextRun.getTime() - freshNow.getTime()
+        });
+        await this.cronJobRepository.updateSchedule(jobId, freshNextRun, freshRuns);
+      } else {
+        logger.debug('Storing nextRun', {
+          jobId,
+          nextRun: nextRun.toISOString(),
+          currentTime: now.toISOString(),
+          differenceMs: nextRun.getTime() - now.getTime()
+        });
+        await this.cronJobRepository.updateSchedule(jobId, nextRun, runs);
+      }
     } catch (error) {
       logger.error('Error storing next runs', { error, jobId, cronExpression, timezone });
       // Don't throw - this is not critical

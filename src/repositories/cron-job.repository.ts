@@ -142,11 +142,14 @@ export class CronJobRepository extends BaseRepository implements ICronJobReposit
   async create(job: Omit<ICronJob, 'id' | 'createdAt' | 'updatedAt'>): Promise<ICronJob> {
     try {
       const id = uuidv4();
+      // CRITICAL: Use UTC_TIMESTAMP() to ensure created_at/updated_at are in UTC
+      // MySQL's CURRENT_TIMESTAMP uses database server timezone, not connection timezone
       const result = await executeInsert(`
         INSERT INTO ${DB_NAME}.cron_jobs (
           id, name, description, job_type, cron_expression, timezone, enabled,
-          start_date, end_date, config, retry_config, notification_config, created_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          start_date, end_date, config, retry_config, notification_config, created_by,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
       `, [
         id,
         job.name,
@@ -232,7 +235,8 @@ export class CronJobRepository extends BaseRepository implements ICronJobReposit
         throw new Error('No fields to update');
       }
 
-      updateFields.push('updated_at = NOW()');
+      // CRITICAL: Use UTC_TIMESTAMP() instead of NOW() to ensure UTC timezone
+      updateFields.push('updated_at = UTC_TIMESTAMP()');
       updateValues.push(id);
 
       await executeUpdate(`
@@ -260,7 +264,7 @@ export class CronJobRepository extends BaseRepository implements ICronJobReposit
     try {
       await executeUpdate(`
         UPDATE ${DB_NAME}.cron_jobs 
-        SET deleted_at = NOW() 
+        SET deleted_at = UTC_TIMESTAMP() 
         WHERE id = ? AND deleted_at IS NULL
       `, [id]);
     } catch (error) {
@@ -276,7 +280,7 @@ export class CronJobRepository extends BaseRepository implements ICronJobReposit
     try {
       await executeUpdate(`
         UPDATE ${DB_NAME}.cron_jobs 
-        SET enabled = ?, updated_at = NOW() 
+        SET enabled = ?, updated_at = UTC_TIMESTAMP() 
         WHERE id = ? AND deleted_at IS NULL
       `, [enabled, id]);
 
@@ -298,10 +302,12 @@ export class CronJobRepository extends BaseRepository implements ICronJobReposit
   async createExecution(execution: Omit<ICronJobExecution, 'id' | 'createdAt'>): Promise<ICronJobExecution> {
     try {
       const id = uuidv4();
+      // CRITICAL: Set created_at explicitly to start_time to ensure timestamps are consistent
+      // This prevents created_at from being set to a later time than start_time
       await executeInsert(`
         INSERT INTO ${DB_NAME}.cron_job_executions (
-          id, job_id, execution_id, triggered_by, status, start_time, next_run_at, retry_count
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          id, job_id, execution_id, triggered_by, status, start_time, next_run_at, retry_count, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `, [
         id,
         execution.jobId,
@@ -310,7 +316,8 @@ export class CronJobRepository extends BaseRepository implements ICronJobReposit
         execution.status,
         execution.startTime,
         execution.nextRunAt || null,
-        execution.retryCount || 0
+        execution.retryCount || 0,
+        execution.startTime // Set created_at to start_time for consistency
       ]);
 
       const createdExecution = await this.getExecutionById(execution.executionId);
@@ -330,6 +337,13 @@ export class CronJobRepository extends BaseRepository implements ICronJobReposit
    */
   async updateExecution(executionId: string, updates: Partial<ICronJobExecution>): Promise<ICronJobExecution> {
     try {
+      // Note: We don't validate end_time vs start_time here because:
+      // 1. MySQL TIMESTAMP stores only seconds (not milliseconds), causing rounding
+      // 2. start_time might be rounded up (e.g., 53.872 -> 54.000)
+      // 3. end_time has millisecond precision, so it can appear before rounded start_time
+      // The duration_ms field accurately tracks the actual execution time
+      // If validation is needed, it should use the original startTime from execution context, not from DB
+
       const updateFields: string[] = [];
       const updateValues: any[] = [];
 
@@ -499,6 +513,61 @@ export class CronJobRepository extends BaseRepository implements ICronJobReposit
   }
 
   /**
+   * Get schedule for a job
+   */
+  async getSchedule(jobId: string): Promise<ICronJobSchedule | null> {
+    try {
+      const schedule = await executeQueryOne<any>(`
+        SELECT 
+          id,
+          job_id,
+          next_run_at,
+          calculated_runs,
+          last_calculated_at
+        FROM ${DB_NAME}.cron_job_schedules 
+        WHERE job_id = ?
+      `, [jobId]);
+
+      if (!schedule) {
+        return null;
+      }
+
+      // Safely parse calculated_runs JSON
+      let calculatedRuns: Date[] = [];
+      if (schedule.calculated_runs) {
+        try {
+          // Handle both string and already-parsed JSON
+          const parsed = typeof schedule.calculated_runs === 'string' 
+            ? JSON.parse(schedule.calculated_runs) 
+            : schedule.calculated_runs;
+          
+          if (Array.isArray(parsed)) {
+            calculatedRuns = parsed.map((d: string) => new Date(d));
+          }
+        } catch (parseError) {
+          logger.warn('Error parsing calculated_runs JSON, using empty array', {
+            jobId,
+            calculated_runs: schedule.calculated_runs,
+            error: parseError instanceof Error ? parseError.message : 'Unknown error'
+          });
+          calculatedRuns = [];
+        }
+      }
+
+      return {
+        id: schedule.id,
+        jobId: schedule.job_id,
+        nextRunAt: schedule.next_run_at ? new Date(schedule.next_run_at) : null,
+        calculatedRuns,
+        lastCalculatedAt: schedule.last_calculated_at ? new Date(schedule.last_calculated_at) : null
+      };
+    } catch (error) {
+      this.logError('Error getting schedule', { error, jobId });
+      throw error;
+    }
+  }
+
+  /**
    * Update schedule
    */
   async updateSchedule(jobId: string, nextRunAt: Date, calculatedRuns?: Date[]): Promise<void> {
@@ -510,7 +579,7 @@ export class CronJobRepository extends BaseRepository implements ICronJobReposit
       if (existing) {
         await executeUpdate(`
           UPDATE ${DB_NAME}.cron_job_schedules 
-          SET next_run_at = ?, last_calculated_at = NOW(), calculated_runs = ?
+          SET next_run_at = ?, last_calculated_at = UTC_TIMESTAMP(), calculated_runs = ?
           WHERE job_id = ?
         `, [
           nextRunAt,
@@ -537,10 +606,50 @@ export class CronJobRepository extends BaseRepository implements ICronJobReposit
   }
 
   /**
-   * Get jobs due to run
+   * Get jobs due to run with atomic locking
+   * Uses database-level locking to prevent duplicate executions across instances
    */
   async getDueJobs(): Promise<ICronJob[]> {
     try {
+      // CRITICAL: Atomic claim using UPDATE with WHERE locked_at IS NULL
+      // This ensures only ONE instance can claim a job, even in multi-node deployments
+      // First, atomically lock the jobs that are due
+      // CRITICAL: Only lock jobs where next_run_at is in the past (due to run)
+      // The IS NOT NULL check ensures we don't lock jobs without schedules
+      const updateResult = await executeUpdate(`
+        UPDATE ${DB_NAME}.cron_jobs cj
+        INNER JOIN ${DB_NAME}.cron_job_schedules cjs ON cj.id = cjs.job_id
+        SET cj.locked_at = UTC_TIMESTAMP()
+        WHERE cj.enabled = TRUE 
+          AND cj.deleted_at IS NULL
+          AND cj.locked_at IS NULL
+          AND cjs.next_run_at IS NOT NULL
+          AND cjs.next_run_at <= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 SECOND)
+          AND (cj.start_date IS NULL OR cj.start_date <= UTC_TIMESTAMP())
+          AND (cj.end_date IS NULL OR cj.end_date >= UTC_TIMESTAMP())
+      `);
+
+      // Also handle jobs without schedules (next_run_at IS NULL)
+      const updateResultNoSchedule = await executeUpdate(`
+        UPDATE ${DB_NAME}.cron_jobs cj
+        LEFT JOIN ${DB_NAME}.cron_job_schedules cjs ON cj.id = cjs.job_id
+        SET cj.locked_at = UTC_TIMESTAMP()
+        WHERE cj.enabled = TRUE 
+          AND cj.deleted_at IS NULL
+          AND cj.locked_at IS NULL
+          AND cjs.job_id IS NULL
+          AND (cj.start_date IS NULL OR cj.start_date <= UTC_TIMESTAMP())
+          AND (cj.end_date IS NULL OR cj.end_date >= UTC_TIMESTAMP())
+      `);
+
+      // If no rows were updated, no jobs are due
+      if ((!updateResult || updateResult.affectedRows === 0) && (!updateResultNoSchedule || updateResultNoSchedule.affectedRows === 0)) {
+        return [];
+      }
+
+      // Now SELECT the jobs we just locked (within the last minute)
+      // CRITICAL: Don't re-check next_run_at here - the UPDATE query already filtered for due jobs
+      // We only want jobs that were just locked (within last 10 seconds to account for poll interval)
       const jobs = await executeQuery<any>(`
         SELECT 
           cj.*,
@@ -549,15 +658,32 @@ export class CronJobRepository extends BaseRepository implements ICronJobReposit
         LEFT JOIN ${DB_NAME}.cron_job_schedules cjs ON cj.id = cjs.job_id
         WHERE cj.enabled = TRUE 
           AND cj.deleted_at IS NULL
-          AND (cjs.next_run_at IS NULL OR cjs.next_run_at <= NOW())
-          AND (cj.start_date IS NULL OR cj.start_date <= NOW())
-          AND (cj.end_date IS NULL OR cj.end_date >= NOW())
+          AND cj.locked_at IS NOT NULL
+          AND cj.locked_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 15 SECOND)
+          AND (cj.start_date IS NULL OR cj.start_date <= UTC_TIMESTAMP())
+          AND (cj.end_date IS NULL OR cj.end_date >= UTC_TIMESTAMP())
       `);
 
       return jobs.map(this.mapJobFromDB);
     } catch (error) {
       this.logError('Error getting due jobs', { error });
       throw error;
+    }
+  }
+
+  /**
+   * Unlock a job after execution completes
+   */
+  async unlockJob(jobId: string): Promise<void> {
+    try {
+      await executeUpdate(`
+        UPDATE ${DB_NAME}.cron_jobs
+        SET locked_at = NULL
+        WHERE id = ?
+      `, [jobId]);
+    } catch (error) {
+      this.logError('Error unlocking job', { error, jobId });
+      // Don't throw - unlocking failure shouldn't break execution flow
     }
   }
 
