@@ -1,10 +1,10 @@
 /**
  * CRON Job Scheduler Service
  * Polls for due jobs and executes them based on job type
+ * All timestamps are generated on the backend (not from frontend)
  */
 
 import { CronJobRepository } from '@/repositories/cron-job.repository';
-import { CronJobService } from './cron-job.service';
 import {
   ICronJob,
   ExecutionStatus,
@@ -13,18 +13,31 @@ import {
 } from '@/interfaces/cron-job.interfaces';
 import { logger } from '@/utils/logger';
 import { v4 as uuidv4 } from 'uuid';
+import * as cronParser from 'cron-parser';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import * as path from 'path';
 import * as fs from 'fs/promises';
 import axios from 'axios';
-import { executeAnalyticsQuery } from '@/database/analytics';
 import { executeQuery as executeMainQuery } from '@/database/mysql';
+import { executeAnalyticsQuery } from '@/database/analytics';
 import { executeCatiQuery } from '@/database/cati';
+import { getCurrentUTCTime, logTimezoneInfo } from '@/utils/timezone';
 
 const execAsync = promisify(exec);
 
-// Global instance for dependency injection
+// Constants
+const POLL_INTERVAL_MS = 10000; // 10 seconds
+const DUE_JOB_BUFFER_SECONDS = 5;
+const DEFAULT_SCRIPT_TIMEOUT = 300000; // 5 minutes
+const DEFAULT_API_TIMEOUT = 30000; // 30 seconds
+const DEFAULT_DATABASE_TIMEOUT = 60000; // 60 seconds
+const DEFAULT_COMMAND_TIMEOUT = 60000; // 60 seconds
+const MAX_STDOUT_BUFFER = 10 * 1024 * 1024; // 10MB
+
+/**
+ * Singleton instance
+ */
 let globalSchedulerInstance: CronJobSchedulerService | null = null;
 
 export function setGlobalSchedulerInstance(instance: CronJobSchedulerService): void {
@@ -36,15 +49,13 @@ export function getGlobalSchedulerInstance(): CronJobSchedulerService | null {
 }
 
 export class CronJobSchedulerService {
-  private cronJobRepository: CronJobRepository;
-  private cronJobService: CronJobService;
+  private readonly repository: CronJobRepository;
   private isRunning: boolean = false;
   private pollInterval: NodeJS.Timeout | null = null;
-  private executingJobs: Set<string> = new Set();
+  private readonly executingJobs: Set<string> = new Set();
 
   constructor() {
-    this.cronJobRepository = new CronJobRepository();
-    this.cronJobService = new CronJobService(this.cronJobRepository);
+    this.repository = new CronJobRepository();
   }
 
   /**
@@ -59,10 +70,10 @@ export class CronJobSchedulerService {
     this.isRunning = true;
     logger.info('CronJobSchedulerService: Starting scheduler');
 
-    // Poll every minute for due jobs
+    // Poll every 10 seconds for due jobs
     this.pollInterval = setInterval(async () => {
       await this.processDueJobs();
-    }, 60000); // Check every minute
+    }, POLL_INTERVAL_MS);
 
     // Process immediately on start
     await this.processDueJobs();
@@ -93,7 +104,7 @@ export class CronJobSchedulerService {
     }
 
     try {
-      const dueJobs = await this.cronJobRepository.getDueJobs();
+      const dueJobs = await this.repository.getDueJobs();
       
       if (dueJobs.length === 0) {
         logger.debug('CronJobSchedulerService: No due jobs found');
@@ -102,7 +113,7 @@ export class CronJobSchedulerService {
 
       logger.info('CronJobSchedulerService: Found due jobs', { count: dueJobs.length });
 
-      // Execute jobs in parallel (but limit concurrency)
+      // Execute jobs in parallel
       const executionPromises = dueJobs.map(job => this.executeJob(job));
       await Promise.allSettled(executionPromises);
     } catch (error: any) {
@@ -115,27 +126,29 @@ export class CronJobSchedulerService {
 
   /**
    * Execute a single job manually (public method for run-now)
-   * Uses the provided executionId if available, otherwise creates a new one
+   * IMPORTANT: Manual execution does NOT affect the next scheduled run
+   * The next_run_at schedule remains unchanged after manual execution
    */
   async executeJobManually(jobId: string, executionId?: string): Promise<{ executionId: string; status: ExecutionStatus }> {
-    const job = await this.cronJobRepository.findById(jobId);
+    const job = await this.repository.findById(jobId);
     if (!job) {
       throw new Error(`Job not found: ${jobId}`);
     }
     
     // If executionId is provided, update it to running status first
     if (executionId) {
-      await this.cronJobRepository.updateExecution(executionId, {
+      await this.repository.updateExecution(executionId, {
         status: 'running',
         triggeredBy: 'manual'
       });
     }
     
-    // Execute the job (it will use the existing executionId if provided via environment)
-    await this.executeJob(job, executionId);
+    // Execute the job with isManual=true so it doesn't update next_run_at
+    // The executingJobs Set will prevent concurrent execution
+    await this.executeJob(job, executionId, true);
     
     // Get the latest execution for this job
-    const executions = await this.cronJobRepository.getExecutions(jobId, { page: 1, limit: 1 });
+    const executions = await this.repository.getExecutions(jobId, { page: 1, limit: 1 });
     const latestExecution = executions.data[0];
     
     return {
@@ -146,8 +159,11 @@ export class CronJobSchedulerService {
 
   /**
    * Execute a single job
+   * @param job - The job to execute
+   * @param providedExecutionId - Optional execution ID (for manual runs)
+   * @param isManual - If true, this is a manual run and should NOT update next_run_at schedule
    */
-  private async executeJob(job: ICronJob, providedExecutionId?: string): Promise<void> {
+  private async executeJob(job: ICronJob, providedExecutionId?: string, isManual: boolean = false): Promise<void> {
     // Skip if already executing
     if (this.executingJobs.has(job.id)) {
       logger.debug('CronJobSchedulerService: Job already executing', { jobId: job.id });
@@ -155,7 +171,7 @@ export class CronJobSchedulerService {
     }
 
     // Check if job is within start/end date range
-    const now = new Date();
+    const now = getCurrentUTCTime(); // Backend timestamp (UTC)
     if (job.startDate && now < new Date(job.startDate)) {
       logger.debug('CronJobSchedulerService: Job not yet started', { jobId: job.id });
       return;
@@ -166,27 +182,67 @@ export class CronJobSchedulerService {
       return;
     }
 
-    this.executingJobs.add(job.id);
-    const executionId = providedExecutionId || uuidv4();
-    const startTime = new Date();
+      this.executingJobs.add(job.id);
+      const executionId = providedExecutionId || uuidv4();
+      const startTime = getCurrentUTCTime(); // Backend timestamp (UTC)
+      let nextRunUpdated = false;
+      
+      logTimezoneInfo('executeJob', {
+        jobId: job.id,
+        executionId,
+        startTime: startTime.toISOString(),
+        isManual
+      });
 
     try {
-      // Create execution record only if not provided (for manual execution, it's already created)
+      // Create execution record
       if (!providedExecutionId) {
-        const execution = await this.cronJobRepository.createExecution({
+        await this.repository.createExecution({
           jobId: job.id,
           executionId,
           triggeredBy: 'scheduled',
           status: 'pending',
-          startTime,
+          startTime, // Backend timestamp
           retryCount: 0
         });
       }
 
       // Update status to running
-      await this.cronJobRepository.updateExecution(executionId, {
+      await this.repository.updateExecution(executionId, {
         status: 'running'
       });
+
+      // CRITICAL: Update nextRun IMMEDIATELY to prevent re-execution
+      // BUT: Only for scheduled runs, NOT for manual runs
+      // Manual runs should not affect the next scheduled run time
+      // IMPORTANT: This MUST complete before job execution to ensure next_run_at is updated
+      // before any subsequent poll cycle can pick up this job again
+      if (!isManual) {
+        try {
+          await this.updateNextRunImmediately(job, executionId);
+          nextRunUpdated = true;
+          logger.debug('CronJobSchedulerService: next_run_at updated successfully before job execution', {
+            jobId: job.id,
+            executionId
+          });
+        } catch (updateError: any) {
+          logger.error('CronJobSchedulerService: Failed to update next_run_at - job will remain locked', {
+            jobId: job.id,
+            executionId,
+            error: updateError?.message
+          });
+          // Don't set nextRunUpdated = true, so job stays locked
+          throw updateError; // Re-throw to prevent job execution if schedule update fails
+        }
+      } else {
+        // For manual runs, we still mark as updated so we can unlock
+        // But we don't actually update the schedule
+        nextRunUpdated = true;
+        logger.info('CronJobSchedulerService: Manual execution - not updating next_run_at schedule', {
+          jobId: job.id,
+          executionId
+        });
+      }
 
       logger.info('CronJobSchedulerService: Executing job', {
         jobId: job.id,
@@ -217,18 +273,26 @@ export class CronJobSchedulerService {
           throw new Error(`Unknown job type: ${job.jobType}`);
       }
 
-      const endTime = new Date();
+      const endTime = getCurrentUTCTime(); // Backend timestamp (UTC)
       const durationMs = endTime.getTime() - startTime.getTime();
+      
+      logger.debug('Job execution completed', {
+        jobId: job.id,
+        executionId,
+        startTime: startTime.toISOString(),
+        endTime: endTime.toISOString(),
+        durationMs
+      });
 
       // Update execution as success
-      await this.cronJobRepository.updateExecution(executionId, {
+      await this.repository.updateExecution(executionId, {
         status: 'success',
-        endTime,
+        endTime, // Backend timestamp
         durationMs
       });
 
       // Log success
-      await this.cronJobRepository.createLog({
+      await this.repository.createLog({
         executionId,
         jobId: job.id,
         logType: 'stdout',
@@ -237,9 +301,6 @@ export class CronJobSchedulerService {
         metadata: { result }
       });
 
-      // Calculate and update next run
-      await this.updateNextRun(job, executionId);
-
       logger.info('CronJobSchedulerService: Job executed successfully', {
         jobId: job.id,
         executionId,
@@ -247,7 +308,7 @@ export class CronJobSchedulerService {
       });
 
     } catch (error: any) {
-      const endTime = new Date();
+      const endTime = getCurrentUTCTime(); // Backend timestamp (UTC)
       const durationMs = endTime.getTime() - startTime.getTime();
 
       logger.error('CronJobSchedulerService: Job execution failed', {
@@ -259,15 +320,15 @@ export class CronJobSchedulerService {
       });
 
       // Update execution as failed
-      await this.cronJobRepository.updateExecution(executionId, {
+      await this.repository.updateExecution(executionId, {
         status: 'failed',
-        endTime,
+        endTime, // Backend timestamp
         durationMs,
         errorMessage: error?.message || 'Unknown error'
       });
 
       // Log error
-      await this.cronJobRepository.createLog({
+      await this.repository.createLog({
         executionId,
         jobId: job.id,
         logType: 'error',
@@ -281,7 +342,171 @@ export class CronJobSchedulerService {
         await this.scheduleRetry(job, executionId);
       }
     } finally {
+      // Always unlock the job after execution (both scheduled and manual)
+      // For manual runs, we didn't update next_run_at, but we still need to unlock
+      if (nextRunUpdated || isManual) {
+        try {
+          await this.repository.unlockJob(job.id);
+          logger.debug('CronJobSchedulerService: Job unlocked successfully', {
+            jobId: job.id,
+            executionId,
+            isManual
+          });
+        } catch (unlockError: any) {
+          logger.error('CronJobSchedulerService: Error unlocking job', {
+            jobId: job.id,
+            executionId,
+            error: unlockError?.message
+          });
+        }
+      } else {
+        logger.error('CronJobSchedulerService: Job NOT unlocked - next_run_at update failed. Job will remain locked.', {
+          jobId: job.id,
+          executionId
+        });
+      }
       this.executingJobs.delete(job.id);
+    }
+  }
+
+  /**
+   * Update next run time immediately when job starts (to prevent re-execution)
+   */
+  private async updateNextRunImmediately(job: ICronJob, executionId: string): Promise<void> {
+    try {
+      // Get current scheduled next run time
+      const currentSchedule = await this.repository.getSchedule(job.id);
+      
+      // CRITICAL: Never fallback to new Date() - this causes jobs to run every minute
+      if (!currentSchedule?.nextRunAt) {
+        throw new Error(`Schedule missing nextRunAt for job ${job.id}. Cannot calculate next run safely.`);
+      }
+      
+      const scheduledTime = currentSchedule.nextRunAt;
+      const now = getCurrentUTCTime(); // Backend timestamp (UTC)
+      
+      logTimezoneInfo('updateNextRunImmediately', {
+        jobId: job.id,
+        executionId,
+        scheduledTime: scheduledTime.toISOString(),
+        currentTime: now.toISOString()
+      });
+      
+      // CRITICAL: Always calculate from the scheduled time (which is when the job was supposed to run)
+      // This ensures we get the NEXT occurrence after the scheduled time, not the current time
+      // If scheduled time is in the past, we still use it to calculate the next occurrence
+      // The cron parser will automatically find the next valid time based on the expression
+      let baseTime: Date;
+      if (scheduledTime.getTime() < now.getTime()) {
+        // Scheduled time is in the past - this is normal when job is running
+        // Calculate next run from the scheduled time (not current time) to get the correct interval
+        baseTime = new Date(scheduledTime.getTime() + 1000); // Scheduled time + 1 second
+        logger.debug('CronJobSchedulerService: Scheduled time is in the past (normal), calculating from scheduled time', {
+          jobId: job.id,
+          scheduledTime: scheduledTime.toISOString(),
+          currentTime: now.toISOString(),
+          baseTime: baseTime.toISOString()
+        });
+      } else {
+        // Scheduled time is in the future (shouldn't happen, but handle it)
+        baseTime = new Date(scheduledTime.getTime() + 1000);
+      }
+      
+      // Calculate next run using cron parser
+      // This will find the NEXT occurrence after baseTime based on the cron expression
+      const interval = cronParser.parseExpression(job.cronExpression, {
+        tz: job.timezone,
+        currentDate: baseTime
+      });
+      
+      const nextRun = interval.next().toDate();
+      
+      // CRITICAL: Validate that nextRun is actually in the future
+      // If it's not, recalculate from current time as fallback
+      if (nextRun.getTime() <= now.getTime()) {
+        logger.warn('CronJobSchedulerService: Calculated nextRun is in the past, recalculating from current time', {
+          jobId: job.id,
+          scheduledTime: scheduledTime.toISOString(),
+          calculatedNextRun: nextRun.toISOString(),
+          currentTime: now.toISOString()
+        });
+        // Recalculate from current time
+        const fallbackInterval = cronParser.parseExpression(job.cronExpression, {
+          tz: job.timezone,
+          currentDate: new Date(now.getTime() + 1000)
+        });
+        const fallbackNextRun = fallbackInterval.next().toDate();
+        logger.info('CronJobSchedulerService: Recalculated nextRun from current time', {
+          jobId: job.id,
+          originalNextRun: nextRun.toISOString(),
+          newNextRun: fallbackNextRun.toISOString()
+        });
+        // Use the fallback
+        const runs: Date[] = [fallbackNextRun];
+        for (let i = 0; i < 9; i++) {
+          runs.push(fallbackInterval.next().toDate());
+        }
+        await this.repository.updateSchedule(job.id, fallbackNextRun, runs);
+        await this.repository.updateExecution(executionId, {
+          nextRunAt: fallbackNextRun
+        });
+        return; // Exit early since we already updated
+      }
+      
+      // Calculate additional runs for caching
+      const runs: Date[] = [nextRun];
+      for (let i = 0; i < 9; i++) {
+        runs.push(interval.next().toDate());
+      }
+      
+      logger.debug('CronJobSchedulerService: Calculating next run', {
+        jobId: job.id,
+        cronExpression: job.cronExpression,
+        scheduledTime: scheduledTime.toISOString(),
+        baseTime: baseTime.toISOString(),
+        calculatedNextRun: nextRun.toISOString(),
+        timeDifferenceMinutes: Math.round((nextRun.getTime() - scheduledTime.getTime()) / 60000)
+      });
+      
+      // CRITICAL: Update schedule IMMEDIATELY in database to prevent re-execution
+      // This must happen synchronously and complete before job execution continues
+      await this.repository.updateSchedule(job.id, nextRun, runs);
+      
+      // Verify the update was successful by checking the schedule again
+      const updatedSchedule = await this.repository.getSchedule(job.id);
+      if (!updatedSchedule || !updatedSchedule.nextRunAt) {
+        throw new Error(`Failed to verify next_run_at update for job ${job.id}`);
+      }
+      
+      // Validate that the updated next_run_at is actually in the future
+      const updatedNextRun = updatedSchedule.nextRunAt;
+      if (updatedNextRun.getTime() <= now.getTime()) {
+        throw new Error(`Updated next_run_at (${updatedNextRun.toISOString()}) is not in the future. Current time: ${now.toISOString()}`);
+      }
+      
+      // Update execution with next run time
+      await this.repository.updateExecution(executionId, {
+        nextRunAt: nextRun
+      });
+      
+      logger.info('CronJobSchedulerService: Next run updated immediately and verified', {
+        jobId: job.id,
+        executionId,
+        currentTime: now.toISOString(),
+        scheduledTime: scheduledTime.toISOString(),
+        nextRun: nextRun.toISOString(),
+        verifiedNextRun: updatedNextRun.toISOString(),
+        cronExpression: job.cronExpression,
+        timeDifferenceMinutes: Math.round((nextRun.getTime() - now.getTime()) / 60000)
+      });
+    } catch (error: any) {
+      logger.error('CronJobSchedulerService: Error updating next run immediately', {
+        jobId: job.id,
+        error: error?.message,
+        stack: error?.stack
+      });
+      // Re-throw to prevent job execution if next run calculation fails
+      throw error;
     }
   }
 
@@ -292,7 +517,7 @@ export class CronJobSchedulerService {
     const config = job.config as any;
     const scriptPath = config.scriptPath;
     const workingDirectory = config.workingDirectory || process.cwd();
-    const timeout = config.timeout || 700000; // Default 7 minutes
+    const timeout = config.timeout || DEFAULT_SCRIPT_TIMEOUT;
 
     if (!scriptPath) {
       throw new Error('scriptPath is required for script jobs');
@@ -300,79 +525,50 @@ export class CronJobSchedulerService {
 
     // Resolve script path
     let fullPath: string;
-    
-    // Check if it's a true absolute path (starts with /Users, /home, C:\, etc.)
-    // vs a relative path that starts with / (like /cron/update-capi.ts)
     const isTrueAbsolutePath = path.isAbsolute(scriptPath) && 
       (scriptPath.startsWith('/Users/') || 
        scriptPath.startsWith('/home/') || 
        scriptPath.startsWith('/var/') ||
-       scriptPath.match(/^[A-Z]:\\/)); // Windows absolute path
+       scriptPath.match(/^[A-Z]:\\/));
     
     if (isTrueAbsolutePath) {
-      // True absolute path (e.g., /Users/... or C:\...)
       fullPath = scriptPath;
     } else if (scriptPath.startsWith('/')) {
-      // Path starts with / but is relative to project root
-      // e.g., /cron/update-capi.ts -> cron/update-capi.ts relative to project root
       fullPath = path.resolve(process.cwd(), scriptPath.substring(1));
     } else {
-      // Relative path
       fullPath = path.resolve(workingDirectory, scriptPath);
     }
 
     // Check if file exists
     try {
       await fs.access(fullPath);
-      logger.debug('CronJobSchedulerService: Script file found', {
-        originalPath: scriptPath,
-        resolvedPath: fullPath,
-        workingDirectory
-      });
     } catch (error: any) {
-      logger.error('CronJobSchedulerService: Script file not found', {
-        originalPath: scriptPath,
-        resolvedPath: fullPath,
-        workingDirectory,
-        cwd: process.cwd(),
-        error: error?.message
-      });
-      throw new Error(`Script file not found: ${fullPath} (original path: ${scriptPath}, cwd: ${process.cwd()})`);
+      throw new Error(`Script file not found: ${fullPath}`);
     }
 
-    // Build command - prefer tsx (faster) over ts-node
-    // Try to use local binary from node_modules, fallback to npx
+    // Build command - prefer tsx
     let command: string;
     const tsxPath = path.resolve(process.cwd(), 'node_modules/.bin/tsx');
     const tsNodePath = path.resolve(process.cwd(), 'node_modules/.bin/ts-node');
     
     try {
-      // Check if tsx exists in node_modules (preferred - faster)
       await fs.access(tsxPath);
       command = `${tsxPath} ${fullPath}`;
-      logger.info('CronJobSchedulerService: Using tsx from node_modules', { tsxPath, command });
     } catch {
       try {
-        // Try ts-node as fallback
         await fs.access(tsNodePath);
         command = `${tsNodePath} ${fullPath}`;
-        logger.info('CronJobSchedulerService: Using ts-node from node_modules', { tsNodePath, command });
       } catch {
-        // Fallback to npx (will use local or global)
         command = `npx tsx ${fullPath}`;
-        logger.info('CronJobSchedulerService: Using npx tsx', { command });
       }
     }
     
-    // Pass execution context as environment variables for the script
     const env = {
       ...process.env,
       ...config.environment,
       CRON_EXECUTION_ID: executionId,
       CRON_JOB_ID: job.id
     };
-    
-    logger.info('CronJobSchedulerService: Command to execute', { command, fullPath, workingDirectory });
 
     logger.info('CronJobSchedulerService: Executing script', {
       jobId: job.id,
@@ -386,24 +582,22 @@ export class CronJobSchedulerService {
       execAsync(command, {
         cwd: workingDirectory,
         env,
-        maxBuffer: 10 * 1024 * 1024 // 10MB
+        maxBuffer: MAX_STDOUT_BUFFER
       }),
       new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error(`Script execution timeout after ${timeout}ms`)), timeout)
       )
     ]);
 
-    // Log output to both database and application logger
+    // Log output
     if (stdout) {
-      // Log to application console (so you can see console.log output)
       logger.info('CronJobSchedulerService: Script stdout', {
         jobId: job.id,
         executionId,
         output: stdout
       });
       
-      // Log to database
-      await this.cronJobRepository.createLog({
+      await this.repository.createLog({
         executionId,
         jobId: job.id,
         logType: 'stdout',
@@ -413,28 +607,18 @@ export class CronJobSchedulerService {
     }
 
     if (stderr) {
-      // Log to application console
       logger.warn('CronJobSchedulerService: Script stderr', {
         jobId: job.id,
         executionId,
         output: stderr
       });
       
-      // Log to database
-      await this.cronJobRepository.createLog({
+      await this.repository.createLog({
         executionId,
         jobId: job.id,
         logType: 'stderr',
         logLevel: 'warning',
         message: stderr
-      });
-    }
-
-    // If no output, log that
-    if (!stdout && !stderr) {
-      logger.debug('CronJobSchedulerService: Script executed with no output', {
-        jobId: job.id,
-        executionId
       });
     }
 
@@ -450,7 +634,7 @@ export class CronJobSchedulerService {
     const method = config.apiMethod || 'GET';
     const headers = config.apiHeaders || {};
     const body = config.apiBody;
-    const timeout = config.timeout || 30000; // Default 30 seconds
+    const timeout = config.timeout || DEFAULT_API_TIMEOUT;
 
     if (!url) {
       throw new Error('apiUrl is required for API jobs');
@@ -470,8 +654,7 @@ export class CronJobSchedulerService {
       timeout
     });
 
-    // Log response
-    await this.cronJobRepository.createLog({
+    await this.repository.createLog({
       executionId,
       jobId: job.id,
       logType: 'api_response',
@@ -494,7 +677,7 @@ export class CronJobSchedulerService {
     const config = job.config as any;
     const sqlQuery = config.sqlQuery;
     const database = config.database || 'main';
-    const timeout = config.timeout || 60000; // Default 60 seconds
+    const timeout = config.timeout || DEFAULT_DATABASE_TIMEOUT;
 
     if (!sqlQuery) {
       throw new Error('sqlQuery is required for database jobs');
@@ -524,8 +707,7 @@ export class CronJobSchedulerService {
 
     const duration = Date.now() - startTime;
 
-    // Log result
-    await this.cronJobRepository.createLog({
+    await this.repository.createLog({
       executionId,
       jobId: job.id,
       logType: 'sql_result',
@@ -548,7 +730,7 @@ export class CronJobSchedulerService {
     const config = job.config as any;
     const command = config.command;
     const workingDirectory = config.workingDirectory || process.cwd();
-    const timeout = config.timeout || 60000; // Default 60 seconds
+    const timeout = config.timeout || DEFAULT_COMMAND_TIMEOUT;
 
     if (!command) {
       throw new Error('command is required for command jobs');
@@ -564,7 +746,7 @@ export class CronJobSchedulerService {
       execAsync(command, {
         cwd: workingDirectory,
         env: { ...process.env, ...config.environment },
-        maxBuffer: 10 * 1024 * 1024
+        maxBuffer: MAX_STDOUT_BUFFER
       }),
       new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error(`Command execution timeout after ${timeout}ms`)), timeout)
@@ -572,17 +754,8 @@ export class CronJobSchedulerService {
     ]);
 
     // Log output
-    // Log output to both database and application logger
     if (stdout) {
-      // Log to application console
-      logger.info('CronJobSchedulerService: Command stdout', {
-        jobId: job.id,
-        executionId,
-        output: stdout
-      });
-      
-      // Log to database
-      await this.cronJobRepository.createLog({
+      await this.repository.createLog({
         executionId,
         jobId: job.id,
         logType: 'stdout',
@@ -592,15 +765,7 @@ export class CronJobSchedulerService {
     }
 
     if (stderr) {
-      // Log to application console
-      logger.warn('CronJobSchedulerService: Command stderr', {
-        jobId: job.id,
-        executionId,
-        output: stderr
-      });
-      
-      // Log to database
-      await this.cronJobRepository.createLog({
+      await this.repository.createLog({
         executionId,
         jobId: job.id,
         logType: 'stderr',
@@ -617,35 +782,11 @@ export class CronJobSchedulerService {
    */
   private async executeQueueJob(job: ICronJob, executionId: string): Promise<any> {
     const config = job.config as any;
-    // Queue job execution would depend on your queue system (RabbitMQ, Redis, etc.)
-    // For now, just log that it would be executed
     logger.info('CronJobSchedulerService: Queue job execution not yet implemented', {
       jobId: job.id,
       queueName: config.queueName
     });
-
     throw new Error('Queue job execution not yet implemented');
-  }
-
-  /**
-   * Update next run time for a job
-   */
-  private async updateNextRun(job: ICronJob, executionId: string): Promise<void> {
-    try {
-      const runs = this.calculateNextRuns(job.cronExpression, job.timezone, 10);
-      const nextRun = runs[0];
-      await this.cronJobRepository.updateSchedule(job.id, nextRun, runs);
-      
-      // Update execution with next run time
-      await this.cronJobRepository.updateExecution(executionId, {
-        nextRunAt: nextRun
-      });
-    } catch (error: any) {
-      logger.error('CronJobSchedulerService: Error updating next run', {
-        jobId: job.id,
-        error: error?.message
-      });
-    }
   }
 
   /**
@@ -657,8 +798,7 @@ export class CronJobSchedulerService {
       return;
     }
 
-    // Get current execution
-    const execution = await this.cronJobRepository.getExecutionById(executionId);
+    const execution = await this.repository.getExecutionById(executionId);
     if (!execution) {
       return;
     }
@@ -676,7 +816,7 @@ export class CronJobSchedulerService {
     }
 
     const retryInterval = retryConfig.retryInterval || 5000;
-    const retryTime = new Date(Date.now() + retryInterval);
+    const retryTime = new Date(Date.now() + retryInterval); // Backend timestamp
 
     logger.info('CronJobSchedulerService: Scheduling retry', {
       jobId: job.id,
@@ -685,22 +825,13 @@ export class CronJobSchedulerService {
       retryTime: retryTime.toISOString()
     });
 
-    // Create new execution for retry
-    await this.cronJobRepository.createExecution({
+    await this.repository.createExecution({
       jobId: job.id,
       executionId: uuidv4(),
       triggeredBy: 'retry',
       status: 'pending',
-      startTime: retryTime,
+      startTime: retryTime, // Backend timestamp
       retryCount: retryCount + 1
     });
   }
-
-  /**
-   * Calculate next runs
-   */
-  private calculateNextRuns(cronExpression: string, timezone: string, count: number = 10): Date[] {
-    return this.cronJobService.calculateNextRuns(cronExpression, timezone, count);
-  }
 }
-
