@@ -38,7 +38,7 @@ async function getCapiAllValidWithMobileInstance(): Promise<void> {
 
     //  query
     const query = `
-          SELECT instance.*,interview.status,interview.status_reason_reject 
+          SELECT instance.*,interview.status,interview.status_reason_reject,interview.total_duration,interview.qc,interview.audio_qc_status 
             FROM instance 
             Right JOIN interview on instance.server_id=interview.server_id 
           where instance.user_id != 29

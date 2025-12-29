@@ -57,7 +57,10 @@ async function getCapiAllInstance(): Promise<void> {
           SELECT 
               ${columnList},
               interview.status,
-              interview.status_reason_reject
+              interview.status_reason_reject,
+              interview.total_duration,
+              interview.qc,
+              interview.audio_qc_status
             FROM instance
             right JOIN interview
               ON instance.server_id = interview.server_id
