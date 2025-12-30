@@ -347,4 +347,27 @@ export class TeleformUserController {
       next(error);
     }
   };
+
+  /**
+   * Get all states
+   * GET /api/teleform-users/states
+   */
+  getAllStates = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      logger.info('Get all states request received', {
+        userId: req.user?.id
+      });
+
+      const states = await this.service.getAllStates();
+
+      logger.info('States retrieved successfully', {
+        count: states.length,
+        userId: req.user?.id
+      });
+
+      ResponseHelper.success(res, states, 'States retrieved successfully');
+    } catch (error) {
+      next(error);
+    }
+  };
 }

@@ -457,4 +457,34 @@ export class TeleformUserRepository extends BaseRepository implements ITeleformU
       throw error;
     }
   }
+
+  /**
+   * Get all states from master_state table
+   * Returns all active states ordered by id
+   */
+  async getAllStates(): Promise<Array<{ id: number; state_name: string; status: number }>> {
+    try {
+      const query = `
+        SELECT 
+          id,
+          state_name,
+          status
+        FROM master_state
+        WHERE status = 1
+        ORDER BY id ASC
+      `;
+
+      const results = await executeCatiQuery<any>(query, []);
+      
+      this.logInfo('getAllStates', 'States retrieved', { count: results.length });
+      return results.map((row: any) => ({
+        id: row.id,
+        state_name: row.state_name || '',
+        status: row.status || 1
+      }));
+    } catch (error) {
+      this.logError('getAllStates', 'Error retrieving states', { error });
+      throw error;
+    }
+  }
 }

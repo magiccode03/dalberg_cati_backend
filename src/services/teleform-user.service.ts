@@ -286,4 +286,22 @@ export class TeleformUserService extends BaseService implements ITeleformUserSer
       throw error;
     }
   }
+
+  /**
+   * Get all states
+   * Returns all active states from master_state table
+   */
+  async getAllStates(): Promise<Array<{ id: number; state_name: string; status: number }>> {
+    try {
+      this.logInfo('Getting all states');
+      
+      const states = await this.teleformUserRepository.getAllStates();
+      
+      this.logInfo('States retrieved successfully', { count: states.length });
+      return states;
+    } catch (error) {
+      this.logError('Error getting states', { error });
+      throw error;
+    }
+  }
 }

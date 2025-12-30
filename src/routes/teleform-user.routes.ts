@@ -394,6 +394,56 @@ router.get('/telecalling-groups', requireAuthMiddleware, teleformUserController.
 
 /**
  * @swagger
+ * /api/teleform-users/states:
+ *   get:
+ *     summary: Get all states
+ *     description: Retrieve all active states from master_state table in CATI database. Returns states ordered by ID.
+ *     tags: [Teleform Users]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: States retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "States retrieved successfully"
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         description: State primary key ID
+ *                         example: 1
+ *                       state_name:
+ *                         type: string
+ *                         description: Name of the state
+ *                         example: "Andhra Pradesh"
+ *                       status:
+ *                         type: integer
+ *                         description: Status of the state (1 = active)
+ *                         example: 1
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/states', requireAuthMiddleware, teleformUserController.getAllStates);
+
+/**
+ * @swagger
  * /api/teleform-users/{id}:
  *   get:
  *     summary: Get teleform user by ID
