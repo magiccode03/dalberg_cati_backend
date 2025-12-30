@@ -156,7 +156,7 @@ export class CatiSurveyAssignmentRepository {
       const generateDate = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
       // BATCH INSERT - Much faster than individual inserts (using parameterized query)
-      const valuePlaceholders = callerData.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(',');
+      const valuePlaceholders = callerData.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(',');
       const insertParams: any[] = [];
       
       callerData.forEach(caller => {
@@ -165,7 +165,6 @@ export class CatiSurveyAssignmentRepository {
           generateDate,
           1,              // calling_group
           0,              // status (assigned but not called)
-          acCode,
           caller.phone,
           0,              // call_attempt
           0,              // call_received
@@ -179,7 +178,7 @@ export class CatiSurveyAssignmentRepository {
       const batchInsertQuery = `
         INSERT INTO ${this.surveyInterviewTable} (
           teleform_user_id, generate_date, calling_group,
-          status, ac_code, phone, call_attempt, call_received,
+          status, phone, call_attempt, call_received,
           created_at, created_by, updated_at, updated_by
         ) VALUES ${valuePlaceholders}
       `;
@@ -248,16 +247,17 @@ export class CatiSurveyAssignmentRepository {
       // Get total available records
       const totalAvailable = await this.getAvailableCallerDataCount(acCode);
 
-      // Get records assigned to this telecaller for this AC
+      // Get records assigned to this telecaller
+      // Note: ac_code removed from cati_survey_calling_interview, filtering by teleform_user_id only
       const assignedQuery = `
         SELECT COUNT(*) as count
         FROM ${this.surveyInterviewTable}
-        WHERE ac_code = ? AND teleform_user_id = ?
+        WHERE teleform_user_id = ?
       `;
 
       const assignedResult = await executeCatiQueryOne<{ count: number }>(
         assignedQuery, 
-        [acCode, teleformUserId]
+        [teleformUserId]
       );
 
       const assignedInBatch = assignedResult?.count || 0;
@@ -289,15 +289,11 @@ export class CatiSurveyAssignmentRepository {
       const query = `
         SELECT 
           csi.id,
-          csi.ac_code,
           csi.phone,
           csi.status,
           csi.generate_date,
-          csi.created_at,
-          sma.ac_name,
-          sma.district_name
+          csi.created_at
         FROM ${this.surveyInterviewTable} csi
-        LEFT JOIN ${this.surveyMasterTable} sma ON csi.ac_code = sma.ac_code
         WHERE csi.teleform_user_id = ?
         ORDER BY csi.created_at DESC
         LIMIT ?
@@ -328,17 +324,17 @@ export class CatiSurveyAssignmentRepository {
       logger.info('Unassigning data from telecaller', { request });
 
       // Step 1: Get phone numbers from cati_survey_calling_interview with status=0
+      // Note: ac_code removed from cati_survey_calling_interview, filtering by teleform_user_id only
       const selectQuery = `
         SELECT phone
         FROM ${this.surveyInterviewTable}
         WHERE status = 0
-        AND ac_code = ?
         AND teleform_user_id = ?
       `;
 
       const assignedRecords = await executeCatiQuery<{ phone: string }>(
         selectQuery,
-        [request.ac_code, request.teleform_user_id]
+        [request.teleform_user_id]
       );
 
       if (assignedRecords.length === 0) {
@@ -362,11 +358,11 @@ export class CatiSurveyAssignmentRepository {
       // Step 2: Update caller_master_data status back to 1 (available)
       // Note: The user said "update the caller_master_data.status=0" but based on the context,
       // this should be status=1 to make them available again. If you want status=0, let me know.
-      const phonePlaceholders = phoneNumbers.map(() => '?').join(',');
+      const phonePlaceholdersForUpdate = phoneNumbers.map(() => '?').join(',');
       const updateQuery = `
         UPDATE ${this.callerMasterDataTable}
         SET status = 1
-        WHERE phone IN (${phonePlaceholders})
+        WHERE phone IN (${phonePlaceholdersForUpdate})
         AND ac_code = ?
       `;
 
@@ -392,16 +388,18 @@ export class CatiSurveyAssignmentRepository {
       });
 
       // Step 3: Delete records from cati_survey_calling_interview
+      // Note: ac_code removed from cati_survey_calling_interview, filtering by teleform_user_id and phone numbers
+      const phonePlaceholders = phoneNumbers.map(() => '?').join(',');
       const deleteQuery = `
         DELETE FROM ${this.surveyInterviewTable}
         WHERE status = 0
-        AND ac_code = ?
         AND teleform_user_id = ?
+        AND phone IN (${phonePlaceholders})
       `;
 
       const deleteResult = await executeCatiDelete(
         deleteQuery,
-        [request.ac_code, request.teleform_user_id]
+        [request.teleform_user_id, ...phoneNumbers]
       );
 
       logger.info('Deleted records from cati_survey_calling_interview', {
@@ -436,17 +434,17 @@ export class CatiSurveyAssignmentRepository {
       logger.info('Unassigning QC user from survey data', { request });
 
       // Step 1: Get survey IDs that are assigned to this QC user
+      // Note: ac_code removed from cati_survey_calling_interview, filtering by qc_teleform_user_id only
       const selectQuery = `
         SELECT id
         FROM ${this.surveyInterviewTable}
         WHERE qc_teleform_user_id = ?
-        AND ac_code = ?
         AND qc_status = 3
       `;
 
       const assignedSurveys = await executeCatiQuery<{ id: number }>(
         selectQuery,
-        [request.qc_teleform_user_id, request.ac_code]
+        [request.qc_teleform_user_id]
       );
 
       if (assignedSurveys.length === 0) {
@@ -468,6 +466,7 @@ export class CatiSurveyAssignmentRepository {
       });
 
       // Step 2: Update surveys to remove QC assignment
+      // Note: ac_code removed from cati_survey_calling_interview
       const surveyIdPlaceholders = surveyIds.map(() => '?').join(',');
       const updateQuery = `
         UPDATE ${this.surveyInterviewTable}
@@ -479,12 +478,11 @@ export class CatiSurveyAssignmentRepository {
             updated_at = UNIX_TIMESTAMP(),
             updated_by = ?
         WHERE id IN (${surveyIdPlaceholders})
-        AND ac_code = ?
       `;
 
       const updateResult = await executeCatiUpdate(
         updateQuery,
-        [request.qc_teleform_user_id, ...surveyIds, request.ac_code]
+        [request.qc_teleform_user_id, ...surveyIds]
       );
 
       logger.info('Updated surveys to remove QC assignment', {

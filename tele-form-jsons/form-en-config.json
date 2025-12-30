@@ -25,31 +25,22 @@
         "opt_ringing": [
           "call_not_ring",
           "call_ring_status",
-          "q_call_status",
-          "call_reschedule",
-          "consent",
-          "resp_age",
-          "resp_registered_voter",
-          "resp_gender"
+          "call_status",
+          "borrower_type",
+          "consent"
         ],
         "opt_not_ringing": [
           "call_ring_status",
-          "q_call_status",
-          "call_reschedule",
-          "consent",
-          "resp_age",
-          "resp_registered_voter",
-          "resp_gender"
+          "call_status",
+          "borrower_type",
+          "consent"
         ],
-        "opt_wrong_number": [
+        "opt_call_not_received": [
           "call_not_ring",
           "call_ring_status",
-          "q_call_status",
-          "call_reschedule",
-          "consent",
-          "resp_age",
-          "resp_registered_voter",
-          "resp_gender"
+          "call_status",
+          "borrower_type",
+          "consent"
         ]
       },
       "showFields": {
@@ -105,25 +96,19 @@
     "rules": {
       "clearFields": {
         "opt_picked_up": [
-          "q_call_status",
-          "call_reschedule",
-          "consent",
-          "resp_age",
-          "resp_registered_voter",
-          "resp_gender"
+          "call_status",
+          "borrower_type",
+          "consent"
         ],
         "opt_did_not_picked": [
-          "q_call_status",
-          "call_reschedule",
-          "consent",
-          "resp_age",
-          "resp_registered_voter",
-          "resp_gender"
+          "call_status",
+          "borrower_type",
+          "consent"
         ]
       },
       "showFields": {
         "opt_picked_up": [
-          "q_call_status"
+          "call_status"
         ]
       }
     },
@@ -131,7 +116,7 @@
   },
   {
     "type": "radio",
-    "label": "Q Call Status",
+    "label": "Call Status",
     "conditional": "call_ring_status === '1'",
     "options": [
       {
@@ -153,41 +138,59 @@
     "rules": {
       "clearFields": {
         "opt_continue": [
-          "call_reschedule",
-          "consent",
-          "resp_age",
-          "resp_registered_voter",
-          "resp_gender"
+          "borrower_type",
+          "consent"
         ],
-        "opt_wrong_number": [
-          "call_reschedule",
-          "consent",
-          "resp_age",
-          "resp_registered_voter",
-          "resp_gender"
+        "opt_refuse_to_respond": [
+          "borrower_type",
+          "consent"
         ],
-        "opt_respondent_not_available": [
-          "consent",
-          "resp_age",
-          "resp_registered_voter",
-          "resp_gender"
+        "opt_call_back_later": [
+          "borrower_type",
+          "consent"
         ]
       },
       "showFields": {
-        "opt_respondent_available": [
-          "consent"
-        ],
-        "opt_reschedule": [
-          "call_reschedule"
+        "opt_continue": [
+          "borrower_type"
         ]
       }
     },
-    "tag": "q_call_status"
+    "tag": "call_status"
   },
   {
     "type": "radio",
-    "label": "Should I continue?",
-    "conditional": "q_call_status === '1'",
+    "label": "Borrower Type",
+    "conditional": "call_status === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Accepted Borrower (received the loan)",
+        "value": "1",
+        "tag": "opt_accepted_borrower"
+      },
+      {
+        "label": "Rejected Borrower (application was not approved)",
+        "value": "2",
+        "tag": "opt_rejected_borrower"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_accepted_borrower": [
+          "consent_accepted"
+        ],
+        "opt_rejected_borrower": [
+          "consent_rejected"
+        ]
+      }
+    },
+    "tag": "borrower_type"
+  },
+  {
+    "type": "radio",
+    "label": "Do you consent to this interview?",
+    "conditional": "borrower_type === '1'",
     "required": true,
     "options": [
       {
@@ -196,7 +199,7 @@
         "tag": "opt_yes"
       },
       {
-        "label": "No",
+        "label": "No [Terminate interview]",
         "value": "2",
         "tag": "opt_no"
       }
@@ -204,781 +207,4131 @@
     "rules": {
       "clearFields": {
         "opt_no": [
-          "resp_age",
-          "resp_registered_voter",
-          "resp_gender",
-          "q5",
-          "q6",
-          "q7",
-          "q8",
-          "q9",
-          "q10",
-          "resp_religion",
-          "resp_social_cat",
-          "resp_caste_jati",
-          "resp_name",
-          "thanks_future"
+          "q0_01",
+          "q0_02",
+          "q0_03",
+          "q0_04",
+          "q0_05",
+          "q0_06",
+          "q0_07",
+          "q1_01",
+          "q1_02",
+          "q1_03",
+          "q1_04a",
+          "q1_04b",
+          "q1_05",
+          "q1_06",
+          "q1_07",
+          "q1_08",
+          "q2_01",
+          "q2_02",
+          "q2_03",
+          "q2_03a",
+          "q2_04",
+          "q2_05",
+          "q2_06",
+          "q2_07",
+          "q2_07a",
+          "q2_08",
+          "q2_08a",
+          "q2_08b",
+          "q3_01",
+          "q3_02",
+          "q3_02a",
+          "q3_02b",
+          "q3_03",
+          "q4_01a_i",
+          "q4_01a_ii",
+          "q4_01a_iii",
+          "q4_01a_iv",
+          "q4_01b_i",
+          "q4_01b_ii",
+          "q4_01b_iii",
+          "q4_01b_iv",
+          "q4_01c",
+          "q4_01d_i",
+          "q4_01d_ii",
+          "q4_01d_iii",
+          "q4_02",
+          "q5_01",
+          "q5_02",
+          "q6_01",
+          "q6_02",
+          "q6_03",
+          "q6_03a",
+          "q6_03b",
+          "q6_04",
+          "q6_04a",
+          "q6_04b",
+          "q6_05",
+          "q6_06",
+          "q6_07",
+          "q7_01",
+          "q8_01",
+          "q8_01a_i",
+          "q8_01a_ii",
+          "q8_01a_iii",
+          "q8_01a_iv",
+          "q8_01a_v",
+          "q8_01a_vi",
+          "q8_01a_vii",
+          "q8_01a_ix",
+          "q8_01a_x",
+          "q8_01a_xi",
+          "q8_01a_xii",
+          "q8_01a_xiii",
+          "q8_01a_xiv",
+          "q8_01b_i",
+          "q8_01b_ii",
+          "q8_01b_iii",
+          "q8_01b_iv",
+          "q8_01b_v",
+          "q8_01b_vi",
+          "q8_01b_vii",
+          "q8_01b_ix",
+          "q8_01b_x",
+          "q8_01b_xi",
+          "q8_01b_xii",
+          "q8_01b_xiii",
+          "q8_01b_xiv",
+          "q8_01c_i",
+          "q8_01c_ii",
+          "q8_01c_iii",
+          "q8_01c_iv",
+          "q8_01c_v",
+          "q8_01c_vi",
+          "q8_01c_vii",
+          "q8_01c_ix",
+          "q8_01c_x",
+          "q8_01c_xi",
+          "q8_01c_xii",
+          "q8_01c_xiii",
+          "q8_01c_xiv",
+          "q8_01d_i",
+          "q8_01d_ii",
+          "q8_01d_iii",
+          "q8_01d_iv",
+          "q8_01d_v",
+          "q8_01d_vi",
+          "q8_01d_vii",
+          "q8_01d_ix",
+          "q8_01d_x",
+          "q8_01d_xi",
+          "q8_01d_xii",
+          "q8_01d_xiii",
+          "q8_01d_xiv",
+          "q8_01e_i",
+          "q8_01e_ii",
+          "q8_01e_iii",
+          "q8_01e_iv",
+          "q8_01e_v",
+          "q8_01e_vi",
+          "q8_01e_vii",
+          "q8_01e_ix",
+          "q8_01e_x",
+          "q8_01e_xi",
+          "q8_01e_xii",
+          "q8_01e_xiii",
+          "q8_01e_xiv",
+          "q8_01f",
+          "q8_01g_i",
+          "q8_01g_ii",
+          "q8_01g_iii",
+          "q8_01g_iv"
         ]
       },
       "showFields": {
         "opt_yes": [
-          "resp_age"
+          "q0_01"
         ]
       }
     },
-    "tag": "consent"
+    "tag": "consent_accepted"
+  },
+  {
+    "type": "radio",
+    "label": "Do you consent to this interview?",
+    "conditional": "borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "3",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No [Terminate interview]",
+        "value": "4",
+        "tag": "opt_no"
+      }
+    ],
+    "rules": {
+      "clearFields": {
+        "opt_no": [
+          "q0_01",
+          "q0_02",
+          "q0_03",
+          "q0_04",
+          "q0_05",
+          "q0_06",
+          "q0_07",
+          "q1_01",
+          "q1_02",
+          "q1_03",
+          "q1_04a",
+          "q1_04b",
+          "q1_05",
+          "q1_06",
+          "q1_07",
+          "q1_08",
+          "q2_01",
+          "q2_02",
+          "q2_03",
+          "q2_03b",
+          "q2_04",
+          "q2_05",
+          "q2_06",
+          "q2_09",
+          "q2_10",
+          "q2_11",
+          "q2_11a",
+          "q2_12",
+          "q2_12a",
+          "q2_13",
+          "q2_13a_i",
+          "q2_13a_ii",
+          "q2_13a_iii",
+          "q2_13a_iv",
+          "q2_13a_v",
+          "q2_13a_vi",
+          "q2_13a_vii",
+          "q2_13a_viii",
+          "q2_13a_ix",
+          "q2_13a_x",
+          "q2_13b_i",
+          "q2_13b_ii",
+          "q2_13b_iii",
+          "q2_13b_iv",
+          "q2_13b_v",
+          "q2_13b_vi",
+          "q2_13b_vii",
+          "q2_13b_viii",
+          "q2_13b_ix",
+          "q2_13b_x",
+          "q2_13c_i",
+          "q2_13c_ii",
+          "q2_13c_iii",
+          "q2_13c_iv",
+          "q2_13c_v",
+          "q2_13c_vi",
+          "q2_13c_vii",
+          "q2_13c_viii",
+          "q2_13c_ix",
+          "q2_13c_x",
+          "q2_13d_i",
+          "q2_13d_ii",
+          "q2_13d_iii",
+          "q2_13d_iv",
+          "q2_13d_v",
+          "q2_13d_vi",
+          "q2_13d_vii",
+          "q2_13d_viii",
+          "q2_13d_ix",
+          "q2_13d_x",
+          "q2_13e_i",
+          "q2_13e_ii",
+          "q2_13e_iii",
+          "q2_13e_iv",
+          "q2_13e_v",
+          "q2_13e_vi",
+          "q2_13e_vii",
+          "q2_13e_viii",
+          "q2_13e_ix",
+          "q2_13e_x",
+          "q2_13f_i",
+          "q2_13f_ii",
+          "q2_13f_iii",
+          "q2_13f_iv",
+          "q2_13f_v",
+          "q2_13f_vi",
+          "q2_13f_vii",
+          "q2_13f_viii",
+          "q2_13f_ix",
+          "q2_13f_x",
+          "q2_14",
+          "q2_15",
+          "q2_16a",
+          "q2_16b",
+          "q2_17",
+          "q2_17a",
+          "q2_17b",
+          "q2_17c",
+          "q2_18",
+          "q2_19",
+          "q2_19a",
+          "q2_19b",
+          "q2_20",
+          "q9_01",
+          "q9_02",
+          "q9_03",
+          "q9_04",
+          "q9_05"
+        ]
+      },
+      "showFields": {
+        "opt_yes": [
+          "q0_01"
+        ]
+      }
+    },
+    "tag": "consent_rejected"
+  },
+  {
+    "type": "text",
+    "label": "Q 0.01. Interviewer name",
+    "conditional": "(consent_accepted === '1' || consent_rejected === '3')",
+    "required": true,
+    "placeholder": "Enter interviewer name",
+    "tag": "q0_01"
+  },
+  {
+    "type": "date",
+    "label": "Q 0.02. Date of the interview",
+    "conditional": "q0_01",
+    "required": true,
+    "tag": "q0_02"
+  },
+  {
+    "type": "time",
+    "label": "Q 0.03. Time of Interview",
+    "conditional": "q0_02",
+    "required": true,
+    "tag": "q0_03"
+  },
+  {
+    "type": "text",
+    "label": "Q 0.04. Online lender/App interviewee Borrowed from/applied to",
+    "conditional": "q0_03",
+    "required": true,
+    "placeholder": "Enter lender/app name",
+    "tag": "q0_04"
   },
   {
     "type": "number",
-    "label": "Could you please tell me your age in complete years?",
-    "conditional": "consent === '1'",
+    "label": "Q 0.05. Loan amount",
+    "conditional": "q0_04",
     "required": true,
-    "min": 10,
-    "max": 99,
-    "placeholder": "Enter age",
-    "rules": {
-      "clearFields": {
-        "age_validation": {
-          "condition": "value < 18",
-          "fields": [
-            "resp_registered_voter",
-            "resp_gender",
-            "q5",
-            "q6",
-            "q7",
-            "q8",
-            "q9",
-            "q10",
-            "resp_religion",
-            "resp_social_cat",
-            "resp_caste_jati",
-            "resp_name",
-            "thanks_future"
-          ]
-        }
-      },
-      "showFields": {
-        "age_18_plus": {
-          "condition": "value >= 18",
-          "fields": [
-            "resp_registered_voter"
-          ]
-        }
-      }
-    },
-    "tag": "resp_age"
-  },
-  {
-    "type": "radio",
-    "label": "Are you a registered voter in this assembly Constituency?",
-    "conditional": "resp_age >= 18",
-    "required": true,
-    "options": [
-      {
-        "label": "Yes",
-        "value": "1",
-        "tag": "opt_yes"
-      },
-      {
-        "label": "No",
-        "value": "2",
-        "tag": "opt_no"
-      }
-    ],
-    "rules": {
-      "clearFields": {
-        "opt_no": [
-          "resp_gender",
-          "q5",
-          "q6",
-          "q7",
-          "q8",
-          "q9",
-          "q10",
-          "resp_religion",
-          "resp_social_cat",
-          "resp_caste_jati",
-          "resp_name",
-          "thanks_future"
-        ]
-      },
-      "showFields": {
-        "opt_yes": [
-          "resp_gender"
-        ]
-      }
-    },
-    "tag": "resp_registered_voter"
-  },
-  {
-    "type": "radio",
-    "label": "Please note the respondent's gender",
-    "conditional": "resp_registered_voter === '1'",
-    "required": true,
-    "options": [
-      {
-        "label": "Male",
-        "value": "1",
-        "tag": "opt_male"
-      },
-      {
-        "label": "Female",
-        "value": "2",
-        "tag": "opt_female"
-      }
-    ],
-    "rules": {
-      "showFields": {
-        "opt_male": [
-          "q5",
-          "q6",
-          "q7",
-          "q8",
-          "q9",
-          "q10",
-          "resp_religion",
-          "resp_social_cat",
-          "resp_caste_jati",
-          "resp_name",
-          "thanks_future"
-        ],
-        "opt_female": [
-          "q5",
-          "q6",
-          "q7",
-          "q8",
-          "q9",
-          "q10",
-          "resp_religion",
-          "resp_social_cat",
-          "resp_caste_jati",
-          "resp_name",
-          "thanks_future"
-        ]
-      }
-    },
-    "tag": "resp_gender"
-  },
-  {
-    "type": "radio",
-    "label": "5. Which party did you vote for in the last assembly elections (MLA) in 2021?",
-    "conditional": "resp_age >= 22 && resp_registered_voter === '1'",
-    "required": true,    
-    "options": "party_2021_q5.[ac_code]",
-    "rules": {
-      "showFields": {
-        "opt_others": [
-          "q5_oth"
-        ],
-        "opt_independent": [
-          "q5_ind"
-        ]
-      },
-      "clearFields": {
-        "opt_others": [
-          "q5_ind"
-        ],
-        "opt_independent": [
-          "q5_oth"
-        ]
-      }
-    },
-    "tag": "q5"
+    "placeholder": "Enter loan amount in rupees",
+    "min": 0,
+    "tag": "q0_05"
   },
   {
     "type": "text",
-    "label": "Others (specify)",
-    "conditional": "q5 === '44'",
-    "required": true,
-    "placeholder": "Please specify",
-    "maxLength": 150,
-    "tag": "q5_oth"
+    "label": "Q 0.06. Time to approve loan",
+    "conditional": "q0_05",
+    "placeholder": "Enter time to approve",
+    "tag": "q0_06"
   },
   {
     "type": "text",
-    "label": "Independent (specify)",
-    "conditional": "q5 === '12'",
+    "label": "Q 0.07. Time to disburse loan",
+    "conditional": "q0_06 && borrower_type === '1'",
+    "placeholder": "Enter time to disburse",
+    "tag": "q0_07"
+  },
+  {
+    "type": "text",
+    "label": "Q 1.01. What is your name?",
+    "conditional": "q0_07 || (q0_06 && borrower_type === '2')",
     "required": true,
     "placeholder": "Please specify",
-    "maxLength": 150,
-    "tag": "q5_ind"
+    "tag": "q1_01"
+  },
+  {
+    "type": "number",
+    "label": "Q 1.02. What is your age in years?",
+    "conditional": "q1_01",
+    "required": true,
+    "placeholder": "Please specify (years complete)",
+    "min": 1,
+    "max": 120,
+    "tag": "q1_02"
   },
   {
     "type": "radio",
-    "label": "6. Which party did you vote for in the last Lok Sabha elections (MP) in 2024?",
-    "conditional": "resp_age >= 19 && resp_registered_voter === '1'",
+    "label": "Q 1.03. What is your gender?",
+    "conditional": "q1_02",
     "required": true,
     "options": [
       {
-        "label": "AITC (Trinamool Congress)",
+        "label": "Man",
         "value": "1",
-        "tag": "opt_aitc"
+        "tag": "opt_man"
       },
       {
-        "label": "BJP",
+        "label": "Woman",
         "value": "2",
-        "tag": "opt_bjp"
+        "tag": "opt_woman"
       },
       {
-        "label": "INC (Congress)",
+        "label": "Other",
         "value": "3",
-        "tag": "opt_inc"
+        "tag": "opt_other"
       },
       {
-        "label": "Left Front",
-        "value": "4",
-        "tag": "opt_left"
-      },
-      {
-        "label": "Independent",
-        "value": "12",
-        "tag": "opt_independent"
-      },
-      {
-        "label": "Others (specify)",
-        "value": "44",
-        "tag": "opt_others"
-      },
-      {
-        "label": "NOTA",
-        "value": "55",
-        "tag": "opt_nota"
-      },
-      {
-        "label": "Did not vote",
-        "value": "66",
-        "tag": "opt_did_not_vote"
-      },
-      {
-        "label": "Not eligible for voting",
-        "value": "77",
-        "tag": "opt_not_eligible"
-      },
-      {
-        "label": "Refused to answer",
-        "value": "88",
-        "tag": "opt_refused"
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
       }
     ],
-    "rules": {
-      "showFields": {
-        "opt_others": [
-          "q6_oth"
-        ],
-        "opt_independent": [
-          "q6_ind"
-        ]
-      },
-      "clearFields": {
-        "opt_others": [
-          "q6_ind"
-        ],
-        "opt_independent": [
-          "q6_oth"
-        ]
-      }
-    },
-    "tag": "q6"
+    "tag": "q1_03"
+  },
+  {
+    "type": "select",
+    "label": "Q 1.04 a. In which state do you live currently?",
+    "conditional": "q1_03",
+    "required": true,
+    "options": "states",
+    "tag": "q1_04a"
   },
   {
     "type": "text",
-    "label": "Others (specify)",
-    "conditional": "q6 === '44'",
+    "label": "Q1.04 b. In which location do you live currently?",
+    "conditional": "q1_04a",
     "required": true,
-    "placeholder": "Please specify",
-    "maxLength": 150,
-    "tag": "q6_oth"
-  },
-  {
-    "type": "text",
-    "label": "Independent (specify)",
-    "conditional": "q6 === '12'",
-    "required": true,
-    "placeholder": "Please specify",
-    "maxLength": 150,
-    "tag": "q6_ind"
+    "placeholder": "Enter location",
+    "tag": "q1_04b"
   },
   {
     "type": "radio",
-    "label": "7. Which party did you vote for in the by-elections held in your assembly constituency (MLA) after 2021?",
-    "conditional": "resp_age >= 20 && resp_registered_voter === '1' && mla-mp-ac-data.[ac_code].bye_poll === true",
+    "label": "Q 1.05. What type of work do you do?",
+    "conditional": "q1_04b",
     "required": true,
     "options": [
       {
-        "label": "AITC (Trinamool Congress)",
+        "label": "Self-employed",
         "value": "1",
-        "tag": "opt_aitc"
+        "tag": "opt_self_employed"
       },
       {
-        "label": "BJP",
+        "label": "Own business/Micro-Entrepreneur",
         "value": "2",
-        "tag": "opt_bjp"
+        "tag": "opt_own_business"
       },
       {
-        "label": "INC (Congress)",
+        "label": "Daily wage workers",
         "value": "3",
-        "tag": "opt_inc"
+        "tag": "opt_daily_wage"
       },
       {
-        "label": "Left Front",
+        "label": "Gig-economy workers",
         "value": "4",
-        "tag": "opt_left"
+        "tag": "opt_gig_economy"
       },
       {
-        "label": "Independent",
-        "value": "12",
-        "tag": "opt_independent"
+        "label": "Salaried Employee",
+        "value": "5",
+        "tag": "opt_salaried"
       },
       {
-        "label": "Others (specify)",
-        "value": "44",
-        "tag": "opt_others"
+        "label": "Homemaker",
+        "value": "6",
+        "tag": "opt_homemaker"
       },
       {
-        "label": "NOTA",
-        "value": "55",
-        "tag": "opt_nota"
+        "label": "Unemployed",
+        "value": "7",
+        "tag": "opt_unemployed"
       },
       {
-        "label": "Did not vote",
-        "value": "66",
-        "tag": "opt_did_not_vote"
+        "label": "Other",
+        "value": "8",
+        "tag": "opt_other"
       },
       {
-        "label": "Not eligible for voting",
-        "value": "77",
-        "tag": "opt_not_eligible"
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
       },
       {
-        "label": "Refused to answer",
-        "value": "88",
-        "tag": "opt_refused"
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
       }
     ],
     "rules": {
       "showFields": {
-        "opt_others": [
-          "q7_oth"
-        ],
-        "opt_independent": [
-          "q7_ind"
-        ]
-      },
-      "clearFields": {
-        "opt_others": [
-          "q7_ind"
-        ],
-        "opt_independent": [
-          "q7_oth"
-        ]
+        "opt_self_employed": ["q1_06"],
+        "opt_own_business": ["q1_06"],
+        "opt_daily_wage": ["q1_06"],
+        "opt_gig_economy": ["q1_06"],
+        "opt_salaried": ["q1_06"],
+        "opt_other": ["q1_06"]
       }
     },
-    "tag": "q7"
+    "tag": "q1_05"
   },
   {
     "type": "text",
     "label": "Others (specify)",
-    "conditional": "q7 === '44'",
+    "conditional": "q1_05 === '8'",
     "required": true,
     "placeholder": "Please specify",
     "maxLength": 150,
-    "tag": "q7_oth"
-  },
-  {
-    "type": "text",
-    "label": "Independent (specify)",
-    "conditional": "q7 === '12'",
-    "required": true,
-    "placeholder": "Please specify",
-    "maxLength": 150,
-    "tag": "q7_ind"
+    "tag": "q1_05_oth"
   },
   {
     "type": "radio",
-    "label": "8. If assembly elections (MLA) were to be held tomorrow, then which party would you vote for?",
-    "conditional": "resp_registered_voter === '1'",
+    "label": "Q 1.06. What industry do you work in?",
+    "conditional": "(q1_05 === '1' || q1_05 === '2' || q1_05 === '3' || q1_05 === '4' || q1_05 === '5' || q1_05 === '8')",
     "required": true,
     "options": [
       {
-        "label": "AITC (Trinamool Congress)",
+        "label": "Agriculture, Livestock, Forestry & Fishing",
         "value": "1",
-        "tag": "opt_aitc"
+        "tag": "opt_agriculture"
       },
       {
-        "label": "BJP",
+        "label": "Manufacturing / Production (Factory or Workshop)",
         "value": "2",
-        "tag": "opt_bjp"
+        "tag": "opt_manufacturing"
       },
       {
-        "label": "INC (Congress)",
+        "label": "Construction",
         "value": "3",
-        "tag": "opt_inc"
+        "tag": "opt_construction"
       },
       {
-        "label": "Left Front",
+        "label": "Transport, Storage & Delivery Services",
         "value": "4",
-        "tag": "opt_left"
+        "tag": "opt_transport"
       },
       {
-        "label": "Independent",
+        "label": "Wholesale & Retail Trade (Shops, Vendors, Sales)",
+        "value": "5",
+        "tag": "opt_wholesale_retail"
+      },
+      {
+        "label": "Hospitality & Food Services",
+        "value": "6",
+        "tag": "opt_hospitality"
+      },
+      {
+        "label": "Personal & Household Services",
+        "value": "7",
+        "tag": "opt_personal_household"
+      },
+      {
+        "label": "Office, Clerical & Administrative Support Services",
+        "value": "8",
+        "tag": "opt_office_clerical"
+      },
+      {
+        "label": "Education & Childcare Services",
+        "value": "9",
+        "tag": "opt_education_childcare"
+      },
+      {
+        "label": "Health & Care Services",
+        "value": "10",
+        "tag": "opt_health_care"
+      },
+      {
+        "label": "Professional & Technical Services",
+        "value": "11",
+        "tag": "opt_professional_technical"
+      },
+      {
+        "label": "Repair, Maintenance & Skilled Trades",
         "value": "12",
-        "tag": "opt_independent"
+        "tag": "opt_repair_maintenance"
       },
       {
-        "label": "Others (specify)",
-        "value": "44",
-        "tag": "opt_others"
+        "label": "Public Administration & Government Services",
+        "value": "13",
+        "tag": "opt_public_admin"
       },
       {
-        "label": "NOTA",
-        "value": "55",
-        "tag": "opt_nota"
+        "label": "Defence & Armed Force",
+        "value": "14",
+        "tag": "opt_defence"
       },
       {
-        "label": "Will not vote",
-        "value": "66",
-        "tag": "opt_will_not_vote"
+        "label": "Elementary / Daily Wage & Manual Labour",
+        "value": "15",
+        "tag": "opt_elementary"
       },
       {
-        "label": "Not yet decided",
-        "value": "77",
-        "tag": "opt_not_decided"
+        "label": "Other",
+        "value": "16",
+        "tag": "opt_other"
       },
       {
-        "label": "Refused to answer",
-        "value": "88",
-        "tag": "opt_refused"
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
       }
     ],
     "rules": {
       "showFields": {
-        "opt_others": [
-          "q8_oth"
-        ],
-        "opt_independent": [
-          "q8_ind"
-        ]
-      },
-      "clearFields": {
-        "opt_others": [
-          "q8_ind"
-        ],
-        "opt_independent": [
-          "q8_oth"
-        ]
+        "opt_other": ["q1_06_oth"]
       }
     },
-    "tag": "q8"
+    "tag": "q1_06"
   },
   {
     "type": "text",
     "label": "Others (specify)",
-    "conditional": "q8 === '44'",
+    "conditional": "q1_06 === '16'",
     "required": true,
     "placeholder": "Please specify",
     "maxLength": 150,
-    "tag": "q8_oth"
+    "tag": "q1_06_oth"
   },
   {
-    "type": "text",
-    "label": "Independent (specify)",
-    "conditional": "q8 === '12'",
+    "type": "number",
+    "label": "Q 1.07. How many hours a day on average do you do paid work?",
+    "conditional": "q1_06",
     "required": true,
-    "placeholder": "Please specify",
-    "maxLength": 150,
-    "tag": "q8_ind"
+    "placeholder": "Enter hours",
+    "min": 0,
+    "max": 24,
+    "tag": "q1_07"
   },
   {
     "type": "radio",
-    "label": "9. Let us assume that the above party of your choice doesn't contest elections in your assembly constituency, which party would you choose?",
-    "conditional": "resp_registered_voter === '1' && q8 <= 44",
+    "label": "Q 1.08. How often are you paid?",
+    "conditional": "q1_07",
     "required": true,
     "options": [
       {
-        "label": "AITC (Trinamool Congress)",
+        "label": "Daily",
         "value": "1",
-        "tag": "opt_aitc"
+        "tag": "opt_daily"
       },
       {
-        "label": "BJP",
+        "label": "Weekly",
         "value": "2",
-        "tag": "opt_bjp"
+        "tag": "opt_weekly"
       },
       {
-        "label": "INC (Congress)",
+        "label": "Once every two weeks",
         "value": "3",
-        "tag": "opt_inc"
+        "tag": "opt_biweekly"
       },
       {
-        "label": "Left Front",
+        "label": "Monthly",
         "value": "4",
-        "tag": "opt_left"
+        "tag": "opt_monthly"
       },
       {
-        "label": "Independent",
-        "value": "12",
-        "tag": "opt_independent"
+        "label": "Irregular",
+        "value": "5",
+        "tag": "opt_irregular"
       },
       {
-        "label": "Others (specify)",
-        "value": "44",
-        "tag": "opt_others"
+        "label": "Other",
+        "value": "6",
+        "tag": "opt_other"
       },
       {
-        "label": "NOTA",
-        "value": "55",
-        "tag": "opt_nota"
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
       },
       {
-        "label": "I will not vote for anyone else",
-        "value": "67",
-        "tag": "opt_will_not_vote"
-      },
-      {
-        "label": "Refused to answer",
-        "value": "88",
-        "tag": "opt_refused"
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
       }
     ],
     "rules": {
       "showFields": {
-        "opt_others": [
-          "q9_oth"
-        ],
-        "opt_independent": [
-          "q9_ind"
-        ]
-      },
-      "clearFields": {
-        "opt_others": [
-          "q9_ind"
-        ],
-        "opt_independent": [
-          "q9_oth"
-        ]
-      },
-      "excludeOptions": "q8"
+        "opt_other": ["q1_08_oth"]
+      }
     },
-    "tag": "q9"
+    "tag": "q1_08"
   },
   {
     "type": "text",
     "label": "Others (specify)",
-    "conditional": "q9 === '44'",
+    "conditional": "q1_08 === '6'",
     "required": true,
     "placeholder": "Please specify",
     "maxLength": 150,
-    "tag": "q9_oth"
-  },
-  {
-    "type": "text",
-    "label": "Independent (specify)",
-    "conditional": "q9 === '12'",
-    "required": true,
-    "placeholder": "Please specify",
-    "maxLength": 150,
-    "tag": "q9_ind"
+    "tag": "q1_08_oth"
   },
   {
     "type": "checkbox",
-    "label": "10. Could you tell us the reason for choosing the above party as your second choice?",
-    "conditional": "resp_registered_voter === '1' && q8 <= 44",
-    "required": true,
-    "maxSelections": 6,
-    "options": [
-      {
-        "label": "The party works for my caste and community",
-        "value": "1",
-        "tag": "opt_caste_community"
-      },
-      {
-        "label": "The party makes some good arguments in their speeches",
-        "value": "2",
-        "tag": "opt_good_arguments"
-      },
-      {
-        "label": "The party supports my first choice party",
-        "value": "3",
-        "tag": "opt_supports_first_choice"
-      },
-      {
-        "label": "The leaders of the party work for Bengal",
-        "value": "4",
-        "tag": "opt_leaders_work_bengal"
-      },
-      {
-        "label": "Do not wish to vote for any other party",
-        "value": "5",
-        "tag": "opt_do_not_wish"
-      },
-      {
-        "label": "Others(Specify)",
-        "value": "44",
-        "tag": "opt_others"
-      },
-      {
-        "label": "Don't know/can't say",
-        "value": "99",
-        "tag": "opt_dont_know"
-      }
-    ],
-    "rules": {
-      "exclusiveOptions": [
-        "5",
-        "99"
-      ],
-      "showFields": {
-        "opt_others": [
-          "q10_oth"
-        ]
-      }
-    },
-    "tag": "q10"
-  },
-  {
-    "type": "text",
-    "label": "Others (specify)",
-    "conditional": "q10.includes('44')",
-    "required": true,
-    "placeholder": "Please specify",
-    "maxLength": 150,
-    "tag": "q10_oth"
-  },
-  {
-    "type": "radio",
-    "label": "20. Could you please tell me the religion that you belong to?",
-    "conditional": "resp_registered_voter === '1'",
+    "label": "Q 2.01. Why did you try and take a loan from an online lender/app as opposed to a bank?",
+    "conditional": "q1_08 || (q1_05 === '6' || q1_05 === '7')",
     "required": true,
     "options": [
       {
-        "label": "Hindu",
+        "label": "Less documents needed",
         "value": "1",
-        "tag": "opt_hindu"
+        "tag": "opt_less_documents"
       },
       {
-        "label": "Muslim",
+        "label": "Fast receiving the loan",
         "value": "2",
-        "tag": "opt_muslim"
+        "tag": "opt_fast_receiving"
       },
       {
-        "label": "Christian",
+        "label": "Lower cost/No cost",
         "value": "3",
-        "tag": "opt_christian"
+        "tag": "opt_lower_cost"
       },
       {
-        "label": "Sikh",
+        "label": "I trust them more",
         "value": "4",
-        "tag": "opt_sikh"
+        "tag": "opt_trust_more"
       },
       {
-        "label": "Jain",
+        "label": "A bank would reject me",
         "value": "5",
-        "tag": "opt_jain"
+        "tag": "opt_bank_would_reject"
       },
       {
-        "label": "Buddhist",
+        "label": "A bank has rejected me",
         "value": "6",
-        "tag": "opt_buddhist"
+        "tag": "opt_bank_rejected"
       },
       {
-        "label": "No response",
+        "label": "There was no other alternative",
         "value": "7",
-        "tag": "opt_no_response"
+        "tag": "opt_no_alternative"
       },
       {
-        "label": "Others (Specify)",
-        "value": "44",
+        "label": "Was recommended by friends and/or family",
+        "value": "8",
+        "tag": "opt_recommended"
+      },
+      {
+        "label": "Others",
+        "value": "9",
+        "tag": "opt_others"
+      },
+      {
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_01_oth"]
+      }
+    },
+    "tag": "q2_01"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_01.includes('9')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_01_oth"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.02. Why did you choose to take a loan from this particular online lender/app?",
+    "conditional": "q2_01",
+    "required": true,
+    "options": [
+      {
+        "label": "Required fewer documents compared to other online/app lenders",
+        "value": "1",
+        "tag": "opt_fewer_documents"
+      },
+      {
+        "label": "Offered faster loan disbursal compared to other online/app lenders",
+        "value": "2",
+        "tag": "opt_faster_disbursal"
+      },
+      {
+        "label": "Offered lower interest rate compared to other online/app lenders",
+        "value": "3",
+        "tag": "opt_lower_interest"
+      },
+      {
+        "label": "The loan size offered by this online/app lender suited my needs more than what other online/app lenders were offering",
+        "value": "4",
+        "tag": "opt_loan_size"
+      },
+      {
+        "label": "The frequency of repayment offered by this online/app lender suited my needs more than what other online/app lenders were offering",
+        "value": "5",
+        "tag": "opt_repayment_frequency"
+      },
+      {
+        "label": "The loan duration offered by this online/app lender suited my needs more than what other online/app lenders were offering",
+        "value": "6",
+        "tag": "opt_loan_duration"
+      },
+      {
+        "label": "Recommended by friends and/or family",
+        "value": "7",
+        "tag": "opt_recommended"
+      },
+      {
+        "label": "I knew about this lender but not others",
+        "value": "8",
+        "tag": "opt_knew_about"
+      },
+      {
+        "label": "This is the only online/app lender that approved my loan request",
+        "value": "9",
+        "tag": "opt_only_approved"
+      },
+      {
+        "label": "Others",
+        "value": "10",
+        "tag": "opt_others"
+      },
+      {
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_02_oth"]
+      }
+    },
+    "tag": "q2_02"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_02.includes('10')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_02_oth"
+  },
+  {
+    "type": "number",
+    "label": "Q 2.03. How much money did you apply for?",
+    "conditional": "q2_02",
+    "required": true,
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q2_03"
+  },
+  {
+    "type": "number",
+    "label": "Q 2.03.a How much money did you receive a loan for?",
+    "conditional": "q2_03 && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q2_03a"
+  },
+  {
+    "type": "number",
+    "label": "Q 2.03.b How much money did you apply for?",
+    "conditional": "q2_03 && borrower_type === '2'",
+    "required": true,
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q2_03b"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.04. What was the total repayable amount of the loan you applied for?",
+    "conditional": "q2_03a || q2_03b",
+    "required": true,
+    "options": [
+      {
+        "label": "Rupees",
+        "value": "1",
+        "tag": "opt_rupees"
+      },
+      {
+        "label": "It didn't say in the loan application",
+        "value": "2",
+        "tag": "opt_didnt_say"
+      },
+      {
+        "label": "It said in the loan application, but I don't remember",
+        "value": "3",
+        "tag": "opt_dont_remember"
+      },
+      {
+        "label": "Don't know (other reason)",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_rupees": ["q2_04_amount"]
+      }
+    },
+    "tag": "q2_04"
+  },
+  {
+    "type": "number",
+    "label": "Total repayable amount (Rupees)",
+    "conditional": "q2_04 === '1'",
+    "required": true,
+    "placeholder": "Enter amount",
+    "min": 0,
+    "tag": "q2_04_amount"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.05. What was the duration of the loan you applied for?",
+    "conditional": "q2_04",
+    "required": true,
+    "options": [
+      {
+        "label": "Days",
+        "value": "1",
+        "tag": "opt_days"
+      },
+      {
+        "label": "Weeks",
+        "value": "2",
+        "tag": "opt_weeks"
+      },
+      {
+        "label": "Months",
+        "value": "3",
+        "tag": "opt_months"
+      },
+      {
+        "label": "It didn't say in the loan application",
+        "value": "4",
+        "tag": "opt_didnt_say"
+      },
+      {
+        "label": "It said in the loan application, but I don't remember",
+        "value": "5",
+        "tag": "opt_dont_remember"
+      },
+      {
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_days": ["q2_05_days"],
+        "opt_weeks": ["q2_05_weeks"],
+        "opt_months": ["q2_05_months"]
+      }
+    },
+    "tag": "q2_05"
+  },
+  {
+    "type": "number",
+    "label": "Duration in days",
+    "conditional": "q2_05 === '1'",
+    "required": true,
+    "placeholder": "Enter days",
+    "min": 0,
+    "tag": "q2_05_days"
+  },
+  {
+    "type": "number",
+    "label": "Duration in weeks",
+    "conditional": "q2_05 === '2'",
+    "required": true,
+    "placeholder": "Enter weeks",
+    "min": 0,
+    "tag": "q2_05_weeks"
+  },
+  {
+    "type": "number",
+    "label": "Duration in months",
+    "conditional": "q2_05 === '3'",
+    "required": true,
+    "placeholder": "Enter months",
+    "min": 0,
+    "tag": "q2_05_months"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.06. What were you planning to use the money for?",
+    "conditional": "q2_05",
+    "required": true,
+    "options": [
+      {
+        "label": "Start new own business",
+        "value": "1",
+        "tag": "opt_start_business"
+      },
+      {
+        "label": "Buy materials to keep my business running (e.g., inventory to sell, repair equipment)",
+        "value": "2",
+        "tag": "opt_buy_materials"
+      },
+      {
+        "label": "Grow existing business (e.g., upgrade equipment, buy new equipment, set up more shops)",
+        "value": "3",
+        "tag": "opt_grow_business"
+      },
+      {
+        "label": "Fund own/children's education",
+        "value": "4",
+        "tag": "opt_education"
+      },
+      {
+        "label": "Buy consumer goods/gadgets (e.g., TV, fridge, mobile phone, scooter, etc)",
+        "value": "5",
+        "tag": "opt_consumer_goods"
+      },
+      {
+        "label": "Pay for emergency health services (e.g., hospitalisation, surgery)",
+        "value": "6",
+        "tag": "opt_health_services"
+      },
+      {
+        "label": "Conduct home renovation/repair",
+        "value": "7",
+        "tag": "opt_home_renovation"
+      },
+      {
+        "label": "Fund own/child's wedding",
+        "value": "8",
+        "tag": "opt_wedding"
+      },
+      {
+        "label": "Repay another loan",
+        "value": "9",
+        "tag": "opt_repay_loan"
+      },
+      {
+        "label": "Other",
+        "value": "10",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_06_oth"],
+        "opt_education": ["q2_08a"],
+        "opt_wedding": ["q2_08b"]
+      }
+    },
+    "tag": "q2_06"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_06.includes('10')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_06_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.07. Were you able to achieve the purpose for which you took the money?",
+    "conditional": "q2_06 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes, I was able to do what I took the loan for",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "Partially, kind of",
+        "value": "2",
+        "tag": "opt_partially"
+      },
+      {
+        "label": "No, I was not able to achieve this",
+        "value": "3",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_no": ["q2_07a"],
+        "opt_partially": ["q2_07a"]
+      }
+    },
+    "tag": "q2_07"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.07a. Why were you not able to do so?",
+    "conditional": "(q2_07 === '2' || q2_07 === '3') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "It took too long for the loan to reach me",
+        "value": "1",
+        "tag": "opt_too_long"
+      },
+      {
+        "label": "I needed a bigger loan",
+        "value": "2",
+        "tag": "opt_bigger_loan"
+      },
+      {
+        "label": "I had to use the loan for a purpose other than what I had originally intended it for",
+        "value": "3",
+        "tag": "opt_different_purpose"
+      },
+      {
+        "label": "Other",
+        "value": "4",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_07a_oth"]
+      }
+    },
+    "tag": "q2_07a"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_07a.includes('4')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_07a_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.08. Did getting the loan make your income increase or decrease, or did it stay the same?",
+    "conditional": "q2_07 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "My income level was not impacted by the loan",
+        "value": "1",
+        "tag": "opt_not_impacted"
+      },
+      {
+        "label": "My income increased permanently",
+        "value": "2",
+        "tag": "opt_increased_permanent"
+      },
+      {
+        "label": "My income increased temporarily",
+        "value": "3",
+        "tag": "opt_increased_temporary"
+      },
+      {
+        "label": "My income decreased permanently",
+        "value": "4",
+        "tag": "opt_decreased_permanent"
+      },
+      {
+        "label": "My income decreased temporarily",
+        "value": "5",
+        "tag": "opt_decreased_temporary"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q2_08"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.08a. How did this loan impact your/your child's education?",
+    "conditional": "q2_08 && q2_06.includes('4') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "I was able to move myself/my child to a better schools or let them pursue further study",
+        "value": "1",
+        "tag": "opt_better_school"
+      },
+      {
+        "label": "I was able to keep myself/my child in school - the loan was enough",
+        "value": "2",
+        "tag": "opt_kept_in_school"
+      },
+      {
+        "label": "I was able to myself/my child in school using the loan and by selling some of my assets (e.g., jewellery, livestock)",
+        "value": "3",
+        "tag": "opt_loan_and_assets"
+      },
+      {
+        "label": "Even with the loan, I/my child had to drop out of school/college",
+        "value": "4",
+        "tag": "opt_dropped_out"
+      },
+      {
+        "label": "Other",
+        "value": "5",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_08a_oth"]
+      }
+    },
+    "tag": "q2_08a"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_08a === '5'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_08a_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.08b. How did this loan impact your/your child's wedding?",
+    "conditional": "q2_08 && q2_06.includes('8') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "I/my child was able to have a bigger wedding than without the loan",
+        "value": "1",
+        "tag": "opt_bigger_wedding"
+      },
+      {
+        "label": "I/my child was able to get married –the loan was enough",
+        "value": "2",
+        "tag": "opt_loan_enough"
+      },
+      {
+        "label": "I/my child was able to get married using the loan and by selling some of my assets (e.g., jewellery, livestock)",
+        "value": "3",
+        "tag": "opt_loan_and_assets"
+      },
+      {
+        "label": "Even with the loan the funds were insufficient and therefore, I/my child was not able to get married",
+        "value": "4",
+        "tag": "opt_insufficient"
+      },
+      {
+        "label": "Other",
+        "value": "5",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_08b_oth"]
+      }
+    },
+    "tag": "q2_08b"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_08b === '5'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_08b_oth"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.09. What were you planning to use the money for?",
+    "conditional": "q2_06 && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Start new own business",
+        "value": "11",
+        "tag": "opt_start_business"
+      },
+      {
+        "label": "Buy materials to keep my business running (e.g., inventory to sell, repair equipment)",
+        "value": "12",
+        "tag": "opt_buy_materials"
+      },
+      {
+        "label": "Grow existing business (e.g., upgrade equipment, buy new equipment, set up more shops)",
+        "value": "13",
+        "tag": "opt_grow_business"
+      },
+      {
+        "label": "Fund own/children's education",
+        "value": "14",
+        "tag": "opt_education"
+      },
+      {
+        "label": "Buy consumer goods/gadgets (e.g., TV, fridge, mobile phone, scooter, etc)",
+        "value": "15",
+        "tag": "opt_consumer_goods"
+      },
+      {
+        "label": "Pay for emergency health services (e.g., hospitalisation, surgery)",
+        "value": "16",
+        "tag": "opt_health_services"
+      },
+      {
+        "label": "Conduct home renovation/repair",
+        "value": "17",
+        "tag": "opt_home_renovation"
+      },
+      {
+        "label": "Fund own/child's wedding",
+        "value": "18",
+        "tag": "opt_wedding"
+      },
+      {
+        "label": "Repaying another loan",
+        "value": "19",
+        "tag": "opt_repay_loan"
+      },
+      {
+        "label": "Other",
+        "value": "20",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "100",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "101",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_09_oth"]
+      }
+    },
+    "tag": "q2_09"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_09.includes('20')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_09_oth"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.10. When the lender rejected your loan application, what reason did they give you?",
+    "conditional": "q2_09 && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Incorrect documentation",
+        "value": "1",
+        "tag": "opt_incorrect_docs"
+      },
+      {
+        "label": "Bad credit history",
+        "value": "2",
+        "tag": "opt_bad_credit"
+      },
+      {
+        "label": "Insufficient income",
+        "value": "3",
+        "tag": "opt_insufficient_income"
+      },
+      {
+        "label": "Not given a reason",
+        "value": "4",
+        "tag": "opt_no_reason"
+      },
+      {
+        "label": "Other",
+        "value": "5",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_10_oth"]
+      }
+    },
+    "tag": "q2_10"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_10.includes('5')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_10_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.11. Do you believe the reason provided by the lender for rejection was appropriate?",
+    "conditional": "q2_10 && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes, I believe the reason provided by the lender",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No, I do not believe reason provided by the lender",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_no": ["q2_11a"]
+      }
+    },
+    "tag": "q2_11"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.11a. What do you think the real reason is?",
+    "conditional": "q2_11 === '2' && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Incorrect documentation",
+        "value": "1",
+        "tag": "opt_incorrect_docs"
+      },
+      {
+        "label": "Bad credit history",
+        "value": "2",
+        "tag": "opt_bad_credit"
+      },
+      {
+        "label": "Insufficient income",
+        "value": "3",
+        "tag": "opt_insufficient_income"
+      },
+      {
+        "label": "They don't like my background / discrimination",
+        "value": "4",
+        "tag": "opt_discrimination"
+      },
+      {
+        "label": "Other",
+        "value": "5",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_11a_oth"]
+      }
+    },
+    "tag": "q2_11a"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_11a === '5'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_11a_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.12. Did you try to get the money from elsewhere?",
+    "conditional": "q2_11 && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_yes": ["q2_13"],
+        "opt_no": ["q2_12a"],
+        "opt_prefer_not_to_say": ["q2_12a"]
+      }
+    },
+    "tag": "q2_12"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.12a Why did you not try?",
+    "conditional": "(q2_12 === '2' || q2_12 === '99') && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "I did not need the money, I can manage without it",
+        "value": "1",
+        "tag": "opt_no_need"
+      },
+      {
+        "label": "I thought I would get rejected elsewhere",
+        "value": "2",
+        "tag": "opt_would_reject"
+      },
+      {
+        "label": "I did not have any other options",
+        "value": "3",
+        "tag": "opt_no_options"
+      },
+      {
+        "label": "Other",
+        "value": "4",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_12a_oth"]
+      }
+    },
+    "tag": "q2_12a"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_12a.includes('4')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_12a_oth"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.13. After your loan application was rejected, did you try to get money from any of these sources?",
+    "conditional": "q2_12 === '1' && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Another online lending app",
+        "value": "1",
+        "tag": "opt_online_app"
+      },
+      {
+        "label": "Commercial bank",
+        "value": "2",
+        "tag": "opt_commercial_bank"
+      },
+      {
+        "label": "Local moneylender",
+        "value": "3",
+        "tag": "opt_moneylender"
+      },
+      {
+        "label": "Microfinance institution",
+        "value": "4",
+        "tag": "opt_microfinance"
+      },
+      {
+        "label": "Friends or family",
+        "value": "5",
+        "tag": "opt_friends_family"
+      },
+      {
+        "label": "Did not approach any other source",
+        "value": "6",
+        "tag": "opt_no_approach"
+      },
+      {
+        "label": "Other source",
+        "value": "7",
+        "tag": "opt_others"
+      },
+      {
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_13_oth"]
+      }
+    },
+    "tag": "q2_13"
+  },
+  {
+    "type": "text",
+    "label": "Other source (please specify)",
+    "conditional": "q2_13.includes('7')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_13_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 3.01. How long did it take you to complete the application process?",
+    "conditional": "q2_08 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "It took me more than one day to fill up and submit the application",
+        "value": "1",
+        "tag": "opt_more_than_day"
+      },
+      {
+        "label": "It took me an entire day to fill up and submit the application",
+        "value": "2",
+        "tag": "opt_entire_day"
+      },
+      {
+        "label": "I was able to fill up and submit the application in one hour to a few hours",
+        "value": "3",
+        "tag": "opt_one_to_few_hours"
+      },
+      {
+        "label": "I was able to fill up and submit the application in less than an hour",
+        "value": "4",
+        "tag": "opt_less_than_hour"
+      },
+      {
+        "label": "Other",
+        "value": "5",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q3_01_oth"]
+      }
+    },
+    "tag": "q3_01"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q3_01 === '5'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q3_01_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 3.02. Did you get any help in the loan application (help includes friends/family, online searching, support from the online/app lender, etc.)?",
+    "conditional": "q3_01 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_yes": ["q3_02a"]
+      }
+    },
+    "tag": "q3_02"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 3.02a. From where did you get help?",
+    "conditional": "q3_02 === '1' && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Friends or Family",
+        "value": "1",
+        "tag": "opt_friends_family"
+      },
+      {
+        "label": "Online search (google/youtube, etc.)",
+        "value": "2",
+        "tag": "opt_online_search"
+      },
+      {
+        "label": "Human support from company in person (e.g. agent)",
+        "value": "3",
+        "tag": "opt_human_in_person"
+      },
+      {
+        "label": "Human support from company online",
+        "value": "4",
+        "tag": "opt_human_online"
+      },
+      {
+        "label": "Company chatbot",
+        "value": "5",
+        "tag": "opt_chatbot"
+      },
+      {
+        "label": "Other",
+        "value": "6",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q3_02a_oth"]
+      }
+    },
+    "tag": "q3_02a"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q3_02a.includes('6')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q3_02a_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 3.02b. After you received help, did you feel that the application process:",
+    "conditional": "q3_02a && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Got easier",
+        "value": "1",
+        "tag": "opt_easier"
+      },
+      {
+        "label": "Stayed the same",
+        "value": "2",
+        "tag": "opt_same"
+      },
+      {
+        "label": "Got harder",
+        "value": "3",
+        "tag": "opt_harder"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q3_02b"
+  },
+  {
+    "type": "radio",
+    "label": "Q 3.03. Based on the application experience, how did your trust in the lender change – did you trust them more, less or the same as before?",
+    "conditional": "(q3_02 === '2' || q3_02b) && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "I felt I could trust the lender more",
+        "value": "1",
+        "tag": "opt_trust_more"
+      },
+      {
+        "label": "My trust in the lender did not change",
+        "value": "2",
+        "tag": "opt_no_change"
+      },
+      {
+        "label": "I felt I could trust the lender less",
+        "value": "3",
+        "tag": "opt_trust_less"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q3_03"
+  },
+  {
+    "type": "radio",
+    "label": "Q 9.01. In the future, where would you prefer to get loans from?",
+    "conditional": "(q2_12a || q2_13 || q2_19 || q2_20) && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Try again with the same online/app lender who rejected me",
+        "value": "1",
+        "tag": "opt_same_lender"
+      },
+      {
+        "label": "Another online/app lender",
+        "value": "2",
+        "tag": "opt_another_online"
+      },
+      {
+        "label": "Commercial Bank",
+        "value": "3",
+        "tag": "opt_commercial_bank"
+      },
+      {
+        "label": "Local Moneylender",
+        "value": "4",
+        "tag": "opt_moneylender"
+      },
+      {
+        "label": "Microfinance Institution",
+        "value": "5",
+        "tag": "opt_microfinance"
+      },
+      {
+        "label": "Friends and Family",
+        "value": "6",
+        "tag": "opt_friends_family"
+      },
+      {
+        "label": "Others",
+        "value": "7",
+        "tag": "opt_others"
+      },
+      {
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q9_01_oth"],
+        "opt_same_lender": ["q9_04"],
+        "opt_another_online": ["q9_04"]
+      }
+    },
+    "tag": "q9_01"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q9_01.includes('7')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q9_01_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 9.02. Will you try taking a loan from an online/app lender again?",
+    "conditional": "(q9_01 === '3' || q9_01 === '4' || q9_01 === '5' || q9_01 === '6' || q9_01 === '7') && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "Maybe",
+        "value": "2",
+        "tag": "opt_maybe"
+      },
+      {
+        "label": "No",
+        "value": "3",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to Answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_yes": ["q9_04"],
+        "opt_maybe": ["q9_03"],
+        "opt_no": ["q9_03"],
+        "opt_dont_know": ["q9_03"]
+      }
+    },
+    "tag": "q9_02"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 9.03. What would make you try again?",
+    "conditional": "(q9_02 === '2' || q9_02 === '3' || q9_02 === '98') && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Easier application process",
+        "value": "1",
+        "tag": "opt_easier_process"
+      },
+      {
+        "label": "Human support to understand application process",
+        "value": "2",
+        "tag": "opt_human_support"
+      },
+      {
+        "label": "Clarity on rejection reason",
+        "value": "3",
+        "tag": "opt_clarity_rejection"
+      },
+      {
+        "label": "Nothing would convince me",
+        "value": "4",
+        "tag": "opt_nothing"
+      },
+      {
+        "label": "Other",
+        "value": "5",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to Answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q9_03_oth"]
+      }
+    },
+    "tag": "q9_03"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q9_03.includes('5')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q9_03_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 9.04. How did your experience with trying to get a loan make you feel about trusting online/app lenders? Did your trust increase, decrease or stay the same?",
+    "conditional": "(q9_01 === '1' || q9_01 === '2' || q9_02 === '1' || q9_02 === '99' || q9_03) && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "My trust in online lending has increased",
+        "value": "1",
+        "tag": "opt_increased"
+      },
+      {
+        "label": "My trust in online lending remains the same",
+        "value": "2",
+        "tag": "opt_same"
+      },
+      {
+        "label": "My trust in online lending has decreased",
+        "value": "3",
+        "tag": "opt_decreased"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to Answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "tag": "q9_04"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 9.05. What do your friends say about online/app lenders?",
+    "conditional": "q9_04 && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "It is easy",
+        "value": "1",
+        "tag": "opt_easy"
+      },
+      {
+        "label": "It is difficult",
+        "value": "2",
+        "tag": "opt_difficult"
+      },
+      {
+        "label": "It is fast",
+        "value": "3",
+        "tag": "opt_fast"
+      },
+      {
+        "label": "It is slow",
+        "value": "4",
+        "tag": "opt_slow"
+      },
+      {
+        "label": "Online apps/lenders are trustworthy",
+        "value": "5",
+        "tag": "opt_trustworthy"
+      },
+      {
+        "label": "Online apps/lenders are NOT trustworthy",
+        "value": "6",
+        "tag": "opt_not_trustworthy"
+      },
+      {
+        "label": "It is cheaper than other options",
+        "value": "7",
+        "tag": "opt_cheaper"
+      },
+      {
+        "label": "It is more expensive than other options",
+        "value": "8",
+        "tag": "opt_expensive"
+      },
+      {
+        "label": "It is good when you don't have other options",
+        "value": "9",
+        "tag": "opt_good_no_options"
+      },
+      {
+        "label": "Others",
+        "value": "10",
+        "tag": "opt_others"
+      },
+      {
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q9_05_oth"]
+      }
+    },
+    "tag": "q9_05"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q9_05.includes('10')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q9_05_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.14. Before you agreed to take the loan, did you feel that you understood the Interest Rate fully, partially or not at all?",
+    "conditional": "q2_13 && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Fully",
+        "value": "1",
+        "tag": "opt_fully"
+      },
+      {
+        "label": "Partially",
+        "value": "2",
+        "tag": "opt_partially"
+      },
+      {
+        "label": "Not at all",
+        "value": "3",
+        "tag": "opt_not_at_all"
+      },
+      {
+        "label": "Don't remember",
+        "value": "98",
+        "tag": "opt_dont_remember"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q2_14_interest"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.14. Before you agreed to take the loan, did you feel that you understood the Processing fees fully, partially or not at all?",
+    "conditional": "q2_14_interest && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Fully",
+        "value": "1",
+        "tag": "opt_fully"
+      },
+      {
+        "label": "Partially",
+        "value": "2",
+        "tag": "opt_partially"
+      },
+      {
+        "label": "Not at all",
+        "value": "3",
+        "tag": "opt_not_at_all"
+      },
+      {
+        "label": "Don't remember",
+        "value": "98",
+        "tag": "opt_dont_remember"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q2_14_processing"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.14. Before you agreed to take the loan, did you feel that you understood the Late fees fully, partially or not at all?",
+    "conditional": "q2_14_processing && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Fully",
+        "value": "1",
+        "tag": "opt_fully"
+      },
+      {
+        "label": "Partially",
+        "value": "2",
+        "tag": "opt_partially"
+      },
+      {
+        "label": "Not at all",
+        "value": "3",
+        "tag": "opt_not_at_all"
+      },
+      {
+        "label": "Don't remember",
+        "value": "98",
+        "tag": "opt_dont_remember"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q2_14_late"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.14. Before you agreed to take the loan, did you feel that you understood the Total cost fully, partially or not at all?",
+    "conditional": "q2_14_late && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Fully",
+        "value": "1",
+        "tag": "opt_fully"
+      },
+      {
+        "label": "Partially",
+        "value": "2",
+        "tag": "opt_partially"
+      },
+      {
+        "label": "Not at all",
+        "value": "3",
+        "tag": "opt_not_at_all"
+      },
+      {
+        "label": "Don't remember",
+        "value": "98",
+        "tag": "opt_dont_remember"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q2_14"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.15. For the loan you got, how often have you missed an instalment or not been able to pay an instalment on the day it was due, if at all?",
+    "conditional": "q2_14 && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "I have always paid my instalments on time",
+        "value": "1",
+        "tag": "opt_always_on_time"
+      },
+      {
+        "label": "I have missed paying my instalments on time only once",
+        "value": "2",
+        "tag": "opt_missed_once"
+      },
+      {
+        "label": "I have missed paying my instalments on time a few times",
+        "value": "3",
+        "tag": "opt_missed_few_times"
+      },
+      {
+        "label": "I have defaulted on the loan and have stopped paying the instalments",
+        "value": "4",
+        "tag": "opt_defaulted"
+      },
+      {
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_missed_few_times": ["q2_15_times"],
+        "opt_defaulted": ["q2_15_reason"]
+      }
+    },
+    "tag": "q2_15"
+  },
+  {
+    "type": "number",
+    "label": "Please specify the number of times you missed paying on time",
+    "conditional": "q2_15 === '3'",
+    "required": true,
+    "placeholder": "Enter number of times",
+    "min": 0,
+    "tag": "q2_15_times"
+  },
+  {
+    "type": "text",
+    "label": "Please specify why you defaulted",
+    "conditional": "q2_15 === '4'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_15_reason"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.16a. How did the lender interact with you after the missed payment?",
+    "conditional": "(q2_15 === '2' || q2_15 === '3' || q2_15 === '4') && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Notice via email",
+        "value": "1",
+        "tag": "opt_email"
+      },
+      {
+        "label": "Notice via text message or messaging app",
+        "value": "2",
+        "tag": "opt_text_message"
+      },
+      {
+        "label": "Calls within the time 8am-7pm",
+        "value": "3",
+        "tag": "opt_calls_regulated"
+      },
+      {
+        "label": "Collection agent came to home or workplace after informing",
+        "value": "4",
+        "tag": "opt_agent_informed"
+      },
+      {
+        "label": "Repeated calling/Calls outside the regulated time (outside 8am-7pm)",
+        "value": "5",
+        "tag": "opt_calls_unregulated"
+      },
+      {
+        "label": "Collection agent came to home or workplace without informing",
+        "value": "6",
+        "tag": "opt_agent_uninformed"
+      },
+      {
+        "label": "Threatening or shaming communication with self/family/neighbours/co-workers",
+        "value": "7",
+        "tag": "opt_threatening"
+      },
+      {
+        "label": "Violence/harassment against me/my family",
+        "value": "8",
+        "tag": "opt_violence"
+      },
+      {
+        "label": "Others",
+        "value": "9",
+        "tag": "opt_others"
+      },
+      {
+        "label": "Don't remember",
+        "value": "98",
+        "tag": "opt_dont_remember"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_16a_oth"]
+      }
+    },
+    "tag": "q2_16a"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_16a.includes('9')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_16a_oth"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.16b. How did the person interact with you after the missed payment?",
+    "conditional": "(q2_15 === '2' || q2_15 === '3' || q2_15 === '4') && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Reminded me by email",
+        "value": "1",
+        "tag": "opt_email"
+      },
+      {
+        "label": "Reminded me with a text message or via messaging app",
+        "value": "2",
+        "tag": "opt_text_message"
+      },
+      {
+        "label": "Called me at a reasonable time",
+        "value": "3",
+        "tag": "opt_reasonable_time"
+      },
+      {
+        "label": "Reminded me at my home/in locality in a cordial manner",
+        "value": "4",
+        "tag": "opt_cordial"
+      },
+      {
+        "label": "Inappropriately called me at night or called me multiple times for repayment",
+        "value": "5",
+        "tag": "opt_inappropriate"
+      },
+      {
+        "label": "Came to my house/workplace demanding instant repayment",
+        "value": "6",
+        "tag": "opt_demanding"
+      },
+      {
+        "label": "Threatened/Publicly shamed me/my family",
+        "value": "7",
+        "tag": "opt_threatened"
+      },
+      {
+        "label": "Violence/Harassment against me/my family",
+        "value": "8",
+        "tag": "opt_violence"
+      },
+      {
+        "label": "Others",
+        "value": "9",
+        "tag": "opt_others"
+      },
+      {
+        "label": "Don't remember",
+        "value": "98",
+        "tag": "opt_dont_remember"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_16b_oth"]
+      }
+    },
+    "tag": "q2_16b"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_16b.includes('9')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_16b_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.17. Were you able to achieve the purpose for which you were seeking the loan after getting the loan?",
+    "conditional": "(q2_16a || q2_16b || q2_15 === '1' || q2_15 === '98' || q2_15 === '99') && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes, fully",
+        "value": "1",
+        "tag": "opt_yes_fully"
+      },
+      {
+        "label": "Partially, kind of",
+        "value": "2",
+        "tag": "opt_partially"
+      },
+      {
+        "label": "No",
+        "value": "3",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to Answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_partially": ["q2_17a"],
+        "opt_no": ["q2_17a"]
+      }
+    },
+    "tag": "q2_17"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.17a. Why were you not able to achieve the purpose after getting the loan?",
+    "conditional": "(q2_17 === '2' || q2_17 === '3') && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "It took too long for the loan to reach me",
+        "value": "1",
+        "tag": "opt_too_long"
+      },
+      {
+        "label": "I needed a bigger loan",
+        "value": "2",
+        "tag": "opt_bigger_loan"
+      },
+      {
+        "label": "I had to use the loan money for something other than what I had originally intended it for",
+        "value": "3",
+        "tag": "opt_different_purpose"
+      },
+      {
+        "label": "Other",
+        "value": "4",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_17a_oth"]
+      }
+    },
+    "tag": "q2_17a"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_17a.includes('4')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_17a_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.17b. Did getting the loan make your income increase or decrease, or did it stay the same?",
+    "conditional": "q2_17 && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "My income level was not impacted by the loan",
+        "value": "1",
+        "tag": "opt_not_impacted"
+      },
+      {
+        "label": "My income increased",
+        "value": "2",
+        "tag": "opt_increased"
+      },
+      {
+        "label": "My income decreased",
+        "value": "3",
+        "tag": "opt_decreased"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q2_17b"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.17c. Did getting the loan make your income more stable or less stable, or did it stay the same?",
+    "conditional": "q2_17b && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "My income stability was not impacted by the loan",
+        "value": "1",
+        "tag": "opt_not_impacted"
+      },
+      {
+        "label": "My income became more stable",
+        "value": "2",
+        "tag": "opt_more_stable"
+      },
+      {
+        "label": "My income became less stable",
+        "value": "3",
+        "tag": "opt_less_stable"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q2_17c"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.18. Why would you not try elsewhere?",
+    "conditional": "q2_12a && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "I did not need the money, I can manage without it",
+        "value": "1",
+        "tag": "opt_no_need"
+      },
+      {
+        "label": "I did not have any other options",
+        "value": "2",
+        "tag": "opt_no_options"
+      },
+      {
+        "label": "Other",
+        "value": "3",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_18_oth"]
+      }
+    },
+    "tag": "q2_18"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_18.includes('3')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_18_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.19. Were you able to achieve the purpose for which you were seeking the loan without taking a loan?",
+    "conditional": "q2_18 && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes, fully",
+        "value": "1",
+        "tag": "opt_yes_fully"
+      },
+      {
+        "label": "Partially, kind of",
+        "value": "2",
+        "tag": "opt_partially"
+      },
+      {
+        "label": "No",
+        "value": "3",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to Answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "tag": "q2_19"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.19a. Did not getting a loan make your income increase or decrease, or did it stay the same?",
+    "conditional": "q2_19 && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "My income level was not impacted by the loan",
+        "value": "1",
+        "tag": "opt_not_impacted"
+      },
+      {
+        "label": "My income increased",
+        "value": "2",
+        "tag": "opt_increased"
+      },
+      {
+        "label": "My income decreased",
+        "value": "3",
+        "tag": "opt_decreased"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q2_19a"
+  },
+  {
+    "type": "radio",
+    "label": "Q 2.19b. Did not getting a loan make your income more stable or less stable, or did it stay the same?",
+    "conditional": "q2_19a && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "My income stability was not impacted by the loan",
+        "value": "1",
+        "tag": "opt_not_impacted"
+      },
+      {
+        "label": "My income became more stable",
+        "value": "2",
+        "tag": "opt_more_stable"
+      },
+      {
+        "label": "My income became less stable",
+        "value": "3",
+        "tag": "opt_less_stable"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q2_19b"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 2.20. Since you did not get a loan, what did you do instead?",
+    "conditional": "q2_19b && borrower_type === '2'",
+    "required": true,
+    "options": [
+      {
+        "label": "Cut back on spending",
+        "value": "1",
+        "tag": "opt_cut_back"
+      },
+      {
+        "label": "Used my savings",
+        "value": "2",
+        "tag": "opt_used_savings"
+      },
+      {
+        "label": "Sold some assets (gold, land)",
+        "value": "3",
+        "tag": "opt_sold_assets"
+      },
+      {
+        "label": "Not done anything",
+        "value": "4",
+        "tag": "opt_nothing"
+      },
+      {
+        "label": "Other",
+        "value": "5",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q2_20_oth"]
+      }
+    },
+    "tag": "q2_20"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q2_20.includes('5')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q2_20_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 4.01a.i. Was processing fees applicable to the loan you took?",
+    "conditional": "q3_03 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_yes": ["q4_01a_ii"]
+      }
+    },
+    "tag": "q4_01a_i"
+  },
+  {
+    "type": "number",
+    "label": "Q 4.01a.ii. What was the amount applicable for processing fees (regardless of whether you paid or not)?",
+    "conditional": "q4_01a_i === '1' && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Enter amount in rupees",
+    "min": 0,
+    "tag": "q4_01a_ii"
+  },
+  {
+    "type": "radio",
+    "label": "Q 4.01a.iii. Before you agreed to take the loan, did you feel you understood the processing fee fully, partially or not at all?",
+    "conditional": "q4_01a_ii && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Fully",
+        "value": "1",
+        "tag": "opt_fully"
+      },
+      {
+        "label": "Partially, a bit",
+        "value": "2",
+        "tag": "opt_partially"
+      },
+      {
+        "label": "Not at all",
+        "value": "3",
+        "tag": "opt_not_at_all"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_fully": ["q4_01a_iv"],
+        "opt_partially": ["q4_01a_iv"]
+      }
+    },
+    "tag": "q4_01a_iii"
+  },
+  {
+    "type": "radio",
+    "label": "Q 4.01a.iv. How did you get to know about processing fees?",
+    "conditional": "(q4_01a_iii === '1' || q4_01a_iii === '2') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Lender told me up front",
+        "value": "1",
+        "tag": "opt_lender_told"
+      },
+      {
+        "label": "Someone else explained it to me",
+        "value": "2",
+        "tag": "opt_someone_explained"
+      },
+      {
+        "label": "Found out after I was charged for it",
+        "value": "3",
+        "tag": "opt_found_after"
+      },
+      {
+        "label": "Other",
+        "value": "4",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q4_01a_iv_oth"]
+      }
+    },
+    "tag": "q4_01a_iv"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q4_01a_iv === '4'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q4_01a_iv_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 4.01b.i. Was late fees applicable to the loan you took?",
+    "conditional": "(q4_01a_i === '2' || q4_01a_iv || q4_01a_iii === '3' || q4_01a_iii === '98' || q4_01a_iii === '99') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_yes": ["q4_01b_ii"]
+      }
+    },
+    "tag": "q4_01b_i"
+  },
+  {
+    "type": "number",
+    "label": "Q 4.01b.ii. What was the amount applicable for late fees (regardless of whether you paid or not)?",
+    "conditional": "q4_01b_i === '1' && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Enter amount in rupees",
+    "min": 0,
+    "tag": "q4_01b_ii"
+  },
+  {
+    "type": "radio",
+    "label": "Q 4.01b.iii. Before you agreed to take the loan, did you feel you understood the late fee fully, partially or not at all?",
+    "conditional": "q4_01b_ii && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Fully",
+        "value": "1",
+        "tag": "opt_fully"
+      },
+      {
+        "label": "Partially, a bit",
+        "value": "2",
+        "tag": "opt_partially"
+      },
+      {
+        "label": "Not at all",
+        "value": "3",
+        "tag": "opt_not_at_all"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_fully": ["q4_01b_iv"],
+        "opt_partially": ["q4_01b_iv"]
+      }
+    },
+    "tag": "q4_01b_iii"
+  },
+  {
+    "type": "radio",
+    "label": "Q 4.01b.iv. How did you get to know about late fees?",
+    "conditional": "(q4_01b_iii === '1' || q4_01b_iii === '2') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Lender told me up front",
+        "value": "1",
+        "tag": "opt_lender_told"
+      },
+      {
+        "label": "Someone else explained it to me",
+        "value": "2",
+        "tag": "opt_someone_explained"
+      },
+      {
+        "label": "Found out after I was charged for it",
+        "value": "3",
+        "tag": "opt_found_after"
+      },
+      {
+        "label": "Other",
+        "value": "4",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q4_01b_iv_oth"]
+      }
+    },
+    "tag": "q4_01b_iv"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q4_01b_iv === '4'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q4_01b_iv_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 4.01c. Were any other fees applicable to the loan you took?",
+    "conditional": "(q4_01b_i === '2' || q4_01b_iv || q4_01b_iii === '3' || q4_01b_iii === '98' || q4_01b_iii === '99') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_yes": ["q4_01d_i"]
+      }
+    },
+    "tag": "q4_01c"
+  },
+  {
+    "type": "text",
+    "label": "Q 4.01d.i. What was the amount applicable for other fees (regardless of whether you paid or not)?",
+    "conditional": "q4_01c === '1' && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Enter amount in rupees",
+    "tag": "q4_01d_i"
+  },
+  {
+    "type": "radio",
+    "label": "Q 4.01d.ii. Before you agreed to take the loan, did you feel you understood the other fees fully, partially or not at all?",
+    "conditional": "q4_01d_i && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Fully",
+        "value": "1",
+        "tag": "opt_fully"
+      },
+      {
+        "label": "Partially, a bit",
+        "value": "2",
+        "tag": "opt_partially"
+      },
+      {
+        "label": "Not at all",
+        "value": "3",
+        "tag": "opt_not_at_all"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_fully": ["q4_01d_iii"],
+        "opt_partially": ["q4_01d_iii"]
+      }
+    },
+    "tag": "q4_01d_ii"
+  },
+  {
+    "type": "radio",
+    "label": "Q 4.01d.iii. How did you get to know about other fees?",
+    "conditional": "(q4_01d_ii === '1' || q4_01d_ii === '2') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Lender told me up front",
+        "value": "1",
+        "tag": "opt_lender_told"
+      },
+      {
+        "label": "Someone else explained it to me",
+        "value": "2",
+        "tag": "opt_someone_explained"
+      },
+      {
+        "label": "Found out after I was charged for it",
+        "value": "3",
+        "tag": "opt_found_after"
+      },
+      {
+        "label": "Other",
+        "value": "4",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to answer",
+        "value": "99",
+        "tag": "opt_prefer_not_to_answer"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q4_01d_iii_oth"]
+      }
+    },
+    "tag": "q4_01d_iii"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q4_01d_iii === '4'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q4_01d_iii_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 4.02. How did your knowledge of cost of credit and fees affect your confidence in borrowing from online/app lenders?",
+    "conditional": "(q4_01c === '2' || q4_01d_iii) && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "I felt more confident in borrowing from online/app lenders",
+        "value": "1",
+        "tag": "opt_more_confident"
+      },
+      {
+        "label": "It did not impact my confidence in borrowing from online/app lenders",
+        "value": "2",
+        "tag": "opt_no_impact"
+      },
+      {
+        "label": "I felt less confident in borrowing from online/app lenders",
+        "value": "3",
+        "tag": "opt_less_confident"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q4_02"
+  },
+  {
+    "type": "radio",
+    "label": "Q 5.01. Did you receive the loan in the time that you expected?",
+    "conditional": "q4_02 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q5_01"
+  },
+  {
+    "type": "radio",
+    "label": "Q 5.02. The speed of disbursement made me feel that the lender was:",
+    "conditional": "q5_01 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "More reliable than banks/other online/app lenders",
+        "value": "1",
+        "tag": "opt_more_reliable"
+      },
+      {
+        "label": "Equally reliable as banks/other online/app lenders",
+        "value": "2",
+        "tag": "opt_equally_reliable"
+      },
+      {
+        "label": "Less reliable than banks/other online/app lenders",
+        "value": "3",
+        "tag": "opt_less_reliable"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q5_02"
+  },
+  {
+    "type": "radio",
+    "label": "Q 6.01. For the loan that you received (the one we are talking about), how often have you missed an instalment or not been able to pay an instalment on the day it was due, if at all?",
+    "conditional": "q5_02 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "I have always paid my instalments on time",
+        "value": "1",
+        "tag": "opt_always_on_time"
+      },
+      {
+        "label": "I have missed paying my instalments on time only once",
+        "value": "2",
+        "tag": "opt_missed_once"
+      },
+      {
+        "label": "I have missed paying my instalments on time a few times",
+        "value": "3",
+        "tag": "opt_missed_few_times"
+      },
+      {
+        "label": "I have defaulted on the loan and have stopped paying the instalments",
+        "value": "4",
+        "tag": "opt_defaulted"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_missed_few_times": ["q6_01_times", "q6_02"],
+        "opt_missed_once": ["q6_02"],
+        "opt_defaulted": ["q6_02"]
+      }
+    },
+    "tag": "q6_01"
+  },
+  {
+    "type": "number",
+    "label": "Please specify the number of times you missed paying on time",
+    "conditional": "q6_01 === '3'",
+    "required": true,
+    "placeholder": "Enter number of times",
+    "min": 0,
+    "tag": "q6_01_times"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 6.02. How did the lender contact you after the missed payment?",
+    "conditional": "(q6_01 === '2' || q6_01 === '3' || q6_01 === '4') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Notice via email",
+        "value": "1",
+        "tag": "opt_email"
+      },
+      {
+        "label": "Notice via SMS/whatsapp/other messaging app (please note the app)",
+        "value": "2",
+        "tag": "opt_sms_whatsapp"
+      },
+      {
+        "label": "Calls within the time 8am-7pm",
+        "value": "3",
+        "tag": "opt_calls_regulated"
+      },
+      {
+        "label": "Collection agent came to home or workplace after informing",
+        "value": "4",
+        "tag": "opt_agent_informed"
+      },
+      {
+        "label": "Repeated calling/Calls outside the regulated time (outside 8am-7pm)",
+        "value": "5",
+        "tag": "opt_calls_unregulated"
+      },
+      {
+        "label": "Collection agent came to home or workplace without informing",
+        "value": "6",
+        "tag": "opt_agent_uninformed"
+      },
+      {
+        "label": "Threatening or shaming communication with self/family/neighbours/co-workers",
+        "value": "7",
+        "tag": "opt_threatening"
+      },
+      {
+        "label": "Violence/harassment",
+        "value": "8",
+        "tag": "opt_violence"
+      },
+      {
+        "label": "Others",
+        "value": "9",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q6_02_oth"]
+      }
+    },
+    "tag": "q6_02"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q6_02.includes('9')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q6_02_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 6.03. What happened when you missed an instalment or couldn't pay it on time?",
+    "conditional": "q6_02 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "The lender provided me with a grace period of a few days to pay the installment",
+        "value": "1",
+        "tag": "opt_grace_period"
+      },
+      {
+        "label": "The lender combined the missed installment with the next",
+        "value": "2",
+        "tag": "opt_combined"
+      },
+      {
+        "label": "I paid late, The lender NEVER provided me with either option-1/option-2",
+        "value": "3",
+        "tag": "opt_paid_late_no_flexibility"
+      },
+      {
+        "label": "I defaulted / never paid the instalment",
+        "value": "4",
+        "tag": "opt_defaulted"
+      },
+      {
+        "label": "Other",
+        "value": "5",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_grace_period": ["q6_03_duration", "q6_03a"],
+        "opt_combined": ["q6_03a"],
+        "opt_others": ["q6_03_oth"]
+      }
+    },
+    "tag": "q6_03"
+  },
+  {
+    "type": "number",
+    "label": "Please specify the duration of the grace period",
+    "conditional": "q6_03 === '1'",
+    "required": true,
+    "placeholder": "Enter days",
+    "min": 0,
+    "tag": "q6_03_duration"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q6_03 === '5'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q6_03_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 6.03a. How many times did the lender give you this flexibility?",
+    "conditional": "(q6_03 === '1' || q6_03 === '2') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Every time I missed I was given the flexibility (Or I only missed once, and I got the flexibility)",
+        "value": "1",
+        "tag": "opt_every_time"
+      },
+      {
+        "label": "Only the first time I missed the lender was flexible, thereafter I was charged a penalty",
+        "value": "2",
+        "tag": "opt_first_time_only"
+      },
+      {
+        "label": "Other",
+        "value": "3",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q6_03a_oth"],
+        "opt_first_time_only": ["q6_03b"],
+        "opt_every_time": ["q6_04"]
+      }
+    },
+    "tag": "q6_03a"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q6_03a === '3'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q6_03a_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 6.03b. Did the lender charge you a penalty and if so, then was the penalty fixed or did it depend on the number of days the payment was delayed?",
+    "conditional": "(q6_03 === '3' || q6_03 === '4' || q6_03a === '2' || q6_03a === '3') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "The lender charged me a Fixed Penalty",
+        "value": "1",
+        "tag": "opt_fixed_penalty"
+      },
+      {
+        "label": "The lender charged me a Penalty that depended on the number of days",
+        "value": "2",
+        "tag": "opt_days_dependent"
+      },
+      {
+        "label": "The lender did not charge me a penalty",
+        "value": "3",
+        "tag": "opt_no_penalty"
+      },
+      {
+        "label": "Other",
+        "value": "4",
+        "tag": "opt_others"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_fixed_penalty": ["q6_03b_fixed_value"],
+        "opt_days_dependent": ["q6_03b_days_value", "q6_03b_days_count"],
+        "opt_others": ["q6_03b_oth"]
+      }
+    },
+    "tag": "q6_03b"
+  },
+  {
+    "type": "number",
+    "label": "Value of fixed penalty (Rupees)",
+    "conditional": "q6_03b === '1'",
+    "required": true,
+    "placeholder": "Enter penalty amount",
+    "min": 0,
+    "tag": "q6_03b_fixed_value"
+  },
+  {
+    "type": "number",
+    "label": "Value of penalty (Rupees)",
+    "conditional": "q6_03b === '2'",
+    "required": true,
+    "placeholder": "Enter penalty amount",
+    "min": 0,
+    "tag": "q6_03b_days_value"
+  },
+  {
+    "type": "number",
+    "label": "Number of days delayed",
+    "conditional": "q6_03b === '2'",
+    "required": true,
+    "placeholder": "Enter days",
+    "min": 0,
+    "tag": "q6_03b_days_count"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q6_03b === '4'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q6_03b_oth"
+  },
+  {
+    "type": "text",
+    "label": "Q 6.04. What impact did being charged this penalty have on you?",
+    "conditional": "(q6_03b || q6_03a === '1') && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Please describe",
+    "maxLength": 500,
+    "tag": "q6_04"
+  },
+  {
+    "type": "radio",
+    "label": "Q 6.04a. After this experience, did your trust in the lender increase, decrease, or stay the same?",
+    "conditional": "q6_04 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Increased",
+        "value": "1",
+        "tag": "opt_increased"
+      },
+      {
+        "label": "Remained the same",
+        "value": "2",
+        "tag": "opt_same"
+      },
+      {
+        "label": "Decreased",
+        "value": "3",
+        "tag": "opt_decreased"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q6_04a"
+  },
+  {
+    "type": "radio",
+    "label": "Q 6.04b. After this experience, did your confidence in taking loans in general increase, decrease, or stay the same?",
+    "conditional": "q6_04a && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Increased",
+        "value": "1",
+        "tag": "opt_increased"
+      },
+      {
+        "label": "Remained same",
+        "value": "2",
+        "tag": "opt_remained_same"
+      },
+      {
+        "label": "Decreased",
+        "value": "3",
+        "tag": "opt_decreased"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q6_04b"
+  },
+  {
+    "type": "radio",
+    "label": "Q 6.05. Did you ever have to take another loan or borrow from friends or family to make a loan payment?",
+    "conditional": "(q6_04b || q6_01 === '1' || q6_01 === '98' || q6_01 === '99') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q6_05"
+  },
+  {
+    "type": "radio",
+    "label": "Q 6.06. Did you ever have to sell assets (like gold or silver) to make a loan payment?",
+    "conditional": "q6_05 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q6_06"
+  },
+  {
+    "type": "radio",
+    "label": "Q 6.07. Did you ever have to sacrifice on nutrition/food expenditure to make a loan payment?",
+    "conditional": "q6_06 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q6_07"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 7.01. Which of the following loan features are most important to you?",
+    "conditional": "q6_07 && borrower_type === '1'",
+    "required": true,
+    "maxSelections": 3,
+    "options": [
+      {
+        "label": "Assistance from online/app lender during application process",
+        "value": "1",
+        "tag": "opt_assistance"
+      },
+      {
+        "label": "Transparency regarding the different fees that will be levied",
+        "value": "2",
+        "tag": "opt_transparency_fees"
+      },
+      {
+        "label": "Transparency regarding the bundling of other products (e.g., insurance) along with the loan",
+        "value": "3",
+        "tag": "opt_transparency_bundling"
+      },
+      {
+        "label": "Quick application approval and disbursal of the loan amount",
+        "value": "4",
+        "tag": "opt_quick_approval"
+      },
+      {
+        "label": "Flexibility in frequency of repayment",
+        "value": "5",
+        "tag": "opt_flexibility_frequency"
+      },
+      {
+        "label": "Flexibility in deferring an instalment",
+        "value": "6",
+        "tag": "opt_flexibility_deferring"
+      }
+    ],
+    "tag": "q7_01"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 8.01. Have you ever taken a loan from any of these channels?",
+    "conditional": "q7_01 && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Friends and Family",
+        "value": "1",
+        "tag": "opt_friends_family"
+      },
+      {
+        "label": "Moneylenders",
+        "value": "2",
+        "tag": "opt_moneylenders"
+      },
+      {
+        "label": "Employers",
+        "value": "3",
+        "tag": "opt_employers"
+      },
+      {
+        "label": "Microfinance institutions",
+        "value": "4",
+        "tag": "opt_microfinance"
+      },
+      {
+        "label": "Commercial banks",
+        "value": "5",
+        "tag": "opt_commercial_banks"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "98",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_friends_family": ["q8_01a_i"],
+        "opt_moneylenders": ["q8_01b_i"],
+        "opt_employers": ["q8_01c_i"],
+        "opt_microfinance": ["q8_01d_i"],
+        "opt_commercial_banks": ["q8_01e_i"]
+      }
+    },
+    "tag": "q8_01"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 8.01a.i. Why did you take a loan from \"Friends and Family\"?",
+    "conditional": "q8_01.includes('1') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Less documents needed",
+        "value": "1",
+        "tag": "opt_less_documents"
+      },
+      {
+        "label": "Fast receiving the loan",
+        "value": "2",
+        "tag": "opt_fast_receiving"
+      },
+      {
+        "label": "Lower cost/No cost",
+        "value": "3",
+        "tag": "opt_lower_cost"
+      },
+      {
+        "label": "I trust them more",
+        "value": "4",
+        "tag": "opt_trust_more"
+      },
+      {
+        "label": "There was no other alternative",
+        "value": "5",
+        "tag": "opt_no_alternative"
+      },
+      {
+        "label": "Could give more money",
+        "value": "6",
+        "tag": "opt_more_money"
+      },
+      {
+        "label": "Other",
+        "value": "7",
         "tag": "opt_others"
       }
     ],
     "rules": {
       "showFields": {
-        "opt_others": [
-          "resp_religion_oth"
-        ]
+        "opt_others": ["q8_01a_i_oth"]
       }
     },
-    "tag": "resp_religion"
+    "tag": "q8_01a_i"
   },
   {
     "type": "text",
     "label": "Others (specify)",
-    "conditional": "resp_religion === '44'",
+    "conditional": "q8_01a_i.includes('7')",
     "required": true,
     "placeholder": "Please specify",
     "maxLength": 150,
-    "tag": "resp_religion_oth"
+    "tag": "q8_01a_i_oth"
   },
   {
     "type": "radio",
-    "label": "21. Which social category do you belong to?",
-    "conditional": "resp_registered_voter === '1'",
+    "label": "Q 8.01a.ii. Do you currently have a loan from \"Friends and Family\"?",
+    "conditional": "q8_01a_i && borrower_type === '1'",
     "required": true,
     "options": [
       {
-        "label": "General/OC",
+        "label": "Yes",
         "value": "1",
-        "tag": "opt_general"
+        "tag": "opt_yes"
       },
       {
-        "label": "Schedule Castes",
+        "label": "No",
         "value": "2",
-        "tag": "opt_sc"
+        "tag": "opt_no"
       },
       {
-        "label": "Schedule Tribes",
-        "value": "3",
-        "tag": "opt_st"
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
       },
       {
-        "label": "Other Backward Caste",
-        "value": "4",
-        "tag": "opt_obc"
-      },
-      {
-        "label": "No response",
-        "value": "88",
-        "tag": "opt_no_response"
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
       }
     ],
-    "tag": "resp_social_cat"
-  },
-  {
-    "type": "radio",
-    "label": "22. Could you please tell me your caste?",
-    "conditional": "resp_registered_voter === '1'",
-    "required": true,
-    "options": "caste-options[resp_religion.value].castes",
     "rules": {
       "showFields": {
-        "44": [
-          "resp_caste_jati_oth"
-        ]
+        "opt_yes": ["q8_01a_iii"]
       }
     },
-    "tag": "resp_caste_jati"
+    "tag": "q8_01a_ii"
   },
   {
-    "type": "text",
-    "label": "Others (specify)",
-    "conditional": "resp_caste_jati === '44'",
+    "type": "number",
+    "label": "Q 8.01a.iii. How many loans do you currently have from \"Friends and Family\"?",
+    "conditional": "q8_01a_ii === '1' && borrower_type === '1'",
     "required": true,
-    "placeholder": "Please specify",
-    "maxLength": 150,
-    "tag": "resp_caste_jati_oth"
-  },
-  {
-    "type": "text",
-    "label": "27. Would You like to share your name with us? We assure you we shall keep it confidential",
-    "conditional": "resp_registered_voter === '1'",
-    "required": true,
-    "placeholder": "Enter name",
-    "tag": "resp_name"
+    "placeholder": "Enter number",
+    "min": 0,
+    "tag": "q8_01a_iii"
   },
   {
     "type": "radio",
-    "label": "26. Thank you for your excellent responses, can we contact you in future for similar surveys and get your valuable opinions?",
-    "conditional": "resp_registered_voter === '1'",
+    "label": "Q 8.01a.iv. Are you ok to share the terms of the loans you just mentioned?",
+    "conditional": "q8_01a_iii && borrower_type === '1'",
     "required": true,
     "options": [
       {
@@ -992,6 +4345,626 @@
         "tag": "opt_no"
       }
     ],
-    "tag": "thanks_future"
+    "rules": {
+      "showFields": {
+        "opt_yes": ["q8_01a_v"]
+      }
+    },
+    "tag": "q8_01a_iv"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01a.v. In which year did you take the most recent loan from \"Friends and Family\"?",
+    "conditional": "q8_01a_iv === '1' && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Enter year (e.g., 2024)",
+    "min": 2000,
+    "max": 2100,
+    "tag": "q8_01a_v"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01a.vi. What was the loan amount?",
+    "conditional": "q8_01a_v && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q8_01a_vi"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01a.vii. What is/was the total amount to be paid to the lender",
+    "conditional": "q8_01a_vi && borrower_type === '1'",
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q8_01a_vii"
+  },
+  {
+    "type": "radio",
+    "label": "Q 8.01a.ix. What is/was the duration of the loan",
+    "conditional": "q8_01a_vii && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Days",
+        "value": "1",
+        "tag": "opt_days"
+      },
+      {
+        "label": "Weeks",
+        "value": "2",
+        "tag": "opt_weeks"
+      },
+      {
+        "label": "Months",
+        "value": "3",
+        "tag": "opt_months"
+      },
+      {
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_days": ["q8_01a_ix_days"],
+        "opt_weeks": ["q8_01a_ix_weeks"],
+        "opt_months": ["q8_01a_ix_months"]
+      }
+    },
+    "tag": "q8_01a_ix"
+  },
+  {
+    "type": "number",
+    "label": "Duration in days",
+    "conditional": "q8_01a_ix === '1'",
+    "required": true,
+    "placeholder": "Enter days",
+    "min": 0,
+    "tag": "q8_01a_ix_days"
+  },
+  {
+    "type": "number",
+    "label": "Duration in weeks",
+    "conditional": "q8_01a_ix === '2'",
+    "required": true,
+    "placeholder": "Enter weeks",
+    "min": 0,
+    "tag": "q8_01a_ix_weeks"
+  },
+  {
+    "type": "number",
+    "label": "Duration in months",
+    "conditional": "q8_01a_ix === '3'",
+    "required": true,
+    "placeholder": "Enter months",
+    "min": 0,
+    "tag": "q8_01a_ix_months"
+  },
+  {
+    "type": "radio",
+    "label": "Q 8.01a.x. What is/was the instalment frequency",
+    "conditional": "q8_01a_ix && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Every day",
+        "value": "1",
+        "tag": "opt_daily"
+      },
+      {
+        "label": "Every week",
+        "value": "2",
+        "tag": "opt_weekly"
+      },
+      {
+        "label": "Every 2 weeks",
+        "value": "3",
+        "tag": "opt_biweekly"
+      },
+      {
+        "label": "Every month",
+        "value": "4",
+        "tag": "opt_monthly"
+      },
+      {
+        "label": "Just one payment at the end when the loan is due",
+        "value": "5",
+        "tag": "opt_end_payment"
+      },
+      {
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q8_01a_x"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01a.xi. What is/was the instalment value",
+    "conditional": "q8_01a_x && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q8_01a_xi"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01a.xii. What is/was the interest rate",
+    "conditional": "q8_01a_xi && borrower_type === '1'",
+    "placeholder": "Percentage",
+    "min": 0,
+    "max": 100,
+    "tag": "q8_01a_xii"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01a.xiii. What is/was the processing fee",
+    "conditional": "q8_01a_xii && borrower_type === '1'",
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q8_01a_xiii"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01a.xiv. What was the late fee",
+    "conditional": "q8_01a_xiii && borrower_type === '1'",
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q8_01a_xiv"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 8.01b.i. Why did you take a loan from \"Moneylenders\"?",
+    "conditional": "q8_01.includes('2') && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Less documents needed",
+        "value": "1",
+        "tag": "opt_less_documents"
+      },
+      {
+        "label": "Fast receiving the loan",
+        "value": "2",
+        "tag": "opt_fast_receiving"
+      },
+      {
+        "label": "Lower cost/No cost",
+        "value": "3",
+        "tag": "opt_lower_cost"
+      },
+      {
+        "label": "I trust them more",
+        "value": "4",
+        "tag": "opt_trust_more"
+      },
+      {
+        "label": "There was no other alternative",
+        "value": "5",
+        "tag": "opt_no_alternative"
+      },
+      {
+        "label": "Could give more money",
+        "value": "6",
+        "tag": "opt_more_money"
+      },
+      {
+        "label": "Other",
+        "value": "7",
+        "tag": "opt_others"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q8_01b_i_oth"]
+      }
+    },
+    "tag": "q8_01b_i"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q8_01b_i.includes('7')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q8_01b_i_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 8.01b.ii. Do you currently have a loan from \"Moneylenders\"?",
+    "conditional": "q8_01b_i && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_yes": ["q8_01b_iii"]
+      }
+    },
+    "tag": "q8_01b_ii"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01b.iii. How many loans do you currently have from \"Moneylenders\"?",
+    "conditional": "q8_01b_ii === '1' && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Enter number",
+    "min": 0,
+    "tag": "q8_01b_iii"
+  },
+  {
+    "type": "radio",
+    "label": "Q 8.01b.iv. Are you ok to share the terms of the loans you just mentioned?",
+    "conditional": "q8_01b_iii && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_yes": ["q8_01b_v"]
+      }
+    },
+    "tag": "q8_01b_iv"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01b.v. In which year did you take the most recent loan from \"Money Lenders\"?",
+    "conditional": "q8_01b_iv === '1' && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Enter year (e.g., 2024)",
+    "min": 2000,
+    "max": 2100,
+    "tag": "q8_01b_v"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01b.vi. What was the loan amount?",
+    "conditional": "q8_01b_v && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q8_01b_vi"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01b.vii. What is/was the total amount to be paid to the lender",
+    "conditional": "q8_01b_vi && borrower_type === '1'",
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q8_01b_vii"
+  },
+  {
+    "type": "radio",
+    "label": "Q 8.01b.ix. What is/was the duration of the loan",
+    "conditional": "q8_01b_vii && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Days",
+        "value": "1",
+        "tag": "opt_days"
+      },
+      {
+        "label": "Weeks",
+        "value": "2",
+        "tag": "opt_weeks"
+      },
+      {
+        "label": "Months",
+        "value": "3",
+        "tag": "opt_months"
+      },
+      {
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_days": ["q8_01b_ix_days"],
+        "opt_weeks": ["q8_01b_ix_weeks"],
+        "opt_months": ["q8_01b_ix_months"]
+      }
+    },
+    "tag": "q8_01b_ix"
+  },
+  {
+    "type": "number",
+    "label": "Duration in days",
+    "conditional": "q8_01b_ix === '1'",
+    "required": true,
+    "placeholder": "Enter days",
+    "min": 0,
+    "tag": "q8_01b_ix_days"
+  },
+  {
+    "type": "number",
+    "label": "Duration in weeks",
+    "conditional": "q8_01b_ix === '2'",
+    "required": true,
+    "placeholder": "Enter weeks",
+    "min": 0,
+    "tag": "q8_01b_ix_weeks"
+  },
+  {
+    "type": "number",
+    "label": "Duration in months",
+    "conditional": "q8_01b_ix === '3'",
+    "required": true,
+    "placeholder": "Enter months",
+    "min": 0,
+    "tag": "q8_01b_ix_months"
+  },
+  {
+    "type": "radio",
+    "label": "Q 8.01b.x. What is/was the instalment frequency",
+    "conditional": "q8_01b_ix && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Every day",
+        "value": "1",
+        "tag": "opt_daily"
+      },
+      {
+        "label": "Every week",
+        "value": "2",
+        "tag": "opt_weekly"
+      },
+      {
+        "label": "Every 2 weeks",
+        "value": "3",
+        "tag": "opt_biweekly"
+      },
+      {
+        "label": "Every month",
+        "value": "4",
+        "tag": "opt_monthly"
+      },
+      {
+        "label": "Just one payment at the end when the loan is due",
+        "value": "5",
+        "tag": "opt_end_payment"
+      },
+      {
+        "label": "Don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "tag": "q8_01b_x"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01b.xi. What is/was the instalment value",
+    "conditional": "q8_01b_x && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q8_01b_xi"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01b.xii. What is/was the interest rate",
+    "conditional": "q8_01b_xi && borrower_type === '1'",
+    "placeholder": "Percentage",
+    "min": 0,
+    "max": 100,
+    "tag": "q8_01b_xii"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01b.xiii. What is/was the processing fee",
+    "conditional": "q8_01b_xii && borrower_type === '1'",
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q8_01b_xiii"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01b.xiv. What was the late fee",
+    "conditional": "q8_01b_xiii && borrower_type === '1'",
+    "placeholder": "Rupees",
+    "min": 0,
+    "tag": "q8_01b_xiv"
+  },
+  {
+    "type": "radio",
+    "label": "Q 8.01f. Have you ever taken a loan from any other channels, apart from the ones mentioned above?",
+    "conditional": "(q8_01a_xiv || q8_01b_xiv || q8_01) && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_yes": ["q8_01g_i"]
+      }
+    },
+    "tag": "q8_01f"
+  },
+  {
+    "type": "text",
+    "label": "Q 8.01g.i. Which other lenders have you taken a loan from?",
+    "conditional": "q8_01f === '1' && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q8_01g_i"
+  },
+  {
+    "type": "checkbox",
+    "label": "Q 8.01g.ii. Why did you take a loan from this other channel?",
+    "conditional": "q8_01g_i && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Less documents needed",
+        "value": "1",
+        "tag": "opt_less_documents"
+      },
+      {
+        "label": "Fast receiving the loan",
+        "value": "2",
+        "tag": "opt_fast_receiving"
+      },
+      {
+        "label": "Lower cost/No cost",
+        "value": "3",
+        "tag": "opt_lower_cost"
+      },
+      {
+        "label": "I trust them more",
+        "value": "4",
+        "tag": "opt_trust_more"
+      },
+      {
+        "label": "There was no other alternative",
+        "value": "5",
+        "tag": "opt_no_alternative"
+      },
+      {
+        "label": "Could give more money",
+        "value": "6",
+        "tag": "opt_more_money"
+      },
+      {
+        "label": "Other",
+        "value": "7",
+        "tag": "opt_others"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_others": ["q8_01g_ii_oth"]
+      }
+    },
+    "tag": "q8_01g_ii"
+  },
+  {
+    "type": "text",
+    "label": "Others (specify)",
+    "conditional": "q8_01g_ii.includes('7')",
+    "required": true,
+    "placeholder": "Please specify",
+    "maxLength": 150,
+    "tag": "q8_01g_ii_oth"
+  },
+  {
+    "type": "radio",
+    "label": "Q 8.01g.iii. Do you currently have a loan from this other channel?",
+    "conditional": "q8_01g_ii && borrower_type === '1'",
+    "required": true,
+    "options": [
+      {
+        "label": "Yes",
+        "value": "1",
+        "tag": "opt_yes"
+      },
+      {
+        "label": "No",
+        "value": "2",
+        "tag": "opt_no"
+      },
+      {
+        "label": "I don't know",
+        "value": "98",
+        "tag": "opt_dont_know"
+      },
+      {
+        "label": "Prefer not to say",
+        "value": "99",
+        "tag": "opt_prefer_not_to_say"
+      }
+    ],
+    "rules": {
+      "showFields": {
+        "opt_yes": ["q8_01g_iv"]
+      }
+    },
+    "tag": "q8_01g_iii"
+  },
+  {
+    "type": "number",
+    "label": "Q 8.01g.iv. How many loans do you currently have from this other channel?",
+    "conditional": "q8_01g_iii === '1' && borrower_type === '1'",
+    "required": true,
+    "placeholder": "Enter number",
+    "min": 0,
+    "tag": "q8_01g_iv"
   }
 ]

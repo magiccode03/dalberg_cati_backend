@@ -129,7 +129,7 @@ export class CatiSurveyCallingInterviewRepository {
       calling_group: row.calling_group,
       priority: row.priority,
       status: row.status,
-      ac_code: row.ac_code,
+      ac_code: null, // Note: ac_code removed from cati_survey_calling_interview table
       part_no: row.part_no,
       phone: row.phone,
       name: row.name,
@@ -458,7 +458,7 @@ export class CatiSurveyCallingInterviewRepository {
         // Skip keys that were already mapped explicitly
         const explicitlyMappedKeys = new Set([
           'id', 'survey_data_id', 'agency_id', 'supervisor_id', 'teleform_user_id',
-          'generate_date', 'track', 'calling_group', 'priority', 'status', 'ac_code', 'part_no',
+          'generate_date', 'track', 'calling_group', 'priority', 'status', 'part_no',
           'phone', 'name', 'q_name', 'call_attempt', 'call_received', 'call_date', 'call_date_time',
           'callid', 'q_call_drop', 'starttime', 'endtime', 'survey_complete_date', 'q_call_status',
           'q_consent', 'consent', 'resp_age', 'resp_registered_voter', 'resp_gender', 'resp_name',
@@ -544,10 +544,11 @@ export class CatiSurveyCallingInterviewRepository {
       conditions.push(`${this.TABLE_NAME}.supervisor_id = ?`);
       params.push(filters.supervisor_id);
     }
-    if (filters.ac_code !== undefined) {
-      conditions.push(`${this.TABLE_NAME}.ac_code = ?`);
-      params.push(filters.ac_code);
-    }
+    // Note: ac_code removed from cati_survey_calling_interview table
+    // if (filters.ac_code !== undefined) {
+    //   conditions.push(`${this.TABLE_NAME}.ac_code = ?`);
+    //   params.push(filters.ac_code);
+    // }
     if (filters.ac_name) {
       conditions.push(`${this.AC_TABLE_NAME}.ac_name LIKE ?`);
       params.push(`%${filters.ac_name}%`);
@@ -650,62 +651,8 @@ export class CatiSurveyCallingInterviewRepository {
 
     const dataQuery = `
       SELECT 
-        i.*,
-        ac.zone_code_custom,
-        ac.zone_name_custom,
-        ac.zone_code,
-        ac.zone_name,
-        ac.district_code,
-        ac.district_name,
-        ac.pc_code,
-        ac.pc_name,
-        ac.ac_name,
-        ac.mla_name,
-        ac.electorate,
-        ac.winner_2014,
-        ac.tdp_2014,
-        ac.bjp_2014,
-        ac.ysrcp_2014,
-        ac.inc_2014,
-        ac.jsp_2014,
-        ac.others_2014,
-        ac.nota_2014,
-        ac.total_count,
-        ac.winner_2019_ae,
-        ac.tdp_margin_2019_ae,
-        ac.tdp_2019_ae,
-        ac.ysrcp_2019_ae,
-        ac.inc_2019_ae,
-        ac.jsp_2019_ae,
-        ac.bjp_2019_ae,
-        ac.others_2019_ae,
-        ac.nota_2019_ae,
-        ac.agency_id,
-        ac.calling_data,
-        ac.total_data,
-        ac.assigned_data,
-        ac.pending_data,
-        ac.complete_data,
-        ac.call_status1,
-        ac.call_status2,
-        ac.call_status3,
-        ac.call_status4,
-        ac.data_maharastra1,
-        ac.data_maharastra2,
-        ac.reject_call,
-        ac.incomplete_call,
-        ac.success_interview,
-        ac.success_interview_below_18,
-        ac.data_in_file,
-        ac.data_available,
-        ac.date_of_election,
-        ac.last_date_of_cati,
-        ac.tdp_margin_weight,
-        ac.tdp_margin_nonweight,
-        ac.tdp_margin_weight_2019,
-        ac.tdp_margin_nonweight_2019
+        i.*
       FROM ${this.TABLE_NAME} i
-      LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       ${clause}
       ORDER BY i.${orderByField} ${sortBy}
       LIMIT ? OFFSET ?
@@ -714,7 +661,6 @@ export class CatiSurveyCallingInterviewRepository {
     const countQuery = `
       SELECT COUNT(*) as total 
       FROM ${this.TABLE_NAME} i
-      LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       ${clause}
     `;
 
@@ -744,62 +690,8 @@ export class CatiSurveyCallingInterviewRepository {
 
     const dataQuery = `
       SELECT 
-        i.*,
-        ac.zone_code_custom,
-        ac.zone_name_custom,
-        ac.zone_code,
-        ac.zone_name,
-        ac.district_code,
-        ac.district_name,
-        ac.pc_code,
-        ac.pc_name,
-        ac.ac_name,
-        ac.mla_name,
-        ac.electorate,
-        ac.winner_2014,
-        ac.tdp_2014,
-        ac.bjp_2014,
-        ac.ysrcp_2014,
-        ac.inc_2014,
-        ac.jsp_2014,
-        ac.others_2014,
-        ac.nota_2014,
-        ac.total_count,
-        ac.winner_2019_ae,
-        ac.tdp_margin_2019_ae,
-        ac.tdp_2019_ae,
-        ac.ysrcp_2019_ae,
-        ac.inc_2019_ae,
-        ac.jsp_2019_ae,
-        ac.bjp_2019_ae,
-        ac.others_2019_ae,
-        ac.nota_2019_ae,
-        ac.agency_id,
-        ac.calling_data,
-        ac.total_data,
-        ac.assigned_data,
-        ac.pending_data,
-        ac.complete_data,
-        ac.call_status1,
-        ac.call_status2,
-        ac.call_status3,
-        ac.call_status4,
-        ac.data_maharastra1,
-        ac.data_maharastra2,
-        ac.reject_call,
-        ac.incomplete_call,
-        ac.success_interview,
-        ac.success_interview_below_18,
-        ac.data_in_file,
-        ac.data_available,
-        ac.date_of_election,
-        ac.last_date_of_cati,
-        ac.tdp_margin_weight,
-        ac.tdp_margin_nonweight,
-        ac.tdp_margin_weight_2019,
-        ac.tdp_margin_nonweight_2019
+        i.*
       FROM ${this.TABLE_NAME} i
-      LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       WHERE i.teleform_user_id = ? AND i.status = ?
       ORDER BY i.id ASC
       LIMIT ? OFFSET ?
@@ -832,64 +724,10 @@ export class CatiSurveyCallingInterviewRepository {
     const query = `
       SELECT 
         i.*,
-        ac.zone_code_custom,
-        ac.zone_name_custom,
-        ac.zone_code,
-        ac.zone_name,
-        ac.district_code,
-        ac.district_name,
-        ac.pc_code,
-        ac.pc_name,
-        ac.ac_name,
-        ac.mla_name,
-        ac.electorate,
-        ac.winner_2014,
-        ac.tdp_2014,
-        ac.bjp_2014,
-        ac.ysrcp_2014,
-        ac.inc_2014,
-        ac.jsp_2014,
-        ac.others_2014,
-        ac.nota_2014,
-        ac.total_count,
-        ac.winner_2019_ae,
-        ac.tdp_margin_2019_ae,
-        ac.tdp_2019_ae,
-        ac.ysrcp_2019_ae,
-        ac.inc_2019_ae,
-        ac.jsp_2019_ae,
-        ac.bjp_2019_ae,
-        ac.others_2019_ae,
-        ac.nota_2019_ae,
-        ac.agency_id,
-        ac.calling_data,
-        ac.total_data,
-        ac.assigned_data,
-        ac.pending_data,
-        ac.complete_data,
-        ac.call_status1,
-        ac.call_status2,
-        ac.call_status3,
-        ac.call_status4,
-        ac.data_maharastra1,
-        ac.data_maharastra2,
-        ac.reject_call,
-        ac.incomplete_call,
-        ac.success_interview,
-        ac.success_interview_below_18,
-        ac.data_in_file,
-        ac.data_available,
-        ac.date_of_election,
-        ac.last_date_of_cati,
-        ac.tdp_margin_weight,
-        ac.tdp_margin_nonweight,
-        ac.tdp_margin_weight_2019,
-        ac.tdp_margin_nonweight_2019,
         JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS audio_file,
         cr.ivr_duration,
         cr.talk_duration
       FROM ${this.TABLE_NAME} i
-      LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       LEFT JOIN ${this.CALL_REPORTS_TABLE_NAME} cr ON (
         cr.call_id = i.callid
         
@@ -921,10 +759,11 @@ export class CatiSurveyCallingInterviewRepository {
         COUNT(CASE WHEN i.qc = 0 THEN 1 END) as qc_pending_interviews,
         COUNT(CASE WHEN i.qc = 1 THEN 1 END) as qc_completed_interviews,
         GROUP_CONCAT(DISTINCT CONCAT(i.status, ':', (SELECT COUNT(*) FROM ${this.TABLE_NAME} WHERE status = i.status ${clause})) SEPARATOR ';') as status_counts_raw,
-        GROUP_CONCAT(DISTINCT CONCAT(i.ac_code, ':', (SELECT COUNT(*) FROM ${this.TABLE_NAME} WHERE ac_code = i.ac_code ${clause})) SEPARATOR ';') as ac_counts_raw,
+        -- Note: ac_code removed from cati_survey_calling_interview table
+        -- GROUP_CONCAT(DISTINCT CONCAT(i.ac_code, ':', (SELECT COUNT(*) FROM ${this.TABLE_NAME} WHERE ac_code = i.ac_code ${clause})) SEPARATOR ';') as ac_counts_raw,
+        NULL as ac_counts_raw,
         GROUP_CONCAT(DISTINCT CONCAT(i.teleform_user_id, ':', (SELECT COUNT(*) FROM ${this.TABLE_NAME} WHERE teleform_user_id = i.teleform_user_id ${clause})) SEPARATOR ';') as teleform_user_counts_raw
       FROM ${this.TABLE_NAME} i
-      LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       ${clause}
     `;
 
@@ -972,14 +811,12 @@ export class CatiSurveyCallingInterviewRepository {
     const { limit, offset } = pagination;
 
     // Add search conditions
+    // Note: ac_code removed from cati_survey_calling_interview, removed AC-related search fields
     const searchConditions = [
       `i.name LIKE ?`,
-      `i.phone LIKE ?`,
-      `ac.ac_name LIKE ?`,
-      `ac.district_name LIKE ?`,
-      `ac.zone_name LIKE ?`
+      `i.phone LIKE ?`
     ];
-    const searchParams = Array(5).fill(`%${searchTerm}%`);
+    const searchParams = Array(2).fill(`%${searchTerm}%`);
 
     const searchClause = clause 
       ? `${clause} AND (${searchConditions.join(' OR ')})`
@@ -987,62 +824,8 @@ export class CatiSurveyCallingInterviewRepository {
 
     const dataQuery = `
       SELECT 
-        i.*,
-        ac.zone_code_custom,
-        ac.zone_name_custom,
-        ac.zone_code,
-        ac.zone_name,
-        ac.district_code,
-        ac.district_name,
-        ac.pc_code,
-        ac.pc_name,
-        ac.ac_name,
-        ac.mla_name,
-        ac.electorate,
-        ac.winner_2014,
-        ac.tdp_2014,
-        ac.bjp_2014,
-        ac.ysrcp_2014,
-        ac.inc_2014,
-        ac.jsp_2014,
-        ac.others_2014,
-        ac.nota_2014,
-        ac.total_count,
-        ac.winner_2019_ae,
-        ac.tdp_margin_2019_ae,
-        ac.tdp_2019_ae,
-        ac.ysrcp_2019_ae,
-        ac.inc_2019_ae,
-        ac.jsp_2019_ae,
-        ac.bjp_2019_ae,
-        ac.others_2019_ae,
-        ac.nota_2019_ae,
-        ac.agency_id,
-        ac.calling_data,
-        ac.total_data,
-        ac.assigned_data,
-        ac.pending_data,
-        ac.complete_data,
-        ac.call_status1,
-        ac.call_status2,
-        ac.call_status3,
-        ac.call_status4,
-        ac.data_maharastra1,
-        ac.data_maharastra2,
-        ac.reject_call,
-        ac.incomplete_call,
-        ac.success_interview,
-        ac.success_interview_below_18,
-        ac.data_in_file,
-        ac.data_available,
-        ac.date_of_election,
-        ac.last_date_of_cati,
-        ac.tdp_margin_weight,
-        ac.tdp_margin_nonweight,
-        ac.tdp_margin_weight_2019,
-        ac.tdp_margin_nonweight_2019
+        i.*
       FROM ${this.TABLE_NAME} i
-      LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       ${searchClause}
       ORDER BY i.id ASC
       LIMIT ? OFFSET ?
@@ -1051,7 +834,6 @@ export class CatiSurveyCallingInterviewRepository {
     const countQuery = `
       SELECT COUNT(*) as total 
       FROM ${this.TABLE_NAME} i
-      LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
       ${searchClause}
     `;
 
@@ -1506,7 +1288,7 @@ export class CatiSurveyCallingInterviewRepository {
 
       // Define all valid columns from the schema
       const validColumns = new Set([
-        'teleform_user_id', 'generate_date', 'calling_group', 'status', 'ac_code', 'part_no',
+        'teleform_user_id', 'generate_date', 'calling_group', 'status', 'part_no',
         'phone', 'call_attempt', 'call_received', 'web_form_set', 'call_date', 'callid', 'starttime', 'endtime',
         'survey_complete_date', 'number_status', 'call_not_ring', 'call_ring_status', 'q_call_status',
         'consent', 'resp_age', 'resp_registered_voter', 'resp_gender', 'q5', 'q5_oth', 'q5_ind',
@@ -1615,16 +1397,11 @@ export class CatiSurveyCallingInterviewRepository {
       // Query for AC-wise breakdown with call status counts
       const acDetailsQuery = `
         SELECT 
-          i.ac_code,
-          ac.ac_name,
           COUNT(*) as total_assigned,
           SUM(CASE WHEN i.status > 0 THEN 1 ELSE 0 END) as call_attempted,
           SUM(CASE WHEN i.status = 0 THEN 1 ELSE 0 END) as call_pending
         FROM ${this.TABLE_NAME} i
-        LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
         WHERE i.teleform_user_id = ?
-        GROUP BY i.ac_code, ac.ac_name
-        ORDER BY i.ac_code ASC
       `;
 
       // Query for overall totals
@@ -1642,14 +1419,11 @@ export class CatiSurveyCallingInterviewRepository {
         executeCatiQueryOne<any>(totalsQuery, [teleformUserId])
       ]);
 
-      const result = {
+      // Note: ac_code removed from cati_survey_calling_interview, returning overall stats only
+      // ac_detail is empty since we can't group by ac_code anymore
+      const result: ICatiTeleformUserStatistics = {
         total_assigned_count: totals?.total_assigned_count || 0,
-        ac_detail: acDetails.map((row: any) => ({
-          ac_code: row.ac_code,
-          ac_name: row.ac_name || `AC ${row.ac_code}`,
-          call_attempted: parseInt(row.call_attempted) || 0,
-          call_pending: parseInt(row.call_pending) || 0
-        })),
+        ac_detail: [], // Note: ac_code removed from table, cannot provide AC-wise breakdown
         total_call_attempted: parseInt(totals?.total_call_attempted) || 0,
         total_call_pending: parseInt(totals?.total_call_pending) || 0
       };
@@ -1708,22 +1482,20 @@ export class CatiSurveyCallingInterviewRepository {
       const query = `
         SELECT 
           i.id,
-          i.ac_code,
-          ac.ac_name,
           JSON_UNQUOTE(JSON_EXTRACT(cr.recordings, '$[0].file')) AS file,
           i.call_date AS interview_date
         FROM ${this.CALL_REPORTS_TABLE_NAME} cr
         INNER JOIN ${this.TABLE_NAME} i ON (
           cr.call_id = i.callid
         )
-        LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
         ${whereClause}
         ORDER BY i.id DESC
         LIMIT ? OFFSET ?
       `;
 
       const rows = await executeCatiQuery<any>(query, [...params, limit, offset]);
-      return rows.map((r: any) => ({ id: r.id, ac_code: r.ac_code, ac_name: r.ac_name || null, file: r.file, interview_date: r.interview_date || null }));
+      // Note: ac_code removed from cati_survey_calling_interview table
+      return rows.map((r: any) => ({ id: r.id, ac_code: null, ac_name: null, file: r.file, interview_date: r.interview_date || null }));
     } catch (error) {
       logger.error('Error fetching AC-wise audio', { error, acCode, limit });
       throw error;
@@ -1774,7 +1546,6 @@ export class CatiSurveyCallingInterviewRepository {
         INNER JOIN ${this.TABLE_NAME} i ON (
           cr.call_id = i.callid
         )
-        LEFT JOIN ${this.AC_TABLE_NAME} ac ON i.ac_code = ac.ac_code
         ${whereClause}
       `;
 
@@ -1888,7 +1659,6 @@ export class CatiSurveyCallingInterviewRepository {
           i.teleform_user_id AS caller_id,
           COALESCE(tu.name, CONCAT('User_', i.teleform_user_id)) AS caller_name,
           i.phone,
-          i.ac_code,
           i.call_date_time,
           i.call_received,
           cr.ivr_duration,
@@ -1916,7 +1686,7 @@ export class CatiSurveyCallingInterviewRepository {
         caller_id: r.caller_id,
         caller_name: r.caller_name || null,
         phone: r.phone,
-        ac_code: r.ac_code,
+        ac_code: null, // Note: ac_code removed from cati_survey_calling_interview table
         call_time: r.call_date_time,
         call_received: r.call_received,
         ivr_duration: r.ivr_duration,
