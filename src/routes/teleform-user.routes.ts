@@ -78,6 +78,17 @@ const teleformUserController = new TeleformUserController();
  *                 default: 0
  *                 description: QC recheck status
  *                 example: 0
+ *               data_entry:
+ *                 type: integer
+ *                 minimum: 0
+ *                 default: 0
+ *                 description: Data entry status
+ *                 example: 0
+ *               state_id:
+ *                 type: integer
+ *                 minimum: 1
+ *                 description: State ID
+ *                 example: 1
  *               supervisor_id:
  *                 type: integer
  *                 minimum: 1
@@ -195,6 +206,11 @@ router.post('/', requireAuthMiddleware, validateBody(CreateTeleformUserDto), tel
  *         schema:
  *           type: integer
  *         description: Filter by data_entry status
+ *       - in: query
+ *         name: state_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by state ID
  *       - in: query
  *         name: supervisor_id
  *         schema:
@@ -567,6 +583,16 @@ router.get('/mobile/:mobileNumber', requireAuthMiddleware, teleformUserControlle
  *                 minimum: 0
  *                 description: QC recheck status
  *                 example: 0
+ *               data_entry:
+ *                 type: integer
+ *                 minimum: 0
+ *                 description: Data entry status
+ *                 example: 0
+ *               state_id:
+ *                 type: integer
+ *                 minimum: 1
+ *                 description: State ID
+ *                 example: 1
  *               supervisor_id:
  *                 type: integer
  *                 minimum: 1

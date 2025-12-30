@@ -66,6 +66,11 @@ export class CreateTeleformUserDto {
   data_entry?: number = 0;
 
   @IsOptional()
+  @IsInt({ message: 'State ID must be an integer' })
+  @Min(1, { message: 'State ID must be a positive number' })
+  state_id?: number;
+
+  @IsOptional()
   @IsInt({ message: 'Supervisor ID must be an integer' })
   @Min(1, { message: 'Supervisor ID must be a positive number' })
   supervisor_id?: number = 1;
@@ -139,6 +144,11 @@ export class UpdateTeleformUserDto {
   data_entry?: number;
 
   @IsOptional()
+  @IsInt({ message: 'State ID must be an integer' })
+  @Min(1, { message: 'State ID must be a positive number' })
+  state_id?: number;
+
+  @IsOptional()
   @IsInt({ message: 'Supervisor ID must be an integer' })
   @Min(1, { message: 'Supervisor ID must be a positive number' })
   supervisor_id?: number;
@@ -197,6 +207,11 @@ export class TeleformUserQueryDto {
   @Transform(({ value }) => value ? parseInt(value) : undefined)
   @IsInt({ message: 'Data entry must be an integer' })
   data_entry?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => value ? parseInt(value) : undefined)
+  @IsInt({ message: 'State ID must be an integer' })
+  state_id?: number;
 
   @IsOptional()
   @Transform(({ value }) => value ? parseInt(value) : undefined)
